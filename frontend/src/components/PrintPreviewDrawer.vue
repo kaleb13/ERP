@@ -312,13 +312,13 @@ const handlePDF = () => {
 }
 
 .print-drawer-container {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   width: 100%;
   height: 92vh;
   max-height: 94vh;
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
-  border-top: 1px solid #d4d4d4;
+  border-top: 1px solid var(--alias-color-border-primary, #d4d4d4);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -337,7 +337,7 @@ const handlePDF = () => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   flex-shrink: 0;
 }
 
@@ -352,7 +352,7 @@ const handlePDF = () => {
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
-  color: #404040; /* Secondary */
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -361,27 +361,27 @@ const handlePDF = () => {
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
-  color: #737373; /* Tertiary */
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
 .btn-close-circle {
   width: 32px;
   height: 32px;
-  border-radius: 9999px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  border-radius: var(--alias-radius-lg, 8px);
+  background: transparent;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #737373;
+  color: var(--alias-color-icon-tertiary, #737373);
   transition: all 0.15s ease;
 }
 
 .btn-close-circle:hover {
-  background: #f5f5f5;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 /* ─── Drawer Body (Figma Node 5005:78538) ─── */
@@ -413,7 +413,7 @@ const handlePDF = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 0.5px solid #f5f5f5;
+  border-bottom: 0.5px solid var(--alias-color-border-subtle, #f5f5f5);
 }
 
 .setting-label {
@@ -421,16 +421,16 @@ const handlePDF = () => {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: #404040; /* Secondary */
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Right Live Preview Canvas (Figma Node 5005:78549) ─── */
 .preview-canvas-wrapper {
   flex: 1;
-  background: #fafafa; /* Canvas */
-  border-top: 1px solid #e5e5e5;
-  border-left: 1px solid #e5e5e5;
-  border-right: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   padding: 32px 24px 80px 24px;
@@ -527,7 +527,7 @@ const handlePDF = () => {
 }
 
 .sheet-code-tag {
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
   font-weight: 600;
   color: #0b529c;
@@ -559,22 +559,22 @@ const handlePDF = () => {
   bottom: 24px;
   right: 36px;
   z-index: 10;
-  background: #ffffff;
-  border: 1px solid #d9d9d9;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d9d9d9);
   border-radius: 9999px;
   padding: 8px 18px;
-  box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
+  box-shadow: 0px 1px 2px 0px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
   font-family: 'Inter', -apple-system, sans-serif;
   font-size: 14px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #414651);
   pointer-events: none;
 }
 
 /* ─── Drawer Footer (Figma Node 5005:78626) ─── */
 .drawer-footer {
-  background: #fafafa; /* Canvas */
-  border-top: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 20px 24px;
   display: flex;
   justify-content: space-between;

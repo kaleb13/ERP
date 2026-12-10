@@ -700,7 +700,7 @@ const handleSaveCommittee = () => {
 <style scoped>
 .committee-create-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
@@ -743,9 +743,9 @@ const handleSaveCommittee = () => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #ffffff;
-  color: #404040;
-  border: 1px solid #cbd5e1;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -754,14 +754,14 @@ const handleSaveCommittee = () => {
 }
 
 .btn-clear-form:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #94a3b8;
 }
 
 .btn-save-primary {
   height: 38px;
   padding: 0 22px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -783,8 +783,8 @@ const handleSaveCommittee = () => {
 
 /* ─── Content Master Card ─── */
 .master-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -797,7 +797,7 @@ const handleSaveCommittee = () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-bottom: 14px;
 }
 
@@ -805,20 +805,20 @@ const handleSaveCommittee = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-bottom: 14px;
 }
 
 .card-section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-section-desc {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -847,11 +847,11 @@ const handleSaveCommittee = () => {
 .gc-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .required-star {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .gc-date-input-wrap {
@@ -863,7 +863,7 @@ const handleSaveCommittee = () => {
 .gc-cal-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -871,23 +871,23 @@ const handleSaveCommittee = () => {
   width: 100%;
   height: 38px;
   padding: 0 42px 0 32px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
 
 .gc-date-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
 .gc-pill-tag {
   position: absolute;
   right: 8px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 6px;
@@ -897,7 +897,7 @@ const handleSaveCommittee = () => {
 
 .gc-hint-text {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
 
@@ -916,21 +916,21 @@ const handleSaveCommittee = () => {
 }
 
 .tag-standing {
-  background-color: #eff6ff;
-  color: #1d4ed8;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .tag-adhoc {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 /* ─── Dynamic Child Sub-Table Standards (Rule 11) ─── */
 .child-table-wrapper {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   margin-top: 12px;
 }
 
@@ -941,16 +941,16 @@ const handleSaveCommittee = () => {
 }
 
 .child-table-header {
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e7eb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .child-th {
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
-  border-right: 1px solid #e5e7eb;
+  color: var(--alias-color-text-secondary, #404040);
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
   user-select: none;
 }
@@ -974,7 +974,7 @@ const handleSaveCommittee = () => {
 }
 
 .col-icon-svg {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin: 0 auto;
 }
 
@@ -983,29 +983,29 @@ const handleSaveCommittee = () => {
   text-align: center;
   font-size: 13px;
   font-weight: 500;
-  color: #737373;
-  background-color: #ffffff;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .child-tr {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.1s ease;
 }
 .child-tr:last-child {
   border-bottom: none;
 }
 .child-tr:hover {
-  background-color: #fbfcfd;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 .child-row-selected {
-  background-color: #eff6ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .child-td {
   padding: 4px 8px;
   font-size: 12.5px;
-  color: #404040;
-  border-right: 1px solid #e5e7eb;
+  color: var(--alias-color-text-secondary, #404040);
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 .child-td:last-child {
@@ -1022,7 +1022,7 @@ const handleSaveCommittee = () => {
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .child-td-col-icon {
@@ -1038,8 +1038,8 @@ const handleSaveCommittee = () => {
   min-width: 16px;
   min-height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #cbd5e1;
-  background-color: #ffffff;
+  border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   cursor: pointer;
   display: inline-grid;
   place-content: center;
@@ -1052,12 +1052,12 @@ const handleSaveCommittee = () => {
 
 .table-checkbox:hover:not(:checked) {
   border-color: #94a3b8;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .table-checkbox:checked {
-  background-color: #0B529C;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpolyline points='3.5 8.5 6.5 11.5 12.5 5.5'/%3e%3c/svg%3e");
   background-position: center;
   background-repeat: no-repeat;
@@ -1071,19 +1071,19 @@ const handleSaveCommittee = () => {
   border-radius: 4px;
   padding: 0 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .child-inline-select:hover {
-  background-color: #fafafa;
-  border-color: #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .child-inline-select:focus {
-  background-color: #ffffff;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.08);
 }
 
@@ -1094,18 +1094,18 @@ const handleSaveCommittee = () => {
   border-radius: 4px;
   padding: 0 8px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
   transition: all 0.15s ease;
 }
 .child-inline-input:hover {
-  background-color: #fafafa;
-  border-color: #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .child-inline-input:focus {
-  background-color: #ffffff;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.08);
 }
 
@@ -1119,7 +1119,7 @@ const handleSaveCommittee = () => {
 .btn-row-expand {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 4px;
   display: inline-flex;
@@ -1129,14 +1129,14 @@ const handleSaveCommittee = () => {
   transition: all 0.15s ease;
 }
 .btn-row-expand:hover {
-  color: #0B529C;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-row-remove {
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 4px;
   display: inline-flex;
@@ -1146,8 +1146,8 @@ const handleSaveCommittee = () => {
   transition: all 0.15s ease;
 }
 .btn-row-remove:hover {
-  color: #ef4444;
-  background-color: #fee2e2;
+  color: var(--alias-color-icon-error, #e7000b);
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .btn-add-row {
@@ -1156,20 +1156,20 @@ const handleSaveCommittee = () => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   margin-top: 12px;
   transition: all 0.15s ease;
 }
 .btn-add-row:hover {
-  background-color: #fafafa;
-  border-color: #0B529C;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── Expand Row Modal System (Matching EmployeeCreate.vue & Academic Qualification Standard) ─── */
@@ -1186,7 +1186,7 @@ const handleSaveCommittee = () => {
 }
 
 .row-modal-container {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 16px;
   width: 100%;
   max-width: 720px;
@@ -1214,20 +1214,20 @@ const handleSaveCommittee = () => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px 16px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .row-modal-title {
   margin: 0;
   font-size: 16.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-modal-close {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
@@ -1237,8 +1237,8 @@ const handleSaveCommittee = () => {
   transition: all 0.15s ease;
 }
 .btn-modal-close:hover {
-  color: #404040;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .row-modal-body {
@@ -1265,13 +1265,13 @@ const handleSaveCommittee = () => {
 .modal-form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
 }
@@ -1293,7 +1293,7 @@ const handleSaveCommittee = () => {
 .modal-select-chevron {
   position: absolute;
   right: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
@@ -1301,15 +1301,15 @@ const handleSaveCommittee = () => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   transition: all 0.15s ease;
 }
 .modal-form-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1317,25 +1317,25 @@ const handleSaveCommittee = () => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .modal-form-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
 .modal-form-textarea {
   padding: 8px 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   resize: vertical;
@@ -1344,7 +1344,7 @@ const handleSaveCommittee = () => {
   transition: all 0.15s ease;
 }
 .modal-form-textarea:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1353,8 +1353,8 @@ const handleSaveCommittee = () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-delete {
@@ -1384,16 +1384,16 @@ const handleSaveCommittee = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-modal-ctrl-icon:hover:not(:disabled) {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 .btn-modal-ctrl-icon:disabled {
   opacity: 0.4;
@@ -1406,18 +1406,18 @@ const handleSaveCommittee = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-modal-ctrl-action:hover {
-  background-color: #f5f5f5;
-  color: #404040;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 </style>

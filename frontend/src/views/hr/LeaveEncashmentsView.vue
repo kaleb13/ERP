@@ -542,8 +542,8 @@ const formatCurrency = (val: number) => {
   align-items: center;
   gap: 20px;
   padding: 12px 16px;
-  background-color: #fafbfc;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .filter-item {
   display: flex;
@@ -553,22 +553,22 @@ const formatCurrency = (val: number) => {
 .filter-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
 .filter-select {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   outline: none;
   cursor: pointer;
 }
 .filter-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.08);
 }
 
@@ -579,7 +579,7 @@ const formatCurrency = (val: number) => {
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -604,15 +604,15 @@ const formatCurrency = (val: number) => {
   table-layout: auto;
 }
 .erp-table thead tr {
-  background-color: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
 .th-checkbox { width: 40px; padding: 0 12px !important; }
@@ -621,21 +621,21 @@ const formatCurrency = (val: number) => {
 
 .erp-table tbody tr {
   height: 38px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.12s ease;
   cursor: pointer;
 }
 .erp-table tbody tr:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .erp-table td {
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -660,7 +660,7 @@ const formatCurrency = (val: number) => {
   height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .identity-info {
   display: flex;
@@ -669,21 +669,21 @@ const formatCurrency = (val: number) => {
 }
 .table-name-primary {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
-  font-family: monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 /* Text Hierarchy */
 .td-tertiary {
-  color: #737373 !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
 }
 .td-amount-bold {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Payroll cell */
@@ -706,7 +706,7 @@ const formatCurrency = (val: number) => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -716,8 +716,8 @@ const formatCurrency = (val: number) => {
   transition: all 0.15s ease;
 }
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 .btn-action-dots:focus,
 .btn-action-dots:focus-visible,
@@ -736,8 +736,8 @@ const formatCurrency = (val: number) => {
   top: 100%;
   right: 0;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   min-width: 180px;
@@ -750,7 +750,7 @@ const formatCurrency = (val: number) => {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -761,12 +761,12 @@ const formatCurrency = (val: number) => {
   text-align: left;
 }
 .action-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
-.action-item.text-green { color: #059669; }
-.action-item.text-green:hover { background-color: #ecfdf5; }
-.action-item.text-red { color: #dc2626; }
-.action-item.text-red:hover { background-color: #fef2f2; }
+.action-item.text-green { color: var(--alias-color-text-success, #007a55); }
+.action-item.text-green:hover { background-color: var(--alias-color-background-success-surface, #ecfdf5); }
+.action-item.text-red { color: var(--alias-color-text-error, #c10007); }
+.action-item.text-red:hover { background-color: var(--alias-color-background-error-surface, #fef2f2); }
 
 /* Quick Create Modal Form Body */
 .quick-form-body {
@@ -783,7 +783,7 @@ const formatCurrency = (val: number) => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .form-row-2 {
@@ -796,8 +796,8 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 10px 14px;
 }
@@ -815,22 +815,22 @@ const formatCurrency = (val: number) => {
 .quick-staff-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .quick-staff-role {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .quick-staff-quota {
   font-size: 11px;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .quick-payout-box {
   height: 38px;
   padding: 0 12px;
   border-radius: 8px;
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid #dbeafe;
   display: flex;
   align-items: center;
@@ -838,7 +838,7 @@ const formatCurrency = (val: number) => {
 .m-val-bold {
   font-size: 14px;
   font-weight: 600;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Transitions */

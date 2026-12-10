@@ -532,8 +532,8 @@ const closeMenus = () => {
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  background-color: #fef3c7;
-  color: #d97706;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
   border-radius: 9999px;
   font-size: 11.5px;
   font-weight: 500;
@@ -556,25 +556,25 @@ const closeMenus = () => {
   justify-content: center;
   width: 36px;
   height: 36px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-more-options:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .more-dropdown-menu {
   position: absolute;
   top: 42px;
   right: 0;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   min-width: 150px;
@@ -591,14 +591,14 @@ const closeMenus = () => {
   background: none;
   border: none;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
   text-align: left;
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-clear-form {
@@ -607,19 +607,19 @@ const closeMenus = () => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-clear-form:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-save-primary {
@@ -628,7 +628,7 @@ const closeMenus = () => {
   justify-content: center;
   height: 36px;
   padding: 0 22px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13.5px;
@@ -644,8 +644,8 @@ const closeMenus = () => {
 
 /* ─── Form Cards ─── */
 .form-section-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 22px 24px;
   display: flex;
@@ -657,7 +657,7 @@ const closeMenus = () => {
   margin: 0;
   font-size: 14.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .grid-3col {
@@ -693,11 +693,11 @@ const closeMenus = () => {
 .field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .required-star {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .date-input-container {
@@ -705,20 +705,20 @@ const closeMenus = () => {
   align-items: center;
   height: 38px;
   padding: 0 10px 0 12px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   gap: 8px;
   transition: border-color 0.15s;
 }
 
 .date-input-container:focus-within {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
 .calendar-prefix-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
@@ -726,7 +726,7 @@ const closeMenus = () => {
   border: none;
   outline: none;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   width: 100%;
   background: transparent;
 }
@@ -735,8 +735,8 @@ const closeMenus = () => {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
@@ -755,16 +755,16 @@ const closeMenus = () => {
   justify-content: center;
   gap: 8px;
   padding: 18px 24px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #737373;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
   font-weight: 500;
 }
 
 .empty-preview-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* Selected Employee Card (Image 1) */
@@ -773,9 +773,9 @@ const closeMenus = () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 @media (max-width: 768px) {
@@ -809,7 +809,7 @@ const closeMenus = () => {
 .profile-name {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .profile-meta-line {
@@ -820,7 +820,7 @@ const closeMenus = () => {
 }
 
 .profile-code {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .profile-dash {
@@ -830,8 +830,8 @@ const closeMenus = () => {
 .profile-role-tag {
   display: inline-block;
   padding: 2px 8px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   font-size: 11.5px;
   font-weight: 500;
@@ -852,17 +852,17 @@ const closeMenus = () => {
 
 .profile-salary-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .salary-highlight {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
 }
 
 .profile-works-at-text {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Checkbox Panels Grid (Image 1 & 2) ─── */
@@ -880,10 +880,10 @@ const closeMenus = () => {
 }
 
 .checkbox-panel-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 18px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -895,7 +895,7 @@ const closeMenus = () => {
 
 .sub-manager-field {
   padding-top: 10px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* ─── Compensation Delta Banner ─── */
@@ -904,14 +904,14 @@ const closeMenus = () => {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 16px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
   margin-top: 4px;
 }
 
 .delta-info-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   flex-shrink: 0;
   margin-top: 1px;
 }
@@ -925,18 +925,18 @@ const closeMenus = () => {
 .delta-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #1e40af;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-subtext {
   font-size: 12px;
-  color: #1d4ed8;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── Accordion WYSIWYG Card ─── */
 .accordion-section-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 20px;
   display: flex;
@@ -955,15 +955,15 @@ const closeMenus = () => {
 .accordion-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .accordion-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .wysiwyg-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -975,8 +975,8 @@ const closeMenus = () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
 }
 
@@ -985,20 +985,20 @@ const closeMenus = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .tb-dropdown-btn:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .tb-divider {
   width: 1px;
   height: 16px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 0 4px;
 }
 
@@ -1010,7 +1010,7 @@ const closeMenus = () => {
   height: 26px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
@@ -1018,8 +1018,8 @@ const closeMenus = () => {
 }
 
 .tb-icon-btn:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .tb-spacer {
@@ -1033,10 +1033,10 @@ const closeMenus = () => {
   border: none;
   outline: none;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   resize: vertical;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   font-family: inherit;
 }
 
@@ -1045,12 +1045,12 @@ const closeMenus = () => {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .char-count-text {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

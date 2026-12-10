@@ -286,7 +286,7 @@ watch(
 .quick-modal-title {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   letter-spacing: -0.01em;
   margin: 0;
   line-height: 1.25;
@@ -309,7 +309,7 @@ watch(
 
 .btn-close-modal:hover {
   color: var(--alias-color-text-secondary, #404040);
-  background-color: var(--alias-color-bg-secondary, #f5f5f5);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* BODY */
@@ -323,7 +323,7 @@ watch(
 .quick-modal-footer {
   padding: var(--alias-spacing-xl, 16px) var(--alias-spacing-3xl, 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: var(--alias-color-bg-primary, #fafafa);
+  background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -347,16 +347,16 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-quick-more:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .quick-draft-dropdown {
@@ -364,8 +364,8 @@ watch(
   bottom: calc(100% + 6px);
   left: 0;
   min-width: 160px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   padding: 4px 0;
@@ -383,21 +383,21 @@ watch(
   background: transparent;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.1s ease;
 }
 .quick-draft-item:hover {
-  background-color: #fafafa;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .quick-draft-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .quick-draft-item:hover .quick-draft-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .footer-right {

@@ -588,7 +588,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -614,9 +614,9 @@ onUnmounted(() => {
   height: 34px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   white-space: nowrap;
 }
 
@@ -624,7 +624,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   height: 38px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
 
@@ -634,11 +634,11 @@ onUnmounted(() => {
 }
 
 .erp-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody tr.row-selected {
-  background: #f0f7ff;
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 /* ─── Cell Specifics ─── */
@@ -661,13 +661,13 @@ onUnmounted(() => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.3;
 }
 
@@ -684,10 +684,10 @@ onUnmounted(() => {
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
-.font-mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; }
+.font-mono { font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace); }
 
 /* ─── Actions ─── */
 .btn-action-dots {
@@ -699,13 +699,13 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: background 0.12s;
 }
 
 .btn-action-dots:hover {
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .action-dropdown-container {
@@ -717,7 +717,7 @@ onUnmounted(() => {
   top: 100%;
   right: 0;
   width: 200px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.06);
   z-index: 50;
@@ -739,20 +739,20 @@ onUnmounted(() => {
   background: none;
   border: none;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background 0.1s;
 }
 
-.menu-item:hover { background: #f8fafc; }
+.menu-item:hover { background: var(--alias-color-background-primary, #fafafa); }
 
 .menu-item-danger { color: #e11d48; }
-.menu-item-danger:hover { background: #fff1f2; }
+.menu-item-danger:hover { background: var(--alias-color-background-error-surface, #fef2f2); }
 
 .menu-divider {
   height: 1px;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
@@ -767,12 +767,12 @@ onUnmounted(() => {
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Quick Create Modal Styles (Rule 4 Standard) ─── */
@@ -799,7 +799,7 @@ onUnmounted(() => {
 .quick-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
@@ -812,9 +812,9 @@ onUnmounted(() => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   transition: all 0.15s ease;
@@ -825,7 +825,7 @@ onUnmounted(() => {
 }
 .quick-field-input:focus,
 .quick-field-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -838,7 +838,7 @@ onUnmounted(() => {
 .date-icon {
   position: absolute;
   left: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
@@ -847,15 +847,15 @@ onUnmounted(() => {
   height: 38px;
   padding: 0 40px 0 32px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   transition: all 0.15s ease;
 }
 .quick-field-input-date:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -863,8 +863,8 @@ onUnmounted(() => {
   position: absolute;
   right: 8px;
   padding: 2px 6px;
-  background: #e0f2fe;
-  color: #0284c7;
+  background: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 10px;
   font-weight: 600;
   border-radius: 4px;
@@ -877,8 +877,8 @@ onUnmounted(() => {
   gap: 8px;
   height: 38px;
   padding: 0 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 </style>

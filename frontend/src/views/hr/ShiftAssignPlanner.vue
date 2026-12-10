@@ -767,18 +767,18 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .btn-top-secondary:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-top-primary {
@@ -787,7 +787,7 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -807,8 +807,8 @@ const handlePublishRoster = () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   gap: 16px;
   flex-wrap: wrap;
@@ -829,17 +829,17 @@ const handlePublishRoster = () => {
 .scope-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .scope-select {
   height: 36px;
   padding: 0 10px;
   font-size: 13px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   cursor: pointer;
 }
@@ -849,10 +849,10 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 4px 10px;
   border-radius: 8px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-nav-arrow {
@@ -861,16 +861,16 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-nav-arrow:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .week-label-display {
@@ -882,21 +882,21 @@ const handlePublishRoster = () => {
 .week-primary-text {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-this-week {
   padding: 2px 8px;
   background: transparent;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-this-week:hover {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .btn-pattern-generator {
@@ -905,10 +905,10 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
-  color: #1d4ed8;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -916,15 +916,15 @@ const handlePublishRoster = () => {
 }
 
 .btn-pattern-generator:hover {
-  background-color: #dbeafe;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
 }
 
 /* Metrics Strip */
 .metrics-strip {
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 12px 20px;
 }
@@ -938,36 +938,36 @@ const handlePublishRoster = () => {
 
 .m-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .m-value {
   font-size: 22px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .m-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .metric-divider {
   width: 1px;
   height: 40px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 0 16px;
 }
 
 .metric-warn .m-value {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* Matrix Card */
 .matrix-card {
-  background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -984,8 +984,8 @@ const handlePublishRoster = () => {
 
 .roster-matrix-table th {
   padding: 10px 12px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-right: 1px solid #f8fafc;
 }
 
@@ -993,7 +993,7 @@ const handlePublishRoster = () => {
   width: 220px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .th-day {
@@ -1010,16 +1010,16 @@ const handlePublishRoster = () => {
 .day-name {
   font-size: 11.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .th-weekend {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-weekly-hrs {
@@ -1027,7 +1027,7 @@ const handlePublishRoster = () => {
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .roster-matrix-table td {
@@ -1052,7 +1052,7 @@ const handlePublishRoster = () => {
   height: 30px;
   border-radius: 8px;
   background: linear-gradient(135deg, #e0f2fe, #bae6fd);
-  color: #0284c7;
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11px;
   font-weight: 600;
   display: flex;
@@ -1069,12 +1069,12 @@ const handlePublishRoster = () => {
 .staff-name {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .staff-role {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-slot {
@@ -1083,11 +1083,11 @@ const handlePublishRoster = () => {
 }
 
 .td-slot:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .td-weekend-slot {
-  background-color: #fafbfc;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Slot Chip */
@@ -1137,39 +1137,39 @@ const handlePublishRoster = () => {
   font-size: 10px;
 }
 
-.state-pub { color: #059669; }
-.state-swp { color: #7c3aed; }
-.state-dft { color: #0B529C; }
+.state-pub { color: var(--alias-color-text-success, #007a55); }
+.state-swp { color: var(--alias-color-text-accent-primary-default, #8200db); }
+.state-dft { color: var(--alias-color-text-brand-primary, #0b529c); }
 
 /* Tag Colors */
 .shift-tag-amber {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .shift-tag-purple {
-  background-color: #f3e8ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #6b21a8;
 }
 
 .shift-tag-blue {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .shift-tag-slate {
-  background-color: #e5e5e5;
-  color: #404040;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .shift-tag-emerald {
-  background-color: #d1fae5;
-  color: #047857;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .shift-tag-rest {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   padding: 6px 8px;
   text-align: center;
 }
@@ -1181,7 +1181,7 @@ const handlePublishRoster = () => {
 
 .slot-empty-plus {
   height: 38px;
-  border: 1px dashed #e2e8f0;
+  border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1193,7 +1193,7 @@ const handlePublishRoster = () => {
 
 .slot-empty-plus:hover {
   border-color: #94a3b8;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Weekly Hours Total */
@@ -1211,14 +1211,14 @@ const handlePublishRoster = () => {
 .hrs-val {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .ot-warning-pill {
   font-size: 10px;
   font-weight: 600;
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
   padding: 1px 5px;
   border-radius: 4px;
 }
@@ -1226,7 +1226,7 @@ const handlePublishRoster = () => {
 .empty-matrix-row {
   text-align: center;
   padding: 36px 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1245,7 +1245,7 @@ const handlePublishRoster = () => {
 .modal-box {
   width: 100%;
   max-width: 460px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   overflow: hidden;
@@ -1256,27 +1256,27 @@ const handlePublishRoster = () => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
 }
 
 .btn-close:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-body-content {
@@ -1288,13 +1288,13 @@ const handlePublishRoster = () => {
 
 .modal-explainer {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
 }
 
 .slot-target-info {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-radius: 8px;
   padding: 10px 12px;
   display: flex;
@@ -1309,11 +1309,11 @@ const handlePublishRoster = () => {
 }
 
 .sti-label {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sti-val {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
 }
 
@@ -1322,29 +1322,29 @@ const handlePublishRoster = () => {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-cancel {
   height: 34px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
 .btn-cancel:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-confirm {
   height: 34px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   color: #ffffff;

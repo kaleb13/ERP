@@ -11,6 +11,7 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import TerminationNoticeModal, { type TerminationNoticePayload } from '../../components/hr/TerminationNoticeModal.vue';
 import { useToast } from '../../composables/useToast';
 import {
   separationsData,
@@ -34,6 +35,20 @@ const separationId = computed(() => Number(route.params.id) || 12);
 
 const separationCase = computed<EmployeeSeparationRecord | undefined>(() => {
   return separationsData.value.find(s => s.id === separationId.value) || separationsData.value[1];
+});
+
+// ─── Termination Notice Information Countdown Modal (Figma 7303:177102) ───
+const isNoticeModalOpen = ref(false);
+const noticePayload = computed<TerminationNoticePayload | null>(() => {
+  if (!separationCase.value) return null;
+  return {
+    caseId: separationCase.value.id,
+    caseNumber: separationCase.value.code,
+    employeeName: separationCase.value.employee_name,
+    noticeStartDate: separationCase.value.notice_date,
+    noticeEndDate: separationCase.value.last_working_date,
+    terminationGround: SEPARATION_TYPE_MAP[separationCase.value.separation_type] || separationCase.value.separation_type
+  };
 });
 
 // Breadcrumb Standard (AGENTS.md Rule 3 & 4)
@@ -237,6 +252,14 @@ const handleDisburseSettlement = () => {
               <CheckSquare :size="14" />
               <span>Exit Clearance Board</span>
             </router-link>
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              @click="isNoticeModalOpen = true"
+            >
+              <template #icon-left><Clock :size="14" /></template>
+              Termination Notice Info
+            </AppButton>
           </div>
         </div>
       </div>
@@ -576,6 +599,13 @@ const handleDisburseSettlement = () => {
 
       </div>
     </div>
+
+    <!-- Termination Notice Information Countdown Modal (Figma 7303:177102) -->
+    <TerminationNoticeModal
+      v-model="isNoticeModalOpen"
+      :notice="noticePayload"
+      @view-case="isNoticeModalOpen = false"
+    />
   </div>
 </template>
 
@@ -585,7 +615,7 @@ const handleDisburseSettlement = () => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -604,9 +634,9 @@ const handleDisburseSettlement = () => {
 
 /* Left Profile Sidebar */
 .sidebar-identity-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 24px 20px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
   display: flex;
@@ -627,33 +657,33 @@ const handleDisburseSettlement = () => {
   height: 72px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #f1f5f9;
+  border: 3px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .profile-name {
   font-size: 17px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: center;
   margin: 10px 0 2px;
 }
 
 .profile-sub {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: center;
 }
 
 .profile-dept {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   text-align: center;
   margin-top: 2px;
 }
 
 .sidebar-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 16px 0;
 }
 
@@ -671,24 +701,24 @@ const handleDisburseSettlement = () => {
 }
 
 .meta-label {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .font-mono {
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .text-success {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .text-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .sidebar-actions-block {
@@ -723,18 +753,18 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-sidebar-action.is-accent {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
 }
 
 .btn-sidebar-action.is-secondary {
-  background-color: #fafafa;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-sidebar-action.is-secondary:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* Right Content Area */
@@ -749,9 +779,9 @@ const handleDisburseSettlement = () => {
 }
 
 .content-tab-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 24px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
 }
@@ -759,31 +789,31 @@ const handleDisburseSettlement = () => {
 .section-heading {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .section-subtitle {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
 .narrative-paragraph {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 14px 16px;
   border-radius: 8px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   margin: 0;
 }
 
 .disciplinary-callout {
   display: flex;
   gap: 10px;
-  background-color: #fffbeb;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
   border: 1px solid #fef3c7;
   padding: 12px 16px;
   border-radius: 8px;
@@ -792,12 +822,12 @@ const handleDisburseSettlement = () => {
 .callout-title {
   font-size: 13px;
   font-weight: 600;
-  color: #92400e;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .callout-desc {
   font-size: 12px;
-  color: #b45309;
+  color: var(--alias-color-text-warning, #bb4d00);
   margin: 2px 0 0;
 }
 
@@ -811,7 +841,7 @@ const handleDisburseSettlement = () => {
 .btn-link-action {
   font-size: 12.5px;
   font-weight: 500;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
 }
 
@@ -825,35 +855,35 @@ const handleDisburseSettlement = () => {
 .nested-mini-table th {
   height: 32px;
   padding: 6px 12px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .nested-mini-table td {
   padding: 9px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .td-num {
   width: 32px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .td-title {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-dept {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-cleared-by {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 
@@ -866,10 +896,10 @@ const handleDisburseSettlement = () => {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 12px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 14px 18px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   margin-bottom: 20px;
 }
 
@@ -881,24 +911,24 @@ const handleDisburseSettlement = () => {
 
 .sum-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sum-val {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-net {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 14.5px;
 }
 
 .subtable-heading {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
 }
 
@@ -911,20 +941,20 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 10px;
 }
 
 .empty-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .empty-desc {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   max-width: 440px;
   margin: 0 0 18px;
   line-height: 1.5;
@@ -936,7 +966,7 @@ const handleDisburseSettlement = () => {
   height: 36px;
   padding: 0 18px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -945,8 +975,8 @@ const handleDisburseSettlement = () => {
 
 /* Approval & Governance Sign-off Box Styles */
 .approval-action-box {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 20px;
   display: flex;
@@ -973,21 +1003,21 @@ const handleDisburseSettlement = () => {
 }
 
 .icon-circle.is-pending {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .approval-box-title {
   display: block;
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 2px;
 }
 
 .approval-box-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.45;
 }
@@ -1006,7 +1036,7 @@ const handleDisburseSettlement = () => {
   height: 36px;
   padding: 0 16px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -1016,7 +1046,7 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-approval-confirm:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-approval-reject {
@@ -1026,8 +1056,8 @@ const handleDisburseSettlement = () => {
   height: 36px;
   padding: 0 14px;
   border-radius: 8px;
-  background-color: #fee2e2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-text-error, #c10007);
   font-size: 12.5px;
   font-weight: 500;
   border: none;
@@ -1036,15 +1066,15 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-approval-reject:hover {
-  background-color: #fecaca;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .certified-signoff-card {
   display: flex;
   align-items: center;
   gap: 14px;
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 10px;
   padding: 14px 18px;
 }
@@ -1053,7 +1083,7 @@ const handleDisburseSettlement = () => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: #d1fae5;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1075,14 +1105,14 @@ const handleDisburseSettlement = () => {
 .seal-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #065f46;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-pill {
   font-size: 11px;
   font-weight: 600;
-  background-color: #d1fae5;
-  color: #047857;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
   padding: 2px 8px;
   border-radius: 9999px;
 }
@@ -1092,11 +1122,11 @@ const handleDisburseSettlement = () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #047857;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .signatory-label {
-  color: #065f46;
+  color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
@@ -1105,19 +1135,19 @@ const handleDisburseSettlement = () => {
 }
 
 .signatory-time {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .cancelled-signoff-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 10px;
   padding: 14px 18px;
   font-size: 12.5px;
-  color: #991b1b;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* ─── Clearance Handoff Banners (AGENTS.md Rule 6: 8px Radius Buttons) ─── */
@@ -1128,7 +1158,7 @@ const handleDisburseSettlement = () => {
   justify-content: space-between;
   gap: 16px;
   background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border: 1px solid #bae6fd;
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 10px;
   padding: 14px 18px;
 }
@@ -1143,7 +1173,7 @@ const handleDisburseSettlement = () => {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1154,7 +1184,7 @@ const handleDisburseSettlement = () => {
 .handoff-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 3px 0;
 }
 
@@ -1172,7 +1202,7 @@ const handleDisburseSettlement = () => {
   height: 34px;
   padding: 0 14px;
   border-radius: 8px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -1183,7 +1213,7 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-handoff-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   transform: translateY(-1px);
 }
 
@@ -1193,8 +1223,8 @@ const handleDisburseSettlement = () => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background-color: #fafafa;
-  border: 1px dashed #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 10px;
   padding: 16px 20px;
 }
@@ -1203,8 +1233,8 @@ const handleDisburseSettlement = () => {
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background-color: #e0f2fe;
-  color: #0B529C;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1218,14 +1248,14 @@ const handleDisburseSettlement = () => {
 .empty-action-title {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   display: block;
   margin-bottom: 2px;
 }
 
 .empty-action-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.4;
 }
@@ -1237,7 +1267,7 @@ const handleDisburseSettlement = () => {
   height: 32px;
   padding: 0 14px;
   border-radius: 8px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -1248,6 +1278,6 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-primary-action-compact:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

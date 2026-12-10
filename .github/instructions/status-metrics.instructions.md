@@ -54,6 +54,11 @@ When implementing or refining an Operational Lifecycle Status page:
    - Card Padding: `15px 18px`, Min-height `106px`.
    - Border Radius: `14px`, Border: `1px solid #e2e8f0`.
 
+5. **Top Container Background Law (The "Above-the-Metrics" Rule)**:
+   - **NOTHING Above the Metrics (Standalone on `#FAFAFA` Canvas)**: When `<MetricCard />` KPIs are the **very first content block directly underneath `<AppBreadcrumb />`** — with NO hero card, NO page title/description header, NO utilization banner, and NO top `<BaseTabs />` above or beside them (e.g., `StockSummary.vue`, Employee Directory in `EmployeeProfile.vue`, `SupplierRegistrationsView.vue`, `PurchaseRequisitionsView.vue`, `DemandConsolidationsView.vue`, `ProcurementPolicyExceptionsView.vue`) — render `.metrics-grid` **directly on the `#FAFAFA` canvas** with NO outer white wrapper card.
+   - **ANY Section Above or Tabs Sharing the Zone (Contained Inside White Top Section)**: Whenever **any section exists above the metric cards** (e.g., an identity/hero header on a detail page like Employee Detail in `EmployeeProfile.vue`, `SupplierPortalWorkspaceView.vue`, a progress/utilization card like `ProcurementPlanDetail.vue`, a page title block like `RfqsView.vue`) **OR** whenever top `<BaseTabs />` / `<UnderlineTabs />` appear together with the metrics (e.g., `ProcurementRoutingRulesView.vue`, `ProcurementTolerancesView.vue`), **NEVER float `<MetricCard />` grids bare on the `#FAFAFA` canvas below that section or isolated inside a single tab**. Always nest `.metrics-grid` (`gap: 20px`) **inside the white top section / master workspace card** (`border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 16px; padding: 20px 24px;`), persistent above the tabs across tab switches.
+   - **No Artificial Type-Splitting Tabs**: Never add tabs solely to filter one SQL table by a lookup column (`type_lookup_value_id`) when all rows share the same schema and create form — put the type filter inside the table's `#filter-panel` instead.
+
 ---
 
 ## 3. Table Data Representation: Status, State, and Dual-Lookup Standard (Badges vs. Plain Text)

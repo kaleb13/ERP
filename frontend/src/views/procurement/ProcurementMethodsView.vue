@@ -16,10 +16,11 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Check, Trash2,
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2,
   Scale, Layers
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -38,14 +39,17 @@ import {
   type GovernanceStatus,
   categoryOptions,
   unitOptions,
+  methodEntityOptions,
   governanceStatusOptions,
   formatCurrency,
+  getEntityName,
   getGovernanceStatusLabel,
   generateMethodCode
 } from './procurementMethodData';
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const getGovernanceBadgeColor = (status: GovernanceStatus): BadgeColor => {
   if (status === 'acceptForAll') return 'success';
@@ -85,6 +89,7 @@ const methodForm = ref({
   name: '',
   description: '',
   minimum_quotations: 3,
+  entity_id: '2',
   requires_committee: false,
   requires_sealed_bid: false,
   requires_post_facto_approval: false,
@@ -99,6 +104,8 @@ const bandFormErrors = ref<{ minimum_amount?: string; maximum_amount?: string; d
 const bandForm = ref({
   minimum_amount: 0,
   maximum_amount: 50000 as number | null,
+  currency_code: 'ETB',
+  entity_id: '2',
   noLimit: false,
   is_mandatory: true,
   procurement_category_id: '',
@@ -144,7 +151,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'requires_post_facto_approval', label: 'Emergency Ratification', visible: false, sortable: true },
   { key: 'threshold_bands', label: 'Configured Bands', visible: true, sortable: false },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -338,6 +345,7 @@ const openCreateModal = () => {
     name: '',
     description: '',
     minimum_quotations: 3,
+    entity_id: '2',
     requires_committee: false,
     requires_sealed_bid: false,
     requires_post_facto_approval: false,
@@ -354,6 +362,7 @@ const handleExpandFullForm = () => {
     query: {
       name: methodForm.value.name || undefined,
       minimum_quotations: String(methodForm.value.minimum_quotations || 3),
+      entity_id: methodForm.value.entity_id,
       requires_committee: methodForm.value.requires_committee ? '1' : undefined,
       requires_sealed_bid: methodForm.value.requires_sealed_bid ? '1' : undefined,
       is_open_invitation: methodForm.value.is_open_invitation ? '1' : undefined,
@@ -364,20 +373,8 @@ const handleExpandFullForm = () => {
 };
 
 const openEditModal = (item: PurchaseMethodRecord) => {
-  editingMethodId.value = item.id;
-  methodFormErrors.value = {};
-  methodForm.value = {
-    code: item.code,
-    name: item.name,
-    description: item.description || '',
-    minimum_quotations: item.minimum_quotations,
-    requires_committee: item.requires_committee,
-    requires_sealed_bid: item.requires_sealed_bid,
-    requires_post_facto_approval: item.requires_post_facto_approval,
-    allows_single_source: item.allows_single_source,
-    is_open_invitation: item.is_open_invitation
-  };
-  showMethodModal.value = true;
+  closeActionMenu();
+  router.push({ path: '/procurement/methods/create', query: { editId: String(item.id) } });
 };
 
 const handleSaveMethod = () => {
@@ -390,6 +387,8 @@ const handleSaveMethod = () => {
     return;
   }
 
+  const resolvedEntityId = methodForm.value.entity_id ? Number(methodForm.value.entity_id) : null;
+
   if (editingMethodId.value) {
     const idx = purchaseMethodsStore.value.findIndex((m) => m.id === editingMethodId.value);
     if (idx !== -1) {
@@ -398,6 +397,7 @@ const handleSaveMethod = () => {
         ...existing,
         name: methodForm.value.name.trim(),
         minimum_quotations: Number(methodForm.value.minimum_quotations),
+        entity_id: resolvedEntityId,
         requires_committee: methodForm.value.requires_committee,
         requires_sealed_bid: methodForm.value.requires_sealed_bid,
         requires_post_facto_approval: methodForm.value.requires_post_facto_approval,
@@ -425,7 +425,7 @@ const handleSaveMethod = () => {
       requires_post_facto_approval: methodForm.value.requires_post_facto_approval,
       allows_single_source: methodForm.value.allows_single_source,
       is_open_invitation: methodForm.value.is_open_invitation,
-      entity_id: 2,
+      entity_id: resolvedEntityId,
       status: 'acceptForAll',
       state: 'active'
     };
@@ -443,6 +443,8 @@ const openAddBandModal = () => {
   bandForm.value = {
     minimum_amount: 0,
     maximum_amount: 50000,
+    currency_code: 'ETB',
+    entity_id: '2',
     noLimit: false,
     is_mandatory: true,
     procurement_category_id: '',
@@ -459,6 +461,8 @@ const openEditBandModal = (band: PurchaseMethodThresholdRecord) => {
   bandForm.value = {
     minimum_amount: band.minimum_amount,
     maximum_amount: band.maximum_amount,
+    currency_code: band.currency_code || 'ETB',
+    entity_id: String(band.entity_id || 2),
     noLimit: band.maximum_amount === null,
     is_mandatory: band.is_mandatory,
     procurement_category_id: band.procurement_category_id ? String(band.procurement_category_id) : '',
@@ -490,6 +494,8 @@ const handleSaveBand = () => {
         ...thresholdBandsStore.value[idx],
         minimum_amount: minAmt,
         maximum_amount: maxAmt,
+        currency_code: bandForm.value.currency_code || 'ETB',
+        entity_id: Number(bandForm.value.entity_id) || 2,
         is_mandatory: bandForm.value.is_mandatory,
         procurement_category_id: bandForm.value.procurement_category_id ? Number(bandForm.value.procurement_category_id) : null,
         category_name: category ? category.label.split(' (')[0] : 'All Categories',
@@ -510,7 +516,7 @@ const handleSaveBand = () => {
       method_code: inspectingMethod.value.code,
       minimum_amount: minAmt,
       maximum_amount: maxAmt,
-      currency_code: 'ETB',
+      currency_code: bandForm.value.currency_code || 'ETB',
       is_mandatory: bandForm.value.is_mandatory,
       procurement_category_id: bandForm.value.procurement_category_id ? Number(bandForm.value.procurement_category_id) : null,
       category_name: category ? category.label.split(' (')[0] : 'All Categories',
@@ -518,7 +524,7 @@ const handleSaveBand = () => {
       unit_name: unit ? unit.label.split(' (')[0] : 'All Buying Desks',
       effective_from: bandForm.value.effective_from,
       effective_to: bandForm.value.effective_to || null,
-      entity_id: 2,
+      entity_id: Number(bandForm.value.entity_id) || 2,
       state: 'active'
     });
     showLocalToast('Added threshold band to method.');
@@ -537,16 +543,27 @@ const closeBandActionMenu = () => {
   activeBandActionMenuId.value = null;
 };
 
-const handleToggleBandState = (band: PurchaseMethodThresholdRecord) => {
-  band.state = band.state === 'active' ? 'inactive' : 'active';
-  showLocalToast(`Marked band as ${band.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleBandState = async (band: PurchaseMethodThresholdRecord) => {
   closeBandActionMenu();
+  const nextState = band.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Threshold Band',
+    entityName: `Threshold Band #${band.id}`
+  });
+  if (!ok) return;
+  band.state = nextState;
+  showLocalToast(`Marked band as ${band.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDeleteBand = (band: PurchaseMethodThresholdRecord) => {
+const handleDeleteBand = async (band: PurchaseMethodThresholdRecord) => {
+  closeBandActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Threshold Band',
+    entityName: `Threshold Band #${band.id}`
+  });
+  if (!ok) return;
   thresholdBandsStore.value = thresholdBandsStore.value.filter((b) => b.id !== band.id);
   showLocalToast('Threshold band removed.');
-  closeBandActionMenu();
 };
 
 // ─── Row Actions & Detail View ───
@@ -564,29 +581,57 @@ const openDetailView = (item: PurchaseMethodRecord) => {
   activeBandActionMenuId.value = null;
 };
 
-const handleToggleState = (item: PurchaseMethodRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
-  showLocalToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleState = async (item: PurchaseMethodRecord) => {
   closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Purchase Method',
+    entityName: item.name
+  });
+  if (!ok) return;
+  item.state = nextState;
+  showLocalToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDelete = (item: PurchaseMethodRecord) => {
+const handleBatchDeactivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? purchaseMethodsStore.value.find((m) => m.id === selectedRowIds.value[0]) : undefined;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Purchase Method' : 'Purchase Methods',
+    entityName: single ? single.name : `${count} selected purchase methods`,
+    count
+  });
+  if (!ok) return;
+  selectedRowIds.value.forEach((id) => {
+    const item = purchaseMethodsStore.value.find((m) => m.id === id);
+    if (item) item.state = 'inactive';
+  });
+  selectedRowIds.value = [];
+  showLocalToast(`Deactivated ${count} selected method${count === 1 ? '' : 's'}.`);
+};
+
+const handleDelete = async (item: PurchaseMethodRecord) => {
+  closeActionMenu();
   const bands = thresholdBandsStore.value.filter((b) => b.purchase_method_id === item.id);
   if (bands.length > 0) {
     showLocalToast(`Cannot delete "${item.name}" while threshold bands are configured for it.`, 'error');
-    closeActionMenu();
     return;
   }
+  const ok = await confirmDelete({
+    entityType: 'Purchase Method',
+    entityName: item.name
+  });
+  if (!ok) return;
   purchaseMethodsStore.value = purchaseMethodsStore.value.filter((m) => m.id !== item.id);
   selectedRowIds.value = selectedRowIds.value.filter((i) => i !== item.id);
   if (inspectingMethod.value?.id === item.id) {
     inspectingMethod.value = null;
   }
   showLocalToast(`Deleted "${item.name}".`);
-  closeActionMenu();
 };
 
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
   const selectedSet = new Set(selectedRowIds.value);
   const blocked = purchaseMethodsStore.value.some(
     (m) => selectedSet.has(m.id) && thresholdBandsStore.value.some((b) => b.purchase_method_id === m.id)
@@ -595,8 +640,18 @@ const handleBatchDelete = () => {
     showLocalToast('Some selected methods have threshold bands. Remove those bands before deleting.', 'error');
     return;
   }
+  const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Purchase Method' : 'Purchase Methods',
+    entityName:
+      count === 1
+        ? purchaseMethodsStore.value.find((m) => m.id === selectedRowIds.value[0])?.name ?? '1 selected method'
+        : `${count} selected purchase methods`,
+    count
+  });
+  if (!ok) return;
   purchaseMethodsStore.value = purchaseMethodsStore.value.filter((m) => !selectedSet.has(m.id));
-  showLocalToast(`Deleted ${selectedRowIds.value.length} selected methods.`);
+  showLocalToast(`Deleted ${count} selected methods.`);
   selectedRowIds.value = [];
 };
 
@@ -622,7 +677,17 @@ onUnmounted(() => {
   <div class="purchase-methods-page">
     <!-- ═══ BREADCRUMB NAVIGATION (Rule 3: Exact Page Name Only) ═══ -->
     <div class="breadcrumb-container">
-      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingMethod"
+            size="sm"
+            :color="getGovernanceBadgeColor(inspectingMethod.status)"
+          >
+            {{ getGovernanceStatusLabel(inspectingMethod.status) }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -635,14 +700,6 @@ onUnmounted(() => {
           <div>
             <h2 class="detail-title">{{ inspectingMethod.name }}</h2>
             <span class="detail-code">{{ inspectingMethod.code }}</span>
-          </div>
-          <div class="detail-badges">
-            <BaseBadge size="sm" :color="getGovernanceBadgeColor(inspectingMethod.status)">
-              {{ getGovernanceStatusLabel(inspectingMethod.status) }}
-            </BaseBadge>
-            <BaseBadge size="sm" :color="inspectingMethod.state === 'active' ? 'success' : 'gray'">
-              {{ inspectingMethod.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
           </div>
         </div>
 
@@ -675,6 +732,10 @@ onUnmounted(() => {
             <span class="meta-label">Emergency Post-Facto Ratification</span>
             <span class="meta-value">{{ inspectingMethod.requires_post_facto_approval ? 'Post-Facto Allowed' : 'Strict Pre-Approval' }}</span>
           </div>
+          <div class="meta-item">
+            <span class="meta-label">Owning Entity</span>
+            <span class="meta-value">{{ getEntityName(inspectingMethod.entity_id) }}</span>
+          </div>
         </div>
       </div>
 
@@ -694,12 +755,12 @@ onUnmounted(() => {
         <table class="erp-table members-subtable">
           <thead>
             <tr>
-              <th>Order Value Band (ETB)</th>
+              <th>Order Value Band</th>
               <th>Enforcement Mode</th>
+              <th>Entity</th>
               <th>Category Scope</th>
               <th>Buying Desk Scope</th>
-              <th>Valid From</th>
-              <th>Valid To</th>
+              <th>Effective Window</th>
               <th>State</th>
               <th class="col-actions">Actions</th>
             </tr>
@@ -721,7 +782,7 @@ onUnmounted(() => {
             >
               <td>
                 <span class="table-name-primary">
-                  {{ formatCurrency(band.minimum_amount) }} to {{ band.maximum_amount !== null ? formatCurrency(band.maximum_amount) : 'Open Ceiling (No Limit)' }}
+                  {{ formatCurrency(band.minimum_amount, band.currency_code) }} to {{ band.maximum_amount !== null ? formatCurrency(band.maximum_amount, band.currency_code) : 'Open Ceiling' }}
                 </span>
               </td>
               <td>
@@ -733,16 +794,18 @@ onUnmounted(() => {
                 </BaseBadge>
               </td>
               <td>
+                <span class="tertiary-plain-text">{{ getEntityName(band.entity_id) }}</span>
+              </td>
+              <td>
                 <span class="tertiary-plain-text">{{ band.category_name || 'All Categories' }}</span>
               </td>
               <td>
                 <span class="tertiary-plain-text">{{ band.unit_name || 'All Buying Desks' }}</span>
               </td>
               <td>
-                <span class="tertiary-plain-text">{{ formatDisplayDate(band.effective_from) }}</span>
-              </td>
-              <td>
-                <span class="tertiary-plain-text">{{ formatDisplayDate(band.effective_to, 'Indefinite') }}</span>
+                <span class="tertiary-plain-text">
+                  {{ formatDisplayDate(band.effective_from) }}{{ band.effective_to ? ` → ${formatDisplayDate(band.effective_to)}` : '' }}
+                </span>
               </td>
               <td>
                 <BaseBadge
@@ -802,7 +865,7 @@ onUnmounted(() => {
         title="Purchase Methods"
         subtitle="Statutory procurement procedures, evaluation rules, committee mandates, and order value threshold bands."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search method by name, code, or description..."
+        searchPlaceholder="Search method..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -917,7 +980,7 @@ onUnmounted(() => {
                     <span class="sr-only">Select all methods on this page</span>
                   </FormCheckbox>
                   <span>Purchase Method</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -928,7 +991,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Quotation Rule</span>
-                  <ArrowUpDown v-if="currentSort === 'minimum_quotations'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'minimum_quotations'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -939,7 +1002,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Committee Mandate</span>
-                  <ArrowUpDown v-if="currentSort === 'requires_committee'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'requires_committee'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -970,7 +1033,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown v-if="currentSort === 'status'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'status'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -981,7 +1044,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1152,27 +1215,17 @@ onUnmounted(() => {
 
     <!-- ═══ SELECTION FLOATING BAR (AGENTS.md Table Architecture) ═══ -->
     <TableFloatingBar
+      :show="selectedRowIds.length > 0"
       :selected-count="selectedRowIds.length"
+      :total-count="filteredMethods.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      @selectAll="selectedRowIds = filteredMethods.map(m => m.id)"
+      @deactivate="handleBatchDeactivate"
+      @delete="handleBatchDelete"
       @clear="selectedRowIds = []"
-    >
-      <AppButton
-        variant="outline"
-        size="sm"
-        @click="selectedRowIds.forEach(id => {
-          const item = purchaseMethodsStore.find(m => m.id === id);
-          if (item) item.state = 'inactive';
-        }); selectedRowIds = []; showLocalToast('Deactivated selected methods.');"
-      >
-        Deactivate Selected
-      </AppButton>
-      <AppButton
-        variant="destructive"
-        size="sm"
-        @click="handleBatchDelete"
-      >
-        Delete Selected
-      </AppButton>
-    </TableFloatingBar>
+    />
 
     <!-- ═══ MODAL: CREATE / EDIT PURCHASE METHOD ═══ -->
     <QuickCreateModal
@@ -1193,13 +1246,21 @@ onUnmounted(() => {
             required
           />
 
-          <FormInput
-            v-model="methodForm.minimum_quotations"
-            type="number"
-            label="Minimum Quotations Required"
-            required
+          <FormSelect
+            v-model="methodForm.entity_id"
+            label="Entity"
+            :options="methodEntityOptions"
+            placeholder="Select Entity"
+            :searchable="true"
           />
         </div>
+
+        <FormInput
+          v-model="methodForm.minimum_quotations"
+          type="number"
+          label="Minimum Quotations Required"
+          required
+        />
 
         <!-- Rule 5: All booleans MUST use <FormCheckbox /> with Title + Description -->
         <div class="modal-checkbox-stack">
@@ -1271,9 +1332,9 @@ onUnmounted(() => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #E5E5E5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   white-space: nowrap;
 }
@@ -1284,7 +1345,7 @@ onUnmounted(() => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -1307,7 +1368,7 @@ onUnmounted(() => {
 }
 
 .sort-icon {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1315,7 +1376,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1325,11 +1386,11 @@ onUnmounted(() => {
 }
 
 .erp-row:hover {
-  background-color: #F5F5F5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .row-selected {
-  background-color: #E1EEFD;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
 }
 
 .name-cell-stack {
@@ -1339,19 +1400,19 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   font-size: 13px;
 }
 
 .table-code-subtext {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .tertiary-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1373,7 +1434,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1381,8 +1442,8 @@ onUnmounted(() => {
 }
 
 .btn-action-dots:hover {
-  background: #F5F5F5;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -1390,8 +1451,8 @@ onUnmounted(() => {
   right: 0;
   top: 32px;
   min-width: 170px;
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -1405,7 +1466,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -1414,29 +1475,29 @@ onUnmounted(() => {
 }
 
 .dropdown-item:hover {
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dropdown-divider {
   height: 1px;
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
 .dropdown-item-danger {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-item-danger .dropdown-icon {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-item-danger:hover {
-  background: #FEF2F2;
+  background: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 /* Empty State */
@@ -1453,20 +1514,20 @@ onUnmounted(() => {
 }
 
 .empty-state-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
 .empty-state-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1495,8 +1556,8 @@ onUnmounted(() => {
   align-items: center;
   height: 42px;
   padding: 0 14px;
-  background: #f5f5f5;
-  border: 1px dashed #d4d4d4;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   margin-top: 24px;
 }
@@ -1504,7 +1565,7 @@ onUnmounted(() => {
 .unlimited-label {
   font-size: 13px;
   font-weight: 500;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Detail View */
@@ -1515,8 +1576,8 @@ onUnmounted(() => {
 }
 
 .detail-card {
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -1541,22 +1602,22 @@ onUnmounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-code {
   display: inline-block;
   margin-top: 2px;
   font-size: 12px;
-  color: #737373;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .detail-badges {
@@ -1567,14 +1628,14 @@ onUnmounted(() => {
 
 .detail-desc-text {
   font-size: 13.5px;
-  color: #525252;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
 }
 
 .detail-divider {
   height: 1px;
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .detail-meta-grid {
@@ -1592,13 +1653,13 @@ onUnmounted(() => {
 .meta-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Sub-table in detail view */
@@ -1607,7 +1668,7 @@ onUnmounted(() => {
 }
 
 .subtable-row:hover {
-  background-color: #F5F5F5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .subtable-actions {
@@ -1626,19 +1687,19 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-icon-subtle:hover {
-  background-color: #F5F5F5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-danger-subtle:hover {
-  background-color: #FEF2F2;
-  color: #E7000B;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-icon-error, #e7000b);
 }
 /* Filter Panel Horizontal Wrap Standard */
 .filter-panel-grid {

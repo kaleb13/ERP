@@ -326,7 +326,7 @@ onUnmounted(() => {
 }
 
 .qmt-pagination-select-button {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--qmt-pagination-button-border, #d9d9d9);
   border-radius: var(--qmt-button-radius, 8px);
   height: 36px;
@@ -343,11 +343,11 @@ onUnmounted(() => {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-pagination-select-chevron {
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }
@@ -357,21 +357,21 @@ onUnmounted(() => {
 }
 
 .qmt-pagination-select-button:hover {
-  border-color: #a1a1a1;
-  background-color: #fafafa;
+  border-color: var(--alias-color-border-primary, #a1a1a1);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .qmt-pagination-select-button:focus,
 .qmt-pagination-select-button:focus-visible {
   outline: none;
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px var(--qmt-color-focus-ring-brand, #e1eefd);
 }
 
 /* Teleported Dropdown Menu for Per Page */
 .qmt-pagination-dropdown-menu {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   padding: 4px;
@@ -388,7 +388,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -398,18 +398,18 @@ onUnmounted(() => {
 }
 
 .qmt-pagination-dropdown-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .qmt-pagination-dropdown-item.is-active {
-  background-color: #e1eefd;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .qmt-pagination-item-check {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   margin-left: 8px;
 }
 
@@ -470,7 +470,7 @@ onUnmounted(() => {
 /* Inactive Hover */
 .qmt-pagination-segment:hover:not(.is-current):not(.is-disabled):not(.qmt-pagination-segment--ellipsis) {
   background-color: var(--qmt-pagination-bg-hover, #f5f5f5);
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Active / Current Brand Blue Cell (Figma 5624:654) */

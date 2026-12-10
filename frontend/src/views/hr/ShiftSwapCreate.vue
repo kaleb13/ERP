@@ -320,7 +320,7 @@ const handleRequest = () => {
 }
 
 .qmt-form-card {
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
@@ -388,7 +388,7 @@ const handleRequest = () => {
 }
 
 .required-star {
-  color: var(--primitive-color-red-600, #e7000b);
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .select-wrapper {
@@ -400,7 +400,7 @@ const handleRequest = () => {
   width: 100%;
   height: 42px;
   padding: 0 14px;
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: var(--alias-radius-lg, 8px);
   font-size: 14px;

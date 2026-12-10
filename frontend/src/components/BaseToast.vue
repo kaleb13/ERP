@@ -271,9 +271,9 @@ const toastClasses = computed(() => [
   height: 32px;
   padding: 0 12px;
   border-radius: var(--qmt-button-radius, 8px);
-  border: 1px solid #d4d4d4;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -294,9 +294,9 @@ const toastClasses = computed(() => [
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--alias-radius-md, 6px);
   border: none;
   background: transparent;
   color: var(--_toast-close-fg);

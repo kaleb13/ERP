@@ -692,7 +692,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .metric-active {
-  border: 1.5px solid #0B529C !important;
+  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c) !important;
 }
 
 /* Tabs wrapper */
@@ -723,22 +723,22 @@ const formatDateRange = (start: string, end: string) => {
 
 .table-emp-name {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 
 .table-emp-code {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373 !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
   font-size: 12.5px;
 }
 
 .workflow-stage-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
 }
 
@@ -755,16 +755,16 @@ const formatDateRange = (start: string, end: string) => {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Modal Styles */
@@ -780,7 +780,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .modal-container {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 10px;
   width: 100%;
   max-width: 540px;
@@ -800,21 +800,21 @@ const formatDateRange = (start: string, end: string) => {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close-modal {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
 }
 
 .btn-close-modal:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-body-content {
@@ -825,8 +825,8 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .dossier-review-card {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 16px;
   display: flex;
@@ -856,12 +856,12 @@ const formatDateRange = (start: string, end: string) => {
 .candidate-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .candidate-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .balance-badge-box {
@@ -873,20 +873,20 @@ const formatDateRange = (start: string, end: string) => {
 
 .balance-badge-label {
   font-size: 10.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .balance-badge-val {
   font-size: 12.5px;
   font-weight: 600;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .request-meta-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-top: 10px;
 }
 
@@ -898,22 +898,22 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .meta-k {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-v {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .highlight-val {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .reason-quote-box {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   padding: 8px 12px;
 }
@@ -921,14 +921,14 @@ const formatDateRange = (start: string, end: string) => {
 .reason-quote-label {
   display: block;
   font-size: 10.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 2px;
 }
 
 .reason-quote-text {
   margin: 0;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-style: italic;
   line-height: 1.4;
 }
@@ -949,7 +949,7 @@ const formatDateRange = (start: string, end: string) => {
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 22px 18px 22px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-reject-modal {
@@ -960,7 +960,7 @@ const formatDateRange = (start: string, end: string) => {
   padding: 0 16px;
   border-radius: 8px;
   border: 1px solid #fee2e2;
-  background-color: #fff1f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
   color: #e11d48;
   font-size: 13px;
   font-weight: 500;
@@ -969,7 +969,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .btn-reject-modal:hover {
-  background-color: #ffe4e6;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .btn-approve-modal {
@@ -980,7 +980,7 @@ const formatDateRange = (start: string, end: string) => {
   padding: 0 18px;
   border-radius: 8px;
   border: none;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;

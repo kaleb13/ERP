@@ -658,7 +658,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -682,7 +682,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -694,7 +694,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   transition: background-color 0.15s ease;
 }
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .filter-dropdown-wrap {
@@ -718,9 +718,9 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -728,8 +728,8 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -738,7 +738,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   transition: background-color 0.12s ease;
 }
 .clickable-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox,
@@ -753,7 +753,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   accent-color: #0B529C;
   cursor: pointer;
 }
@@ -767,16 +767,16 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Rule 5: Tertiary color #737373 for all texts in subsequent columns */
 .table-text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -797,21 +797,21 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
 .btn-action-dots:hover {
-  background-color: #e5e5e5;
-  color: #404040;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .dropdown-action-menu {
   position: absolute;
   right: 0;
   top: 32px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   width: 170px;
@@ -827,13 +827,13 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   border: none;
   background: transparent;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
   text-align: left;
 }
 .dropdown-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Empty State */
@@ -850,18 +850,18 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   margin: 0 auto;
 }
 .empty-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 6px;
 }
 .empty-title {
   font-size: 14.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .empty-desc {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 .empty-btn {
@@ -881,18 +881,18 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 .form-label.required::after {
   content: ' *';
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 .modal-flags-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 </style>

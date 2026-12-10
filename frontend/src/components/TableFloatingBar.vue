@@ -16,7 +16,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { 
   Copy, Pencil, Trash2, RotateCw, MoreVertical, 
   CheckCircle2, XCircle, Clock, Lock, History, 
-  Download, ToggleLeft, X, GripVertical
+  Download, ToggleLeft, ToggleRight, X, GripVertical
 } from 'lucide-vue-next';
 
 interface Props {
@@ -26,10 +26,13 @@ interface Props {
   totalCount?: number;
   total?: number;
   showChangeStatus?: boolean;
+  showActivate?: boolean;
   showDuplicate?: boolean;
   showEdit?: boolean;
   showDelete?: boolean;
   showMore?: boolean;
+  showExport?: boolean;
+  showDeactivate?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -39,15 +42,19 @@ const props = withDefaults(defineProps<Props>(), {
   totalCount: 0,
   total: 0,
   showChangeStatus: true,
+  showActivate: false,
   showDuplicate: true,
   showEdit: true,
   showDelete: true,
-  showMore: true
+  showMore: true,
+  showExport: true,
+  showDeactivate: true
 });
 
 const emit = defineEmits<{
   (e: 'selectAll'): void;
   (e: 'changeStatus', status: string): void;
+  (e: 'activate'): void;
   (e: 'duplicate'): void;
   (e: 'edit'): void;
   (e: 'delete'): void;
@@ -75,7 +82,6 @@ const isVisible = computed<boolean>(() => {
 // Popover states
 const showStatusPopover = ref(false);
 const showMorePopover = ref(false);
-const showTooltip = ref(false);
 
 const toggleStatusPopover = (event: MouseEvent) => {
   event.stopPropagation();
@@ -124,8 +130,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Transition name="floating-slide">
-    <div v-if="isVisible" class="floating-action-bar-wrap">
+  <Teleport to="body">
+    <Transition name="floating-slide" appear>
+      <div v-if="isVisible" class="floating-action-bar-wrap">
       <div class="floating-action-bar" @click.stop>
         <!-- Drag Handle (6 dots) -->
         <div class="floating-grip" title="Bulk Action Bar">
@@ -167,29 +174,46 @@ onUnmounted(() => {
             <!-- Status Dropdown Popover (Image 2) -->
             <Transition name="popover-fade">
               <div v-if="showStatusPopover" class="floating-popover-menu status-popover">
-                <button type="button" class="popover-item text-neutral-800" @click="handleSelectStatus('Approved')">
+                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Approved')">
                   <CheckCircle2 :size="15" class="icon-success flex-shrink-0" />
                   <span>Approve</span>
                 </button>
-                <button type="button" class="popover-item text-neutral-800" @click="handleSelectStatus('Rejected')">
+                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Rejected')">
                   <XCircle :size="15" class="icon-error flex-shrink-0" />
                   <span>Reject</span>
                 </button>
-                <button type="button" class="popover-item text-neutral-800" @click="handleSelectStatus('Pending')">
+                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Pending')">
                   <Clock :size="15" class="icon-warning flex-shrink-0" />
                   <span>Pending</span>
                 </button>
-                <button type="button" class="popover-item text-neutral-800" @click="handleSelectStatus('Locked')">
+                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Locked')">
                   <Lock :size="15" class="icon-tertiary flex-shrink-0" />
                   <span>Locked</span>
                 </button>
-                <button type="button" class="popover-item text-neutral-800" @click="handleSelectStatus('Expired')">
+                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Expired')">
                   <History :size="15" class="icon-tertiary flex-shrink-0" />
                   <span>Expired</span>
                 </button>
               </div>
             </Transition>
           </div>
+
+          <!-- Optional Activate action -->
+          <button
+            v-if="props.showActivate"
+            type="button"
+            class="floating-btn"
+            @click="$emit('activate')"
+          >
+            <ToggleRight :size="14" class="icon-success" />
+            <span>Activate</span>
+          </button>
+
+          <!-- Optional caller-provided custom action slots -->
+          <slot name="custom-actions" />
+          <slot name="extra-actions" />
+          <slot name="actions" />
+          <slot />
 
           <!-- 2. Duplicate -->
           <button 
@@ -224,36 +248,29 @@ onUnmounted(() => {
             <span class="icon-error font-medium">Delete</span>
           </button>
 
-          <div v-if="props.showMore" class="floating-sep" />
+          <div v-if="props.showMore && (props.showExport || props.showDeactivate)" class="floating-sep" />
 
           <!-- 5. More Actions (...) -->
-          <div v-if="props.showMore" class="relative">
+          <div v-if="props.showMore && (props.showExport || props.showDeactivate)" class="relative">
             <button 
               type="button" 
               class="floating-btn-icon" 
               :class="{ 'is-active': showMorePopover }"
               @click="toggleMorePopover"
-              @mouseenter="showTooltip = true"
-              @mouseleave="showTooltip = false"
               title="More Actions"
+              aria-label="More bulk actions"
             >
               <MoreVertical :size="15" class="icon-secondary" />
             </button>
 
-            <!-- Tooltip Prompt (Image 2) -->
-            <div v-if="showTooltip && !showMorePopover" class="floating-info-tooltip">
-              <span>This is needed or available if there are more than 4 bulk actions.</span>
-              <div class="tooltip-arrow-left" />
-            </div>
-
-            <!-- More Popover (Image 2) -->
+            <!-- More Popover -->
             <Transition name="popover-fade">
               <div v-if="showMorePopover" class="floating-popover-menu more-popover">
-                <button type="button" class="popover-item text-neutral-800" @click="handleExport">
+                <button v-if="props.showExport" type="button" class="popover-item text-qmt-text-secondary" @click="handleExport">
                   <Download :size="15" class="icon-secondary flex-shrink-0" />
                   <span>Export</span>
                 </button>
-                <button type="button" class="popover-item text-neutral-800" @click="handleDeactivate">
+                <button v-if="props.showDeactivate" type="button" class="popover-item text-qmt-text-secondary" @click="handleDeactivate">
                   <ToggleLeft :size="15" class="icon-secondary flex-shrink-0" />
                   <span>Deactivate</span>
                 </button>
@@ -268,12 +285,14 @@ onUnmounted(() => {
           class="floating-close-btn" 
           @click="handleClose" 
           title="Clear Selection"
+          aria-label="Clear selection"
         >
           <X :size="13" />
         </button>
       </div>
     </div>
-  </Transition>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -282,8 +301,9 @@ onUnmounted(() => {
   bottom: 28px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1050;
+  z-index: 12000;
   pointer-events: none;
+  max-width: calc(100vw - 32px);
 }
 
 .floating-action-bar {
@@ -325,7 +345,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -383,7 +403,7 @@ onUnmounted(() => {
 
 .status-pill-btn {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 0 12px;
 }
 .status-pill-btn:hover,
@@ -397,7 +417,7 @@ onUnmounted(() => {
 }
 
 .btn-delete:hover {
-  background-color: var(--primitive-color-red-50, #fef2f2);
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .floating-btn-icon {
@@ -421,13 +441,13 @@ onUnmounted(() => {
 }
 
 .floating-close-btn {
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--alias-radius-md, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--alias-color-background-hover, #f5f5f5);
+  background: transparent;
   border: none;
   color: var(--qmt-icon-tertiary, #737373);
   cursor: pointer;
@@ -435,7 +455,7 @@ onUnmounted(() => {
   transition: all 0.15s ease;
 }
 .floating-close-btn:hover {
-  background-color: var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--qmt-icon-secondary, #404040);
 }
 
@@ -443,7 +463,7 @@ onUnmounted(() => {
 .floating-popover-menu {
   position: absolute;
   bottom: calc(100% + 12px);
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 14px;
   box-shadow: 0 18px 30px -4px rgba(0, 0, 0, 0.14), 0 6px 14px -3px rgba(0, 0, 0, 0.08);
@@ -452,7 +472,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 1060;
+  z-index: 12010;
 }
 
 .status-popover {
@@ -473,14 +493,14 @@ onUnmounted(() => {
   background: transparent;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   width: 100%;
   transition: background-color 0.12s ease;
 }
 .popover-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ─── Tooltip Prompt (Image 2) ─── */

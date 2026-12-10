@@ -28,6 +28,10 @@ Before creating any new screen or editing existing layouts, AI agents MUST refer
   - Frame [`10716:32900`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10716-32900) — Reusable Comparison / Transition reference (Current white card vs. Proposed QMT brand-blue `#F1F7FE` / `#BDDBFA` / `#0B529C` card, policy warning callout, brand-blue delta summary)
   - Frame [`10703:39712`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10703-39712) — Reusable Transition / Change Proposal Create & Detail reference
 - **Column Presets Strips**: Frames `10178:34623` to `10178:34653` (Column-First pre-styled vertical columns)
+- **Information & Alert Banners (`Alert - 2`)**: Component Set [`10777:60848`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10777-60848) (key `b6227631ee40dda6c8b58f547661af196fb8b7e2`) — **MANDATORY for all persistent inline information, warning, error, success, policy, and delta banners**. NEVER build banner frames from scratch!
+  - **Variants (`10`)**: `Type` (`Subtle`, `Outline`) × `Status` (`Default`, `Info`, `Success`, `Warning`, `Error`)
+  - **Boolean Properties (`7`)**: `Show icon#5976:0` (`true`), `Show description#5976:11` (`true`), `Show title badge#5990:0` (`false` — inline pill beside `Title`), `Show badge section#5990:11` (`false` — 3-badge row below description), `Show actions#5976:22` (`false` — bottom inline actions), `Show Button#11052:0` (`false` — right-aligned trailing action button, e.g. `Open PEX-0015`), `Show close#5976:33` (`false` — dismiss `×`).
+- **Transient Feedback Toasts (`Toast`)**: Component Set [`10178:13172`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10178-13172) (`Color=success|error|info|warning|default`, `Type=flat`, `Radius=md`) inside `Common` (`10178:12443`).
 
 ### Mandatory Execution Protocol:
 1. **Never build a screen from scratch**: Duplicate the appropriate base template above. This ensures 100% of the QMT component links, 1440px desktop constraints, 284px sidebar, 86px header, auto-layout paddings, and typography styles are already linked and pixel-perfect.
@@ -215,6 +219,8 @@ Whenever creating or reviewing designs in Figma or implementing them in the ERP 
 | `<BadgeGroup>` | **`BadgeGroup`** ([Figma `5221:28673`](https://www.figma.com/design/EVkNwnkJXcHROkdv2QqXoU/QMT-team-library?node-id=5221-28673)) | Compound badge: inner pill (`badgeLabel`), outer text (`message`), optional trailing action arrow (`arrow`). |
 | `<SaveStateBadge>` | **`Save state badge`** | Placed strictly inside `<AppBreadcrumb><template #badge>` to indicate cloud synchronization status. |
 | `<MetricCard>` | **`MetricCard`** | Top KPI cards on operational pages: label (`#737373`, 12.5px), value (`#404040`, 24px), subtext (`#737373`, 12px), 14px radius. |
+| `<BaseAlert>` | **`Alert - 2`** ([Figma `10777:60848`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10777-60848)) | Persistent in-context info/warning/error/success/delta banners (`Type=Subtle|Outline`, `Status=Default|Info|Success|Warning|Error`) with 7 native boolean props (`Show icon`, `Show description`, `Show title badge`, `Show badge section`, `Show actions`, `Show Button`, `Show close`). Never hand-build banner frames. |
+| `useToast()` / `<BaseToast>` | **`Toast`** ([Figma `10178:13172`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10178-13172)) | Transient global toast notification (`Color=success|error|info|warning|default`, `Type=flat`, `Radius=md`). |
 
 ### 3. Form Controls & Inputs
 | ERP Code Component | Canonical QMT Figma Component / Variant | Visual & Behavioral Contract |
@@ -260,11 +266,12 @@ Whenever creating or reviewing designs in Figma or implementing them in the ERP 
 | **`icon-warning`** | `#E17100` | Cautionary threshold and pending action icon color. |
 | **`icon-info`** | `#0084D1` | Informational callout icon color. |
 
-### Conditional Expandable Checkbox Card (`FormCheckboxCard`)
+### Conditional Expandable Checkbox Card (`FormCheckboxCard`) — Real SQL `bool` Only
 - **Figma Reference Nodes**: Collapsed [`10415:37682`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10415-37682) · Expanded [`10415:37687`](https://www.figma.com/design/05qJWp6THRmHsOuLX8oc5U/Haleta-ERP---Procurement-Module?node-id=10415-37687).
+- **Strict Real-Boolean Rule**: ONLY use `FormCheckboxCard` when the SQL schema contains a **real `bool` column** that activates dependent companion inputs (e.g., `bid_bond_required`, `price_revision_allowed`, `auto_renew`). NEVER invent phantom/synthetic checkbox cards for nullable scalar, date, or FK columns (`minimum_amount`, `maximum_amount`, `minimum_pass_score`, `maximum_order_value`, `expires_at`, `revised_from_id`, `negotiated_at`) — render those directly as plain optional inputs. Plain standalone boolean checkboxes MUST sit directly on the white card surface with zero `#FAFAFA` background and zero border.
+- **Zero Backend Fields & Strict 3-Word Create CTA**: Never render backend-managed/computed fields (`revision_number`, `evaluated_by`, `recommended_at`, `overall_score`, disabled line totals, `qualification_verified_at`) on Create screens. Every Create screen's primary top-right button MUST strictly read **`Save`**, **`Submit`**, or **`Request`** — never any other wording.
 - **Collapsed State**: Primary background (`#FAFAFA`) with subtle border (`1px solid #E5E5E5`), `12px` radius, containing only the checkbox with title & description.
 - **Expanded State**: White card background (`#FFFFFF`) with subtle border (`1px solid #E5E5E5`), `12px` radius, revealing the conditional input(s) inside.
-- **Reversible Behavior**: Depending on the schema meaning, the checkbox may either be **unchecked when collapsed / checked when expanded** (boolean-gated feature) or **checked when collapsed / unchecked when expanded** (nullable sentinel like *"No Minimum Floor"* or *"Unlimited / Open Ceiling"*).
 
 ---
 

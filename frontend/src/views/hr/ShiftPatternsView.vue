@@ -390,7 +390,7 @@ const handleSaveQuick = () => {
 <style scoped>
 .shift-patterns-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -402,8 +402,8 @@ const handleSaveQuick = () => {
 
 /* ─── TOP HEADER CARD (Figma Node 6106:153854 & 6447:149782) ─── */
 .patterns-top-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -422,7 +422,7 @@ const handleSaveQuick = () => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   line-height: 30px;
 }
@@ -430,7 +430,7 @@ const handleSaveQuick = () => {
 .page-subtitle {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 20px;
 }
@@ -440,8 +440,8 @@ const handleSaveQuick = () => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: #0B529C;
-  border: 1px solid #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -454,7 +454,7 @@ const handleSaveQuick = () => {
 }
 
 .btn-create-pattern:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── CONTENT LAYOUT (Figma Node 6106:153859 & 6447:149787) ─── */
@@ -468,8 +468,8 @@ const handleSaveQuick = () => {
 /* ─── LEFT COLUMN: PATTERNS LIST (Figma Node 6106:153860) ─── */
 .patterns-list-panel {
   width: 383px;
-  background: #ffffff;
-  border: 1px solid #d4d4d4;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 16px;
   padding: 24px 0;
   display: flex;
@@ -512,11 +512,11 @@ const handleSaveQuick = () => {
   width: 100%;
   height: 44px;
   padding: 10px 14px 10px 42px;
-  background: #ffffff;
-  border: 1px solid #d5d7da;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 15px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   box-shadow: 0 1px 1px rgba(10, 13, 18, 0.05);
   transition: border-color 0.15s ease;
@@ -527,7 +527,7 @@ const handleSaveQuick = () => {
 }
 
 .search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .btn-filter {
@@ -536,19 +536,19 @@ const handleSaveQuick = () => {
   gap: 8px;
   height: 44px;
   padding: 10px 18px;
-  background: #ffffff;
-  border: 1px solid #d9d9d9;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   transition: background-color 0.15s ease;
 }
 
 .btn-filter:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* Patterns Stack */
@@ -560,8 +560,8 @@ const handleSaveQuick = () => {
 }
 
 .pattern-item-card {
-  background: #ffffff;
-  border: 1px solid #d4d4d4;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 12px;
   padding: 14px 18px;
   display: flex;
@@ -572,11 +572,11 @@ const handleSaveQuick = () => {
 }
 
 .pattern-item-card:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .pattern-item-card.active {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .pattern-item-top {
@@ -594,7 +594,7 @@ const handleSaveQuick = () => {
 .pattern-name {
   font-size: 16px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
 }
 
@@ -604,20 +604,20 @@ const handleSaveQuick = () => {
   justify-content: center;
   background: transparent;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 2px;
   border-radius: 4px;
 }
 
 .btn-item-more:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .pattern-shift-subtitle {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
@@ -634,25 +634,25 @@ const handleSaveQuick = () => {
 }
 
 .badge-global {
-  background: #d0fae5;
-  color: #007a55;
+  background: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .badge-pending {
-  background: #fef3c6;
-  color: #bb4d00;
+  background: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .badge-accepted {
-  background: #f0f9ff;
-  color: #0069a8;
+  background: var(--alias-color-background-info-surface, #f0f9ff);
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 /* ─── RIGHT COLUMN: DETAIL CARD (Figma Node 6106:153889 & 6447:149817) ─── */
 .pattern-detail-panel {
   flex: 1;
-  background: #ffffff;
-  border: 1px solid #e9eaeb;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(10, 13, 18, 0.1), 0 1px 2px rgba(10, 13, 18, 0.06);
   overflow: hidden;
@@ -670,7 +670,7 @@ const handleSaveQuick = () => {
   align-items: flex-start;
   justify-content: space-between;
   padding: 16px 24px;
-  border-bottom: 1px solid #d4d4d4;
+  border-bottom: 1px solid var(--alias-color-border-primary, #d4d4d4);
   gap: 16px;
 }
 
@@ -689,7 +689,7 @@ const handleSaveQuick = () => {
 .detail-name {
   font-size: 16px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
   margin: 0;
 }
@@ -697,7 +697,7 @@ const handleSaveQuick = () => {
 .detail-subtitle {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0;
 }
@@ -707,10 +707,10 @@ const handleSaveQuick = () => {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: #ffffff;
-  border: 1px solid #d5d7da;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -721,13 +721,13 @@ const handleSaveQuick = () => {
 }
 
 .btn-toggle-focus:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* Metrics Strip (Figma Node 6106:153899) */
 .detail-metrics-strip {
-  background: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 8px 24px;
   display: flex;
   align-items: center;
@@ -743,21 +743,21 @@ const handleSaveQuick = () => {
 .metric-num {
   font-size: 16px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
 }
 
 .metric-txt {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
 .metric-divider {
   width: 1px;
   height: 20px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Days Schedule Container (Figma Node 6106:153915) */
@@ -769,12 +769,12 @@ const handleSaveQuick = () => {
 }
 
 .day-schedule-card {
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 16px;
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .day-schedule-content {
@@ -787,21 +787,21 @@ const handleSaveQuick = () => {
 .day-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
 }
 
 .day-time {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
 .day-title-rest {
   font-size: 16px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
 }
 
@@ -811,8 +811,8 @@ const handleSaveQuick = () => {
   justify-content: center;
   padding: 2px 8px;
   border-radius: 16px;
-  background: #f5f5f5;
-  color: #414651;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;

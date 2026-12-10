@@ -380,13 +380,13 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
 
 .pill-not-saved {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pill-saved {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .btn-secondary-action {
@@ -397,17 +397,17 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   padding: 0 14px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-secondary-action:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-primary-action {
@@ -419,7 +419,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   font-size: 13px;
   font-weight: 500;
   color: #ffffff;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -439,27 +439,27 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   overflow: hidden;
 }
 
 .card-header-bar {
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 3px;
 }
 
@@ -486,7 +486,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   display: block;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
@@ -498,15 +498,15 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   flex-wrap: wrap;
   gap: 10px;
   padding: 10px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .strip-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .strip-buttons {
@@ -522,16 +522,16 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   padding: 0 10px;
   font-size: 12px;
   font-weight: 500;
-  color: #0B529C;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-quick-fill:hover {
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   border-color: #94a3b8;
 }
 
@@ -547,9 +547,9 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   padding: 0 10px;
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -560,9 +560,9 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .chip-active {
-  background: #0B529C !important;
+  background: var(--alias-color-background-brand-blue, #0b529c) !important;
   color: #ffffff !important;
-  border-color: #0B529C !important;
+  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
 }
 
 /* ─── Map Visualizer ─── */
@@ -576,10 +576,10 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   position: relative;
   width: 100%;
   height: 260px;
-  background: #e2e8f0;
+  background: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
 }
 
 .osm-map-frame {
@@ -597,7 +597,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   height: 140px;
   border-radius: 50%;
   background: rgba(11, 82, 156, 0.15);
-  border: 2px dashed #0B529C;
+  border: 2px dashed var(--alias-color-background-brand-blue, #0b529c);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -606,15 +606,15 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .radar-center-pin {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
 }
 
 .radar-distance-tag {
   font-size: 11px;
   font-weight: 600;
-  color: #0B529C;
-  background: rgba(255, 255, 255, 0.9);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 2px 6px;
   border-radius: 4px;
   margin-top: 4px;
@@ -626,14 +626,14 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .caption-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .spin-icon {

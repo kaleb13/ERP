@@ -62,7 +62,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'entity', label: 'Owning Entity', visible: false, sortable: true },
   { key: 'positions_count', label: 'Attached Positions', visible: true, sortable: true },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -642,7 +642,7 @@ onUnmounted(() => {
 .job-levels-page {
   min-height: 100vh;
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .breadcrumb-container {
@@ -660,24 +660,24 @@ onUnmounted(() => {
 .search-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
 .filter-search-input {
   height: 38px;
   padding: 0 30px 0 32px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
   width: 220px;
   transition: all 0.15s ease;
 }
 .filter-search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -686,7 +686,7 @@ onUnmounted(() => {
   right: 8px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 2px;
 }
@@ -699,24 +699,24 @@ onUnmounted(() => {
 
 .filter-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .filter-select {
   height: 38px;
   padding: 0 28px 0 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 .filter-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Primary Create Button (Rule 6: Well-Rounded Rectangle 8px) */
@@ -726,7 +726,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -737,13 +737,13 @@ onUnmounted(() => {
   transition: background-color 0.15s ease;
 }
 .btn-primary-create:hover {
-  background-color: #083b70;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ═══ TABLE STYLING (Rule 8 & Rule 9) ═══ */
 .table-container {
   overflow-x: auto;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .erp-table {
@@ -755,28 +755,28 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 600;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
 .erp-table td {
   height: 44px;
   padding: 8px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .table-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .col-checkbox {
@@ -801,17 +801,17 @@ onUnmounted(() => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040; /* Rule 7 & 9.5: Secondary dark color */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 7 & 9.5: Secondary dark color */
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373; /* Rule 9.4: Tertiary subtext */
+  color: var(--alias-color-text-tertiary, #737373); /* Rule 9.4: Tertiary subtext */
 }
 
 /* All Right Columns Strictly Tertiary Color (Rule 9.5) */
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12.5px;
 }
 
@@ -842,15 +842,15 @@ onUnmounted(() => {
   height: 28px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  border-color: #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-popup {
@@ -860,8 +860,8 @@ onUnmounted(() => {
   z-index: 50;
   min-width: 190px;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -874,7 +874,7 @@ onUnmounted(() => {
   width: 100%;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -883,19 +883,19 @@ onUnmounted(() => {
   transition: background-color 0.12s ease;
 }
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-item-danger {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 .dropdown-item-danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -919,13 +919,13 @@ onUnmounted(() => {
 .empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -936,7 +936,7 @@ onUnmounted(() => {
   margin-top: 8px;
   height: 34px;
   padding: 0 14px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;

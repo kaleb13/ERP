@@ -1049,7 +1049,7 @@ const handleDownloadPass = () => {
 
 /* ─── Dossier Card Standard (Figma: rounded-16px, border #e5e5e5, white) ─── */
 .dossier-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
@@ -1076,7 +1076,7 @@ const handleDownloadPass = () => {
   width: 76px;
   height: 76px;
   border-radius: 9999px;
-  border: 2.26px solid #ffffff;
+  border: 2.26px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 6.78px 9.04px -2.26px rgba(10, 13, 18, 0.08), 0 2.26px 3.39px -1.13px rgba(10, 13, 18, 0.03);
   overflow: hidden;
   flex-shrink: 0;
@@ -1191,8 +1191,8 @@ const handleDownloadPass = () => {
 }
 
 .kpi-card {
-  background-color: #ffffff;
-  border: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 12px 16px;
   display: flex;
@@ -1223,12 +1223,12 @@ const handleDownloadPass = () => {
 
 /* Brand blue highlight card */
 .kpi-card-brand {
-  background-color: #f1f7fe;
-  border-color: #83bff6;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand, #83bff6);
 }
 
 .kpi-value-brand {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── 3. Standalone Key Params Strip (Figma Node 7009:114608) ─── */
@@ -1289,7 +1289,7 @@ const handleDownloadPass = () => {
   width: 42px;
   height: 42px;
   border-radius: 9999px;
-  border: 1.37px solid #ffffff;
+  border: 1.37px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 4.1px 5.47px -1.37px rgba(10, 13, 18, 0.08), 0 1.37px 2.05px -0.68px rgba(10, 13, 18, 0.03);
   object-fit: cover;
 }
@@ -1317,7 +1317,7 @@ const handleDownloadPass = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .schedule-table {
@@ -1333,7 +1333,7 @@ const handleDownloadPass = () => {
   border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #374151;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   line-height: 18px;
 }
@@ -1345,7 +1345,7 @@ const handleDownloadPass = () => {
 .schedule-table td {
   height: 55px;
   padding: 0 24px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 14px;
   line-height: 20px;
@@ -1381,7 +1381,7 @@ const handleDownloadPass = () => {
 
 /* ─── Right Column: Approval Timeline (360px / Collapsed 68px) ─── */
 .rail-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
@@ -1392,7 +1392,7 @@ const handleDownloadPass = () => {
 
 /* Collapsed Rail Card & Toggle Button (Figma Node 9066:90727 & 9066:90728) */
 .rail-card-collapsed {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 20px 16px;
@@ -1406,8 +1406,8 @@ const handleDownloadPass = () => {
 .btn-sidebar-collapsed {
   width: 36px;
   height: 36px;
-  background-color: #ffffff;
-  border: 1px solid #d5d7da;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
   display: flex;
@@ -1415,12 +1415,12 @@ const handleDownloadPass = () => {
   justify-content: center;
   padding: 8px;
   cursor: pointer;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   transition: all 0.15s ease;
 }
 
 .btn-sidebar-collapsed:hover {
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #d0d5dd;
   color: #1f242f;
 }
@@ -1435,8 +1435,8 @@ const handleDownloadPass = () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: #ffffff;
-  border: 1px solid #d5d7da;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   padding: 8px 14px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
@@ -1444,19 +1444,19 @@ const handleDownloadPass = () => {
   font-weight: 600;
   font-size: 14px;
   line-height: 20px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-focus:hover {
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #d0d5dd;
   color: #1f242f;
 }
 
 .btn-focus-icon {
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1515,8 +1515,8 @@ const handleDownloadPass = () => {
 .remark-textarea {
   width: 100%;
   padding: 10px 14px;
-  background-color: #ffffff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   font-size: 14px;
@@ -1532,7 +1532,7 @@ const handleDownloadPass = () => {
 }
 
 .remark-textarea:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .btn-submit-decision {
@@ -1541,8 +1541,8 @@ const handleDownloadPass = () => {
 
 /* Certified Sign-off Card (Approved State) */
 .certified-signoff-card {
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -1560,7 +1560,7 @@ const handleDownloadPass = () => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid #86efac;
   display: flex;
   align-items: center;
@@ -1569,7 +1569,7 @@ const handleDownloadPass = () => {
 }
 
 .seal-icon {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-titles {
@@ -1580,19 +1580,19 @@ const handleDownloadPass = () => {
 .seal-heading {
   font-size: 13px;
   font-weight: 600;
-  color: #065f46;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
   font-size: 11px;
-  color: #047857;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .signatory-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid #dcfce7;
   border-radius: 8px;
   padding: 8px 12px;
@@ -1613,16 +1613,16 @@ const handleDownloadPass = () => {
 .signatory-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .approval-quote-box {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-left: 3px solid #059669;
   border-radius: 0 6px 6px 0;
   padding: 8px 12px;
@@ -1631,7 +1631,7 @@ const handleDownloadPass = () => {
 .approval-quote-text {
   font-size: 12px;
   line-height: 18px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   font-style: italic;
 }
@@ -1644,8 +1644,8 @@ const handleDownloadPass = () => {
 
 /* Rejected Card */
 .rejected-signoff-card {
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -1654,15 +1654,15 @@ const handleDownloadPass = () => {
 }
 
 .seal-icon-wrap-rejected {
-  border-color: #fca5a5;
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 
 .seal-icon-rejected {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .text-danger {
-  color: #dc2626 !important;
+  color: var(--alias-color-text-error, #c10007) !important;
 }
 
 .rail-divider {
@@ -1755,11 +1755,11 @@ const handleDownloadPass = () => {
 .step-line-2 { top: 224px; height: 66px; }
 
 .step-line-solid-blue {
-  background-color: #0b529c !important;
+  background-color: var(--alias-color-background-brand-blue, #0b529c) !important;
 }
 
 .step-line-solid-gray {
-  background-color: #d4d4d4 !important;
+  background-color: var(--alias-color-border-primary, #d4d4d4) !important;
 }
 
 .step-line-gradient-blue-to-orange {
@@ -1819,7 +1819,7 @@ const handleDownloadPass = () => {
 }
 
 .step-quote-box {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
@@ -1833,7 +1833,7 @@ const handleDownloadPass = () => {
 }
 
 .text-muted {
-  color: #a1a1a1 !important;
+  color: var(--alias-color-text-tertiary, #a1a1a1) !important;
 }
 
 /* ─── Bottom Drawer Print Sheet Styles ─── */
@@ -1842,7 +1842,7 @@ const handleDownloadPass = () => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 12px;
-  border-bottom: 0.5px solid #f5f5f5;
+  border-bottom: 0.5px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .print-setting-toggle-title {
@@ -1850,7 +1850,7 @@ const handleDownloadPass = () => {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-sheet-meta-card {
@@ -1858,8 +1858,8 @@ const handleDownloadPass = () => {
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   padding: 16px 20px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -1871,13 +1871,13 @@ const handleDownloadPass = () => {
 
 .print-meta-lbl {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .print-meta-val {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-sheet-section {
@@ -1889,7 +1889,7 @@ const handleDownloadPass = () => {
 .print-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -1897,8 +1897,8 @@ const handleDownloadPass = () => {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
-  background: #fafafa;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 18px;
 }
@@ -1911,21 +1911,21 @@ const handleDownloadPass = () => {
 
 .cell-lbl {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-val {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-narrative-box {
-  background: #fafafa;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 18px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 22px;
   margin: 0;
 }
@@ -1934,31 +1934,31 @@ const handleDownloadPass = () => {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .print-audit-table th {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   padding: 10px 14px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table td {
   padding: 10px 14px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-success {
-  color: #009966 !important;
+  color: var(--alias-color-icon-success, #009966) !important;
 }
 
 .text-tertiary {
-  color: #737373 !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
 }
 
 .print-endorsement-footer {
@@ -1967,7 +1967,7 @@ const handleDownloadPass = () => {
   align-items: flex-end;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .official-seal-wrapper {
@@ -2004,11 +2004,11 @@ const handleDownloadPass = () => {
 .sig-role {
   font-size: 11px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
   font-size: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

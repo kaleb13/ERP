@@ -357,14 +357,15 @@ const handleDeletePolicy = (id: number) => {
 
     <!-- Table Floating Action Bar for Batch Selection -->
     <TableFloatingBar
+      :show="selectedIds.length > 0"
       :selected-count="selectedIds.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-more="false"
+      @delete="handleBatchDelete"
       @clear="selectedIds = []"
-    >
-      <button class="btn-floating-action btn-danger" @click="handleBatchDelete">
-        <Trash2 :size="14" />
-        <span>Delete Selected ({{ selectedIds.length }})</span>
-      </button>
-    </TableFloatingBar>
+    />
   </div>
 </template>
 
@@ -374,7 +375,7 @@ const handleDeletePolicy = (id: number) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -385,8 +386,8 @@ const handleDeletePolicy = (id: number) => {
 
 /* ─── TOP HEADER CARD (Figma Node 7009:113278) ─── */
 .policies-top-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -410,7 +411,7 @@ const handleDeletePolicy = (id: number) => {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #404040; /* Secondary is darkest standard color */
+  color: var(--alias-color-text-secondary, #404040); /* Secondary is darkest standard color */
   line-height: 30px;
   margin: 0;
 }
@@ -418,7 +419,7 @@ const handleDeletePolicy = (id: number) => {
 .page-subtitle {
   font-size: 14px;
   font-weight: 400;
-  color: #737373; /* Tertiary */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
   margin: 0;
 }
@@ -449,8 +450,8 @@ const handleDeletePolicy = (id: number) => {
 
 /* Minimalist Policy Card (Figma Node 7009:113288) */
 .minimal-policy-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -461,7 +462,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .minimal-policy-card:hover {
-  border-color: #d4d4d4;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
@@ -470,7 +471,7 @@ const handleDeletePolicy = (id: number) => {
   justify-content: space-between;
   align-items: flex-start;
   padding-bottom: 8px;
-  border-bottom: 0.5px solid #e5e5e5;
+  border-bottom: 0.5px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .card-identity-block {
@@ -482,7 +483,7 @@ const handleDeletePolicy = (id: number) => {
 .card-policy-name {
   font-size: 16px;
   font-weight: 600;
-  color: #404040; /* Secondary */
+  color: var(--alias-color-text-secondary, #404040); /* Secondary */
   line-height: 24px;
   margin: 0;
 }
@@ -490,7 +491,7 @@ const handleDeletePolicy = (id: number) => {
 .card-policy-code {
   font-size: 14px;
   font-weight: 400;
-  color: #737373; /* Tertiary */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
 }
 
@@ -510,14 +511,14 @@ const handleDeletePolicy = (id: number) => {
 .meta-label {
   font-size: 14px;
   font-weight: 400;
-  color: #737373; /* Tertiary */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
 }
 
 .meta-val {
   font-size: 16px;
   font-weight: 500;
-  color: #737373; /* Tertiary (Figma Node 7009:113299) */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary (Figma Node 7009:113299) */
   line-height: 24px;
   white-space: nowrap;
   overflow: hidden;
@@ -531,27 +532,27 @@ const handleDeletePolicy = (id: number) => {
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
-  background-color: #ffffff;
-  border: 1px dashed #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   text-align: center;
 }
 
 .empty-icon {
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 12px;
 }
 
 .empty-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px 0;
 }
 
 .empty-desc {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   max-width: 440px;
   margin: 0 0 20px 0;
   line-height: 1.5;
@@ -579,9 +580,9 @@ const handleDeletePolicy = (id: number) => {
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  border-bottom: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
   white-space: nowrap;
 }
 
@@ -600,12 +601,12 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .erp-row {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .clickable-row {
@@ -626,16 +627,16 @@ const handleDeletePolicy = (id: number) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -647,7 +648,7 @@ const handleDeletePolicy = (id: number) => {
 
 .calendar-hours-subtext {
   font-size: 11px;
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* 3-Dot Action Menu */
@@ -671,14 +672,14 @@ const handleDeletePolicy = (id: number) => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  background-color: #f0f0f0;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .dropdown-action-menu {
@@ -686,8 +687,8 @@ const handleDeletePolicy = (id: number) => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -703,7 +704,7 @@ const handleDeletePolicy = (id: number) => {
   gap: 8px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
   border-radius: 6px;
@@ -714,20 +715,20 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-item.text-danger {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-item.text-danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -742,17 +743,17 @@ const handleDeletePolicy = (id: number) => {
   font-weight: 500;
   border: 1px solid transparent;
   cursor: pointer;
-  background: #ffffff;
-  color: #404040;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-floating-action.btn-danger {
-  color: #e7000b;
-  border-color: #fca5a5;
-  background-color: #fef2f2;
+  color: var(--alias-color-icon-error, #e7000b);
+  border-color: var(--alias-color-border-error, #ffa2a2);
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .btn-floating-action.btn-danger:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 </style>

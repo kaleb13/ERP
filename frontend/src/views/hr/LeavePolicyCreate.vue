@@ -1181,7 +1181,7 @@ const handleClearForm = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1206,12 +1206,12 @@ const handleClearForm = () => {
 /* Save State Status Pill */
 
 .pill-not-saved {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 .pill-saved {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Button Standards (Rule 6: 8px to 10px rounded rectangle, NEVER pills) */
@@ -1219,7 +1219,7 @@ const handleClearForm = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1231,16 +1231,16 @@ const handleClearForm = () => {
   transition: background-color 0.15s ease;
 }
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-secondary-action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   height: 38px;
   padding: 0 14px;
@@ -1250,7 +1250,7 @@ const handleClearForm = () => {
   transition: background-color 0.15s ease;
 }
 .btn-secondary-action:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Main Cards */
@@ -1261,8 +1261,8 @@ const handleClearForm = () => {
 }
 
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 20px 24px;
 }
@@ -1283,7 +1283,7 @@ const handleClearForm = () => {
 .template-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
 .template-select-input {
@@ -1293,12 +1293,12 @@ const handleClearForm = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
 
@@ -1322,20 +1322,20 @@ const handleClearForm = () => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 .form-label.required::after,
 .required-star {
   content: ' *';
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* Tab Navigation Footer (Tab 1 -> Tab 2) */
 .tab-step-nav {
   margin-top: 24px;
   padding-top: 18px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1343,12 +1343,12 @@ const handleClearForm = () => {
 .tab-nav-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .tab-nav-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0;
 }
 
@@ -1357,10 +1357,10 @@ const handleClearForm = () => {
 /* ═════════════════════════════════════════════════════════════════════ */
 .child-table-wrapper {
   overflow-x: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   margin-bottom: 12px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .child-table {
@@ -1370,7 +1370,7 @@ const handleClearForm = () => {
 }
 
 .child-table-header {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .child-th {
@@ -1378,8 +1378,8 @@ const handleClearForm = () => {
   padding: 6px 10px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   white-space: nowrap;
 }
@@ -1388,7 +1388,7 @@ const handleClearForm = () => {
   width: 44px;
   text-align: center;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .child-th-check, .child-td-check {
@@ -1402,7 +1402,7 @@ const handleClearForm = () => {
 }
 
 .col-icon-solid {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0 auto;
   display: block;
 }
@@ -1411,13 +1411,13 @@ const handleClearForm = () => {
   transition: background-color 0.12s ease;
 }
 .child-tr:hover {
-  background-color: #fafbfc;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .child-td {
   height: 40px;
   padding: 4px 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 .child-tr:last-child .child-td {
@@ -1428,14 +1428,14 @@ const handleClearForm = () => {
   text-align: center;
   padding: 24px 16px;
   font-size: 12.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .table-checkbox {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   accent-color: #0B529C;
   cursor: pointer;
 }
@@ -1448,18 +1448,18 @@ const handleClearForm = () => {
   border-radius: 4px;
   padding: 0 8px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
   transition: all 0.15s ease;
 }
 .child-inline-input:hover {
-  background-color: #fafafa;
-  border-color: #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .child-inline-input:focus {
-  background-color: #ffffff;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.08);
 }
 
@@ -1470,19 +1470,19 @@ const handleClearForm = () => {
   border-radius: 4px;
   padding: 0 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .child-inline-select:hover {
-  background-color: #fafafa;
-  border-color: #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .child-inline-select:focus {
-  background-color: #ffffff;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.08);
 }
 
@@ -1497,14 +1497,14 @@ const handleClearForm = () => {
   right: 8px;
   font-size: 11px;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
 .btn-row-expand {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 4px;
   display: inline-flex;
@@ -1514,8 +1514,8 @@ const handleClearForm = () => {
   transition: all 0.15s ease;
 }
 .btn-row-expand:hover {
-  color: #404040;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* The ONE Add Row button directly below table */
@@ -1527,16 +1527,16 @@ const handleClearForm = () => {
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-add-row:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* ═════════════════════════════════════════════════════════════════════ */
@@ -1555,7 +1555,7 @@ const handleClearForm = () => {
 }
 
 .row-modal-container {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 16px;
   width: 100%;
   max-width: 720px;
@@ -1583,20 +1583,20 @@ const handleClearForm = () => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px 16px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .row-modal-title {
   margin: 0;
   font-size: 16.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-modal-close {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
@@ -1606,8 +1606,8 @@ const handleClearForm = () => {
   transition: all 0.15s ease;
 }
 .btn-modal-close:hover {
-  color: #404040;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .row-modal-body {
@@ -1634,13 +1634,13 @@ const handleClearForm = () => {
 .modal-form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
 }
@@ -1662,7 +1662,7 @@ const handleClearForm = () => {
 .modal-select-chevron {
   position: absolute;
   right: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
@@ -1670,15 +1670,15 @@ const handleClearForm = () => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   transition: all 0.15s ease;
 }
 .modal-form-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1686,16 +1686,16 @@ const handleClearForm = () => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .modal-form-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1705,8 +1705,8 @@ const handleClearForm = () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-delete {
@@ -1736,16 +1736,16 @@ const handleClearForm = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-modal-ctrl-icon:hover:not(:disabled) {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 .btn-modal-ctrl-icon:disabled {
   opacity: 0.4;
@@ -1758,18 +1758,18 @@ const handleClearForm = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-modal-ctrl-action:hover {
-  background-color: #f5f5f5;
-  color: #404040;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 </style>

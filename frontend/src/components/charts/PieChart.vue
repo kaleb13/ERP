@@ -285,8 +285,8 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 
 <style scoped>
 .qmt-chart-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -320,7 +320,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   font-size: 16px;
   line-height: 24px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-chart-subtitle {
@@ -328,7 +328,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   font-size: 13px;
   line-height: 20px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-chart-header-actions {
@@ -342,9 +342,9 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #e5e5e5;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -354,9 +354,9 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 
 .qmt-chart-toggle-btn:hover,
 .qmt-chart-toggle-btn.is-active {
-  background-color: #fafafa;
-  border-color: #d4d4d4;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-pie-layout {
@@ -388,14 +388,14 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 .qmt-donut-total {
   font-size: 20px;
   font-weight: 600;
-  fill: #404040;
+  fill: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
 .qmt-donut-label {
   font-size: 12px;
   font-weight: 400;
-  fill: #737373;
+  fill: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-pie-legend-col {
@@ -410,16 +410,16 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13.5px;
-  background-color: #fafafa;
-  border: 1px dashed #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
 }
 
 .qmt-chart-table-wrap {
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -431,19 +431,19 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 }
 
 .qmt-chart-table thead th {
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 10px 14px;
   text-align: left;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-chart-table tbody td {
   padding: 10px 14px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-chart-table tbody tr:last-child td {

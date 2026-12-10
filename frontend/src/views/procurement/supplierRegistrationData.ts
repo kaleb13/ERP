@@ -38,7 +38,13 @@ export type SupplierDocumentType =
   | 'bank_statement'
   | 'audited_financials'
   | 'experience_letter'
-  | 'iso_certificate';
+  | 'iso_certificate'
+  | 'manufacturer_authorization'
+  | 'power_of_attorney'
+  | 'technical_proposal'
+  | 'financial_proposal'
+  | 'other';
+export type DocumentReviewResult = 'pending' | 'compliant' | 'non_compliant' | 'returned' | 'waived';
 export type RowState = 'active' | 'inactive';
 
 export interface SupplierBankDetails {
@@ -67,6 +73,9 @@ export interface SupplierRegistrationDocumentRecord {
   issued_at: string;
   expires_at: string;
   is_mandatory: boolean;
+  review_result_lookup_value_id: DocumentReviewResult;
+  verified_by?: string | null;
+  verified_at?: string | null;
   remarks: string;
   state: RowState;
 }
@@ -111,6 +120,7 @@ export interface SupplierRegistrationRecord {
   qualified_to: string;
   maximum_order_value: number | null;
   currency_id: string;
+  party_id?: number | null;
   supplier_id: number | null;
   decided_by: string | null;
   supplier_registration_status_lookup_value_id: SupplierRegistrationStatus;
@@ -178,7 +188,20 @@ export const supplierDocumentTypeOptions = [
   { value: 'bank_statement', label: 'Bank Statement' },
   { value: 'audited_financials', label: 'Audited Financials' },
   { value: 'experience_letter', label: 'Experience Letter' },
-  { value: 'iso_certificate', label: 'ISO Certificate' }
+  { value: 'iso_certificate', label: 'ISO Certificate' },
+  { value: 'manufacturer_authorization', label: 'Manufacturer Authorization' },
+  { value: 'power_of_attorney', label: 'Power of Attorney' },
+  { value: 'technical_proposal', label: 'Technical Proposal' },
+  { value: 'financial_proposal', label: 'Financial Proposal' },
+  { value: 'other', label: 'Other' }
+];
+
+export const documentReviewResultOptions = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'compliant', label: 'Compliant' },
+  { value: 'non_compliant', label: 'Non-Compliant' },
+  { value: 'returned', label: 'Returned' },
+  { value: 'waived', label: 'Waived' }
 ];
 
 export const resolutionOptions = [
@@ -244,6 +267,28 @@ export function getCategoryDecisionColor(val: boolean | null): 'success' | 'erro
   if (val === true) return 'success';
   if (val === false) return 'error';
   return 'warning';
+}
+
+export function getDocumentReviewLabel(val: DocumentReviewResult): string {
+  return documentReviewResultOptions.find((o) => o.value === val)?.label ?? val;
+}
+
+export function getDocumentReviewColor(
+  val: DocumentReviewResult
+): 'success' | 'warning' | 'error' | 'blue' | 'purple' {
+  switch (val) {
+    case 'compliant':
+      return 'success';
+    case 'waived':
+      return 'blue';
+    case 'non_compliant':
+      return 'error';
+    case 'returned':
+      return 'purple';
+    case 'pending':
+    default:
+      return 'warning';
+  }
 }
 
 export function maskAccountNumber(val: string): string {
@@ -340,39 +385,6 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     state: 'active'
   },
   {
-    id: 3,
-    uuid: 'sreg-0003-gondar',
-    registration_number: 'SREG-043',
-    legal_name: 'Gondar Dairy Union',
-    trade_name: '',
-    tin: '0034567890',
-    vat_registration_number: 'VAT-0051930',
-    business_license_number: 'AM/0455/17',
-    contact_person_name: 'Wubet Alemu',
-    email: 'union@gondardairy.example',
-    phone: '+251 918 55 66 77',
-    address: 'Gondar City, Amhara Region',
-    bank_details: null,
-    email_verified_at: '2026-07-18 08:05',
-    phone_verified_at: '2026-07-18 08:12',
-    verification_expires_at: null,
-    submitted_at: '2026-07-17 16:20',
-    decided_at: '2026-07-20 10:00',
-    decision_note: 'Trade licence expired on 2026-06-30; resubmit with a renewed licence.',
-    business_type_lookup_value_id: 'manufacturer',
-    origin_lookup_value_id: 'local',
-    entity_id: '2',
-    fiscal_year_id: 'FY-2026',
-    qualified_from: '',
-    qualified_to: '',
-    maximum_order_value: null,
-    currency_id: 'ETB',
-    supplier_id: null,
-    decided_by: 'Marta Tadesse',
-    supplier_registration_status_lookup_value_id: 'rejected',
-    state: 'active'
-  },
-  {
     id: 4,
     uuid: 'sreg-0004-siemens',
     registration_number: 'SREG-044',
@@ -449,39 +461,6 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     decided_by: 'Marta Tadesse',
     supplier_registration_status_lookup_value_id: 'returned',
     state: 'active'
-  },
-  {
-    id: 6,
-    uuid: 'sreg-0006-selam',
-    registration_number: 'SREG-046',
-    legal_name: 'Selam Catering Services',
-    trade_name: '',
-    tin: '0067890123',
-    vat_registration_number: '',
-    business_license_number: '',
-    contact_person_name: 'Selam Worku',
-    email: 'hello@selamcatering.example',
-    phone: '+251 955 44 33 22',
-    address: 'Yeka Sub-city, Addis Ababa',
-    bank_details: null,
-    email_verified_at: null,
-    phone_verified_at: null,
-    verification_expires_at: null,
-    submitted_at: null,
-    decided_at: null,
-    decision_note: '',
-    business_type_lookup_value_id: 'service_provider',
-    origin_lookup_value_id: 'local',
-    entity_id: '2',
-    fiscal_year_id: '',
-    qualified_from: '',
-    qualified_to: '',
-    maximum_order_value: null,
-    currency_id: 'ETB',
-    supplier_id: null,
-    decided_by: null,
-    supplier_registration_status_lookup_value_id: 'draft',
-    state: 'active'
   }
 ]);
 
@@ -489,11 +468,9 @@ export const supplierRegistrationCategoriesStore = ref<SupplierRegistrationCateg
   { id: 1, uuid: 'srcat-0001', supplier_registration_id: 1, procurement_category_id: '50', is_approved: true, state: 'active' },
   { id: 2, uuid: 'srcat-0002', supplier_registration_id: 1, procurement_category_id: '10', is_approved: false, state: 'active' },
   { id: 3, uuid: 'srcat-0003', supplier_registration_id: 2, procurement_category_id: '30', is_approved: null, state: 'active' },
-  { id: 4, uuid: 'srcat-0004', supplier_registration_id: 3, procurement_category_id: '10', is_approved: false, state: 'active' },
   { id: 5, uuid: 'srcat-0005', supplier_registration_id: 4, procurement_category_id: '20', is_approved: null, state: 'active' },
   { id: 6, uuid: 'srcat-0006', supplier_registration_id: 4, procurement_category_id: '50', is_approved: null, state: 'active' },
-  { id: 7, uuid: 'srcat-0007', supplier_registration_id: 5, procurement_category_id: '50', is_approved: null, state: 'active' },
-  { id: 8, uuid: 'srcat-0008', supplier_registration_id: 6, procurement_category_id: '10', is_approved: null, state: 'active' }
+  { id: 7, uuid: 'srcat-0007', supplier_registration_id: 5, procurement_category_id: '50', is_approved: null, state: 'active' }
 ]);
 
 export function getRegistrationCategories(registrationId: number) {
@@ -512,6 +489,9 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2026-01-15',
     expires_at: '2027-01-15',
     is_mandatory: true,
+    review_result_lookup_value_id: 'compliant',
+    verified_by: 'Marta Tadesse',
+    verified_at: '2026-07-03 14:10',
     remarks: '',
     state: 'active'
   },
@@ -524,6 +504,9 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2025-07-01',
     expires_at: '',
     is_mandatory: true,
+    review_result_lookup_value_id: 'compliant',
+    verified_by: 'Marta Tadesse',
+    verified_at: '2026-07-03 14:12',
     remarks: '',
     state: 'active'
   },
@@ -536,6 +519,9 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2026-02-01',
     expires_at: '2027-02-01',
     is_mandatory: true,
+    review_result_lookup_value_id: 'pending',
+    verified_by: null,
+    verified_at: null,
     remarks: '',
     state: 'active'
   },
@@ -548,6 +534,9 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2026-01-10',
     expires_at: '2028-01-10',
     is_mandatory: true,
+    review_result_lookup_value_id: 'pending',
+    verified_by: null,
+    verified_at: null,
     remarks: '',
     state: 'active'
   },
@@ -560,6 +549,9 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2025-05-01',
     expires_at: '2028-05-01',
     is_mandatory: false,
+    review_result_lookup_value_id: 'pending',
+    verified_by: null,
+    verified_at: null,
     remarks: '',
     state: 'active'
   }

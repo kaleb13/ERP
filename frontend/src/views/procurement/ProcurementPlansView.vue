@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import {
-  ClipboardList, ListChecks, CheckCircle2, Clock, Banknote,
+  ClipboardList, CheckCircle2, Clock, Banknote,
   Plus, MoreVertical, Eye, Edit2, GitBranch,
   Trash2, Check, X
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
@@ -19,6 +18,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 
 import {
@@ -30,41 +30,22 @@ import {
   type PlanStatus,
   planPeriodTypeOptions,
   planStatusOptions,
-  planLineStatusOptions,
   fiscalYearOptions,
-  categoryOptions,
   unitOptions,
   generatePlanNumber,
   getPlanPeriodTypeLabel,
   getPlanStatusLabel,
   getPlanStatusBadgeColor,
-  getPlanLineStatusLabel,
-  getPlanLineStatusBadgeColor,
   getCurrentPlanVersion,
   getPlanTotalEstimatedAmount,
   formatCurrencyETB
 } from './procurementPlanData';
 
 const router = useRouter();
-const route = useRoute();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Procurement Plans' }];
-
-type PlanTabKey = 'plans' | 'lines';
-const activeTab = ref<PlanTabKey>(route.query.tab === 'lines' ? 'lines' : 'plans');
-watch(
-  () => route.query.tab,
-  (tab) => {
-    if (tab === 'lines' || tab === 'plans') {
-      activeTab.value = tab;
-    }
-  }
-);
-const planTabs = computed<BaseTabItem<PlanTabKey>[]>(() => [
-  { id: 'plans', label: 'Procurement Plans', icon: ClipboardList },
-  { id: 'lines', label: 'Planned Items', icon: ListChecks }
-]);
 
 // ─── Table State ──────────────────────────────────────────────────────────────
 const searchQuery = ref('');
@@ -94,7 +75,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'current_version', label: 'Version', visible: true, sortable: false },
   { key: 'estimated_total', label: 'Planned Budget', visible: true, sortable: true },
   { key: 'plan_status', label: 'Plan Status', visible: true, sortable: false },
-  { key: 'state', label: 'State', visible: true, sortable: false },
+  { key: 'state', label: 'State', visible: false, sortable: false },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false },
   // Secondary columns (hidden by default in Column Hider):
   { key: 'entity_name', label: 'Entity', visible: false, sortable: false },
@@ -346,14 +327,25 @@ const goToRevise = (plan: ProcurementPlanRecord) => {
   router.push({ path: '/procurement/plans/create', query: { reviseId: String(plan.id) } });
 };
 
-const handleToggleState = (plan: ProcurementPlanRecord) => {
-  plan.state = plan.state === 'active' ? 'inactive' : 'active';
+const handleToggleState = async (plan: ProcurementPlanRecord) => {
+  const nextState = plan.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Procurement Plan',
+    entityName: plan.plan_number
+  });
+  if (!ok) return;
+  plan.state = nextState;
   toast.success(
     `${plan.plan_number} marked as ${plan.state === 'active' ? 'Active' : 'Inactive'}.`
   );
 };
 
-const handleDelete = (plan: ProcurementPlanRecord) => {
+const handleDelete = async (plan: ProcurementPlanRecord) => {
+  const ok = await confirmDelete({
+    entityType: 'Procurement Plan',
+    entityName: plan.plan_number
+  });
+  if (!ok) return;
   const versions = procurementPlanVersionsStore.value.filter(
     (v) => v.procurement_plan_id === plan.id
   );
@@ -369,26 +361,60 @@ const handleDelete = (plan: ProcurementPlanRecord) => {
   toast.success(`Procurement plan "${plan.plan_number}" deleted.`);
 };
 
-const handleBulkActivate = () => {
+const handleBulkChangeStatus = (status: string) => {
   const set = new Set(selectedIds.value);
+  const mapped: PlanStatus =
+    status === 'Approved'
+      ? 'approved'
+      : status === 'Rejected'
+        ? 'rejected'
+        : status === 'Locked'
+          ? 'closed'
+          : status === 'Expired'
+            ? 'cancelled'
+            : 'submitted';
   procurementPlansStore.value.forEach((p) => {
-    if (set.has(p.id)) p.state = 'active';
+    if (set.has(p.id)) {
+      p.plan_status_lookup_value_id = mapped;
+      if (mapped === 'approved' && !p.approved_at) {
+        p.approved_at = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      }
+    }
   });
-  toast.success(`${selectedIds.value.length} plan(s) set to Active.`);
+  toast.success(`${selectedIds.value.length} plan(s) updated to ${getPlanStatusLabel(mapped)}.`);
   selectedIds.value = [];
 };
 
-const handleBulkDeactivate = () => {
+const handleBulkDeactivate = async () => {
+  const count = selectedIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? procurementPlansStore.value.find((p) => p.id === selectedIds.value[0]) : undefined;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Procurement Plan' : 'Procurement Plans',
+    entityName: single ? single.plan_number : `${count} selected procurement plans`,
+    count
+  });
+  if (!ok) return;
   const set = new Set(selectedIds.value);
   procurementPlansStore.value.forEach((p) => {
     if (set.has(p.id)) p.state = 'inactive';
   });
-  toast.success(`${selectedIds.value.length} plan(s) set to Inactive.`);
+  toast.success(`${count} plan(s) set to Inactive.`);
   selectedIds.value = [];
 };
 
-const handleBulkDelete = () => {
+const handleBulkDelete = async () => {
   const set = new Set(selectedIds.value);
+  const count = set.size;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Procurement Plan' : 'Procurement Plans',
+    entityName:
+      count === 1
+        ? procurementPlansStore.value.find((p) => p.id === selectedIds.value[0])?.plan_number ?? '1 selected plan'
+        : `${count} selected procurement plans`,
+    count
+  });
+  if (!ok) return;
   const versionIds = new Set(
     procurementPlanVersionsStore.value
       .filter((v) => set.has(v.procurement_plan_id))
@@ -401,159 +427,66 @@ const handleBulkDelete = () => {
     (v) => !set.has(v.procurement_plan_id)
   );
   procurementPlansStore.value = procurementPlansStore.value.filter((p) => !set.has(p.id));
-  toast.success(`${selectedIds.value.length} procurement plan(s) deleted.`);
+  toast.success(`${count} procurement plan(s) deleted.`);
   selectedIds.value = [];
 };
 
-const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => [
-  {
-    key: 'view',
-    label: 'View Plan & Versions',
-    icon: Eye,
-    onClick: () => goToDetail(plan)
-  },
-  {
-    key: 'edit',
-    label: 'Edit Plan',
-    icon: Edit2,
-    onClick: () => goToEdit(plan)
-  },
-  {
-    key: 'revise',
-    label: 'Update (New Version)',
-    icon: GitBranch,
-    onClick: () => goToRevise(plan)
-  },
-  {
-    key: 'toggle-state',
-    label: plan.state === 'active' ? 'Deactivate' : 'Activate',
-    icon: plan.state === 'inactive' ? Check : X,
-    onClick: () => handleToggleState(plan)
-  },
-  { key: 'div', divider: true },
-  {
-    key: 'delete',
-    label: 'Delete Plan',
-    icon: Trash2,
-    destructive: true,
-    onClick: () => handleDelete(plan)
+const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => {
+  const isMutable = ['draft', 'returned'].includes(plan.plan_status_lookup_value_id);
+  const canRevise = ['approved', 'revised'].includes(plan.plan_status_lookup_value_id);
+
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'view',
+      label: 'View Plan & Versions',
+      icon: Eye,
+      onClick: () => goToDetail(plan)
+    }
+  ];
+
+  if (isMutable) {
+    items.push({
+      key: 'edit',
+      label: 'Edit Plan',
+      icon: Edit2,
+      onClick: () => goToEdit(plan)
+    });
   }
-];
+
+  if (canRevise) {
+    items.push({
+      key: 'revise',
+      label: 'Update (New Version)',
+      icon: GitBranch,
+      onClick: () => goToRevise(plan)
+    });
+  }
+
+  items.push(
+    {
+      key: 'toggle-state',
+      label: plan.state === 'active' ? 'Deactivate' : 'Activate',
+      icon: plan.state === 'inactive' ? Check : X,
+      onClick: () => handleToggleState(plan)
+    },
+    { key: 'div', divider: true },
+    {
+      key: 'delete',
+      label: 'Delete Plan',
+      icon: Trash2,
+      destructive: true,
+      onClick: () => handleDelete(plan)
+    }
+  );
+
+  return items;
+};
 
 const getFilterUnitOptions = computed(() => [
   { value: '', label: 'All Procurement Units' },
   { value: 'whole_entity', label: 'Whole Entity (Shared)' },
   ...unitOptions.filter((u) => u.value !== '')
 ]);
-
-// ─── Tab 2: Planned Items (ProcurementPlanVersionLine) ───────────────────────
-const lineSearchQuery = ref('');
-const linePage = ref(1);
-const linePerPage = ref(10);
-const lineSort = ref('plan_number');
-const lineSortOrder = ref<'asc' | 'desc'>('asc');
-const filterLineStatus = ref('');
-const filterLineCategory = ref('');
-
-const lineSortOptions: SortOption[] = [
-  { key: 'plan_number', label: 'Plan Number' },
-  { key: 'product_name', label: 'Item / Product' },
-  { key: 'estimated_amount', label: 'Estimated Amount' }
-];
-
-const lineTableColumns = ref<ColumnDef[]>([
-  { key: 'item', label: 'Item & Plan', visible: true, sortable: true, hideable: false },
-  { key: 'category_dept', label: 'Category', visible: true, sortable: false },
-  { key: 'planned_qty', label: 'Planned Qty', visible: true, sortable: false },
-  { key: 'estimated_amount', label: 'Est. Amount', visible: true, sortable: true },
-  { key: 'execution', label: 'PR / PO / Recv', visible: true, sortable: false },
-  { key: 'line_status', label: 'Line Status', visible: true, sortable: false }
-]);
-
-const isLineColVisible = (key: string) =>
-  lineTableColumns.value.find((c) => c.key === key)?.visible !== false;
-
-const handleToggleLineCol = (key: string) => {
-  const col = lineTableColumns.value.find((c) => c.key === key);
-  if (col && col.hideable !== false) {
-    col.visible = !col.visible;
-  }
-};
-
-const activeLineFilterCount = computed(() => {
-  let count = 0;
-  if (filterLineStatus.value) count += 1;
-  if (filterLineCategory.value) count += 1;
-  return count;
-});
-
-const resetLineFilters = () => {
-  filterLineStatus.value = '';
-  filterLineCategory.value = '';
-  lineSearchQuery.value = '';
-  linePage.value = 1;
-};
-
-const currentVersionLines = computed(() => {
-  const result: Array<{
-    line: (typeof procurementPlanLinesStore.value)[number];
-    plan: ProcurementPlanRecord;
-    versionNumber: number;
-  }> = [];
-
-  for (const plan of procurementPlansStore.value) {
-    const ver = getCurrentPlanVersion(plan.id);
-    if (!ver) continue;
-    const lines = procurementPlanLinesStore.value.filter(
-      (l) => l.procurement_plan_version_id === ver.id
-    );
-    for (const line of lines) {
-      result.push({ line, plan, versionNumber: ver.version_number });
-    }
-  }
-  return result;
-});
-
-const filteredLines = computed(() => {
-  const q = lineSearchQuery.value.trim().toLowerCase();
-  let rows = currentVersionLines.value.filter(({ line, plan }) => {
-    if (filterLineStatus.value && line.plan_line_status_lookup_value_id !== filterLineStatus.value) {
-      return false;
-    }
-    if (
-      filterLineCategory.value &&
-      String(line.procurement_category_id) !== filterLineCategory.value
-    ) {
-      return false;
-    }
-    if (!q) return true;
-    return (
-      line.product_name.toLowerCase().includes(q) ||
-      line.description.toLowerCase().includes(q) ||
-      plan.plan_number.toLowerCase().includes(q) ||
-      line.category_name.toLowerCase().includes(q)
-    );
-  });
-
-  rows = rows.slice().sort((a, b) => {
-    let cmp = 0;
-    if (lineSort.value === 'estimated_amount') {
-      cmp = a.line.estimated_amount - b.line.estimated_amount;
-    } else if (lineSort.value === 'product_name') {
-      cmp = a.line.product_name.localeCompare(b.line.product_name);
-    } else {
-      cmp = a.plan.plan_number.localeCompare(b.plan.plan_number) || a.line.line_number - b.line.line_number;
-    }
-    return lineSortOrder.value === 'asc' ? cmp : -cmp;
-  });
-
-  return rows;
-});
-
-const paginatedLines = computed(() => {
-  const start = (linePage.value - 1) * linePerPage.value;
-  return filteredLines.value.slice(start, start + linePerPage.value);
-});
 </script>
 
 <template>
@@ -561,56 +494,44 @@ const paginatedLines = computed(() => {
     <!-- Breadcrumb on transparent canvas -->
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- Top Summary KPI Card + Unified Master-Child Tabs -->
-    <div class="plans-top-card">
-      <div class="metrics-grid">
-        <MetricCard
-          label="Total Procurement Plans"
-          :value="totalPlansCount"
-          subtext="Annual & periodic buying plans"
-          :icon="ClipboardList"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Approved Plans"
-          :value="approvedPlansCount"
-          subtext="Active for requisition drawdown"
-          :icon="CheckCircle2"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Draft & In Review"
-          :value="inReviewPlansCount"
-          subtext="Pending submission or revision"
-          :icon="Clock"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Total Planned Value"
-          :value="formatCurrencyETB(totalPlannedBudget)"
-          subtext="Sum of current version estimates"
-          :icon="Banknote"
-          :show-menu="false"
-        />
-      </div>
-
-      <div class="top-card-tabs-wrapper">
-        <BaseTabs
-          v-model="activeTab"
-          :tabs="planTabs"
-          type="rounded"
-          size="sm"
-        />
-      </div>
+    <!-- Top Summary KPI Cards -->
+    <div class="metrics-grid">
+      <MetricCard
+        label="Total Procurement Plans"
+        :value="totalPlansCount"
+        subtext="Annual & periodic buying plans"
+        :icon="ClipboardList"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Approved Plans"
+        :value="approvedPlansCount"
+        subtext="Active for requisition drawdown"
+        :icon="CheckCircle2"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Draft & In Review"
+        :value="inReviewPlansCount"
+        subtext="Pending submission or revision"
+        :icon="Clock"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Total Planned Value"
+        :value="formatCurrencyETB(totalPlannedBudget)"
+        subtext="Sum of current version estimates"
+        :icon="Banknote"
+        :show-menu="false"
+      />
     </div>
 
-    <!-- TAB 1: PROCUREMENT PLANS DIRECTORY -->
+    <!-- PROCUREMENT PLANS DIRECTORY -->
     <AppDataTable
-      v-if="activeTab === 'plans'"
       title="Procurement Plans"
       subtitle="Annual and periodic buying plans with versioned revisions, budget alignment, and requisition drawdown tracking."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search by plan number, name, unit, or fiscal year..."
+      searchPlaceholder="Search plan..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -628,7 +549,7 @@ const paginatedLines = computed(() => {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openQuickCreate">
+        <AppButton variant="primary" size="sm" data-tour="plans-create-btn" @click="openQuickCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Procurement Plan
         </AppButton>
@@ -790,149 +711,19 @@ const paginatedLines = computed(() => {
       </table>
     </AppDataTable>
 
-    <!-- TAB 2: PLANNED ITEMS (ProcurementPlanVersionLine Matrix) -->
-    <AppDataTable
-      v-else
-      title="Planned Items"
-      subtitle="Line-level items across current procurement plan versions with category, budget allocation, and PR/PO/Receipt drawdown."
-      v-model:searchQuery="lineSearchQuery"
-      searchPlaceholder="Search by item, description, plan number, or category..."
-      :showSearch="true"
-      :showFilter="true"
-      :filterCount="activeLineFilterCount"
-      :showSort="true"
-      :sortOptions="lineSortOptions"
-      v-model:currentSort="lineSort"
-      v-model:sortOrder="lineSortOrder"
-      :showColumns="true"
-      :columns="lineTableColumns"
-      :showFullscreen="true"
-      :totalEntries="filteredLines.length"
-      v-model:currentPage="linePage"
-      v-model:perPage="linePerPage"
-      @toggleColumn="handleToggleLineCol"
-      @resetFilter="resetLineFilters"
-    >
-      <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/procurement/plans/items/create')">
-          <template #icon-left><Plus :size="15" /></template>
-          Add Planned Item
-        </AppButton>
-      </template>
-
-      <template #filter-panel>
-        <div class="filter-panel-grid">
-          <FormSelect
-            v-model="filterLineStatus"
-            label="Line Status"
-            :options="[{ value: '', label: 'All Line Statuses' }, ...planLineStatusOptions]"
-            placeholder="Select Status"
-          />
-          <FormSelect
-            v-model="filterLineCategory"
-            label="Category"
-            :options="[{ value: '', label: 'All Categories' }, ...categoryOptions]"
-            placeholder="Select Category"
-          />
-        </div>
-        <div v-if="activeLineFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetLineFilters">
-            Reset Filters
-          </AppButton>
-        </div>
-      </template>
-
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Item &amp; Plan</th>
-            <th v-if="isLineColVisible('category_dept')">Category</th>
-            <th v-if="isLineColVisible('planned_qty')" class="th-right">Planned Qty</th>
-            <th v-if="isLineColVisible('estimated_amount')" class="th-right">Est. Amount</th>
-            <th v-if="isLineColVisible('execution')" class="th-right">PR / PO / Recv</th>
-            <th v-if="isLineColVisible('line_status')">Line Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="paginatedLines.length === 0">
-            <td :colspan="6" class="empty-row-cell">
-              <div class="empty-state-box">
-                <ClipboardList :size="32" class="empty-state-icon" />
-                <p class="empty-state-title">No planned items found</p>
-                <p class="empty-state-sub">
-                  Adjust your search or filters, or create a procurement plan to add planned items.
-                </p>
-              </div>
-            </td>
-          </tr>
-
-          <tr
-            v-for="{ line, plan, versionNumber } in paginatedLines"
-            :key="line.id"
-            class="erp-row"
-            @click="goToDetail(plan)"
-          >
-            <td class="td-lead">
-              <div class="lead-text-stack">
-                <span class="cell-primary-title">{{ line.product_name }}</span>
-                <span class="cell-subtext">{{ plan.plan_number }} (v{{ versionNumber }}) • Line #{{ line.line_number }}</span>
-              </div>
-            </td>
-
-            <td v-if="isLineColVisible('category_dept')">
-              <span class="cell-secondary-text">{{ line.category_name }}</span>
-            </td>
-
-            <td v-if="isLineColVisible('planned_qty')" class="td-right">
-              <span class="cell-secondary-text">
-                {{ line.planned_quantity.toLocaleString() }} {{ line.measurement_id || '' }}
-              </span>
-            </td>
-
-            <td v-if="isLineColVisible('estimated_amount')" class="td-right">
-              <span class="cell-amount-text">
-                {{ formatCurrencyETB(line.estimated_amount, plan.currency_id) }}
-              </span>
-            </td>
-
-            <td v-if="isLineColVisible('execution')" class="td-right">
-              <span class="tertiary-plain-text">
-                {{ line.requisitioned_quantity.toLocaleString() }} /
-                {{ line.ordered_quantity.toLocaleString() }} /
-                {{ line.received_quantity.toLocaleString() }}
-              </span>
-            </td>
-
-            <td v-if="isLineColVisible('line_status')">
-              <BaseBadge size="sm" :color="getPlanLineStatusBadgeColor(line.plan_line_status_lookup_value_id)">
-                {{ getPlanLineStatusLabel(line.plan_line_status_lookup_value_id) }}
-              </BaseBadge>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </AppDataTable>
-
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar
-      v-if="selectedIds.length > 0"
+      :show="selectedIds.length > 0"
       :selectedCount="selectedIds.length"
       :totalCount="filteredPlans.length"
+      :showDuplicate="false"
+      :showEdit="false"
       @selectAll="selectAllFiltered"
-      @clearSelection="selectedIds = []"
-    >
-      <template #actions>
-        <AppButton variant="secondary-gray" size="sm" @click="handleBulkActivate">
-          Activate
-        </AppButton>
-        <AppButton variant="secondary-gray" size="sm" @click="handleBulkDeactivate">
-          Deactivate
-        </AppButton>
-        <AppButton variant="destructive" size="sm" @click="handleBulkDelete">
-          Delete
-        </AppButton>
-      </template>
-    </TableFloatingBar>
+      @changeStatus="handleBulkChangeStatus"
+      @deactivate="handleBulkDeactivate"
+      @delete="handleBulkDelete"
+      @clear="selectedIds = []"
+    />
 
     <!-- QUICK CREATE MODAL (5 Essential Fields + Expand Full Form) -->
     <QuickCreateModal
@@ -997,20 +788,6 @@ const paginatedLines = computed(() => {
   gap: 20px;
 }
 
-.plans-top-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.top-card-tabs-wrapper {
-  padding-top: 4px;
-}
-
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1028,8 +805,8 @@ const paginatedLines = computed(() => {
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table {
@@ -1040,11 +817,11 @@ const paginatedLines = computed(() => {
 .erp-table thead th {
   height: 44px;
   padding: 0 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
   white-space: nowrap;
 }
@@ -1065,17 +842,17 @@ const paginatedLines = computed(() => {
 
 .erp-row {
   height: 72px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table tbody td {
@@ -1111,22 +888,22 @@ const paginatedLines = computed(() => {
 .cell-primary-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-secondary-text {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
   font-size: 13.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-stack {
@@ -1138,7 +915,7 @@ const paginatedLines = computed(() => {
 .cell-amount-text {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1148,7 +925,7 @@ const paginatedLines = computed(() => {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1160,8 +937,8 @@ const paginatedLines = computed(() => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-row-cell {
@@ -1177,7 +954,7 @@ const paginatedLines = computed(() => {
 }
 
 .empty-state-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
@@ -1185,13 +962,13 @@ const paginatedLines = computed(() => {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .quick-form-body {

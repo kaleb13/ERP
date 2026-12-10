@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ClipboardList, Layers, ChevronDown, ChevronRight, MoreVertical, Save } from 'lucide-vue-next';
+import { X, ClipboardList, Layers, ChevronDown, ChevronRight, MoreVertical, Save, ArrowDownToLine } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -12,7 +15,16 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import PullPlanningNeedsModal from './PullPlanningNeedsModal.vue';
 import { useToast } from '../../composables/useToast';
+import { purchaseRequisitionsStore } from './purchaseRequisitionData';
+import {
+  getEligiblePlanningNeedLines,
+  mapPlanningNeedToPlanLine,
+  mapPrEntityToPlanEntityId,
+  markPlanningNeedLinesLinkedToPlan,
+  type ImportedPlanLinePayload
+} from './planningNeedBridge';
 
 import {
   procurementPlansStore,
@@ -21,7 +33,6 @@ import {
   type PlanPeriodType,
   type PlanStatus,
   planPeriodTypeOptions,
-  planStatusOptions,
   fiscalYearOptions,
   currencyOptions,
   budgetOptions,
@@ -34,6 +45,8 @@ import {
   organizationUnitOptions,
   locationOptions,
   budgetLineOptions,
+  getBudgetCeiling,
+  getBudgetLineCeiling,
   costCenterOptions,
   generatePlanNumber,
   getCurrentPlanVersion,
@@ -50,15 +63,15 @@ const revisingId = computed(() => (route.query.reviseId ? Number(route.query.rev
 const isReviseMode = computed(() => Boolean(revisingId.value));
 const isSaved = ref(false);
 const isNotesOpen = ref(true);
-const showTopActionsMenu = ref(false);
 
-const closeTopActionsMenu = () => {
-  showTopActionsMenu.value = false;
-};
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeTopActionsMenu);
-});
+const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
+  {
+    key: 'save-draft',
+    label: 'Save as Draft',
+    icon: Save,
+    onClick: () => handleSave('draft')
+  }
+]);
 
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
@@ -94,6 +107,7 @@ const form = ref({
 interface PlanLineDraft {
   id?: number;
   carried_from_line_id: number | null;
+  source_planning_need_line_id?: number | null;
   product_id: string;
   description: string;
   procurement_category_id: string;
@@ -113,13 +127,14 @@ interface PlanLineDraft {
 
 const createDefaultLine = (): PlanLineDraft => ({
   carried_from_line_id: null,
+  source_planning_need_line_id: null,
   product_id: 'PROD-101',
   description: 'Fresh Roma Tomato — Grade A kitchen supply',
   procurement_category_id: '11',
   planned_quantity: 100,
   estimated_unit_price: 62,
   measurement_id: 'KG',
-  purchase_method_id: '2',
+  purchase_method_id: '',
   required_from: form.value.period_start || '2026-07-01',
   required_to: form.value.period_end || '2027-06-30',
   is_recurring: false,
@@ -131,6 +146,64 @@ const createDefaultLine = (): PlanLineDraft => ({
 });
 
 const planLines = ref<PlanLineDraft[]>([createDefaultLine()]);
+const hasTouchedDefaultLine = ref(false);
+const showPullNeedsModal = ref(false);
+
+const alreadyImportedNeedLineIds = computed(() =>
+  planLines.value
+    .map((l) => l.source_planning_need_line_id)
+    .filter((id): id is number => typeof id === 'number')
+);
+
+const eligibleNeedCount = computed(
+  () =>
+    getEligiblePlanningNeedLines({
+      planEntityId: form.value.entity_id,
+      fiscalYearId: form.value.fiscal_year_id,
+      excludeLineIds: alreadyImportedNeedLineIds.value
+    }).length
+);
+
+const handleImportPlanningNeeds = (imported: ImportedPlanLinePayload[]) => {
+  if (imported.length === 0) return;
+  const mappedDrafts: PlanLineDraft[] = imported.map((item) => ({
+    carried_from_line_id: null,
+    source_planning_need_line_id: item.source_planning_need_line_id,
+    product_id: item.product_id,
+    description: item.description,
+    procurement_category_id: item.procurement_category_id,
+    planned_quantity: item.planned_quantity,
+    estimated_unit_price: item.estimated_unit_price,
+    measurement_id: item.measurement_id,
+    purchase_method_id: item.purchase_method_id,
+    required_from: item.required_from,
+    required_to: item.required_to,
+    is_recurring: item.is_recurring,
+    entity_id: item.entity_id,
+    organization_unit_id: item.organization_unit_id,
+    location_id: item.location_id,
+    budget_line_id: item.budget_line_id,
+    cost_center_dimension_id: item.cost_center_dimension_id
+  }));
+
+  // Replace the single untouched placeholder row when importing the first batch
+  if (
+    !hasTouchedDefaultLine.value &&
+    planLines.value.length === 1 &&
+    !planLines.value[0].id &&
+    !planLines.value[0].source_planning_need_line_id &&
+    planLines.value[0].product_id === 'PROD-101' &&
+    planLines.value[0].planned_quantity === 100
+  ) {
+    planLines.value = mappedDrafts;
+  } else {
+    planLines.value = [...planLines.value, ...mappedDrafts];
+  }
+  hasTouchedDefaultLine.value = true;
+  toast.success(
+    `Imported ${imported.length} line${imported.length === 1 ? '' : 's'} from approved Annual Planning Needs.`
+  );
+};
 
 const lineColumns: DynamicTableColumn[] = [
   {
@@ -139,9 +212,19 @@ const lineColumns: DynamicTableColumn[] = [
     type: 'select',
     options: productOptions,
     placeholder: 'Select Product',
-    minWidth: '230px',
+    minWidth: '220px',
     tooltipTitle: 'Catalogued Product',
     tooltipDesc: 'Select a product from the catalog or choose Free-Text and enter a description in the row modal.'
+  },
+  {
+    key: 'organization_unit_id',
+    label: 'Department',
+    type: 'select',
+    options: organizationUnitOptions,
+    placeholder: 'Select Department',
+    minWidth: '190px',
+    tooltipTitle: 'Department Planned For',
+    tooltipDesc: 'Select the requesting department or leave Entity-Wide for shared corporate spend.'
   },
   {
     key: 'procurement_category_id',
@@ -149,21 +232,23 @@ const lineColumns: DynamicTableColumn[] = [
     type: 'select',
     options: categoryOptions,
     placeholder: 'Select Category',
-    minWidth: '200px'
+    minWidth: '185px'
   },
   {
     key: 'planned_quantity',
     label: 'Planned Qty',
     type: 'number',
-    align: 'right',
-    minWidth: '130px'
+    min: 1,
+    step: 1,
+    minWidth: '120px'
   },
   {
     key: 'estimated_unit_price',
     label: 'Est. Unit Price',
     type: 'number',
-    align: 'right',
-    minWidth: '150px'
+    min: 0,
+    step: 1,
+    minWidth: '135px'
   }
 ];
 
@@ -173,6 +258,74 @@ const totalPlannedAmount = computed(() =>
     0
   )
 );
+
+// ─── Live Pre-Submit Budget & Threshold Checks ──────────────────────────────
+const budgetSelectOptions = computed(() =>
+  budgetOptions.map((o) => {
+    const cap = getBudgetCeiling(o.value);
+    return cap !== null
+      ? { value: o.value, label: `${o.label} (Limit: ${formatCurrencyETB(cap, form.value.currency_id)})` }
+      : o;
+  })
+);
+
+const budgetLineSelectOptions = computed(() =>
+  budgetLineOptions.map((o) => {
+    const cap = getBudgetLineCeiling(o.value);
+    return cap !== null
+      ? { value: o.value, label: `${o.label} (Avail: ${formatCurrencyETB(cap, form.value.currency_id)})` }
+      : o;
+  })
+);
+
+const linkedBudgetCeiling = computed(() => getBudgetCeiling(form.value.budget_id));
+
+const isOverLinkedBudget = computed(
+  () => linkedBudgetCeiling.value !== null && totalPlannedAmount.value > linkedBudgetCeiling.value
+);
+
+const linkedBudgetExcess = computed(() =>
+  linkedBudgetCeiling.value !== null ? Math.max(0, totalPlannedAmount.value - linkedBudgetCeiling.value) : 0
+);
+
+const budgetLineBreaches = computed(() => {
+  const totals = new Map<string, number>();
+  for (const l of planLines.value) {
+    if (!l.budget_line_id) continue;
+    const amt = (Number(l.planned_quantity) || 0) * (Number(l.estimated_unit_price) || 0);
+    totals.set(l.budget_line_id, (totals.get(l.budget_line_id) || 0) + amt);
+  }
+  const breaches: { budgetLineId: string; label: string; planned: number; ceiling: number; excess: number }[] = [];
+  for (const [blId, planned] of totals.entries()) {
+    const ceiling = getBudgetLineCeiling(blId);
+    if (ceiling !== null && planned > ceiling) {
+      const label = budgetLineOptions.find((o) => o.value === blId)?.label ?? blId;
+      breaches.push({ budgetLineId: blId, label, planned, ceiling, excess: planned - ceiling });
+    }
+  }
+  return breaches;
+});
+
+const getRowBudgetAlert = (row: PlanLineDraft): { status: 'warning' | 'info'; title: string; badge: string; desc: string } | null => {
+  const rowAmt = (Number(row.planned_quantity) || 0) * (Number(row.estimated_unit_price) || 0);
+  if (row.budget_line_id) {
+    const ceiling = getBudgetLineCeiling(row.budget_line_id);
+    if (ceiling !== null) {
+      const totalForBl = planLines.value
+        .filter((l) => l.budget_line_id === row.budget_line_id)
+        .reduce((s, l) => s + (Number(l.planned_quantity) || 0) * (Number(l.estimated_unit_price) || 0), 0);
+      if (totalForBl > ceiling) {
+        return {
+          status: 'warning',
+          title: 'Budget Line Ceiling Exceeded',
+          badge: `+${formatCurrencyETB(totalForBl - ceiling, form.value.currency_id)} Over`,
+          desc: `Planned spend charged to ${row.budget_line_id} totals ${formatCurrencyETB(totalForBl, form.value.currency_id)} against available allocation ${formatCurrencyETB(ceiling, form.value.currency_id)} (this line: ${formatCurrencyETB(rowAmt, form.value.currency_id)}).`
+        };
+      }
+    }
+  }
+  return null;
+};
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   const label = isReviseMode.value
@@ -193,6 +346,8 @@ watch(
   },
   { deep: true }
 );
+
+const isDraftState = computed(() => form.value.plan_status_lookup_value_id === 'draft');
 
 const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
   const existing = procurementPlansStore.value.find((p) => p.id === planId);
@@ -239,14 +394,22 @@ const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
       }));
     }
   }
-  isSaved.value = !asRevision;
+  nextTick(() => {
+    isSaved.value = !asRevision;
+  });
 };
 
 onMounted(() => {
-  document.addEventListener('click', closeTopActionsMenu);
   if (revisingId.value) {
     loadPlanIntoForm(revisingId.value, true);
   } else if (editingId.value) {
+    const existing = procurementPlansStore.value.find((p) => p.id === editingId.value);
+    if (existing && !['draft', 'returned'].includes(existing.plan_status_lookup_value_id)) {
+      toast.info(`${existing.plan_number} cannot be edited in place — switched to Raise Revision.`);
+      router.replace({ path: '/procurement/plans/create', query: { reviseId: String(existing.id) } });
+      loadPlanIntoForm(existing.id, true);
+      return;
+    }
     loadPlanIntoForm(editingId.value, false);
   } else {
     if (typeof route.query.name === 'string') {
@@ -263,6 +426,26 @@ onMounted(() => {
     }
     if (typeof route.query.period_end === 'string') {
       form.value.period_end = route.query.period_end;
+    }
+    if (route.query.fromPlanningNeedId) {
+      const prId = Number(route.query.fromPlanningNeedId);
+      const sourcePr = purchaseRequisitionsStore.value.find((r) => r.id === prId);
+      if (sourcePr) {
+        form.value.entity_id = mapPrEntityToPlanEntityId(sourcePr.entity_id);
+        form.value.fiscal_year_id = sourcePr.fiscal_year_id;
+        form.value.currency_id = sourcePr.currency_id || 'ETB';
+        const candidates = getEligiblePlanningNeedLines({ onlyPrId: prId });
+        if (candidates.length > 0) {
+          const imported = candidates.map((c) =>
+            mapPlanningNeedToPlanLine(c, {
+              periodStart: form.value.period_start,
+              periodEnd: form.value.period_end,
+              fallbackEntityId: form.value.entity_id
+            })
+          );
+          handleImportPlanningNeeds(imported);
+        }
+      }
     }
   }
 });
@@ -325,13 +508,20 @@ const validateForm = (): boolean => {
 };
 
 const persistLinesForVersion = (versionId: number) => {
+  const existingStoreSnapshot = procurementPlanLinesStore.value.slice();
   procurementPlanLinesStore.value = procurementPlanLinesStore.value.filter(
     (l) => l.procurement_plan_version_id !== versionId
   );
 
-  let nextLineId = Math.max(0, ...procurementPlanLinesStore.value.map((l) => l.id)) + 1;
+  let nextLineId = Math.max(0, ...existingStoreSnapshot.map((l) => l.id)) + 1;
+  const linkedNeedUpdates: Array<{ prLineId: number; planLineRef: string }> = [];
 
   planLines.value.forEach((line, idx) => {
+    const priorLine = line.carried_from_line_id
+      ? existingStoreSnapshot.find((l) => l.id === line.carried_from_line_id)
+      : line.id
+        ? existingStoreSnapshot.find((l) => l.id === line.id)
+        : undefined;
     const qty = Number(line.planned_quantity) || 0;
     const price = Number(line.estimated_unit_price) || 0;
     const prodLabel =
@@ -359,10 +549,10 @@ const persistLinesForVersion = (versionId: number) => {
       planned_quantity: qty,
       estimated_unit_price: price,
       estimated_amount: qty * price,
-      requisitioned_quantity: 0,
-      ordered_quantity: 0,
-      received_quantity: 0,
-      actual_amount: 0,
+      requisitioned_quantity: priorLine ? priorLine.requisitioned_quantity : 0,
+      ordered_quantity: priorLine ? priorLine.ordered_quantity : 0,
+      received_quantity: priorLine ? priorLine.received_quantity : 0,
+      actual_amount: priorLine ? priorLine.actual_amount : 0,
       required_from: line.required_from || form.value.period_start,
       required_to: line.required_to || form.value.period_end,
       is_recurring: Boolean(line.is_recurring),
@@ -387,13 +577,21 @@ const persistLinesForVersion = (versionId: number) => {
       user_id: 10,
       state: 'active'
     });
+    if (line.source_planning_need_line_id) {
+      linkedNeedUpdates.push({
+        prLineId: line.source_planning_need_line_id,
+        planLineRef: `${form.value.plan_number} · L${idx + 1}`
+      });
+    }
     nextLineId += 1;
   });
+
+  markPlanningNeedLinesLinkedToPlan(linkedNeedUpdates);
 };
 
 const handleSave = (targetStatus: PlanStatus = 'submitted') => {
-  showTopActionsMenu.value = false;
   if (!validateForm()) return;
+  form.value.plan_status_lookup_value_id = isReviseMode.value ? 'revised' : targetStatus;
 
   const unitLabel =
     unitOptions.find((u) => u.value === form.value.procurement_unit_id)?.label.split(' (')[0] ||
@@ -538,40 +736,38 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <div class="top-more-wrapper" @click.stop>
-          <AppButton
-            variant="secondary-gray"
-            size="sm"
-            title="More actions"
-            @click="showTopActionsMenu = !showTopActionsMenu"
-          >
-            <MoreVertical :size="16" />
-          </AppButton>
-          <div v-if="showTopActionsMenu" class="top-more-dropdown">
-            <button type="button" class="top-dropdown-item" @click="handleSave('draft')">
-              <Save :size="14" class="dropdown-icon" />
-              <span>Save as Draft</span>
-            </button>
-          </div>
-        </div>
+        <BaseDropdownMenu v-if="!isReviseMode" :items="topMoreMenuItems" minWidth="180px">
+          <template #trigger="{ isOpen, toggle }">
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              :iconOnly="true"
+              :active="isOpen"
+              title="More actions"
+              @click="toggle"
+            >
+              <MoreVertical :size="16" />
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
 
         <AppButton variant="secondary-gray" size="sm" @click="clearForm">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSave('submitted')">
+        <AppButton variant="primary" size="sm" data-tour="plan-submit" @click="handleSave('submitted')">
           Submit
         </AppButton>
       </div>
     </div>
 
     <!-- Primary Pill Capsule Tabs -->
-    <div class="tabs-header-wrap">
+    <div class="tabs-header-wrap" data-tour="plan-tabs">
       <BaseTabs v-model="activeTab" :tabs="tabs" />
     </div>
 
@@ -590,7 +786,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       </div>
 
       <!-- Master Plan Parameters Card -->
-      <div class="clean-card form-card-body">
+      <div class="clean-card form-card-body" data-tour="plan-master">
         <div class="form-grid-3">
           <FormInput
             v-model="form.name"
@@ -599,12 +795,23 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             required
           />
           <FormSelect
-            v-model="form.period_type_lookup_value_id"
-            label="Period Type"
-            :options="planPeriodTypeOptions"
-            placeholder="Select Type"
+            v-model="form.entity_id"
+            label="Owning Entity"
+            :options="entityOptions"
+            placeholder="Select Entity"
             required
           />
+          <FormSelect
+            v-model="form.procurement_unit_id"
+            label="Owning Procurement Unit"
+            :options="unitOptions"
+            placeholder="Select Unit"
+          />
+        </div>
+
+        <div class="card-row-divider"></div>
+
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.fiscal_year_id"
             label="Fiscal Year"
@@ -612,11 +819,31 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             placeholder="Select Year"
             required
           />
+          <FormSelect
+            v-model="form.budget_id"
+            label="Accounting Budget"
+            :options="budgetSelectOptions"
+            placeholder="Select Budget"
+          />
+          <FormSelect
+            v-model="form.currency_id"
+            label="Currency"
+            :options="currencyOptions"
+            placeholder="Select Currency"
+            required
+          />
         </div>
 
         <div class="card-row-divider"></div>
 
         <div class="form-grid-3">
+          <FormSelect
+            v-model="form.period_type_lookup_value_id"
+            label="Period Type"
+            :options="planPeriodTypeOptions"
+            placeholder="Select Type"
+            required
+          />
           <FormInput
             v-model="form.period_start"
             type="date"
@@ -631,38 +858,21 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             :error="fieldErrors.period_end"
             required
           />
-          <FormSelect
-            v-model="form.entity_id"
-            label="Owning Entity"
-            :options="entityOptions"
-            placeholder="Select Entity"
-            required
-          />
         </div>
 
-        <div class="card-row-divider"></div>
-
-        <div class="form-grid-3">
-          <FormSelect
-            v-model="form.procurement_unit_id"
-            label="Owning Procurement Unit"
-            :options="unitOptions"
-            placeholder="Select Unit"
-          />
-          <FormSelect
-            v-model="form.currency_id"
-            label="Currency"
-            :options="currencyOptions"
-            placeholder="Select Currency"
-            required
-          />
-          <FormSelect
-            v-model="form.budget_id"
-            label="Accounting Budget"
-            :options="budgetOptions"
-            placeholder="Select Budget"
-          />
-        </div>
+        <BaseAlert
+          v-if="isOverLinkedBudget"
+          type="subtle"
+          status="warning"
+          title="Planned Spend Exceeds Linked Accounting Budget"
+          :description="`Total planned items (${formatCurrencyETB(totalPlannedAmount, form.value.currency_id)}) exceed ${form.budget_id}'s fiscal ceiling (${formatCurrencyETB(linkedBudgetCeiling!, form.value.currency_id)}). You can still submit for budget review, or trim lines on Planned Items.`"
+        >
+          <template #title-badge>
+            <BaseBadge color="warning" size="sm">
+              +{{ formatCurrencyETB(linkedBudgetExcess, form.value.currency_id) }} Over
+            </BaseBadge>
+          </template>
+        </BaseAlert>
       </div>
 
       <!-- Dedicated Collapsible Notes Card (4px icon gap + header bottom border) -->
@@ -680,7 +890,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
         <div v-show="isNotesOpen" class="card-accordion-body">
           <FormRichText
             v-model="form.notes"
-            placeholder="Record planning assumptions, budget constraints, or notes for planners and approvers..."
             :max-length="5000"
           />
         </div>
@@ -692,18 +901,77 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       <div class="clean-card subtable-card-container">
         <div class="subtable-summary-bar">
           <div>
-            <h3 class="subtable-heading">Planned Items ({{ planLines.length }})</h3>
+            <h3 class="subtable-heading">Planned Items</h3>
             <p class="subtable-subheading">
-              Click the expand icon on any row to configure measurement unit, required dates, department, location, and budget line.
+              Enter planned items by department below, pull approved annual planning needs, or expand any row for dates, location, and budget line.
             </p>
           </div>
-          <div class="total-badge-box">
-            <span class="total-label">Estimated Total:</span>
-            <span class="total-value">{{ formatCurrencyETB(totalPlannedAmount, form.currency_id) }}</span>
+          <div class="subtable-header-actions">
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              data-tour="plan-pull-needs"
+              @click="showPullNeedsModal = true"
+            >
+              <template #icon-left><ArrowDownToLine :size="14" /></template>
+              Pull from Planning Needs{{ eligibleNeedCount > 0 ? ` (${eligibleNeedCount})` : '' }}
+            </AppButton>
+            <div class="total-badge-box">
+              <span class="total-label">Estimated Total:</span>
+              <span class="total-value">{{ formatCurrencyETB(totalPlannedAmount, form.currency_id) }}</span>
+              <BaseBadge
+                v-if="isOverLinkedBudget || budgetLineBreaches.length > 0"
+                color="warning"
+                size="sm"
+              >
+                Over Budget
+              </BaseBadge>
+              <BaseBadge
+                v-else-if="linkedBudgetCeiling !== null && totalPlannedAmount > 0"
+                color="success"
+                size="sm"
+              >
+                Within Budget
+              </BaseBadge>
+            </div>
           </div>
         </div>
 
+        <div
+          v-if="isOverLinkedBudget || budgetLineBreaches.length > 0"
+          class="live-alert-stack"
+        >
+          <BaseAlert
+            v-if="isOverLinkedBudget"
+            type="subtle"
+            status="warning"
+            title="Plan Total Exceeds Linked Accounting Budget"
+            :description="`Planned items total ${formatCurrencyETB(totalPlannedAmount, form.currency_id)} against ${form.budget_id} ceiling of ${formatCurrencyETB(linkedBudgetCeiling!, form.currency_id)}. You may still submit for Finance budget review or adjust planned quantities.`"
+          >
+            <template #title-badge>
+              <BaseBadge color="warning" size="sm">
+                +{{ formatCurrencyETB(linkedBudgetExcess, form.currency_id) }} Over
+              </BaseBadge>
+            </template>
+          </BaseAlert>
+
+          <BaseAlert
+            v-if="budgetLineBreaches.length > 0"
+            type="subtle"
+            status="warning"
+            title="Budget Line Allocation Exceeded"
+            :description="`${budgetLineBreaches[0].label}: planned ${formatCurrencyETB(budgetLineBreaches[0].planned, form.currency_id)} exceeds available allocation ${formatCurrencyETB(budgetLineBreaches[0].ceiling, form.currency_id)}${budgetLineBreaches.length > 1 ? ` (+${budgetLineBreaches.length - 1} more budget line${budgetLineBreaches.length > 2 ? 's' : ''})` : ''}.`"
+          >
+            <template #title-badge>
+              <BaseBadge color="warning" size="sm">
+                +{{ formatCurrencyETB(budgetLineBreaches[0].excess, form.currency_id) }} Over
+              </BaseBadge>
+            </template>
+          </BaseAlert>
+        </div>
+
         <DynamicSubTable
+          data-tour="plan-lines"
           v-model="planLines"
           :columns="lineColumns"
           entityName="Planned Item"
@@ -800,10 +1068,24 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
                 <FormSelect
                   v-model="row.budget_line_id"
                   label="Budget Line"
-                  :options="budgetLineOptions"
+                  :options="budgetLineSelectOptions"
                   placeholder="Select Budget Line"
                 />
               </div>
+
+              <BaseAlert
+                v-if="getRowBudgetAlert(row)"
+                type="subtle"
+                :status="getRowBudgetAlert(row)!.status"
+                :title="getRowBudgetAlert(row)!.title"
+                :description="getRowBudgetAlert(row)!.desc"
+              >
+                <template #title-badge>
+                  <BaseBadge :color="getRowBudgetAlert(row)!.status === 'warning' ? 'warning' : 'blue'" size="sm">
+                    {{ getRowBudgetAlert(row)!.badge }}
+                  </BaseBadge>
+                </template>
+              </BaseAlert>
 
               <div class="form-grid-2">
                 <FormSelect
@@ -835,6 +1117,17 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
         </DynamicSubTable>
       </div>
     </div>
+
+    <PullPlanningNeedsModal
+      v-model:show="showPullNeedsModal"
+      :entityId="form.entity_id"
+      :fiscalYearId="form.fiscal_year_id"
+      :currencyId="form.currency_id"
+      :periodStart="form.period_start"
+      :periodEnd="form.period_end"
+      :alreadyImportedLineIds="alreadyImportedNeedLineIds"
+      @import="handleImportPlanningNeeds"
+    />
   </div>
 </template>
 
@@ -862,51 +1155,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   gap: 10px;
 }
 
-.top-more-wrapper {
-  position: relative;
-  display: inline-flex;
-}
-
-.top-more-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 60;
-  min-width: 170px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(10, 13, 18, 0.12);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.top-dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #404040;
-  cursor: pointer;
-  text-align: left;
-}
-
-.top-dropdown-item:hover {
-  background-color: #fafafa;
-}
-
-.dropdown-icon {
-  color: #737373;
-  flex-shrink: 0;
-}
-
 .tabs-header-wrap {
   display: flex;
   align-items: center;
@@ -919,8 +1167,8 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 }
 
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -945,7 +1193,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
 .card-row-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   width: 100%;
 }
 
@@ -962,8 +1210,8 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   padding: 16px 24px;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -972,17 +1220,17 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
@@ -998,6 +1246,12 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   gap: 16px;
 }
 
+.live-alert-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .subtable-summary-bar {
   display: flex;
   align-items: center;
@@ -1010,13 +1264,20 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subheading {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .total-badge-box {
@@ -1024,20 +1285,20 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background-color: #fafafa;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .total-label {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1052,7 +1313,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px 16px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 @media (max-width: 960px) {

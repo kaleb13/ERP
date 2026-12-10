@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
@@ -59,6 +59,11 @@ const form = ref<{
   supplier_id: ''
 });
 
+const showsQuantityVariance = computed(() =>
+  form.value.match_type_lookup_value_id === 'three_way' ||
+  form.value.match_type_lookup_value_id === 'four_way'
+);
+
 const fieldErrors = ref<Record<string, string>>({});
 
 watch(
@@ -91,7 +96,9 @@ onMounted(() => {
       if (existing.procurement_category_id || existing.supplier_id) {
         isScopeOpen.value = true;
       }
-      isSaved.value = true;
+      nextTick(() => {
+        isSaved.value = true;
+      });
     } else {
       toast.error('Matching tolerance rule not found.');
       router.push('/procurement/tolerances?tab=matching');
@@ -101,7 +108,7 @@ onMounted(() => {
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   const base: BreadcrumbItem = {
-    label: 'Receipt & Matching Rule',
+    label: 'Receipt & Matching Rules',
     to: '/procurement/tolerances?tab=matching'
   };
   if (editingId.value) {
@@ -131,29 +138,35 @@ const clearForm = () => {
   toast.info('Form cleared.');
 };
 
+const isValidNonNegative = (val: unknown): boolean => {
+  if (val === '' || val === null || val === undefined) return false;
+  const num = Number(val);
+  return !Number.isNaN(num) && num >= 0;
+};
+
 const validate = (): boolean => {
   const errors: Record<string, string> = {};
   const missing: string[] = [];
 
-  if (form.value.price_variance_percent < 0) {
-    errors.price_variance_percent = 'Price variance % cannot be negative.';
+  if (!form.value.entity_id) {
+    errors.entity_id = 'Owning Legal Entity is required.';
+    missing.push('Owning Legal Entity');
+  }
+  if (!isValidNonNegative(form.value.price_variance_percent)) {
+    errors.price_variance_percent = 'Enter a valid non-negative price variance %.';
     missing.push('Valid Price Variance %');
   }
-  if (form.value.price_variance_amount < 0) {
-    errors.price_variance_amount = 'Price variance cap cannot be negative.';
+  if (!isValidNonNegative(form.value.price_variance_amount)) {
+    errors.price_variance_amount = 'Enter a valid non-negative price variance cap.';
     missing.push('Valid Price Cap');
   }
-  if (form.value.quantity_variance_percent < 0) {
-    errors.quantity_variance_percent = 'Quantity variance % cannot be negative.';
+  if (showsQuantityVariance.value && !isValidNonNegative(form.value.quantity_variance_percent)) {
+    errors.quantity_variance_percent = 'Enter a valid non-negative quantity variance %.';
     missing.push('Valid Quantity Variance %');
   }
-  if (form.value.total_variance_amount < 0) {
-    errors.total_variance_amount = 'Total variance cap cannot be negative.';
+  if (!isValidNonNegative(form.value.total_variance_amount)) {
+    errors.total_variance_amount = 'Enter a valid non-negative total variance cap.';
     missing.push('Valid Total Cap');
-  }
-  if (!form.value.priority || form.value.priority < 1) {
-    errors.priority = 'Priority must be at least 1.';
-    missing.push('Priority');
   }
   if (!form.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
@@ -245,7 +258,7 @@ const handleSave = () => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="!isSaved" />
         </template>
       </AppBreadcrumb>
 
@@ -262,8 +275,17 @@ const handleSave = () => {
 
     <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles) ═══ -->
     <div class="clean-card form-card-body">
-      <!-- Group 1: Match Type & Exception Action -->
-      <div class="form-grid-2">
+      <!-- Group 1: Owning Entity & Match Strategy -->
+      <div class="form-grid-3">
+        <FormSelect
+          v-model="form.entity_id"
+          label="Owning Legal Entity"
+          :options="matchingEntityOptions"
+          placeholder="Select Entity"
+          :error="fieldErrors.entity_id"
+          required
+        />
+
         <FormSelect
           v-model="form.match_type_lookup_value_id"
           label="Match Type"
@@ -283,11 +305,13 @@ const handleSave = () => {
 
       <div class="card-row-divider"></div>
 
-      <!-- Group 2: Price & Quantity Variance Boundaries -->
-      <div class="form-grid-2">
+      <!-- Group 2: Variance Boundaries (Auto-adapted to 2-Way / 3-Way / 4-Way Match) -->
+      <div class="form-grid-3">
         <FormInput
           v-model.number="form.price_variance_percent"
           type="number"
+          :min="0"
+          :step="0.01"
           label="Price Variance Allowed (%)"
           placeholder="0.00"
           :error="fieldErrors.price_variance_percent"
@@ -297,27 +321,20 @@ const handleSave = () => {
         <FormInput
           v-model.number="form.price_variance_amount"
           type="number"
+          :min="0"
+          :step="0.01"
           label="Price Variance Cap (ETB)"
           placeholder="0.00"
           :error="fieldErrors.price_variance_amount"
           helper-text="The lower of percentage or absolute cap governs"
           required
         />
-      </div>
-
-      <div class="form-grid-2">
-        <FormInput
-          v-model.number="form.quantity_variance_percent"
-          type="number"
-          label="Quantity Variance Allowed (%)"
-          placeholder="0.00"
-          :error="fieldErrors.quantity_variance_percent"
-          required
-        />
 
         <FormInput
           v-model.number="form.total_variance_amount"
           type="number"
+          :min="0"
+          :step="0.01"
           label="Total Invoice Variance Cap (ETB)"
           placeholder="0.00"
           :error="fieldErrors.total_variance_amount"
@@ -325,29 +342,23 @@ const handleSave = () => {
         />
       </div>
 
-      <div class="card-row-divider"></div>
-
-      <!-- Group 3: Entity, Precedence & Validity Dates -->
-      <div class="form-grid-2">
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Legal Entity"
-          :options="matchingEntityOptions"
-          placeholder="Select Entity"
-          required
-        />
-
+      <div v-if="showsQuantityVariance" class="form-grid-2">
         <FormInput
-          v-model.number="form.priority"
+          v-model.number="form.quantity_variance_percent"
           type="number"
-          label="Resolution Priority"
-          placeholder="10"
-          :error="fieldErrors.priority"
-          helper-text="Lowest integer wins on a tie (e.g. 1 overrides 10)"
+          :min="0"
+          :step="0.01"
+          label="Quantity Variance Allowed (%)"
+          placeholder="0.00"
+          :error="fieldErrors.quantity_variance_percent"
+          helper-text="Automatically shown for 3-Way & 4-Way Match (PO vs. Goods Receipt / Inspection)"
           required
         />
       </div>
 
+      <div class="card-row-divider"></div>
+
+      <!-- Group 3: Validity Dates & Auto-Match -->
       <div class="form-grid-2">
         <FormInput
           v-model="form.effective_from"
@@ -437,8 +448,8 @@ const handleSave = () => {
 
 /* White Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -451,7 +462,7 @@ const handleSave = () => {
 
 .card-row-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -468,13 +479,13 @@ const handleSave = () => {
   grid-template-columns: repeat(2, 1fr);
   gap: 20px 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* Dedicated Collapsible Card */
 .clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -487,11 +498,11 @@ const handleSave = () => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -500,26 +511,27 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 @media (max-width: 960px) {
+  .form-grid-3,
   .form-grid-2,
   .controls-checkbox-grid {
     grid-template-columns: 1fr;

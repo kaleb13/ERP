@@ -114,6 +114,15 @@ export function getMatchingScopeSummary(rule: MatchingToleranceRuleRecord): {
   title: string;
   summary: string;
 } {
+  if (rule.supplier_id && rule.procurement_category_id) {
+    const sup = rule.supplier_name || `Supplier #${rule.supplier_id}`;
+    const cat = rule.category_name || `Category #${rule.procurement_category_id}`;
+    return {
+      level: 4,
+      title: 'Supplier & Category',
+      summary: `${sup} · ${cat}`
+    };
+  }
   if (rule.supplier_id) {
     return {
       level: 3,

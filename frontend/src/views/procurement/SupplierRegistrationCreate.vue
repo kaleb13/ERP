@@ -16,7 +16,7 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, MoreVertical, Save, Building2, Layers,
@@ -31,10 +31,10 @@ import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import { useToast } from '../../composables/useToast';
+import { suppliersStore } from './supplierData';
 import {
   supplierRegistrationsStore,
   supplierRegistrationCategoriesStore,
@@ -56,13 +56,29 @@ import {
   getRegistrationDocuments,
   getRegistrationPortalUsers
 } from './supplierRegistrationData';
+import {
+  supplierKpiGroupsStore,
+  getSupplierAssignedKpiGroup,
+  setSupplierKpiGroup
+} from './supplierPerformanceData';
 
 const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 
-const editingId = computed(() => (route.params.id ? Number(route.params.id) : null));
+const isSupplierUpdateMode = computed(() => route.name === 'supplierUpdate');
+const targetSupplierId = computed(() =>
+  isSupplierUpdateMode.value && route.params.id ? Number(route.params.id) : null
+);
+const targetSupplier = computed(() =>
+  targetSupplierId.value ? suppliersStore.value.find((s) => s.id === targetSupplierId.value) ?? null : null
+);
+const editingId = computed(() =>
+  !isSupplierUpdateMode.value && route.params.id ? Number(route.params.id) : null
+);
 const isSaved = ref(false);
+const loadedStatus = ref<SupplierRegistrationStatus>('draft');
+const isDraftState = computed(() => loadedStatus.value === 'draft');
 const isBankOpen = ref(true);
 const isQualificationOpen = ref(true);
 const logoFileInput = ref<HTMLInputElement | null>(null);
@@ -100,8 +116,8 @@ type TabId = 'details' | 'categories' | 'documents' | 'portal_users';
 const activeTab = ref<TabId>('details');
 
 const tabs = computed<BaseTabItem<TabId>[]>(() => [
-  { id: 'details', label: 'Registration Details', icon: Building2 },
-  { id: 'categories', label: 'Requested Categories', icon: Layers, count: categoryRows.value.length },
+  { id: 'details', label: isSupplierUpdateMode.value ? 'Supplier Details' : 'Registration Details', icon: Building2 },
+  { id: 'categories', label: isSupplierUpdateMode.value ? 'Supply Categories' : 'Requested Categories', icon: Layers, count: categoryRows.value.length },
   { id: 'documents', label: 'Qualification', icon: FileCheck, count: documentRows.value.length },
   { id: 'portal_users', label: 'Portal Contacts', icon: Users, count: portalUserRows.value.length }
 ]);
@@ -128,10 +144,20 @@ interface RegistrationForm {
   bank_account_number: string;
   qualified_from: string;
   qualified_to: string;
-  no_order_cap: boolean;
-  maximum_order_value: number | null;
+  maximum_order_value: number | '';
   currency_id: string;
+  supplier_kpi_group_id: string;
 }
+
+const kpiGroupSelectOptions = computed(() => [
+  { value: '', label: 'Entity Default KPI Group' },
+  ...supplierKpiGroupsStore.value
+    .filter((g) => g.state === 'active')
+    .map((g) => ({
+      value: String(g.id),
+      label: `${g.name} (${g.code})${g.is_default ? ' — Default' : ''}`
+    }))
+]);
 
 const createEmptyForm = (): RegistrationForm => ({
   logo_url: '',
@@ -154,9 +180,9 @@ const createEmptyForm = (): RegistrationForm => ({
   bank_account_number: '',
   qualified_from: '',
   qualified_to: '',
-  no_order_cap: true,
-  maximum_order_value: null,
-  currency_id: 'ETB'
+  maximum_order_value: '',
+  currency_id: 'ETB',
+  supplier_kpi_group_id: ''
 });
 
 const form = ref<RegistrationForm>(createEmptyForm());
@@ -314,10 +340,22 @@ const editingNumber = computed(
   () => supplierRegistrationsStore.value.find((r) => r.id === editingId.value)?.registration_number
 );
 
-const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-  { label: 'Supplier Registrations', to: '/procurement/supplier-registrations' },
-  { label: editingId.value ? `Edit ${editingNumber.value ?? 'Registration'}` : 'Create Registration' }
-]);
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
+  if (isSupplierUpdateMode.value && targetSupplier.value) {
+    return [
+      { label: 'Supplier Hub', to: '/procurement/suppliers' },
+      {
+        label: `${targetSupplier.value.code} — ${targetSupplier.value.legal_name}`,
+        to: `/procurement/suppliers/${targetSupplier.value.id}?tab=governance`
+      },
+      { label: 'Update Supplier' }
+    ];
+  }
+  return [
+    { label: 'Supplier Registrations', to: '/procurement/supplier-registrations' },
+    { label: editingId.value ? `Edit ${editingNumber.value ?? 'Registration'}` : 'Create Registration' }
+  ];
+});
 
 watch(
   [form, categoryRows, documentRows, portalUserRows],
@@ -327,8 +365,97 @@ watch(
   { deep: true }
 );
 
-// ─── Hydration (edit mode) ───────────────────────────────────────────────────
+const hydrateFromSupplier = () => {
+  const s = targetSupplier.value;
+  if (!s) return;
+  const bankParts = (s.bank_summary || '').split('—').map((p) => p.trim());
+  const normalizedBiz = s.business_type.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const matchedBiz =
+    businessTypeOptions.find((o) => o.value === normalizedBiz || o.label.toLowerCase() === s.business_type.toLowerCase())?.value ??
+    'distributor';
+
+  form.value = {
+    logo_url: s.logo_url || '',
+    legal_name: s.legal_name,
+    trade_name: s.trade_name,
+    tin: s.tin,
+    vat_registration_number: s.vat_registration_number,
+    business_license_number: s.documents.find((d) => d.document_type.toLowerCase().includes('trade'))?.reference_number ?? '',
+    business_type_lookup_value_id: matchedBiz as SupplierBusinessType,
+    origin_lookup_value_id: s.origin,
+    entity_id: '2',
+    fiscal_year_id: '',
+    contact_person_name: s.contact_person,
+    email: s.email,
+    phone: s.phone,
+    address: s.address,
+    bank_name: bankParts[0] || '',
+    bank_branch: '',
+    bank_account_name: s.legal_name,
+    bank_account_number: bankParts[1] || '',
+    qualified_from: s.qualification.qualified_from || '',
+    qualified_to: s.qualification.qualified_to || '',
+    maximum_order_value: s.qualification.maximum_order_value ?? '',
+    currency_id: s.qualification.currency_id || 'ETB',
+    supplier_kpi_group_id: getSupplierAssignedKpiGroup(s.code)
+      ? String(getSupplierAssignedKpiGroup(s.code)!.id)
+      : ''
+  };
+
+  if (s.categories.length > 0) {
+    categoryRows.value = s.categories.map((c) => {
+      const opt = categoryOptions.find(
+        (o) =>
+          o.label.toLowerCase().includes(c.category_name.toLowerCase()) ||
+          o.label.toLowerCase().includes(c.category_code.toLowerCase())
+      );
+      return {
+        id: c.id,
+        procurement_category_id: opt?.value ?? categoryOptions[0]?.value ?? '',
+        is_approved: c.status === 'active'
+      };
+    });
+  }
+
+  if (s.documents.length > 0) {
+    documentRows.value = s.documents.map((d) => {
+      const norm = d.document_type.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      const opt = supplierDocumentTypeOptions.find(
+        (o) => o.value === norm || o.label.toLowerCase() === d.document_type.toLowerCase()
+      );
+      return {
+        id: d.id,
+        document_type_lookup_value_id: (opt?.value ?? 'trade_license') as SupplierDocumentType,
+        reference_number: d.reference_number,
+        issued_at: d.issued_at,
+        expires_at: d.expires_at ?? '',
+        is_mandatory: d.is_mandatory,
+        remarks: ''
+      };
+    });
+  }
+
+  if (s.portal_users.length > 0) {
+    portalUserRows.value = s.portal_users.map((u) => ({
+      id: u.id,
+      full_name: u.full_name,
+      email: u.email,
+      designation: u.designation,
+      is_primary_contact: u.is_primary_contact
+    }));
+  }
+
+  nextTick(() => {
+    isSaved.value = true;
+  });
+};
+
+// ─── Hydration (edit / supplier update mode) ─────────────────────────────────
 onMounted(() => {
+  if (isSupplierUpdateMode.value) {
+    hydrateFromSupplier();
+    return;
+  }
   if (!editingId.value) return;
   const existing = supplierRegistrationsStore.value.find((r) => r.id === editingId.value);
   if (!existing) return;
@@ -354,8 +481,7 @@ onMounted(() => {
     bank_account_number: existing.bank_details?.account_number ?? '',
     qualified_from: existing.qualified_from || '',
     qualified_to: existing.qualified_to || '',
-    no_order_cap: existing.maximum_order_value === null,
-    maximum_order_value: existing.maximum_order_value,
+    maximum_order_value: existing.maximum_order_value ?? '',
     currency_id: existing.currency_id || 'ETB'
   };
 
@@ -392,7 +518,10 @@ onMounted(() => {
     }));
   }
 
-  isSaved.value = true;
+  loadedStatus.value = existing.supplier_registration_status_lookup_value_id;
+  nextTick(() => {
+    isSaved.value = true;
+  });
 });
 
 const clearForm = () => {
@@ -410,14 +539,16 @@ const clearForm = () => {
 // ─── Validation ──────────────────────────────────────────────────────────────
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const findDuplicate = (key: 'tin' | 'email', value: string) =>
-  supplierRegistrationsStore.value.find(
+const findDuplicate = (key: 'tin' | 'email', value: string) => {
+  if (isSupplierUpdateMode.value) return undefined;
+  return supplierRegistrationsStore.value.find(
     (r) =>
       r.id !== editingId.value &&
       r.entity_id === form.value.entity_id &&
       r[key].trim().toLowerCase() === value.trim().toLowerCase() &&
       !['rejected', 'inactive'].includes(r.supplier_registration_status_lookup_value_id)
   );
+};
 
 const validateDraft = (): boolean => {
   fieldErrors.value = {};
@@ -457,7 +588,11 @@ const validateSubmit = (): boolean => {
   if (form.value.qualified_from && form.value.qualified_to && form.value.qualified_to < form.value.qualified_from) {
     errors.qualified_to = 'Qualified To must be on or after Qualified From.';
   }
-  if (!form.value.no_order_cap && (form.value.maximum_order_value === null || form.value.maximum_order_value <= 0)) {
+  if (
+    form.value.maximum_order_value !== '' &&
+    form.value.maximum_order_value !== null &&
+    Number(form.value.maximum_order_value) <= 0
+  ) {
     errors.maximum_order_value = 'Enter a valid maximum order value.';
   }
 
@@ -564,7 +699,10 @@ const persist = (status: SupplierRegistrationStatus): number => {
     fiscal_year_id: form.value.fiscal_year_id,
     qualified_from: form.value.qualified_from,
     qualified_to: form.value.qualified_to,
-    maximum_order_value: form.value.no_order_cap ? null : Number(form.value.maximum_order_value),
+    maximum_order_value:
+      form.value.maximum_order_value === '' || form.value.maximum_order_value === null
+        ? null
+        : Number(form.value.maximum_order_value),
     currency_id: form.value.currency_id || 'ETB',
     supplier_registration_status_lookup_value_id: status
   };
@@ -626,6 +764,9 @@ const persist = (status: SupplierRegistrationStatus): number => {
 
   // Persist Compliance Documents
   const validDocs = documentRows.value.filter((d) => d.document_type_lookup_value_id);
+  const existingDocsById = new Map(
+    supplierRegistrationDocumentsStore.value.map((d) => [d.id, d])
+  );
   let nextDocId = Math.max(0, ...supplierRegistrationDocumentsStore.value.map((d) => d.id)) + 1;
   supplierRegistrationDocumentsStore.value = [
     ...supplierRegistrationDocumentsStore.value.filter(
@@ -633,6 +774,7 @@ const persist = (status: SupplierRegistrationStatus): number => {
     ),
     ...validDocs.map((d) => {
       const id = d.id ?? nextDocId++;
+      const prevDoc = d.id ? existingDocsById.get(d.id) : undefined;
       return {
         id,
         uuid: `srdoc-${id}`,
@@ -642,6 +784,9 @@ const persist = (status: SupplierRegistrationStatus): number => {
         issued_at: d.issued_at,
         expires_at: d.expires_at,
         is_mandatory: Boolean(d.is_mandatory),
+        review_result_lookup_value_id: prevDoc?.review_result_lookup_value_id ?? 'pending',
+        verified_by: prevDoc?.verified_by ?? null,
+        verified_at: prevDoc?.verified_at ?? null,
         remarks: d.remarks.trim(),
         state: 'active' as const
       };
@@ -673,8 +818,168 @@ const persist = (status: SupplierRegistrationStatus): number => {
   return registrationId;
 };
 
+const persistSupplierUpdate = () => {
+  const s = targetSupplier.value;
+  if (!s) return;
+  const today = new Date().toISOString().split('T')[0];
+
+  // 1. Detect master-data changes -> create a SupplierChangeRequest (old values stay live until approved)
+  const currentVals: Record<string, string> = {};
+  const proposedVals: Record<string, string> = {};
+  let scope: 'identity' | 'contact' | 'address' | 'tax' | 'bank' | 'categories' | 'documents' = 'identity';
+
+  const newBankSummary = [form.value.bank_name.trim(), form.value.bank_account_number.trim()]
+    .filter(Boolean)
+    .join(' — ');
+  if (newBankSummary && newBankSummary !== s.bank_summary) {
+    currentVals['Bank Account'] = s.bank_summary || '—';
+    proposedVals['Bank Account'] = newBankSummary;
+    scope = 'bank';
+  }
+  if (form.value.tin.trim() !== s.tin) {
+    currentVals['TIN'] = s.tin || '—';
+    proposedVals['TIN'] = form.value.tin.trim();
+    scope = 'tax';
+  }
+  if (form.value.vat_registration_number.trim() !== s.vat_registration_number) {
+    currentVals['VAT Registration'] = s.vat_registration_number || '—';
+    proposedVals['VAT Registration'] = form.value.vat_registration_number.trim() || '—';
+    scope = 'tax';
+  }
+  if (form.value.contact_person_name.trim() !== s.contact_person) {
+    currentVals['Contact Person'] = s.contact_person;
+    proposedVals['Contact Person'] = form.value.contact_person_name.trim();
+    scope = 'contact';
+  }
+  if (form.value.email.trim() !== s.email) {
+    currentVals['Email'] = s.email;
+    proposedVals['Email'] = form.value.email.trim();
+    scope = 'contact';
+  }
+  if (form.value.phone.trim() !== s.phone) {
+    currentVals['Phone'] = s.phone;
+    proposedVals['Phone'] = form.value.phone.trim();
+    scope = 'contact';
+  }
+  if (form.value.address.trim() !== s.address) {
+    currentVals['Address'] = s.address;
+    proposedVals['Address'] = form.value.address.trim();
+    scope = 'address';
+  }
+  if (form.value.legal_name.trim() !== s.legal_name) {
+    currentVals['Legal Name'] = s.legal_name;
+    proposedVals['Legal Name'] = form.value.legal_name.trim();
+    scope = 'identity';
+  }
+
+  let createdChangeReq = false;
+  if (Object.keys(proposedVals).length > 0) {
+    const reqNo = `SCHG-2026-${String(s.change_requests.length + 1).padStart(4, '0')}`;
+    s.change_requests.unshift({
+      id: Date.now(),
+      request_number: reqNo,
+      scope,
+      channel: 'internal',
+      channel_lookup_value_id: 'internal',
+      supplier_user_id: s.portal_users[0]?.id ?? null,
+      reason: 'Submitted via Update Supplier workflow.',
+      effective_from: today,
+      applied_at: null,
+      status: 'submitted',
+      supplier_change_status_lookup_value_id: 'submitted',
+      current_values: currentVals,
+      proposed_values: proposedVals
+    });
+    createdChangeReq = true;
+  }
+
+  // 2. Detect Qualification / Compliance Document / Category renewal or extension changes
+  const newMaxOrder =
+    form.value.maximum_order_value === '' || form.value.maximum_order_value === null
+      ? null
+      : Number(form.value.maximum_order_value);
+  const qualChanged =
+    form.value.qualified_from !== s.qualification.qualified_from ||
+    form.value.qualified_to !== s.qualification.qualified_to ||
+    newMaxOrder !== s.qualification.maximum_order_value ||
+    documentRows.value.length !== s.documents.length ||
+    categoryRows.value.length !== s.categories.length;
+
+  if (qualChanged) {
+    s.qualification.application_type = 'renewal';
+    s.qualification.application_type_lookup_value_id = 'renewal';
+    if (form.value.qualified_from) s.qualification.qualified_from = form.value.qualified_from;
+    if (form.value.qualified_to) s.qualification.qualified_to = form.value.qualified_to;
+    s.qualification.maximum_order_value = newMaxOrder;
+    s.qualification.currency_id = form.value.currency_id || s.qualification.currency_id;
+    if (form.value.supplier_kpi_group_id) {
+      setSupplierKpiGroup(s.code, Number(form.value.supplier_kpi_group_id));
+    }
+    s.qualification.status = 'submitted';
+    s.qualification.qualification_status_lookup_value_id = 'submitted';
+    s.qualification.decided_at = today;
+
+    s.documents = documentRows.value
+      .filter((d) => d.document_type_lookup_value_id)
+      .map((d, idx) => ({
+        id: d.id ?? Date.now() + idx,
+        document_type:
+          supplierDocumentTypeOptions.find((o) => o.value === d.document_type_lookup_value_id)?.label ??
+          String(d.document_type_lookup_value_id),
+        reference_number: d.reference_number.trim() || `REF-${idx + 1}`,
+        issued_at: d.issued_at || today,
+        expires_at: d.expires_at || null,
+        is_mandatory: d.is_mandatory,
+        review_result: 'pending',
+        verified_by: null
+      }));
+
+    s.status_logs.unshift({
+      id: Date.now() + 1,
+      scope: 'Qualification Renewal',
+      from_status: 'approved',
+      to_status: 'submitted',
+      effective_from: today,
+      effective_to: null,
+      changed_at: today,
+      changed_by: 'Marta Tadesse',
+      reason: `Qualification renewal submitted (${s.qualification.qualified_from} → ${s.qualification.qualified_to}).`
+    });
+  }
+
+  // 3. Sync Portal Contacts
+  const validUsers = portalUserRows.value.filter((u) => u.full_name.trim() || u.email.trim());
+  if (validUsers.length > 0) {
+    s.portal_users = validUsers.map((u, idx) => ({
+      id: u.id ?? Date.now() + idx,
+      full_name: u.full_name.trim(),
+      email: u.email.trim(),
+      designation: u.designation.trim() || 'Supplier Contact',
+      is_primary_contact: Boolean(u.is_primary_contact),
+      status: 'active',
+      portal_account_status_lookup_value_id: 'active'
+    }));
+  }
+
+  isSaved.value = true;
+  if (createdChangeReq && qualChanged) {
+    toast.success('Supplier change request and qualification renewal submitted for approval.');
+  } else if (createdChangeReq) {
+    toast.success('Supplier change request submitted — current approved values remain live until approved.');
+  } else if (qualChanged) {
+    toast.success('Qualification renewal submitted for review.');
+  } else {
+    toast.success('Supplier profile update submitted.');
+  }
+  router.push(`/procurement/suppliers/${s.id}?tab=governance`);
+};
+
 const handleSubmit = () => {
   if (!validateSubmit()) return;
+  if (isSupplierUpdateMode.value) {
+    persistSupplierUpdate();
+    return;
+  }
   const previous = editingId.value
     ? supplierRegistrationsStore.value.find((r) => r.id === editingId.value)
     : undefined;
@@ -711,23 +1016,25 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <BaseDropdownMenu :items="topBarMenuItems" minWidth="180px">
+        <BaseDropdownMenu v-if="!isSupplierUpdateMode" :items="topBarMenuItems" minWidth="180px">
           <template #trigger="{ toggle }">
             <AppButton variant="secondary-gray" size="sm" @click.stop="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
+        <AppButton variant="secondary-gray" size="sm" @click="isSupplierUpdateMode ? hydrateFromSupplier() : clearForm()">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSubmit">Submit</AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSubmit">
+          {{ isSupplierUpdateMode ? 'Request' : 'Submit' }}
+        </AppButton>
       </div>
     </div>
 
@@ -785,13 +1092,24 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :error="fieldErrors.legal_name"
             required
           />
+          <FormSelect
+            v-model="form.entity_id"
+            label="Applied To Entity"
+            :options="entityOptions"
+            placeholder="Select Entity"
+            :error="fieldErrors.entity"
+            required
+          />
           <FormInput v-model="form.trade_name" label="Trade Name" />
-          <FormInput v-model="form.tin" label="TIN" :error="fieldErrors.tin" required />
         </div>
 
         <div class="form-grid-3">
+          <FormInput v-model="form.tin" label="TIN" :error="fieldErrors.tin" required />
           <FormInput v-model="form.vat_registration_number" label="VAT Registration Number" />
           <FormInput v-model="form.business_license_number" label="Business License Number" />
+        </div>
+
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.business_type_lookup_value_id"
             label="Business Type"
@@ -800,23 +1118,12 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :error="fieldErrors.business_type"
             required
           />
-        </div>
-
-        <div class="form-grid-3">
           <FormSelect
             v-model="form.origin_lookup_value_id"
             label="Origin"
             :options="originOptions"
             placeholder="Select Origin"
             :error="fieldErrors.origin"
-            required
-          />
-          <FormSelect
-            v-model="form.entity_id"
-            label="Applied To Entity"
-            :options="entityOptions"
-            placeholder="Select Entity"
-            :error="fieldErrors.entity"
             required
           />
           <FormSelect
@@ -917,31 +1224,29 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               label="Qualified To"
               :error="fieldErrors.qualified_to"
             />
+            <FormInput
+              v-model="form.maximum_order_value"
+              type="number"
+              label="Maximum Order Value"
+              :min="0"
+              :error="fieldErrors.maximum_order_value"
+            />
           </div>
 
-          <div class="checkbox-cards-grid">
-            <FormCheckboxCard
-              v-model="form.no_order_cap"
-              :expand-when-checked="false"
-              label="No Maximum Order Cap"
-              description="Supplier has no single-PO value limit once qualified."
-            >
-              <div class="form-grid-2">
-                <FormInput
-                  v-model.number="form.maximum_order_value"
-                  type="number"
-                  label="Maximum Order Value"
-                  :error="fieldErrors.maximum_order_value"
-                  required
-                />
-                <FormSelect
-                  v-model="form.currency_id"
-                  label="Currency"
-                  :options="currencyOptions"
-                  placeholder="Select Currency"
-                />
-              </div>
-            </FormCheckboxCard>
+          <div class="form-grid-3">
+            <FormSelect
+              v-model="form.currency_id"
+              label="Currency"
+              :options="currencyOptions"
+              placeholder="Select Currency"
+            />
+            <FormSelect
+              v-model="form.supplier_kpi_group_id"
+              label="Assigned KPI Group"
+              :options="kpiGroupSelectOptions"
+              placeholder="Select KPI Group"
+              hint="Ties this supplier to a 100%-balanced KPI set for periodic scorecards."
+            />
           </div>
         </div>
       </div>
@@ -1063,8 +1368,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1082,11 +1387,11 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -1095,11 +1400,11 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
@@ -1120,8 +1425,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   width: 88px;
   height: 88px;
   border-radius: 9999px;
-  border: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1141,11 +1446,11 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .logo-empty-icon {
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .logo-upload-controls {
@@ -1166,7 +1471,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 0;
   font-size: 13px;
   font-weight: 500;
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
   cursor: pointer;
 }
 
@@ -1177,7 +1482,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 .logo-upload-hint {
   margin: 0;
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .form-grid-2 {
@@ -1194,7 +1499,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .card-row-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   width: 100%;
 }
 
@@ -1222,7 +1527,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px 16px;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 @media (max-width: 960px) {

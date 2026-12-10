@@ -87,6 +87,7 @@ export interface ProcurementPlanVersionLineRecord {
   location_name: string;
   budget_line_id: string | null;
   cost_center_dimension_id: string | null;
+  plan_line_code?: string;
   plan_line_status_lookup_value_id: PlanLineStatus;
   user_id: number;
   state: RowState;
@@ -142,6 +143,17 @@ export const budgetOptions = [
   { value: 'BUD-2026-OPS', label: 'BUD-2026-OPS — General Operations Budget' }
 ];
 
+export const budgetCeilingMap: Record<string, number> = {
+  'BUD-2026-FB': 2500000,
+  'BUD-2026-CAPEX': 3500000,
+  'BUD-2026-OPS': 1800000
+};
+
+export function getBudgetCeiling(budgetId: string | null | undefined): number | null {
+  if (!budgetId) return null;
+  return budgetCeilingMap[budgetId] ?? null;
+}
+
 export const unitOptions = [
   { value: '', label: 'Whole Entity (Shared)' },
   { value: '1', label: 'Central Procurement Hub (CPU-HQ)' },
@@ -190,6 +202,7 @@ export const organizationUnitOptions = [
   { value: '', label: 'Entity-Wide' },
   { value: '12', label: 'Food & Beverage (Dept 12)' },
   { value: '14', label: 'Engineering & Maintenance (Dept 14)' },
+  { value: '15', label: 'Housekeeping & Laundry (Dept 15)' },
   { value: '18', label: 'Information Technology (Dept 18)' },
   { value: '22', label: 'Finance & Administration (Dept 22)' }
 ];
@@ -207,6 +220,17 @@ export const budgetLineOptions = [
   { value: 'BL-6200', label: 'BL-6200 — Kitchen Machinery CAPEX' },
   { value: 'BL-5400', label: 'BL-5400 — IT Hardware & Office Consumables' }
 ];
+
+export const budgetLineCeilingMap: Record<string, number> = {
+  'BL-5100': 1600000,
+  'BL-6200': 3200000,
+  'BL-5400': 1200000
+};
+
+export function getBudgetLineCeiling(budgetLineId: string | null | undefined): number | null {
+  if (!budgetLineId) return null;
+  return budgetLineCeilingMap[budgetLineId] ?? null;
+}
 
 export const costCenterOptions = [
   { value: '', label: 'None' },
@@ -298,7 +322,7 @@ export const procurementPlansStore = ref<ProcurementPlanRecord[]>([
     id: 300,
     uuid: 'pp-0300-fb-2026',
     plan_number: 'PP-2026-FB',
-    name: 'FY 2026 Food & Beverage Annual Procurement Plan',
+    name: 'FY26 F&B Plan',
     period_start: '2026-07-01',
     period_end: '2027-06-30',
     approved_at: '2026-06-20 14:30',
@@ -323,7 +347,7 @@ export const procurementPlansStore = ref<ProcurementPlanRecord[]>([
     id: 301,
     uuid: 'pp-0301-cx-2026',
     plan_number: 'PP-2026-CX',
-    name: 'FY 2026 IT & Capital Infrastructure Plan',
+    name: 'FY26 IT & CapEx Plan',
     period_start: '2026-07-01',
     period_end: '2027-06-30',
     approved_at: '2026-06-22 10:15',
@@ -348,7 +372,7 @@ export const procurementPlansStore = ref<ProcurementPlanRecord[]>([
     id: 302,
     uuid: 'pp-0302-q1-2027',
     plan_number: 'PP-2027-Q1',
-    name: 'Q1 2027 General Operations & Consumables Plan',
+    name: 'Q1 2027 Operations Plan',
     period_start: '2026-07-01',
     period_end: '2026-09-30',
     approved_at: null,
@@ -373,7 +397,7 @@ export const procurementPlansStore = ref<ProcurementPlanRecord[]>([
     id: 303,
     uuid: 'pp-0303-eng-2026',
     plan_number: 'PP-2026-ENG',
-    name: 'FY 2026 Engineering & Facilities Maintenance Plan',
+    name: 'FY26 Engineering Plan',
     period_start: '2026-07-01',
     period_end: '2027-06-30',
     approved_at: null,
@@ -475,7 +499,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0001',
     procurement_plan_version_id: 2,
     line_number: 1,
-    description: 'Fresh Roma Tomato — Grade A kitchen supply',
+    description: 'Fresh Roma Tomato',
     planned_quantity: 12000,
     estimated_unit_price: 62.0,
     estimated_amount: 744000,
@@ -503,6 +527,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     location_name: 'Main Cold & Dry Store (Addis HQ)',
     budget_line_id: 'BL-5100',
     cost_center_dimension_id: 'CC-FB-01',
+    plan_line_code: 'PLN-L1',
     plan_line_status_lookup_value_id: 'approved',
     user_id: 10,
     state: 'active'
@@ -512,7 +537,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0002',
     procurement_plan_version_id: 2,
     line_number: 2,
-    description: 'Red Onion Grade A — bulk culinary stock',
+    description: 'Red Onion',
     planned_quantity: 9000,
     estimated_unit_price: 38.0,
     estimated_amount: 342000,
@@ -549,7 +574,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0003',
     procurement_plan_version_id: 2,
     line_number: 3,
-    description: 'Commercial Planetary Mixer 40L for main pastry kitchen',
+    description: 'Planetary Mixer (40 L)',
     planned_quantity: 2,
     estimated_unit_price: 85000.0,
     estimated_amount: 170000,
@@ -568,16 +593,54 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     purchase_method_name: 'Proforma / RFQ',
     tenant_id: 1,
     entity_id: 2,
-    organization_unit_id: '12',
-    organization_unit_name: 'Food & Beverage (Dept 12)',
+    organization_unit_id: '14',
+    organization_unit_name: 'Engineering & Maintenance (Dept 14)',
     product_id: 'PROD-205',
     product_name: 'Commercial Planetary Mixer 40L',
     measurement_id: 'PCS',
-    location_id: 'LOC-MAIN',
-    location_name: 'Main Cold & Dry Store (Addis HQ)',
+    location_id: 'LOC-ENG',
+    location_name: 'Engineering Workshop Store',
     budget_line_id: 'BL-6200',
     cost_center_dimension_id: 'CC-FB-01',
     plan_line_status_lookup_value_id: 'on_hold',
+    user_id: 10,
+    state: 'active'
+  },
+  {
+    id: 9,
+    uuid: 'ppl-0009',
+    procurement_plan_version_id: 2,
+    line_number: 4,
+    description: 'Laundry Sanitizer (20 L)',
+    planned_quantity: 300,
+    estimated_unit_price: 640.0,
+    estimated_amount: 192000,
+    requisitioned_quantity: 255,
+    ordered_quantity: 240,
+    received_quantity: 225,
+    actual_amount: 144000,
+    required_from: '2026-07-01',
+    required_to: '2027-06-30',
+    is_recurring: true,
+    decision_note: '',
+    carried_from_line_id: null,
+    procurement_category_id: 10,
+    category_name: 'Food & Beverage',
+    purchase_method_id: 5,
+    purchase_method_name: 'Framework Agreement Call-Off',
+    tenant_id: 1,
+    entity_id: 2,
+    organization_unit_id: '15',
+    organization_unit_name: 'Housekeeping & Laundry (Dept 15)',
+    product_id: 'PRD-LD20',
+    product_name: 'Industrial Laundry Detergent 20L',
+    measurement_id: 'CAN',
+    location_id: 'LOC-MAIN',
+    location_name: 'Main Cold & Dry Store (Addis HQ)',
+    budget_line_id: 'BL-5100',
+    cost_center_dimension_id: 'CC-ADM-01',
+    plan_line_code: 'PLN-L3',
+    plan_line_status_lookup_value_id: 'approved',
     user_id: 10,
     state: 'active'
   },
@@ -586,7 +649,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0004',
     procurement_plan_version_id: 1,
     line_number: 1,
-    description: 'Fresh Roma Tomato — initial baseline estimate',
+    description: 'Fresh Roma Tomato',
     planned_quantity: 12000,
     estimated_unit_price: 55.0,
     estimated_amount: 660000,
@@ -623,7 +686,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0005',
     procurement_plan_version_id: 3,
     line_number: 1,
-    description: 'Enterprise Laptop Workstation — 16GB RAM / 512GB NVMe',
+    description: 'Business Laptop',
     planned_quantity: 25,
     estimated_unit_price: 92000.0,
     estimated_amount: 2300000,
@@ -642,11 +705,48 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     purchase_method_name: 'Open Competitive Tender',
     tenant_id: 1,
     entity_id: 2,
-    organization_unit_id: '18',
-    organization_unit_name: 'Information Technology (Dept 18)',
+    organization_unit_id: null,
+    organization_unit_name: 'Entity-Wide',
     product_id: 'PROD-301',
     product_name: 'Enterprise Laptop Workstation',
     measurement_id: 'PCS',
+    location_id: 'LOC-IT',
+    location_name: 'IT Asset Vault (HQ)',
+    budget_line_id: 'BL-6200',
+    cost_center_dimension_id: 'CC-IT-01',
+    plan_line_status_lookup_value_id: 'approved',
+    user_id: 10,
+    state: 'active'
+  },
+  {
+    id: 10,
+    uuid: 'ppl-0010',
+    procurement_plan_version_id: 3,
+    line_number: 2,
+    description: 'Core Network Switch',
+    planned_quantity: 4,
+    estimated_unit_price: 160000.0,
+    estimated_amount: 640000,
+    requisitioned_quantity: 3,
+    ordered_quantity: 3,
+    received_quantity: 3,
+    actual_amount: 480000,
+    required_from: '2026-08-01',
+    required_to: '2027-01-31',
+    is_recurring: false,
+    decision_note: '',
+    carried_from_line_id: null,
+    procurement_category_id: 20,
+    category_name: 'Capital Equipment',
+    purchase_method_id: 2,
+    purchase_method_name: 'Proforma / RFQ',
+    tenant_id: 1,
+    entity_id: 2,
+    organization_unit_id: null,
+    organization_unit_name: 'Entity-Wide',
+    product_id: null,
+    product_name: 'Core Network Switch & Firewall Kit',
+    measurement_id: 'SET',
     location_id: 'LOC-IT',
     location_name: 'IT Asset Vault (HQ)',
     budget_line_id: 'BL-6200',
@@ -660,7 +760,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0006',
     procurement_plan_version_id: 4,
     line_number: 1,
-    description: 'A4 Printing Paper 80gsm Carton (5 reams/box)',
+    description: 'A4 Copy Paper',
     planned_quantity: 300,
     estimated_unit_price: 2450.0,
     estimated_amount: 735000,
@@ -697,7 +797,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0007',
     procurement_plan_version_id: 5,
     line_number: 1,
-    description: 'HVAC Chiller Compressor & Filter Kit — quarterly preventive service',
+    description: 'Chiller Filter Kit',
     planned_quantity: 12,
     estimated_unit_price: 42000.0,
     estimated_amount: 504000,
@@ -734,7 +834,7 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
     uuid: 'ppl-0008',
     procurement_plan_version_id: 5,
     line_number: 2,
-    description: 'Industrial LED Floodlight & Circuit Breaker Spares',
+    description: 'LED Floodlights & Spares',
     planned_quantity: 80,
     estimated_unit_price: 3850.0,
     estimated_amount: 308000,

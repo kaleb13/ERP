@@ -3,22 +3,22 @@ import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   LayoutGrid, List, Star, MoreVertical, Eye,
-  Ban, RotateCcw, Search, AlertCircle, AlertTriangle,
+  Ban, RotateCcw, Search, AlertCircle,
   ArrowRight, FileText, ShieldAlert
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
 import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
-import BadgeGroup from '../../components/BadgeGroup.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import StarRating from '../../components/StarRating.vue';
 import SupplierRatingModal from './SupplierRatingModal.vue';
 import {
@@ -35,6 +35,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDeactivate, confirmActivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Hub' }];
 
@@ -47,7 +48,6 @@ const viewTabs: BaseTabItem<ViewMode>[] = [
 ];
 
 // ─── Search, Filter & Sort State ─────────────────────────────────────────────
-const showRiskAlert = ref(true);
 const searchQuery = ref('');
 const filterOrigin = ref('');
 const filterStatus = ref('');
@@ -163,70 +163,63 @@ const toggleSelectRow = (id: number, checked: boolean) => {
   }
 };
 
-// ─── Live Risk & Compliance Flags (from SupplierRiskEvent / RiskProfile / Docs)
-const activeRiskFlags = computed(() => {
-  const flags: Array<{
-    key: string;
-    supplierId: number;
-    supplierName: string;
-    badge: string;
-    shortLabel: string;
-    summaryClause: string;
-  }> = [];
+const selectAllFiltered = () => {
+  selectedIds.value = filteredSuppliers.value.map((s) => s.id);
+};
 
-  for (const s of suppliersStore.value) {
-    if (s.risk.requires_dual_approval) {
-      flags.push({
-        key: `dual-${s.id}`,
-        supplierId: s.id,
-        supplierName: s.legal_name,
-        badge: 'Dual Approval',
-        shortLabel: `Risk ${s.risk.risk_score}`,
-        summaryClause: `requires secondary PO sign-off (Risk ${s.risk.risk_score})`
-      });
-    }
-    for (const ev of s.risk.events) {
-      if (ev.status === 'open') {
-        flags.push({
-          key: `ev-${s.id}-${ev.id}`,
-          supplierId: s.id,
-          supplierName: s.legal_name,
-          badge: `${ev.risk_level.toUpperCase()} Risk`,
-          shortLabel: ev.event_type === 'late_delivery' ? 'Late Cold-Chain Deliveries' : ev.description,
-          summaryClause: `has ${ev.description.charAt(0).toLowerCase()}${ev.description.slice(1).replace(/\.$/, '')}`
-        });
-      }
-    }
-    for (const doc of s.documents) {
-      if (doc.review_result === 'non_compliant') {
-        flags.push({
-          key: `doc-${s.id}-${doc.id}`,
-          supplierId: s.id,
-          supplierName: s.legal_name,
-          badge: 'Doc Flag',
-          shortLabel: `${doc.document_type} Non-Compliant`,
-          summaryClause: `a non-compliant ${doc.document_type}`
-        });
-      }
-    }
+const handleBulkSuspend = async () => {
+  const count = selectedIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? suppliersStore.value.find((s) => s.id === selectedIds.value[0]) : undefined;
+  const ok = await confirmDeactivate({
+    title: 'Confirm suspension?',
+    entityType: count === 1 ? 'Supplier' : 'Suppliers',
+    entityName: single ? `${single.legal_name} (${single.code})` : `${count} selected suppliers`,
+    count,
+    confirmLabel: 'Suspend',
+    statusTransition: { fromLabel: 'Eligible', fromColor: 'success', toLabel: 'Suspended', toColor: 'error' }
+  });
+  if (!ok) return;
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  const timestamp = `${today} ${now.toTimeString().slice(0, 5)}`;
+  const selectedSet = new Set(selectedIds.value);
+  let suspendedCount = 0;
+
+  suppliersStore.value.forEach((s) => {
+    if (!selectedSet.has(s.id) || s.eligibility_status === 'suspended') return;
+    const prev = s.eligibility_status;
+    s.eligibility_status = 'suspended';
+    s.status_logs.unshift({
+      id: Date.now() + suspendedCount,
+      scope: 'Whole Supplier',
+      from_status: prev,
+      to_status: 'suspended',
+      effective_from: today,
+      effective_to: null,
+      changed_at: timestamp,
+      changed_by: 'Marta Tadesse',
+      reason: 'Suspended in bulk from Supplier Hub.'
+    });
+    suspendedCount += 1;
+  });
+
+  if (suspendedCount > 0) {
+    toast.warning(`${suspendedCount} supplier(s) suspended.`);
+  } else {
+    toast.info('Selected supplier(s) are already suspended.');
   }
-  return flags;
-});
+  selectedIds.value = [];
+};
 
-const riskAlertSummary = computed(() => {
-  const flags = activeRiskFlags.value;
-  if (flags.length === 0) return '';
-  const leadSupplier = flags[0].supplierName;
-  const clauses = flags.slice(0, 3).map((f) => f.summaryClause);
-  if (clauses.length === 1) return `${leadSupplier} ${clauses[0]}.`;
-  if (clauses.length === 2) return `${leadSupplier} ${clauses[0]} and ${clauses[1]}.`;
-  return `${leadSupplier} ${clauses[0]}, ${clauses[1]}, and ${clauses[2]}.`;
-});
+const handleBulkExport = () => {
+  toast.success(`Exported ${selectedIds.value.length} selected supplier record(s).`);
+  selectedIds.value = [];
+};
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
 const goToDetail = (s: SupplierRecord, tab?: string) =>
   router.push(tab ? { path: `/procurement/suppliers/${s.id}`, query: { tab } } : `/procurement/suppliers/${s.id}`);
-const goToSupplierById = (id: number) => router.push(`/procurement/suppliers/${id}`);
 
 const getStarRatingValue = (s: SupplierRecord) => {
   if (!s.scorecard) return 0;
@@ -246,7 +239,30 @@ const openRatingModalFor = (s: SupplierRecord, clickedStars: number) => {
   showRatingModal.value = true;
 };
 
-const toggleSuspend = (s: SupplierRecord) => {
+const toggleSuspend = async (s: SupplierRecord) => {
+  const isSuspending = s.eligibility_status === 'active';
+  const ok = isSuspending
+    ? await confirmDeactivate({
+        title: 'Confirm suspension?',
+        entityType: 'Supplier',
+        entityName: `${s.legal_name} (${s.code})`,
+        confirmLabel: 'Suspend',
+        statusTransition: { fromLabel: 'Active', fromColor: 'success', toLabel: 'Suspended', toColor: 'error' }
+      })
+    : await confirmActivate({
+        title: 'Confirm reinstatement?',
+        entityType: 'Supplier',
+        entityName: `${s.legal_name} (${s.code})`,
+        confirmLabel: 'Reinstate',
+        statusTransition: {
+          fromLabel: getEligibilityLabel(s.eligibility_status),
+          fromColor: getEligibilityBadgeColor(s.eligibility_status),
+          toLabel: 'Active',
+          toColor: 'success'
+        }
+      });
+  if (!ok) return;
+
   const now = new Date();
   const today = now.toISOString().split('T')[0];
   const timestamp = `${today} ${now.toTimeString().slice(0, 5)}`;
@@ -321,33 +337,6 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
         </div>
       </div>
 
-      <!-- Live Risk & Compliance Alert Banner (QMT Alert - 2: Figma 10777:61788) -->
-      <BaseAlert
-        v-if="showRiskAlert && activeRiskFlags.length > 0"
-        type="subtle"
-        status="warning"
-        :title="`${activeRiskFlags.length} Active Supplier Risk & Compliance Flag(s)`"
-        :description="riskAlertSummary"
-        :closable="true"
-        @close="showRiskAlert = false"
-      >
-        <template #icon>
-          <AlertTriangle :size="20" />
-        </template>
-        <template #badges>
-          <BadgeGroup
-            v-for="flag in activeRiskFlags.slice(0, 3)"
-            :key="flag.key"
-            :badgeLabel="flag.badge"
-            :message="flag.shortLabel"
-            color="warning"
-            size="md"
-            :clickable="true"
-            @click="goToSupplierById(flag.supplierId)"
-          />
-        </template>
-      </BaseAlert>
-
       <div class="header-tabs-row">
         <BaseTabs v-model="viewMode" :tabs="viewTabs" type="rounded" size="sm" />
 
@@ -357,7 +346,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             v-model="searchQuery"
             type="text"
             class="cards-search-input"
-            placeholder="Search suppliers..."
+            placeholder="Search supplier..."
           />
         </div>
       </div>
@@ -437,10 +426,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
                 ? `${formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id)} order cap`
                 : 'no order cap'
             }}.
-            {{ supplier.price_lists.length }} price {{ supplier.price_lists.length === 1 ? 'list' : 'lists' }}
-            &amp;
-            {{ supplier.portal_users.length }} portal {{ supplier.portal_users.length === 1 ? 'user' : 'users' }}
-            active.<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
+            {{ supplier.price_lists.length }} active price {{ supplier.price_lists.length === 1 ? 'list' : 'lists' }}.<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
           </p>
         </div>
       </div>
@@ -456,7 +442,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
     <AppDataTable
       v-else
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search suppliers..."
+      searchPlaceholder="Search supplier..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -493,6 +479,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               { value: 'active', label: 'Active' },
               { value: 'suspended', label: 'Suspended' },
               { value: 'blacklisted', label: 'Blacklisted' },
+              { value: 'reinstated', label: 'Reinstated' },
               { value: 'expired', label: 'Expired' }
             ]"
             placeholder="Select Status"
@@ -504,7 +491,8 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               { value: '', label: 'All Risk Levels' },
               { value: 'low', label: 'Low Risk' },
               { value: 'medium', label: 'Medium Risk' },
-              { value: 'high', label: 'High Risk' }
+              { value: 'high', label: 'High Risk' },
+              { value: 'critical', label: 'Critical Risk' }
             ]"
             placeholder="Select Risk"
           />
@@ -627,6 +615,21 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
       </table>
     </AppDataTable>
 
+    <TableFloatingBar
+      :show="viewMode === 'table' && selectedIds.length > 0"
+      :selectedCount="selectedIds.length"
+      :totalCount="filteredSuppliers.length"
+      :showChangeStatus="false"
+      :showDuplicate="false"
+      :showEdit="false"
+      :showDelete="false"
+      :showMore="true"
+      @selectAll="selectAllFiltered"
+      @deactivate="handleBulkSuspend"
+      @export="handleBulkExport"
+      @clear="selectedIds = []"
+    />
+
     <SupplierRatingModal
       v-model="showRatingModal"
       :supplier="ratingTargetSupplier"
@@ -643,8 +646,8 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .suppliers-top-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -669,13 +672,13 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .page-subtitle {
   margin: 0;
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .header-tabs-row {
@@ -697,58 +700,27 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
 .cards-search-input {
   width: 100%;
-  height: 38px;
+  height: 40px;
   padding: 0 14px 0 36px;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cards-search-input:focus {
-  border-color: #404040;
-}
-
-/* Risk Alert Banner */
-.risk-alert-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  background-color: #fffbeb;
-  border: 1px solid #ffd230;
-  border-radius: 12px;
-}
-
-.risk-alert-lead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.risk-alert-icon {
-  color: #e17100;
-  flex-shrink: 0;
-}
-
-.risk-alert-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #404040;
-}
-
-.risk-alert-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  border-color: var(--qmt-input-border-focus, #83bff6);
+  box-shadow: 0 0 0 var(--qmt-focus-ring-width, 4px) var(--qmt-color-focus-ring-brand, #e1eefd),
+    0 1px 2px 0 var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
 }
 
 /* Balanced 2-Column Supplier Cards Grid (Figma 10734:32445) */
@@ -759,8 +731,8 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .supplier-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 14px;
   padding: 20px 24px;
   display: flex;
@@ -771,14 +743,14 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .supplier-card:hover {
-  background-color: #fafafa;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 4px 12px rgba(10, 13, 18, 0.05);
 }
 
 .supplier-card:hover .desc-inline-arrow {
   transform: translateX(4px);
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .card-top-section {
@@ -787,7 +759,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .card-identity {
@@ -809,7 +781,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -817,7 +789,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .card-supplier-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -844,8 +816,8 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .rating-star-filled {
-  color: #e17100;
-  fill: #e17100;
+  color: var(--alias-color-icon-warning, #e17100);
+  fill: var(--alias-color-icon-warning, #e17100);
   flex-shrink: 0;
 }
 
@@ -864,17 +836,17 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 .rating-score {
   font-size: 12px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .rating-denom {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rating-unrated {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .card-actions-wrap {
@@ -892,14 +864,14 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-card-dots:hover {
-  background-color: #efefef;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-summary-desc {
@@ -907,20 +879,20 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   font-size: 12.5px;
   font-weight: 400;
   line-height: 19px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .desc-inline-arrow {
   display: inline-block;
   vertical-align: -2.5px;
   margin-left: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
 }
 
 .cards-empty-state {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 48px 24px;
   text-align: center;
@@ -931,20 +903,20 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .empty-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .empty-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-desc {
   margin: 0;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Table View */
@@ -959,8 +931,8 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table {
@@ -971,11 +943,11 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 .erp-table thead th {
   height: 44px;
   padding: 0 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
   white-space: nowrap;
 }
@@ -992,16 +964,16 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .erp-row {
   height: 72px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f1f7fe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table tbody td {
@@ -1033,17 +1005,17 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 .cell-primary-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
   font-size: 13.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-rating-cell {
@@ -1087,7 +1059,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1098,14 +1070,14 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-row-cell {
   padding: 40px 24px !important;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13.5px;
 }
 

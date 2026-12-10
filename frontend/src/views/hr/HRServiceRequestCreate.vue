@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { X } from 'lucide-vue-next';;
 
@@ -9,6 +9,7 @@ import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -87,9 +88,26 @@ const categoryOptions = [
   { value: 'general', label: 'General HR Service Inquiry' }
 ];
 
-// Selected employee helper
+// Selected employee helper + Submit on Behalf toggle (Figma 8949:92097)
+const CURRENT_USER_EMPLOYEE_ID = 22;
+const submitOnBehalf = ref(false);
+
+watch(submitOnBehalf, (enabled) => {
+  if (!enabled) {
+    formData.value.employee_id = CURRENT_USER_EMPLOYEE_ID;
+  }
+});
+
 const selectedEmployee = computed(() => {
   return employeeOptions.find(e => e.value === formData.value.employee_id);
+});
+
+const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => {
+  const emp = selectedEmployee.value || employeeOptions[0];
+  const name = emp.label.split(' (')[0].trim();
+  const inside = emp.label.split('(')[1]?.replace(')', '') || '';
+  const [code = 'EMP-0022', role = 'Staff Member'] = inside.split(' - ');
+  return { id: emp.value, name, code: code.trim(), role: role.trim() };
 });
 
 // Pre-fill on mounted (supports route query from QuickCreate modal expand)
@@ -221,19 +239,23 @@ const handleSubmitRequest = () => {
 
     <!-- ─── MASTER CREATION CONTAINER ──────────────────────────────────── -->
     <div class="creation-content-container">
-      <!-- Card 1: Requester & Category Identification -->
+      <!-- Submit on Behalf Card (Figma 8949:92097) -->
+      <SubmitOnBehalfCard
+        v-model:enabled="submitOnBehalf"
+        :employee-id="formData.employee_id"
+        :options="employeeOptions"
+        :employee="behalfEmployeePreview"
+        @update:employee-id="formData.employee_id = Number($event)"
+      />
+
+      <!-- Card 1: Service Category & Entity Identification -->
       <div class="clean-card">
-        <h3 class="card-title">Requester & Service Categorization</h3>
+        <h3 class="card-title">Service Categorization & Entity</h3>
         <p class="section-help-text">
-          Select the requesting staff member, branch entity, and statutory service category.
+          Select the branch entity and statutory HR service category for this request.
         </p>
 
         <div class="form-grid-3">
-          <FormSelect
-            v-model="formData.employee_id"
-            label="Requester Employee *"
-            :options="employeeOptions"
-          />
           <FormSelect
             v-model="formData.category_lookup_value_id"
             label="Service Category *"
@@ -275,7 +297,7 @@ const handleSubmitRequest = () => {
 <style scoped>
 .service-request-create-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -308,18 +330,18 @@ const handleSubmitRequest = () => {
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-clear-form:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-primary-save {
@@ -328,7 +350,7 @@ const handleSubmitRequest = () => {
   justify-content: center;
   height: 38px;
   padding: 0 22px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
@@ -339,12 +361,12 @@ const handleSubmitRequest = () => {
 }
 
 .btn-primary-save:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── STANDARDIZED WYSIWYG RICH TEXT EDITOR (Rules 18 & 25) ──────────────── */
 .wysiwyg-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -356,8 +378,8 @@ const handleSubmitRequest = () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
 }
 
@@ -366,20 +388,20 @@ const handleSubmitRequest = () => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .tb-dropdown-btn:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .tb-divider {
   width: 1px;
   height: 16px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 0 4px;
 }
 
@@ -391,7 +413,7 @@ const handleSubmitRequest = () => {
   height: 26px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
@@ -399,8 +421,8 @@ const handleSubmitRequest = () => {
 }
 
 .tb-icon-btn:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .tb-spacer {
@@ -414,15 +436,15 @@ const handleSubmitRequest = () => {
   border: none;
   outline: none;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   resize: vertical;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   font-family: inherit;
 }
 
 .wysiwyg-textarea:focus {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .wysiwyg-footer {
@@ -430,13 +452,13 @@ const handleSubmitRequest = () => {
   align-items: center;
   justify-content: flex-end;
   padding: 6px 14px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .char-count-text {
   font-size: 11.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* Container */
@@ -450,8 +472,8 @@ const handleSubmitRequest = () => {
 
 /* Clean card */
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -464,13 +486,13 @@ const handleSubmitRequest = () => {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040; /* Rule 7 */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 7 */
 }
 
 .section-help-text {
   margin: -10px 0 6px 0;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Grids */

@@ -820,7 +820,7 @@ const formatTransactionType = (t: string) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -831,8 +831,8 @@ const formatTransactionType = (t: string) => {
 
 /* ─── Hero Employee Card (Figma Node 7009:115090) ─── */
 .employee-hero-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -852,7 +852,7 @@ const formatTransactionType = (t: string) => {
   height: 54px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
@@ -871,32 +871,32 @@ const formatTransactionType = (t: string) => {
 .hero-name {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .hero-code-badge {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .hero-pos-badge {
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
   border-radius: 12px;
 }
 
 .hero-meta {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
 .hero-meta b {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-right {
@@ -913,7 +913,7 @@ const formatTransactionType = (t: string) => {
 
 .switcher-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   text-transform: uppercase;
 }
@@ -924,8 +924,8 @@ const formatTransactionType = (t: string) => {
 
 /* ─── Top Entitlement Buckets Card Container (Figma Node 7009:115106) ─── */
 .entitlement-section-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -949,13 +949,13 @@ const formatTransactionType = (t: string) => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .section-sub {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -972,16 +972,16 @@ const formatTransactionType = (t: string) => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #e5e5e5;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-rail-nav:hover {
-  background-color: #f5f5f5;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* 4 Metric Cards Grid */
@@ -1012,8 +1012,8 @@ const formatTransactionType = (t: string) => {
 }
 
 .quota-bucket-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -1023,7 +1023,7 @@ const formatTransactionType = (t: string) => {
 }
 
 .quota-bucket-card:hover {
-  border-color: #d4d4d4;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
@@ -1043,25 +1043,25 @@ const formatTransactionType = (t: string) => {
 .qc-type-name {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qc-period {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qc-progress-track {
   width: 100%;
   height: 8px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .qc-progress-fill {
   height: 100%;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -1081,14 +1081,14 @@ const formatTransactionType = (t: string) => {
 
 .stat-lbl {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
 }
 
 .stat-num {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Table Container Card ─── */
@@ -1112,9 +1112,9 @@ const formatTransactionType = (t: string) => {
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  border-bottom: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
   white-space: nowrap;
 }
 
@@ -1133,12 +1133,12 @@ const formatTransactionType = (t: string) => {
 }
 
 .erp-row {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -1155,30 +1155,30 @@ const formatTransactionType = (t: string) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
 .table-text-secondary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 
 .text-positive {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .text-negative {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 /* Filter dropdown wrap */
@@ -1213,7 +1213,7 @@ const formatTransactionType = (t: string) => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   outline: none !important;
   box-shadow: none !important;
@@ -1221,8 +1221,8 @@ const formatTransactionType = (t: string) => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f0f0f0;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-action-dots:focus,
@@ -1237,8 +1237,8 @@ const formatTransactionType = (t: string) => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -1254,7 +1254,7 @@ const formatTransactionType = (t: string) => {
   gap: 8px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
   border-radius: 6px;
@@ -1265,13 +1265,13 @@ const formatTransactionType = (t: string) => {
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .empty-table-row {
   text-align: center;
   padding: 40px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 </style>

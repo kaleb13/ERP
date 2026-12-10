@@ -2,9 +2,10 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Check, Trash2, Users
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2, Users
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -34,6 +35,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── View & Selection State ───
 const searchQuery = ref('');
@@ -77,8 +79,8 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'value_band', label: 'Value Band', visible: true, sortable: true },
   { key: 'quorum', label: 'Quorum', visible: true, sortable: true },
   { key: 'scope', label: 'Scope', visible: true, sortable: false },
-  { key: 'effective_dates', label: 'Effective Dates', visible: true, sortable: true },
-  { key: 'entity', label: 'Owning Entity', visible: false, sortable: false },
+  { key: 'effective_dates', label: 'Effective', visible: true, sortable: true },
+  { key: 'entity', label: 'Entity', visible: false, sortable: false },
   { key: 'state', label: 'State', visible: true, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
@@ -245,9 +247,12 @@ const toggleSelectRow = (id: number, checked: boolean) => {
 
 // ─── Formatting Helpers ───
 const formatScopePrimary = (item: ProcurementCommitteeMandateRecord): string => {
-  const cat = item.category_name || 'All Categories';
-  const unit = item.unit_name || 'All Units';
-  return `${cat} · ${unit}`;
+  if (item.category_name && item.unit_name) {
+    return `${item.category_name}, ${item.unit_name}`;
+  }
+  if (item.category_name) return item.category_name;
+  if (item.unit_name) return item.unit_name;
+  return 'Global';
 };
 
 const getResolutionTierLabel = (item: ProcurementCommitteeMandateRecord): string => {
@@ -399,18 +404,30 @@ const closeActionMenu = () => {
   activeActionMenuId.value = null;
 };
 
-const handleToggleState = (item: ProcurementCommitteeMandateRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
+const handleToggleState = async (item: ProcurementCommitteeMandateRecord) => {
+  closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Committee Mandate',
+    entityName: `${item.committee_name} — ${getPurposeLabel(item.purpose)}`
+  });
+  if (!ok) return;
+  item.state = nextState;
   toast.success(
     'Committee Mandates',
     `Marked "${item.committee_name} (${getPurposeLabel(item.purpose)})" as ${
       item.state === 'active' ? 'Active' : 'Inactive'
     }.`
   );
-  closeActionMenu();
 };
 
-const handleDeleteMandate = (item: ProcurementCommitteeMandateRecord) => {
+const handleDeleteMandate = async (item: ProcurementCommitteeMandateRecord) => {
+  closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Committee Mandate',
+    entityName: `${item.committee_name} — ${getPurposeLabel(item.purpose)}`
+  });
+  if (!ok) return;
   committeeMandatesStore.value = committeeMandatesStore.value.filter((m) => m.id !== item.id);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== item.id);
   if (inspectingMandate.value?.id === item.id) {
@@ -420,10 +437,18 @@ const handleDeleteMandate = (item: ProcurementCommitteeMandateRecord) => {
     'Committee Mandates',
     `Deleted mandate for "${item.committee_name} (${getPurposeLabel(item.purpose)})".`
   );
-  closeActionMenu();
 };
 
-const handleBatchStateChange = (newState: 'active' | 'inactive') => {
+const handleBatchStateChange = async (newState: 'active' | 'inactive') => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? committeeMandatesStore.value.find((m) => m.id === selectedRowIds.value[0]) : undefined;
+  const ok = await (newState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: count === 1 ? 'Committee Mandate' : 'Committee Mandates',
+    entityName: single ? `${single.committee_name} — ${getPurposeLabel(single.purpose)}` : `${count} selected committee mandates`,
+    count
+  });
+  if (!ok) return;
   const selectedSet = new Set(selectedRowIds.value);
   committeeMandatesStore.value.forEach((m) => {
     if (selectedSet.has(m.id)) {
@@ -439,9 +464,18 @@ const handleBatchStateChange = (newState: 'active' | 'inactive') => {
   selectedRowIds.value = [];
 };
 
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
   const selectedSet = new Set(selectedRowIds.value);
   const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Committee Mandate' : 'Committee Mandates',
+    entityName:
+      count === 1
+        ? committeeMandatesStore.value.find((m) => m.id === selectedRowIds.value[0])?.committee_name ?? '1 selected mandate'
+        : `${count} selected committee mandates`,
+    count
+  });
+  if (!ok) return;
   committeeMandatesStore.value = committeeMandatesStore.value.filter((m) => !selectedSet.has(m.id));
   selectedRowIds.value = [];
   toast.success('Committee Mandates', `Deleted ${count} selected committee mandate(s).`);
@@ -476,7 +510,17 @@ onUnmounted(() => {
   <div class="committee-mandates-page">
     <!-- ═══ BREADCRUMB NAVIGATION (Transparent Canvas, Zero Back Buttons) ═══ -->
     <div class="breadcrumb-container">
-      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingMandate"
+            size="sm"
+            :color="inspectingMandate.state === 'active' ? 'success' : 'gray'"
+          >
+            {{ inspectingMandate.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -494,9 +538,6 @@ onUnmounted(() => {
           <div class="detail-badges">
             <BaseBadge size="sm" :color="getPurposeBadgeColor(inspectingMandate.purpose)">
               {{ getPurposeLabel(inspectingMandate.purpose) }}
-            </BaseBadge>
-            <BaseBadge size="sm" :color="inspectingMandate.state === 'active' ? 'success' : 'gray'">
-              {{ inspectingMandate.state === 'active' ? 'Active' : 'Inactive' }}
             </BaseBadge>
           </div>
         </div>
@@ -564,7 +605,7 @@ onUnmounted(() => {
         title="Committee Mandates"
         subtitle="Assign core committees to procurement evaluation, bid opening, inspection, and award review steps with quorum and value band rules."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search by committee, purpose, category, or unit..."
+        searchPlaceholder="Search mandate..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -665,11 +706,7 @@ onUnmounted(() => {
                     <span class="sr-only">Select all committee mandates on this page</span>
                   </FormCheckbox>
                   <span>Committee</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'committee_name'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'committee_name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -680,11 +717,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Purpose</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'purpose'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'purpose'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -695,11 +728,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Value Band</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'minimum_amount'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'minimum_amount'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -710,11 +739,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Quorum</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'quorum'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'quorum'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -728,12 +753,8 @@ onUnmounted(() => {
                 @click="handleSortColumn('effective_from')"
               >
                 <div class="th-content">
-                  <span>Effective Dates</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'effective_from'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <span>Effective</span>
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'effective_from'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -748,11 +769,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown
-                    v-if="currentSort === 'state'"
-                    :size="12"
-                    class="sort-icon active-sort"
-                  />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -778,8 +795,9 @@ onUnmounted(() => {
             <tr
               v-for="item in paginatedMandates"
               :key="item.id"
-              class="table-row"
+              class="table-row table-row-clickable"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
+              @click="openInspectMandate(item)"
             >
               <!-- Lead Identity Column with Integrated Checkbox -->
               <td v-if="isColumnVisible('committee')" class="identity-cell">
@@ -795,7 +813,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     class="identity-text-btn"
-                    @click="openInspectMandate(item)"
+                    @click.stop="openInspectMandate(item)"
                   >
                     <span class="identity-primary">{{ item.committee_name }}</span>
                     <span class="identity-secondary">{{ item.committee_code }}</span>
@@ -819,19 +837,19 @@ onUnmounted(() => {
 
               <!-- Quorum -->
               <td v-if="isColumnVisible('quorum')">
-                <span class="secondary-text-cell">
-                  {{ item.quorum }} / {{ item.committee_member_count }} members
+                <span class="secondary-text-cell nowrap-cell">
+                  {{ item.quorum }} / {{ item.committee_member_count }}
                 </span>
               </td>
 
-              <!-- Scope (Plain Tertiary Text — avoids badge clutter) -->
+              <!-- Scope (Plain Tertiary Text — concise, no clutter) -->
               <td v-if="isColumnVisible('scope')">
-                <span class="tertiary-plain-text">{{ formatScopePrimary(item) }}</span>
+                <span class="tertiary-plain-text nowrap-cell">{{ formatScopePrimary(item) }}</span>
               </td>
 
               <!-- Effective Dates -->
               <td v-if="isColumnVisible('effective_dates')">
-                <span class="tertiary-plain-text">
+                <span class="tertiary-plain-text nowrap-cell">
                   {{ formatEffectivePeriod(item.effective_from, item.effective_to) }}
                 </span>
               </td>
@@ -849,7 +867,7 @@ onUnmounted(() => {
               </td>
 
               <!-- Actions (3-Dot Kebab Menu) -->
-              <td v-if="isColumnVisible('actions')" class="col-actions">
+              <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
                 <div class="action-menu-container">
                   <button
                     type="button"
@@ -968,6 +986,17 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.table-row-clickable {
+  cursor: pointer;
+}
+
+.nowrap-cell {
+  white-space: nowrap;
+}
+
+.identity-primary {
+  white-space: nowrap;
+}
 .committee-mandates-page {
   display: flex;
   flex-direction: column;
@@ -989,8 +1018,8 @@ onUnmounted(() => {
 }
 
 .detail-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
 }
@@ -1007,14 +1036,14 @@ onUnmounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-code {
   display: inline-block;
   margin-top: 4px;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-badges {
@@ -1025,7 +1054,7 @@ onUnmounted(() => {
 
 .detail-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 20px 0;
 }
 
@@ -1044,13 +1073,13 @@ onUnmounted(() => {
 .meta-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-notes-block {
@@ -1063,7 +1092,7 @@ onUnmounted(() => {
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Filter Panel ─── */
@@ -1086,8 +1115,8 @@ onUnmounted(() => {
 }
 
 .erp-table thead tr {
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table th {
@@ -1096,7 +1125,7 @@ onUnmounted(() => {
   text-align: left;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
 
@@ -1106,7 +1135,7 @@ onUnmounted(() => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -1125,15 +1154,15 @@ onUnmounted(() => {
 }
 
 .sort-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sort-icon.active-sort {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .erp-table tbody tr.table-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -1142,11 +1171,11 @@ onUnmounted(() => {
 }
 
 .erp-table tbody tr.table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody tr.table-row.row-selected {
-  background-color: #f5f9ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table td {
@@ -1176,28 +1205,28 @@ onUnmounted(() => {
 .identity-primary {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .identity-text-btn:hover .identity-primary {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .identity-secondary {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .secondary-text-cell {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Actions Kebab Menu ─── */
@@ -1219,7 +1248,7 @@ onUnmounted(() => {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1228,8 +1257,8 @@ onUnmounted(() => {
 }
 
 .kebab-trigger:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -1237,8 +1266,8 @@ onUnmounted(() => {
   top: 36px;
   right: 0;
   min-width: 170px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
   padding: 6px;
@@ -1258,27 +1287,27 @@ onUnmounted(() => {
   border-radius: 6px;
   background: transparent;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.15s ease;
 }
 
 .action-dropdown-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-dropdown-item.danger {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .action-dropdown-item.danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .action-dropdown-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -1296,7 +1325,7 @@ onUnmounted(() => {
 }
 
 .empty-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
@@ -1304,13 +1333,13 @@ onUnmounted(() => {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
   margin: 0;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sr-only {

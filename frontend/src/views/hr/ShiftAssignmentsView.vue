@@ -718,9 +718,9 @@ const shiftSelectOptions = [
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  border: 1px solid #0B529C;
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -753,7 +753,7 @@ const shiftSelectOptions = [
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -762,26 +762,26 @@ const shiftSelectOptions = [
   height: 36px;
   padding: 0 10px 0 32px;
   font-size: 13px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: border-color 0.15s;
 }
 
 .search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .filter-select {
   height: 36px;
   padding: 0 12px;
   font-size: 12.5px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   cursor: pointer;
 }
@@ -798,9 +798,9 @@ const shiftSelectOptions = [
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   user-select: none;
 }
 
@@ -812,11 +812,11 @@ const shiftSelectOptions = [
 }
 
 .erp-table tbody tr:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .th-checkbox,
@@ -845,7 +845,7 @@ const shiftSelectOptions = [
   height: 32px;
   border-radius: 9px;
   background: linear-gradient(135deg, #e0f2fe, #bae6fd);
-  color: #0284c7;
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11px;
   font-weight: 600;
   display: flex;
@@ -863,16 +863,16 @@ const shiftSelectOptions = [
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12.5px;
 }
 
@@ -885,12 +885,12 @@ const shiftSelectOptions = [
 .shift-title {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .shift-hours-sub {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Actions Menu */
@@ -915,14 +915,14 @@ const shiftSelectOptions = [
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-popover {
@@ -930,10 +930,10 @@ const shiftSelectOptions = [
   top: 100%;
   right: 0;
   width: 140px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 4px;
   z-index: 50;
   display: flex;
@@ -952,26 +952,26 @@ const shiftSelectOptions = [
   border: none;
   border-radius: 6px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
 }
 
 .menu-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .menu-item.text-danger {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .menu-item.text-danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .menu-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 2px 0;
 }
 
@@ -991,13 +991,13 @@ const shiftSelectOptions = [
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-sub {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1043,7 +1043,7 @@ const shiftSelectOptions = [
 .details-modal-box {
   width: 100%;
   max-width: 480px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   overflow: hidden;
@@ -1054,19 +1054,19 @@ const shiftSelectOptions = [
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close-modal {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1076,8 +1076,8 @@ const shiftSelectOptions = [
 }
 
 .btn-close-modal:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-content-grid {
@@ -1099,46 +1099,46 @@ const shiftSelectOptions = [
 
 .info-label {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-val {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .modal-footer-row {
   display: flex;
   justify-content: flex-end;
   padding: 12px 20px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-dismiss {
   height: 34px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
 .btn-modal-dismiss:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 </style>

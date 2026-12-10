@@ -15,11 +15,14 @@
 <script setup lang="ts" generic="T extends string | number">
 import { ref, onMounted, onUnmounted, watch, nextTick, type Component } from 'vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
 
 export interface UnderlineTabItem<IdType = T> {
   id: IdType;
   label: string;
   count?: number | string;
+  /** Optional semantic color override for the count badge (e.g. 'warning' for pending messages). Uses 'pill-color' when inactive and 'solid' when active. */
+  countColor?: BadgeColor;
   icon?: Component;
   badge?: string;
   badgeVariant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary';
@@ -149,7 +152,10 @@ watch(
 <template>
   <div 
     class="qmt-tabs-container"
-    :class="{ 'has-bottom-border': showBottomBorder }"
+    :class="{
+      'has-bottom-border': showBottomBorder,
+      'has-tab-only-border': !showBottomBorder
+    }"
   >
     <!-- Left Scroll Arrow Button -->
     <button 
@@ -209,14 +215,16 @@ watch(
           <!-- Label -->
           <span class="qmt-tab-label">{{ tab.label }}</span>
 
-          <!-- Count Badge (Figma QMT Tab Badge Node 5594:966) -->
-          <span 
-            v-if="showCount && tab.count !== undefined" 
-            class="qmt-tab-count-badge"
-            :class="{ 'count-active': modelValue === tab.id }"
+          <!-- Count Badge (Authoritative QMT Tab base Show badge property — Figma 5577:1156) -->
+          <BaseBadge
+            v-if="showCount && tab.count !== undefined"
+            size="sm"
+            :type="modelValue === tab.id ? 'solid' : 'pill-color'"
+            :color="tab.countColor ?? (modelValue === tab.id ? 'primary' : 'gray')"
+            class="qmt-tab-native-badge"
           >
             {{ tab.count }}
-          </span>
+          </BaseBadge>
 
           <!-- Text Badge -->
           <span 
@@ -280,9 +288,9 @@ watch(
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid #e5e5e5;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   flex-shrink: 0;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -292,9 +300,9 @@ watch(
 }
 
 .qmt-tab-scroll-btn:hover {
-  background-color: #f5f5f5;
-  color: #171717;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-primary, #262626);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .qmt-tab-scroll-btn--left {
@@ -308,7 +316,7 @@ watch(
 .qmt-underline-tabs {
   display: flex;
   align-items: center;
-  gap: var(--qmt-tab-gap, 0px);
+  gap: 0;
   overflow-x: auto;
   user-select: none;
   scrollbar-width: none;
@@ -330,13 +338,13 @@ watch(
 .justify-end { justify-content: flex-end; }
 .justify-between { justify-content: space-between; }
 
-/* QMT Tab Base (Figma Node 5577:151) */
+/* QMT Tab Base (Figma Node 5577:151 / 11601:88931) */
 .qmt-underline-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   border: none;
   background: transparent;
   color: var(--qmt-tab-fg, #737373);
@@ -345,17 +353,35 @@ watch(
   transition: background-color 0.15s ease, color 0.15s ease;
   outline: none;
   text-decoration: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: 0;
   box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* Figma 11601:88931: Inactive tabs carry their own 1px bottom border when container border is off */
+.qmt-tabs-container.has-tab-only-border .qmt-underline-tab:not(.active) {
+  border-bottom: 1px solid var(--qmt-tab-border-color, #e5e5e5);
+}
+
+.qmt-tab-native-badge {
+  height: 22px !important;
+  min-width: 22px;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 /* Sizes */
 .qmt-underline-tab--sm {
   height: var(--qmt-tab-sm-height, 36px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: var(--qmt-tab-sm-font-size, 13px);
+  font-size: var(--qmt-tab-sm-font-size, 14px);
   font-weight: 600;
-  line-height: 18px;
+  line-height: 20px;
 }
 
 .qmt-underline-tab--md {
@@ -458,28 +484,28 @@ watch(
 }
 
 .badge-variant-primary {
-  background-color: #e1eefd;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .badge-variant-success {
-  background-color: #d0fae5;
-  color: #007a55;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .badge-variant-warning {
-  background-color: #fef3c6;
-  color: #bb4d00;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .badge-variant-danger {
-  background-color: #ffe2e2;
-  color: #c10007;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .badge-variant-info {
-  background-color: #dff2fe;
-  color: #0069a8;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .qmt-underline-tabs-right {

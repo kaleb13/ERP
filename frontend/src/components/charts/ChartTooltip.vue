@@ -41,8 +41,8 @@ defineProps<{
   position: absolute;
   z-index: 20;
   pointer-events: none;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   padding: 8px 10px;
   min-width: 120px;
@@ -67,7 +67,7 @@ defineProps<{
   font-size: 12px;
   line-height: 18px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-tooltip-rows {
@@ -93,13 +93,13 @@ defineProps<{
 
 .qmt-tooltip-value {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
 .qmt-tooltip-name {
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-tooltip-fade-enter-active,

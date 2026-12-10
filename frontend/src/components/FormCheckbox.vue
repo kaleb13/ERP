@@ -13,7 +13,7 @@
   - DO NOT use raw browser `<input type="checkbox">` elements.
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { Comment, Fragment, Text, computed, onMounted, ref, useSlots, watch, type VNode } from 'vue';
 
 type CheckboxValue = string | number;
 
@@ -24,6 +24,7 @@ interface Props {
   size?: 'sm' | 'md';
   label?: string;
   description?: string;
+  ariaLabel?: string;
   disabled?: boolean;
   error?: boolean | string;
   id?: string;
@@ -37,6 +38,7 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'sm',
   label: '',
   description: '',
+  ariaLabel: undefined,
   disabled: false,
   error: false,
   id: undefined,
@@ -48,7 +50,42 @@ const emit = defineEmits<{
   (e: 'change', value: boolean | CheckboxValue[]): void;
 }>();
 
+const slots = useSlots();
 const inputRef = ref<HTMLInputElement | null>(null);
+
+const isSrOnlyVNode = (vnode: VNode): boolean => {
+  if (vnode.type === Comment) return true;
+  if (vnode.type === Text) return String(vnode.children ?? '').trim() === '';
+  if (vnode.type === Fragment && Array.isArray(vnode.children)) {
+    return (vnode.children as VNode[]).every(isSrOnlyVNode);
+  }
+  const cls = vnode.props?.class;
+  if (typeof cls === 'string') {
+    return cls.split(/\s+/).includes('sr-only');
+  }
+  if (Array.isArray(cls)) {
+    return cls.some((c) => typeof c === 'string' && c.split(/\s+/).includes('sr-only'));
+  }
+  if (cls && typeof cls === 'object') {
+    return Boolean((cls as Record<string, unknown>)['sr-only']);
+  }
+  return false;
+};
+
+const hasDefaultSlot = computed(() => Boolean(slots.default));
+
+const hasVisibleDefaultSlot = computed(() => {
+  if (!slots.default) return false;
+  const vnodes = slots.default();
+  if (!vnodes.length) return false;
+  return !vnodes.every(isSrOnlyVNode);
+});
+
+const hasVisibleMeta = computed(() =>
+  Boolean(props.label || props.description || errorMessage.value || hasVisibleDefaultSlot.value)
+);
+
+const isStandalone = computed(() => !hasVisibleMeta.value);
 
 const isChecked = computed(() => {
   if (Array.isArray(props.modelValue)) {
@@ -101,7 +138,7 @@ const onInput = (event: Event) => {
         'is-indeterminate': indeterminate,
         'is-disabled': disabled,
         'has-error': hasError,
-        'is-standalone': !label && !description && !$slots.default
+        'is-standalone': isStandalone
       }
     ]"
   >
@@ -113,6 +150,7 @@ const onInput = (event: Event) => {
       :value="value"
       :checked="isChecked"
       :disabled="disabled"
+      :aria-label="ariaLabel"
       :aria-invalid="hasError || undefined"
       :aria-checked="indeterminate ? 'mixed' : isChecked"
       class="qmt-checkbox-input"
@@ -152,12 +190,15 @@ const onInput = (event: Event) => {
       </svg>
     </span>
 
-    <span v-if="label || description || errorMessage || $slots.default" class="qmt-checkbox-meta">
-      <span v-if="label || $slots.default" class="qmt-checkbox-label">
+    <span v-if="hasVisibleMeta" class="qmt-checkbox-meta">
+      <span v-if="label || hasVisibleDefaultSlot" class="qmt-checkbox-label">
         <slot>{{ label }}</slot>
       </span>
       <span v-if="description" class="qmt-checkbox-desc">{{ description }}</span>
       <span v-if="errorMessage" class="qmt-checkbox-error">{{ errorMessage }}</span>
+    </span>
+    <span v-else-if="hasDefaultSlot" class="qmt-checkbox-sr-only">
+      <slot />
     </span>
   </label>
 </template>
@@ -200,14 +241,30 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   flex-shrink: 0;
+  box-sizing: border-box;
+  line-height: 0;
+  padding: 0;
   background-color: var(--qmt-checkbox-bg, #ffffff);
   border: var(--qmt-checkbox-border-width, 1px) solid var(--qmt-checkbox-border, #d4d4d4);
   color: var(--qmt-checkbox-mark, #ffffff);
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qmt-checkbox-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  pointer-events: none;
 }
 
 .qmt-checkbox-wrapper:not(.is-standalone) .qmt-checkbox-box {
@@ -228,6 +285,8 @@ const onInput = (event: Event) => {
 
 .qmt-checkbox-mark {
   display: block;
+  flex-shrink: 0;
+  margin: 0;
 }
 
 .qmt-checkbox--sm .qmt-checkbox-mark {

@@ -2,11 +2,12 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Trash2,
+  Plus, ArrowDown, ArrowUp, ArrowRight, MoreVertical, Eye, Edit2, Trash2,
   Route, GitPullRequest, ShieldCheck, Building2, Globe, FileText, ShoppingCart,
   ChevronDown, ChevronRight, Check, UserCheck, AlertCircle, Ban, Clock
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -17,10 +18,10 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
 import BaseAvatar from '../../components/BaseAvatar.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import MetricCard from '../../components/MetricCard.vue';
 
 // ─── Approval Routes Data & Store ───
@@ -76,6 +77,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── Unified Tab State ───
 type RoutingTabKey = 'approval' | 'assignment' | 'delegations';
@@ -107,23 +109,49 @@ watch(activeTab, (tab) => {
   activeActionMenuId.value = null;
 });
 
-const routingTabs = computed<BaseTabItem<RoutingTabKey>[]>(() => [
-  {
-    id: 'approval',
-    label: 'Approval Routes',
-    icon: Route
-  },
-  {
-    id: 'assignment',
-    label: 'Assignment Rules',
-    icon: GitPullRequest
-  },
-  {
-    id: 'delegations',
-    label: 'Approval Delegations',
-    icon: UserCheck
-  }
-]);
+const routingTabs = computed<BaseTabItem<RoutingTabKey>[]>(() => {
+  const pendingDelegations = approvalDelegationsStore.value.filter(
+    (d) => d.delegation_status_lookup_value_id === 'pending_approval'
+  ).length;
+  return [
+    {
+      id: 'approval',
+      label: 'Approval Routes',
+      icon: Route
+    },
+    {
+      id: 'assignment',
+      label: 'Assignment Rules',
+      icon: GitPullRequest
+    },
+    {
+      id: 'delegations',
+      label: 'Approval Delegations',
+      icon: UserCheck,
+      ...(pendingDelegations > 0
+        ? { count: pendingDelegations, badgeVariant: 'warning' as const }
+        : {})
+    }
+  ];
+});
+
+const siblingApprovalRoutes = computed(() => {
+  const cur = inspectingApprovalRoute.value;
+  if (!cur) return [];
+  return approvalRoutesStore.value
+    .filter((r) => r.document_type_name === cur.document_type_name)
+    .slice()
+    .sort((a, b) => a.priority - b.priority || a.minimum_amount - b.minimum_amount);
+});
+
+const siblingAssignmentRules = computed(() => {
+  const cur = inspectingAssignmentRule.value;
+  if (!cur) return [];
+  return assignmentRulesStore.value
+    .filter((r) => r.procurement_unit_id === cur.procurement_unit_id)
+    .slice()
+    .sort((a, b) => a.priority - b.priority || (a.minimum_amount ?? 0) - (b.minimum_amount ?? 0));
+});
 
 // ═════════════════════════════════════════════════════════════════
 // TAB 1: APPROVAL ROUTES STATE & PIPELINE
@@ -203,7 +231,6 @@ const filteredApprovalRoutes = computed(() => {
       r.document_type_id.toLowerCase().includes(q) ||
       r.document_type_name.toLowerCase().includes(q) ||
       r.workflow_name.toLowerCase().includes(q) ||
-      (r.notes && r.notes.toLowerCase().includes(q)) ||
       (r.category_name && r.category_name.toLowerCase().includes(q))
     );
   }
@@ -387,8 +414,7 @@ const filteredAssignmentRules = computed(() => {
       r.unit_name.toLowerCase().includes(q) ||
       (r.buyer_name && r.buyer_name.toLowerCase().includes(q)) ||
       (r.category_name && r.category_name.toLowerCase().includes(q)) ||
-      (r.requesting_entity_name && r.requesting_entity_name.toLowerCase().includes(q)) ||
-      (r.notes && r.notes.toLowerCase().includes(q))
+      (r.requesting_entity_name && r.requesting_entity_name.toLowerCase().includes(q))
     );
   }
 
@@ -756,13 +782,25 @@ const openApprovalDetail = (item: ProcurementApprovalRouteRecord) => {
   closeActionMenu();
 };
 
-const handleToggleApprovalState = (item: ProcurementApprovalRouteRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
-  toast.success('Route State Updated', `Approval Route #${item.id} is now ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleApprovalState = async (item: ProcurementApprovalRouteRecord) => {
   closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Approval Route',
+    entityName: `Approval Route #${item.id}`
+  });
+  if (!ok) return;
+  item.state = nextState;
+  toast.success('Route State Updated', `Approval Route #${item.id} is now ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDeleteApproval = (item: ProcurementApprovalRouteRecord) => {
+const handleDeleteApproval = async (item: ProcurementApprovalRouteRecord) => {
+  closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Approval Route',
+    entityName: `Approval Route #${item.id}`
+  });
+  if (!ok) return;
   const idx = approvalRoutesStore.value.findIndex((r) => r.id === item.id);
   if (idx !== -1) {
     approvalRoutesStore.value.splice(idx, 1);
@@ -770,7 +808,6 @@ const handleDeleteApproval = (item: ProcurementApprovalRouteRecord) => {
     if (inspectingApprovalRoute.value?.id === item.id) inspectingApprovalRoute.value = null;
     toast.success('Approval Route Deleted', `Route #${item.id} has been removed.`);
   }
-  closeActionMenu();
 };
 
 // ─── Single Row Handlers (Assignment) ───
@@ -780,13 +817,25 @@ const openAssignmentDetail = (item: ProcurementAssignmentRuleRecord) => {
   closeActionMenu();
 };
 
-const handleToggleAssignmentState = (item: ProcurementAssignmentRuleRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
-  toast.success('Rule State Updated', `Assignment Rule #${item.id} is now ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleAssignmentState = async (item: ProcurementAssignmentRuleRecord) => {
   closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Assignment Rule',
+    entityName: `Assignment Rule #${item.id}`
+  });
+  if (!ok) return;
+  item.state = nextState;
+  toast.success('Rule State Updated', `Assignment Rule #${item.id} is now ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDeleteAssignment = (item: ProcurementAssignmentRuleRecord) => {
+const handleDeleteAssignment = async (item: ProcurementAssignmentRuleRecord) => {
+  closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Assignment Rule',
+    entityName: `Assignment Rule #${item.id}`
+  });
+  if (!ok) return;
   const idx = assignmentRulesStore.value.findIndex((r) => r.id === item.id);
   if (idx !== -1) {
     assignmentRulesStore.value.splice(idx, 1);
@@ -794,7 +843,6 @@ const handleDeleteAssignment = (item: ProcurementAssignmentRuleRecord) => {
     if (inspectingAssignmentRule.value?.id === item.id) inspectingAssignmentRule.value = null;
     toast.success('Assignment Rule Deleted', `Rule #${item.id} has been removed.`);
   }
-  closeActionMenu();
 };
 
 // ─── Single Row Handlers (Delegation) ───
@@ -804,14 +852,35 @@ const openDelegationDetail = (item: ApprovalDelegationRecord) => {
   closeActionMenu();
 };
 
-const handleToggleDelegationStatus = (item: ApprovalDelegationRecord) => {
-  item.delegation_status_lookup_value_id = item.delegation_status_lookup_value_id === 'active' ? 'revoked' : 'active';
-  item.status_label = item.delegation_status_lookup_value_id === 'active' ? 'Active' : 'Revoked';
-  toast.success('Delegation Status Updated', `Delegation #${item.id} is now ${item.status_label}.`);
+const handleToggleDelegationStatus = async (item: ApprovalDelegationRecord) => {
   closeActionMenu();
+  const isRevoking = item.delegation_status_lookup_value_id === 'active';
+  const ok = isRevoking
+    ? await confirmDeactivate({
+        title: 'Confirm revocation?',
+        entityType: 'Approval Delegation',
+        entityName: `${item.delegator_name} → ${item.delegate_name}`,
+        confirmLabel: 'Revoke',
+        statusTransition: { fromLabel: 'Active', fromColor: 'success', toLabel: 'Revoked', toColor: 'gray' }
+      })
+    : await confirmActivate({
+        entityType: 'Approval Delegation',
+        entityName: `${item.delegator_name} → ${item.delegate_name}`,
+        statusTransition: { fromLabel: 'Revoked', fromColor: 'gray', toLabel: 'Active', toColor: 'success' }
+      });
+  if (!ok) return;
+  item.delegation_status_lookup_value_id = isRevoking ? 'revoked' : 'active';
+  item.status_label = isRevoking ? 'Revoked' : 'Active';
+  toast.success('Delegation Status Updated', `Delegation #${item.id} is now ${item.status_label}.`);
 };
 
-const handleDeleteDelegation = (item: ApprovalDelegationRecord) => {
+const handleDeleteDelegation = async (item: ApprovalDelegationRecord) => {
+  closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Approval Delegation',
+    entityName: `Approval Delegation #${item.id}`
+  });
+  if (!ok) return;
   const idx = approvalDelegationsStore.value.findIndex((r) => r.id === item.id);
   if (idx !== -1) {
     approvalDelegationsStore.value.splice(idx, 1);
@@ -819,22 +888,46 @@ const handleDeleteDelegation = (item: ApprovalDelegationRecord) => {
     if (inspectingDelegation.value?.id === item.id) inspectingDelegation.value = null;
     toast.success('Approval Delegation Deleted', `Delegation #${item.id} has been removed.`);
   }
-  closeActionMenu();
 };
 
 // ─── Bulk Floating Bar Handlers ───
-const handleBulkActivate = () => {
+const handleBulkActivate = async () => {
+  const count =
+    activeTab.value === 'approval'
+      ? selectedApprovalRowIds.value.length
+      : activeTab.value === 'assignment'
+        ? selectedAssignmentRowIds.value.length
+        : selectedDelegationRowIds.value.length;
+  if (count === 0) return;
+  const entityType =
+    activeTab.value === 'approval'
+      ? count === 1 ? 'Approval Route' : 'Approval Routes'
+      : activeTab.value === 'assignment'
+        ? count === 1 ? 'Assignment Rule' : 'Assignment Rules'
+        : count === 1 ? 'Approval Delegation' : 'Approval Delegations';
+  const noun =
+    activeTab.value === 'approval'
+      ? 'approval route'
+      : activeTab.value === 'assignment'
+        ? 'assignment rule'
+        : 'approval delegation';
+  const ok = await confirmActivate({
+    entityType,
+    entityName: `${count} selected ${noun}${count === 1 ? '' : 's'}`,
+    count
+  });
+  if (!ok) return;
   if (activeTab.value === 'approval') {
     approvalRoutesStore.value.forEach((r) => {
       if (selectedApprovalRowIds.value.includes(r.id)) r.state = 'active';
     });
-    toast.success('Bulk Update', `Activated ${selectedApprovalRowIds.value.length} approval routes.`);
+    toast.success('Bulk Update', `Activated ${count} approval routes.`);
     selectedApprovalRowIds.value = [];
   } else if (activeTab.value === 'assignment') {
     assignmentRulesStore.value.forEach((r) => {
       if (selectedAssignmentRowIds.value.includes(r.id)) r.state = 'active';
     });
-    toast.success('Bulk Update', `Activated ${selectedAssignmentRowIds.value.length} assignment rules.`);
+    toast.success('Bulk Update', `Activated ${count} assignment rules.`);
     selectedAssignmentRowIds.value = [];
   } else {
     approvalDelegationsStore.value.forEach((r) => {
@@ -843,23 +936,54 @@ const handleBulkActivate = () => {
         r.status_label = 'Active';
       }
     });
-    toast.success('Bulk Update', `Activated ${selectedDelegationRowIds.value.length} approval delegations.`);
+    toast.success('Bulk Update', `Activated ${count} approval delegations.`);
     selectedDelegationRowIds.value = [];
   }
 };
 
-const handleBulkDeactivate = () => {
+const handleBulkDeactivate = async () => {
+  const count =
+    activeTab.value === 'approval'
+      ? selectedApprovalRowIds.value.length
+      : activeTab.value === 'assignment'
+        ? selectedAssignmentRowIds.value.length
+        : selectedDelegationRowIds.value.length;
+  if (count === 0) return;
+  const isDelegation = activeTab.value === 'delegations';
+  const entityType =
+    activeTab.value === 'approval'
+      ? count === 1 ? 'Approval Route' : 'Approval Routes'
+      : activeTab.value === 'assignment'
+        ? count === 1 ? 'Assignment Rule' : 'Assignment Rules'
+        : count === 1 ? 'Approval Delegation' : 'Approval Delegations';
+  const noun =
+    activeTab.value === 'approval'
+      ? 'approval route'
+      : activeTab.value === 'assignment'
+        ? 'assignment rule'
+        : 'approval delegation';
+  const ok = await confirmDeactivate({
+    title: isDelegation ? 'Confirm revocation?' : undefined,
+    entityType,
+    entityName: `${count} selected ${noun}${count === 1 ? '' : 's'}`,
+    count,
+    confirmLabel: isDelegation ? 'Revoke' : undefined,
+    statusTransition: isDelegation
+      ? { fromLabel: 'Active', fromColor: 'success', toLabel: 'Revoked', toColor: 'gray' }
+      : undefined
+  });
+  if (!ok) return;
   if (activeTab.value === 'approval') {
     approvalRoutesStore.value.forEach((r) => {
       if (selectedApprovalRowIds.value.includes(r.id)) r.state = 'inactive';
     });
-    toast.success('Bulk Update', `Deactivated ${selectedApprovalRowIds.value.length} approval routes.`);
+    toast.success('Bulk Update', `Deactivated ${count} approval routes.`);
     selectedApprovalRowIds.value = [];
   } else if (activeTab.value === 'assignment') {
     assignmentRulesStore.value.forEach((r) => {
       if (selectedAssignmentRowIds.value.includes(r.id)) r.state = 'inactive';
     });
-    toast.success('Bulk Update', `Deactivated ${selectedAssignmentRowIds.value.length} assignment rules.`);
+    toast.success('Bulk Update', `Deactivated ${count} assignment rules.`);
     selectedAssignmentRowIds.value = [];
   } else {
     approvalDelegationsStore.value.forEach((r) => {
@@ -868,29 +992,53 @@ const handleBulkDeactivate = () => {
         r.status_label = 'Revoked';
       }
     });
-    toast.success('Bulk Update', `Revoked ${selectedDelegationRowIds.value.length} approval delegations.`);
+    toast.success('Bulk Update', `Revoked ${count} approval delegations.`);
     selectedDelegationRowIds.value = [];
   }
 };
 
-const handleBulkDelete = () => {
+const handleBulkDelete = async () => {
+  const count =
+    activeTab.value === 'approval'
+      ? selectedApprovalRowIds.value.length
+      : activeTab.value === 'assignment'
+        ? selectedAssignmentRowIds.value.length
+        : selectedDelegationRowIds.value.length;
+  const noun =
+    activeTab.value === 'approval'
+      ? 'approval route'
+      : activeTab.value === 'assignment'
+        ? 'assignment rule'
+        : 'approval delegation';
+  const entityLabel =
+    activeTab.value === 'approval'
+      ? count === 1 ? 'Approval Route' : 'Approval Routes'
+      : activeTab.value === 'assignment'
+        ? count === 1 ? 'Assignment Rule' : 'Assignment Rules'
+        : count === 1 ? 'Approval Delegation' : 'Approval Delegations';
+  const ok = await confirmDelete({
+    entityType: entityLabel,
+    entityName: `${count} selected ${noun}${count === 1 ? '' : 's'}`,
+    count
+  });
+  if (!ok) return;
   if (activeTab.value === 'approval') {
     approvalRoutesStore.value = approvalRoutesStore.value.filter(
       (r) => !selectedApprovalRowIds.value.includes(r.id)
     );
-    toast.success('Bulk Delete', `Deleted ${selectedApprovalRowIds.value.length} approval routes.`);
+    toast.success('Bulk Delete', `Deleted ${count} approval routes.`);
     selectedApprovalRowIds.value = [];
   } else if (activeTab.value === 'assignment') {
     assignmentRulesStore.value = assignmentRulesStore.value.filter(
       (r) => !selectedAssignmentRowIds.value.includes(r.id)
     );
-    toast.success('Bulk Delete', `Deleted ${selectedAssignmentRowIds.value.length} assignment rules.`);
+    toast.success('Bulk Delete', `Deleted ${count} assignment rules.`);
     selectedAssignmentRowIds.value = [];
   } else {
     approvalDelegationsStore.value = approvalDelegationsStore.value.filter(
       (r) => !selectedDelegationRowIds.value.includes(r.id)
     );
-    toast.success('Bulk Delete', `Deleted ${selectedDelegationRowIds.value.length} approval delegations.`);
+    toast.success('Bulk Delete', `Deleted ${count} approval delegations.`);
     selectedDelegationRowIds.value = [];
   }
 };
@@ -909,8 +1057,7 @@ const approvalQuickForm = ref({
   workflow_id: '',
   priority: '1',
   minimum_amount: 0,
-  maximum_amount: null as number | null,
-  is_unlimited: true,
+  maximum_amount: '' as number | '',
   effective_from: new Date().toISOString().split('T')[0]
 });
 
@@ -921,16 +1068,6 @@ const approvalQuickWorkflowOptions = computed(() => {
   );
   return filtered.length > 0 ? filtered : workflowOptions;
 });
-
-watch(
-  () => approvalQuickForm.value.is_unlimited,
-  (val) => {
-    if (val) {
-      approvalQuickForm.value.maximum_amount = null;
-      approvalQuickErrors.value.maximum_amount = undefined;
-    }
-  }
-);
 
 watch(
   approvalQuickForm,
@@ -944,6 +1081,7 @@ watch(
     if (approvalQuickForm.value.minimum_amount >= 0) {
       approvalQuickErrors.value.minimum_amount = undefined;
     }
+    approvalQuickErrors.value.maximum_amount = undefined;
     if (approvalQuickForm.value.effective_from) {
       approvalQuickErrors.value.effective_from = undefined;
     }
@@ -958,17 +1096,14 @@ const openApprovalQuickModal = () => {
     workflow_id: '',
     priority: '1',
     minimum_amount: 0,
-    maximum_amount: null,
-    is_unlimited: true,
+    maximum_amount: '',
     effective_from: new Date().toISOString().split('T')[0]
   };
   showApprovalQuickModal.value = true;
 };
 
 const handleExpandApprovalForm = () => {
-  const query: Record<string, string> = {
-    is_unlimited: approvalQuickForm.value.is_unlimited ? '1' : '0'
-  };
+  const query: Record<string, string> = {};
   if (approvalQuickForm.value.document_type_id) {
     query.document_type_id = approvalQuickForm.value.document_type_id;
   }
@@ -981,7 +1116,7 @@ const handleExpandApprovalForm = () => {
   if (approvalQuickForm.value.minimum_amount !== null && approvalQuickForm.value.minimum_amount !== undefined) {
     query.minimum_amount = String(approvalQuickForm.value.minimum_amount);
   }
-  if (!approvalQuickForm.value.is_unlimited && approvalQuickForm.value.maximum_amount !== null) {
+  if (approvalQuickForm.value.maximum_amount !== '' && approvalQuickForm.value.maximum_amount !== null) {
     query.maximum_amount = String(approvalQuickForm.value.maximum_amount);
   }
   if (approvalQuickForm.value.effective_from) {
@@ -1007,14 +1142,10 @@ const handleQuickSaveApprovalRoute = () => {
     errors.minimum_amount = 'Minimum floor cannot be negative.';
     missing.push('Valid Floor Amount');
   }
-  if (!approvalQuickForm.value.is_unlimited) {
-    if (
-      approvalQuickForm.value.maximum_amount === null ||
-      approvalQuickForm.value.maximum_amount < approvalQuickForm.value.minimum_amount
-    ) {
-      errors.maximum_amount = 'Ceiling must be greater than or equal to floor amount.';
-      missing.push('Valid Ceiling Amount');
-    }
+  const hasMax = approvalQuickForm.value.maximum_amount !== '' && approvalQuickForm.value.maximum_amount !== null;
+  if (hasMax && Number(approvalQuickForm.value.maximum_amount) < approvalQuickForm.value.minimum_amount) {
+    errors.maximum_amount = 'Ceiling must be greater than or equal to floor amount.';
+    missing.push('Valid Ceiling Amount');
   }
   if (!approvalQuickForm.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
@@ -1039,9 +1170,7 @@ const handleQuickSaveApprovalRoute = () => {
     workflow_id: Number(approvalQuickForm.value.workflow_id),
     workflow_name: wf?.label ?? `Workflow #${approvalQuickForm.value.workflow_id}`,
     minimum_amount: Number(approvalQuickForm.value.minimum_amount),
-    maximum_amount: approvalQuickForm.value.is_unlimited
-      ? null
-      : Number(approvalQuickForm.value.maximum_amount),
+    maximum_amount: hasMax ? Number(approvalQuickForm.value.maximum_amount) : null,
     currency_code: 'ETB',
     priority: Number(approvalQuickForm.value.priority) || 1,
     procurement_category_id: null,
@@ -1074,9 +1203,8 @@ const assignmentQuickForm = ref({
   default_buyer_employee_id: '',
   procurement_category_id: '',
   priority: '1',
-  minimum_amount: 0,
-  maximum_amount: null as number | null,
-  is_unlimited: false,
+  minimum_amount: '' as number | '',
+  maximum_amount: '' as number | '',
   effective_from: new Date().toISOString().split('T')[0]
 });
 
@@ -1086,12 +1214,8 @@ watch(
     if (assignmentQuickForm.value.procurement_unit_id) {
       assignmentQuickErrors.value.procurement_unit_id = undefined;
     }
-    if (assignmentQuickForm.value.minimum_amount >= 0) {
-      assignmentQuickErrors.value.minimum_amount = undefined;
-    }
-    if (assignmentQuickForm.value.is_unlimited || assignmentQuickForm.value.maximum_amount !== null) {
-      assignmentQuickErrors.value.maximum_amount = undefined;
-    }
+    assignmentQuickErrors.value.minimum_amount = undefined;
+    assignmentQuickErrors.value.maximum_amount = undefined;
     if (assignmentQuickForm.value.effective_from) {
       assignmentQuickErrors.value.effective_from = undefined;
     }
@@ -1106,9 +1230,8 @@ const openAssignmentQuickModal = () => {
     default_buyer_employee_id: '',
     procurement_category_id: '',
     priority: '1',
-    minimum_amount: 0,
-    maximum_amount: null,
-    is_unlimited: false,
+    minimum_amount: '',
+    maximum_amount: '',
     effective_from: new Date().toISOString().split('T')[0]
   };
   showAssignmentQuickModal.value = true;
@@ -1128,13 +1251,12 @@ const handleExpandAssignmentForm = () => {
   if (assignmentQuickForm.value.priority) {
     query.priority = assignmentQuickForm.value.priority;
   }
-  if (assignmentQuickForm.value.minimum_amount !== undefined) {
+  if (assignmentQuickForm.value.minimum_amount !== '' && assignmentQuickForm.value.minimum_amount !== null) {
     query.minimum_amount = String(assignmentQuickForm.value.minimum_amount);
   }
-  if (!assignmentQuickForm.value.is_unlimited && assignmentQuickForm.value.maximum_amount !== null) {
+  if (assignmentQuickForm.value.maximum_amount !== '' && assignmentQuickForm.value.maximum_amount !== null) {
     query.maximum_amount = String(assignmentQuickForm.value.maximum_amount);
   }
-  query.is_unlimited = assignmentQuickForm.value.is_unlimited ? '1' : '0';
   if (assignmentQuickForm.value.effective_from) {
     query.effective_from = assignmentQuickForm.value.effective_from;
   }
@@ -1150,15 +1272,15 @@ const handleQuickSaveAssignmentRule = () => {
     errors.procurement_unit_id = 'Assigned Buying Desk is required.';
     missing.push('Assigned Buying Desk');
   }
-  if (assignmentQuickForm.value.minimum_amount < 0) {
+  const hasMin = assignmentQuickForm.value.minimum_amount !== '' && assignmentQuickForm.value.minimum_amount !== null;
+  const hasMax = assignmentQuickForm.value.maximum_amount !== '' && assignmentQuickForm.value.maximum_amount !== null;
+  if (hasMin && Number(assignmentQuickForm.value.minimum_amount) < 0) {
     errors.minimum_amount = 'Minimum floor cannot be negative.';
     missing.push('Minimum Floor Amount');
   }
-  if (!assignmentQuickForm.value.is_unlimited && assignmentQuickForm.value.maximum_amount !== null) {
-    if (assignmentQuickForm.value.maximum_amount < assignmentQuickForm.value.minimum_amount) {
-      errors.maximum_amount = 'Maximum ceiling must exceed floor amount.';
-      missing.push('Maximum Ceiling Amount');
-    }
+  if (hasMax && hasMin && Number(assignmentQuickForm.value.maximum_amount) < Number(assignmentQuickForm.value.minimum_amount)) {
+    errors.maximum_amount = 'Maximum ceiling must exceed floor amount.';
+    missing.push('Maximum Ceiling Amount');
   }
   if (!assignmentQuickForm.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
@@ -1179,7 +1301,8 @@ const handleQuickSaveAssignmentRule = () => {
   const categoryId = assignmentQuickForm.value.procurement_category_id
     ? Number(assignmentQuickForm.value.procurement_category_id)
     : null;
-  const ceiling = assignmentQuickForm.value.is_unlimited ? null : assignmentQuickForm.value.maximum_amount;
+  const floor = hasMin ? Number(assignmentQuickForm.value.minimum_amount) : null;
+  const ceiling = hasMax ? Number(assignmentQuickForm.value.maximum_amount) : null;
   const nextId = Math.max(0, ...assignmentRulesStore.value.map((r) => r.id)) + 1;
 
   assignmentRulesStore.value.unshift({
@@ -1195,7 +1318,7 @@ const handleQuickSaveAssignmentRule = () => {
     purchase_method_id: null,
     origin_lookup_value_id: null,
     requesting_entity_id: null,
-    minimum_amount: Number(assignmentQuickForm.value.minimum_amount),
+    minimum_amount: floor,
     maximum_amount: ceiling,
     currency_code: 'ETB',
     priority: Number(assignmentQuickForm.value.priority) || 1,
@@ -1227,10 +1350,14 @@ const delegationQuickForm = ref({
   delegate_user_id: '',
   type_lookup_value_id: 'planned_leave' as any,
   document_type_id: '',
-  is_full_authority: true,
-  maximum_amount: null as number | null,
-  valid_from: new Date().toISOString().split('T')[0],
+  maximum_amount: '' as number | '',
+  valid_from: `${new Date().toISOString().split('T')[0]}T08:00`,
   valid_to: ''
+});
+
+const filteredQuickDelegateOptions = computed(() => {
+  if (!delegationQuickForm.value.delegator_user_id) return delegateUserOptions;
+  return delegateUserOptions.filter((d) => d.value !== delegationQuickForm.value.delegator_user_id);
 });
 
 watch(
@@ -1240,9 +1367,7 @@ watch(
     if (delegationQuickForm.value.delegate_user_id) delegationQuickErrors.value.delegate_user_id = undefined;
     if (delegationQuickForm.value.valid_from) delegationQuickErrors.value.valid_from = undefined;
     if (delegationQuickForm.value.valid_to) delegationQuickErrors.value.valid_to = undefined;
-    if (delegationQuickForm.value.is_full_authority || delegationQuickForm.value.maximum_amount !== null) {
-      delegationQuickErrors.value.maximum_amount = undefined;
-    }
+    delegationQuickErrors.value.maximum_amount = undefined;
   },
   { deep: true }
 );
@@ -1256,10 +1381,9 @@ const openDelegationQuickModal = () => {
     delegate_user_id: '',
     type_lookup_value_id: 'planned_leave',
     document_type_id: '',
-    is_full_authority: true,
-    maximum_amount: null,
-    valid_from: new Date().toISOString().split('T')[0],
-    valid_to: tomorrow.toISOString().split('T')[0]
+    maximum_amount: '',
+    valid_from: `${new Date().toISOString().split('T')[0]}T08:00`,
+    valid_to: `${tomorrow.toISOString().split('T')[0]}T18:00`
   };
   showDelegationQuickModal.value = true;
 };
@@ -1270,8 +1394,7 @@ const handleExpandDelegationForm = () => {
   if (delegationQuickForm.value.delegate_user_id) query.delegate_user_id = delegationQuickForm.value.delegate_user_id;
   if (delegationQuickForm.value.type_lookup_value_id) query.type_lookup_value_id = delegationQuickForm.value.type_lookup_value_id;
   if (delegationQuickForm.value.document_type_id) query.document_type_id = delegationQuickForm.value.document_type_id;
-  query.is_full_authority = delegationQuickForm.value.is_full_authority ? '1' : '0';
-  if (!delegationQuickForm.value.is_full_authority && delegationQuickForm.value.maximum_amount !== null) {
+  if (delegationQuickForm.value.maximum_amount !== '' && delegationQuickForm.value.maximum_amount !== null) {
     query.maximum_amount = String(delegationQuickForm.value.maximum_amount);
   }
   if (delegationQuickForm.value.valid_from) query.valid_from = delegationQuickForm.value.valid_from;
@@ -1306,8 +1429,9 @@ const handleQuickSaveDelegation = () => {
     errors.valid_to = 'End date cannot precede start date.';
     missing.push('Valid End Date');
   }
-  if (!delegationQuickForm.value.is_full_authority && (delegationQuickForm.value.maximum_amount === null || delegationQuickForm.value.maximum_amount <= 0)) {
-    errors.maximum_amount = 'Please enter a valid ceiling amount.';
+  const hasMax = delegationQuickForm.value.maximum_amount !== '' && delegationQuickForm.value.maximum_amount !== null;
+  if (hasMax && Number(delegationQuickForm.value.maximum_amount) < 0) {
+    errors.maximum_amount = 'Ceiling amount cannot be negative.';
     missing.push('Valid Ceiling Amount');
   }
 
@@ -1317,8 +1441,8 @@ const handleQuickSaveDelegation = () => {
     return;
   }
 
-  const delegator = delegatorUserOptions.find((u) => u.value === Number(delegationQuickForm.value.delegator_user_id));
-  const delegate = delegateUserOptions.find((u) => u.value === Number(delegationQuickForm.value.delegate_user_id));
+  const delegator = delegatorUserOptions.find((u) => u.value === String(delegationQuickForm.value.delegator_user_id));
+  const delegate = delegateUserOptions.find((u) => u.value === String(delegationQuickForm.value.delegate_user_id));
   const typeOpt = delegationTypeOptions.find((t) => t.value === delegationQuickForm.value.type_lookup_value_id);
   const nextId = Math.max(0, ...approvalDelegationsStore.value.map((d) => d.id)) + 1;
 
@@ -1337,14 +1461,14 @@ const handleQuickSaveDelegation = () => {
     delegate_avatar: delegate?.avatar,
     document_type_id: delegationQuickForm.value.document_type_id || null,
     document_type_name: delegationQuickForm.value.document_type_id || 'All Documents',
-    maximum_amount: delegationQuickForm.value.is_full_authority ? null : Number(delegationQuickForm.value.maximum_amount),
+    maximum_amount: hasMax ? Number(delegationQuickForm.value.maximum_amount) : null,
     currency_code: 'ETB',
     valid_from: delegationQuickForm.value.valid_from,
     valid_to: delegationQuickForm.value.valid_to,
     type_lookup_value_id: delegationQuickForm.value.type_lookup_value_id,
     type_label: typeOpt?.label ?? delegationQuickForm.value.type_lookup_value_id,
-    delegation_status_lookup_value_id: 'active',
-    status_label: 'Active',
+    delegation_status_lookup_value_id: 'pending_approval',
+    status_label: 'Pending Approval',
     document_id: null,
     note: '',
     tenant_id: 1,
@@ -1354,7 +1478,7 @@ const handleQuickSaveDelegation = () => {
   });
 
   showDelegationQuickModal.value = false;
-  toast.success('Delegation Created', `Approval authority delegated to ${delegate?.label.split(' — ')[0]}.`);
+  toast.success('Delegation Requested', `Approval delegation to ${delegate?.label.split(' — ')[0] ?? 'delegate'} submitted for approval.`);
 };
 </script>
 
@@ -1364,52 +1488,83 @@ const handleQuickSaveDelegation = () => {
     <!-- BREADCRUMB ROW (AGENTS.md: Zero Background Card Standard)      -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div class="breadcrumb-bar">
-      <AppBreadcrumb :items="breadcrumbItems" />
+      <AppBreadcrumb :items="breadcrumbItems">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingApprovalRoute"
+            size="sm"
+            :color="inspectingApprovalRoute.state === 'active' ? 'success' : 'gray'"
+          >
+            {{ inspectingApprovalRoute.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+          <BaseBadge
+            v-else-if="inspectingAssignmentRule"
+            size="sm"
+            :color="inspectingAssignmentRule.state === 'active' ? 'success' : 'gray'"
+          >
+            {{ inspectingAssignmentRule.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+          <BaseBadge
+            v-else-if="inspectingDelegation"
+            size="sm"
+            :color="getDelegationStatusBadgeColor(inspectingDelegation.delegation_status_lookup_value_id)"
+          >
+            {{ getDelegationStatusLabel(inspectingDelegation.delegation_status_lookup_value_id) }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- INSPECTION DOSSIER CARD: APPROVAL ROUTE                        -->
+    <!-- INSPECTION DOSSIER: APPROVAL ROUTE (Structured Policy Rule)    -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-if="inspectingApprovalRoute" class="detail-view-wrapper">
-      <div class="detail-card">
-        <div class="detail-header-row">
-          <div>
-            <h2 class="detail-title">{{ inspectingApprovalRoute.document_type_name }}</h2>
-            <span class="detail-code">UUID: {{ inspectingApprovalRoute.uuid }}</span>
-          </div>
-          <div class="detail-badges">
+      <!-- Card 1: Compact Hero -->
+      <div class="dossier-hero-card">
+        <div class="dossier-hero-main">
+          <div class="dossier-hero-title-row">
+            <h2 class="dossier-hero-title">{{ inspectingApprovalRoute.document_type_name }}</h2>
             <BaseBadge size="sm" :color="getPriorityBadgeColor(inspectingApprovalRoute.priority)">
-              Priority {{ inspectingApprovalRoute.priority }} ({{ inspectingApprovalRoute.priority === 1 ? 'Highest' : 'Standard' }})
+              Priority {{ inspectingApprovalRoute.priority }}
             </BaseBadge>
-            <BaseBadge
-              size="sm"
-              :color="inspectingApprovalRoute.state === 'active' ? 'success' : 'gray'"
-            >
-              {{ inspectingApprovalRoute.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
+          </div>
+          <p class="dossier-hero-sub">
+            Routes to {{ inspectingApprovalRoute.workflow_name }} · {{ getEntityName(inspectingApprovalRoute.entity_id) }}
+          </p>
+        </div>
+        <div class="dossier-hero-metrics">
+          <div class="dossier-hero-metric">
+            <span class="dossier-metric-label">Value Band ({{ inspectingApprovalRoute.currency_code }})</span>
+            <span class="dossier-metric-value">
+              {{ formatApprovalCurrency(inspectingApprovalRoute.minimum_amount) }} –
+              {{ inspectingApprovalRoute.maximum_amount !== null ? formatApprovalCurrency(inspectingApprovalRoute.maximum_amount) : 'No limit' }}
+            </span>
           </div>
         </div>
+      </div>
 
-        <div class="detail-divider"></div>
+      <!-- Card 2: Structured Route Configuration -->
+      <div class="dossier-section-card">
+        <div class="dossier-section-head">
+          <h3 class="dossier-section-title">Route Configuration</h3>
+          <span class="dossier-section-hint">Lowest priority number wins when multiple routes match</span>
+        </div>
 
         <div class="detail-grid-3">
           <div class="detail-field">
             <span class="detail-label">Assigned Approval Workflow</span>
-            <span class="detail-value text-bold">{{ inspectingApprovalRoute.workflow_name }}</span>
+            <span class="detail-value detail-value--brand">{{ inspectingApprovalRoute.workflow_name }}</span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Precedence Priority</span>
-            <span class="detail-value">Priority {{ inspectingApprovalRoute.priority }} (Lowest wins on tie)</span>
+            <span class="detail-label">Document Type</span>
+            <span class="detail-value text-bold">{{ inspectingApprovalRoute.document_type_name }}</span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Owning Legal Entity</span>
-            <span class="detail-value">Haleta General Hospital (Entity #{{ inspectingApprovalRoute.entity_id }})</span>
+            <span class="detail-label">Precedence</span>
+            <span class="detail-value">
+              Priority {{ inspectingApprovalRoute.priority }} ({{ inspectingApprovalRoute.priority === 1 ? 'Highest' : 'Standard' }})
+            </span>
           </div>
-        </div>
-
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
           <div class="detail-field">
             <span class="detail-label">Minimum Floor Amount</span>
             <span class="detail-value text-bold">{{ formatApprovalCurrency(inspectingApprovalRoute.minimum_amount) }}</span>
@@ -1417,7 +1572,7 @@ const handleQuickSaveDelegation = () => {
           <div class="detail-field">
             <span class="detail-label">Maximum Ceiling Amount</span>
             <span class="detail-value text-bold">
-              {{ inspectingApprovalRoute.maximum_amount !== null ? formatApprovalCurrency(inspectingApprovalRoute.maximum_amount) : 'Unlimited (Open Ceiling)' }}
+              {{ inspectingApprovalRoute.maximum_amount !== null ? formatApprovalCurrency(inspectingApprovalRoute.maximum_amount) : 'Unlimited' }}
             </span>
           </div>
           <div class="detail-field">
@@ -1426,9 +1581,7 @@ const handleQuickSaveDelegation = () => {
           </div>
         </div>
 
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
+        <div class="detail-grid-3 dossier-subrow">
           <div class="detail-field">
             <span class="detail-label">Spend Category Scope</span>
             <span class="detail-value">{{ getApprovalCategoryLabel(inspectingApprovalRoute.procurement_category_id) }}</span>
@@ -1441,71 +1594,108 @@ const handleQuickSaveDelegation = () => {
             <span class="detail-label">Buying Desk Scope</span>
             <span class="detail-value">{{ getApprovalUnitLabel(inspectingApprovalRoute.procurement_unit_id) }}</span>
           </div>
-        </div>
-
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
           <div class="detail-field">
-            <span class="detail-label">Effective From</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingApprovalRoute.effective_from) }}</span>
+            <span class="detail-label">Owning Legal Entity</span>
+            <span class="detail-value">{{ getEntityName(inspectingApprovalRoute.entity_id) }}</span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Effective To</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingApprovalRoute.effective_to, 'Open-ended (No expiry)') }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-label">Route Identification ID</span>
-            <span class="detail-value">#{{ inspectingApprovalRoute.id }}</span>
+            <span class="detail-label">Effective Window</span>
+            <span class="detail-value">
+              {{ formatDisplayDateRange(inspectingApprovalRoute.effective_from, inspectingApprovalRoute.effective_to, 'Open-ended') }}
+            </span>
           </div>
         </div>
       </div>
 
-      <div class="clean-card accordion-card">
-        <div
-          class="card-accordion-header"
-          :class="{ 'is-collapsed': !isApprovalNotesOpen }"
-          @click="isApprovalNotesOpen = !isApprovalNotesOpen"
-        >
-          <span>Policy Notes & Operational Rationale</span>
-          <ChevronDown v-if="isApprovalNotesOpen" :size="16" class="header-chevron" />
-          <ChevronRight v-else :size="16" class="header-chevron" />
-        </div>
-        <div v-show="isApprovalNotesOpen" class="card-accordion-body">
-          <p class="detail-description">{{ inspectingApprovalRoute.notes || 'No specific routing rationale documented.' }}</p>
-        </div>
-      </div>
+      <!-- Card 3: Collapsed Sibling Precedence Ladder (Helps verify tie-breaking order) -->
+      <BaseCollapsible
+        v-if="siblingApprovalRoutes.length > 1"
+        :title="`All ${inspectingApprovalRoute.document_type_name} Routes (${siblingApprovalRoutes.length})`"
+        :default-open="false"
+        :flush="true"
+        radius="md"
+      >
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Value Band</th>
+              <th>Category Scope</th>
+              <th>Assigned Workflow</th>
+              <th>State</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="r in siblingApprovalRoutes"
+              :key="r.id"
+              class="erp-row"
+              :class="{ 'row-selected': r.id === inspectingApprovalRoute.id }"
+              @click="inspectingApprovalRoute = r"
+            >
+              <td>
+                <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
+                  P{{ r.priority }}
+                </BaseBadge>
+              </td>
+              <td class="td-amount-bold">
+                {{ formatApprovalCurrency(r.minimum_amount) }} –
+                {{ r.maximum_amount !== null ? formatApprovalCurrency(r.maximum_amount) : 'No limit' }}
+              </td>
+              <td><span class="table-category-text">{{ getApprovalCategoryLabel(r.procurement_category_id) }}</span></td>
+              <td><span class="table-workflow-text">{{ r.workflow_name }}</span></td>
+              <td>
+                <BaseBadge size="sm" :color="r.state === 'active' ? 'success' : 'gray'">
+                  {{ r.state === 'active' ? 'Active' : 'Inactive' }}
+                </BaseBadge>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </BaseCollapsible>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- INSPECTION DOSSIER CARD: ASSIGNMENT RULE                       -->
+    <!-- INSPECTION DOSSIER: ASSIGNMENT RULE (Structured Dispatch Rule) -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-else-if="inspectingAssignmentRule" class="detail-view-wrapper">
-      <div class="detail-card">
-        <div class="detail-header-row">
-          <div>
-            <h2 class="detail-title">{{ inspectingAssignmentRule.unit_name }}</h2>
-            <span class="detail-code">UUID: {{ inspectingAssignmentRule.uuid }}</span>
-          </div>
-          <div class="detail-badges">
+      <!-- Card 1: Compact Hero -->
+      <div class="dossier-hero-card">
+        <div class="dossier-hero-main">
+          <div class="dossier-hero-title-row">
+            <h2 class="dossier-hero-title">{{ inspectingAssignmentRule.unit_name }}</h2>
             <BaseBadge size="sm" :color="getPriorityBadgeColor(inspectingAssignmentRule.priority)">
-              Priority {{ inspectingAssignmentRule.priority }} ({{ inspectingAssignmentRule.priority === 1 ? 'Highest' : 'Standard' }})
+              Priority {{ inspectingAssignmentRule.priority }}
             </BaseBadge>
-            <BaseBadge
-              size="sm"
-              :color="inspectingAssignmentRule.state === 'active' ? 'success' : 'gray'"
-            >
-              {{ inspectingAssignmentRule.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
+          </div>
+          <p class="dossier-hero-sub">
+            {{ getAssignmentCategoryName(inspectingAssignmentRule.procurement_category_id) }} ·
+            {{ getOriginLabel(inspectingAssignmentRule.origin_lookup_value_id) }} ·
+            {{ inspectingAssignmentRule.requesting_entity_name || 'All Branches' }}
+          </p>
+        </div>
+        <div class="dossier-hero-metrics">
+          <div class="dossier-hero-metric">
+            <span class="dossier-metric-label">Value Band</span>
+            <span class="dossier-metric-value">
+              {{ formatAssignmentCurrency(inspectingAssignmentRule.minimum_amount) }} –
+              {{ inspectingAssignmentRule.maximum_amount !== null ? formatAssignmentCurrency(inspectingAssignmentRule.maximum_amount) : 'No limit' }}
+            </span>
           </div>
         </div>
+      </div>
 
-        <div class="detail-divider"></div>
+      <!-- Card 2: Structured Dispatch Configuration -->
+      <div class="dossier-section-card">
+        <div class="dossier-section-head">
+          <h3 class="dossier-section-title">Dispatch Configuration</h3>
+          <span class="dossier-section-hint">Routes approved requisitions to a buying desk and optional default buyer</span>
+        </div>
 
         <div class="detail-grid-3">
           <div class="detail-field">
             <span class="detail-label">Assigned Buying Desk</span>
-            <span class="detail-value text-bold">{{ inspectingAssignmentRule.unit_name }}</span>
+            <span class="detail-value detail-value--brand">{{ inspectingAssignmentRule.unit_name }}</span>
           </div>
           <div class="detail-field">
             <span class="detail-label">Default Assigned Buyer</span>
@@ -1517,19 +1707,19 @@ const handleQuickSaveDelegation = () => {
                 size="sm"
               />
               <span class="detail-value" :class="{ 'text-bold': inspectingAssignmentRule.default_buyer_employee_id }">
-                {{ inspectingAssignmentRule.buyer_name || 'Unassigned (Desk Lead Dispatches)' }}
+                {{ inspectingAssignmentRule.buyer_name || 'Desk Lead Dispatches' }}
               </span>
             </div>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Precedence Priority</span>
-            <span class="detail-value">Priority {{ inspectingAssignmentRule.priority }} (Lowest wins on tie)</span>
+            <span class="detail-label">Precedence</span>
+            <span class="detail-value">
+              Priority {{ inspectingAssignmentRule.priority }} ({{ inspectingAssignmentRule.priority === 1 ? 'Highest' : 'Standard' }})
+            </span>
           </div>
         </div>
 
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
+        <div class="detail-grid-3 dossier-subrow">
           <div class="detail-field">
             <span class="detail-label">Spend Category Scope</span>
             <span class="detail-value">{{ getAssignmentCategoryName(inspectingAssignmentRule.procurement_category_id) }}</span>
@@ -1542,174 +1732,182 @@ const handleQuickSaveDelegation = () => {
             <span class="detail-label">Requesting Branch / Entity</span>
             <span class="detail-value">{{ inspectingAssignmentRule.requesting_entity_name || 'All Branches (Enterprise)' }}</span>
           </div>
-        </div>
-
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
-          <div class="detail-field">
-            <span class="detail-label">Minimum Floor Value</span>
-            <span class="detail-value text-bold">{{ formatAssignmentCurrency(inspectingAssignmentRule.minimum_amount) }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-label">Maximum Ceiling Value</span>
-            <span class="detail-value text-bold">
-              {{ inspectingAssignmentRule.maximum_amount !== null ? formatAssignmentCurrency(inspectingAssignmentRule.maximum_amount) : 'Unlimited (Open Ceiling)' }}
-            </span>
-          </div>
           <div class="detail-field">
             <span class="detail-label">Purchase Method Restriction</span>
             <span class="detail-value">{{ getMethodName(inspectingAssignmentRule.purchase_method_id) }}</span>
           </div>
-        </div>
-
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
           <div class="detail-field">
-            <span class="detail-label">Effective From</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingAssignmentRule.effective_from) }}</span>
+            <span class="detail-label">Floor – Ceiling Value</span>
+            <span class="detail-value text-bold">
+              {{ formatAssignmentCurrency(inspectingAssignmentRule.minimum_amount) }} –
+              {{ inspectingAssignmentRule.maximum_amount !== null ? formatAssignmentCurrency(inspectingAssignmentRule.maximum_amount) : 'Unlimited' }}
+            </span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Effective To</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingAssignmentRule.effective_to, 'Open-ended (No expiry)') }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-label">Rule Identification ID</span>
-            <span class="detail-value">#{{ inspectingAssignmentRule.id }}</span>
+            <span class="detail-label">Effective Window</span>
+            <span class="detail-value">
+              {{ formatDisplayDateRange(inspectingAssignmentRule.effective_from, inspectingAssignmentRule.effective_to, 'Open-ended') }}
+            </span>
           </div>
         </div>
       </div>
 
-      <div class="clean-card accordion-card">
-        <div
-          class="card-accordion-header"
-          :class="{ 'is-collapsed': !isAssignmentNotesOpen }"
-          @click="isAssignmentNotesOpen = !isAssignmentNotesOpen"
-        >
-          <span>Sourcing Guidelines & Operational Memo</span>
-          <ChevronDown v-if="isAssignmentNotesOpen" :size="16" class="header-chevron" />
-          <ChevronRight v-else :size="16" class="header-chevron" />
-        </div>
-        <div v-show="isAssignmentNotesOpen" class="card-accordion-body">
-          <p class="detail-description">{{ inspectingAssignmentRule.notes || 'No specific sourcing guidelines documented.' }}</p>
-        </div>
-      </div>
+      <!-- Card 3: Collapsed Sibling Desk Rules -->
+      <BaseCollapsible
+        v-if="siblingAssignmentRules.length > 1"
+        :title="`All Rules for ${inspectingAssignmentRule.unit_name} (${siblingAssignmentRules.length})`"
+        :default-open="false"
+        :flush="true"
+        radius="md"
+      >
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Category</th>
+              <th>Origin</th>
+              <th>Default Buyer</th>
+              <th>State</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="r in siblingAssignmentRules"
+              :key="r.id"
+              class="erp-row"
+              :class="{ 'row-selected': r.id === inspectingAssignmentRule.id }"
+              @click="inspectingAssignmentRule = r"
+            >
+              <td>
+                <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
+                  P{{ r.priority }}
+                </BaseBadge>
+              </td>
+              <td><span class="table-category-text">{{ getAssignmentCategoryName(r.procurement_category_id) }}</span></td>
+              <td><span class="table-reason-text">{{ getOriginLabel(r.origin_lookup_value_id) }}</span></td>
+              <td><span class="table-buyer-name">{{ r.buyer_name || 'Desk Lead' }}</span></td>
+              <td>
+                <BaseBadge size="sm" :color="r.state === 'active' ? 'success' : 'gray'">
+                  {{ r.state === 'active' ? 'Active' : 'Inactive' }}
+                </BaseBadge>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </BaseCollapsible>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- INSPECTION DOSSIER CARD: APPROVAL DELEGATION                   -->
+    <!-- INSPECTION DOSSIER: APPROVAL DELEGATION                        -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-else-if="inspectingDelegation" class="detail-view-wrapper">
-      <div class="detail-card">
-        <div class="detail-header-row">
-          <div>
-            <h2 class="detail-title">{{ inspectingDelegation.delegator_name }} → {{ inspectingDelegation.delegate_name }}</h2>
-            <span class="detail-code">UUID: {{ inspectingDelegation.uuid }}</span>
-          </div>
-          <div class="detail-badges">
+      <!-- Card 1: Compact Hero -->
+      <div class="dossier-hero-card">
+        <div class="dossier-hero-main">
+          <div class="dossier-hero-title-row">
+            <h2 class="dossier-hero-title">{{ inspectingDelegation.delegator_name }} → {{ inspectingDelegation.delegate_name }}</h2>
             <BaseBadge size="sm" :color="getDelegationTypeBadgeColor(inspectingDelegation.type_lookup_value_id)">
               {{ getDelegationTypeLabel(inspectingDelegation.type_lookup_value_id) }}
             </BaseBadge>
-            <BaseBadge
-              size="sm"
-              :color="getDelegationStatusBadgeColor(inspectingDelegation.delegation_status_lookup_value_id)"
-            >
-              {{ getDelegationStatusLabel(inspectingDelegation.delegation_status_lookup_value_id) }}
-            </BaseBadge>
+          </div>
+          <p class="dossier-hero-sub">
+            {{ getEntityName(inspectingDelegation.entity_id) }} ·
+            {{ formatDisplayDateRange(inspectingDelegation.valid_from, inspectingDelegation.valid_to, 'Open-ended') }}
+          </p>
+        </div>
+        <div class="dossier-hero-metrics">
+          <div class="dossier-hero-metric">
+            <span class="dossier-metric-label">Monetary Ceiling</span>
+            <span class="dossier-metric-value">{{ formatDelegationCurrency(inspectingDelegation.maximum_amount) }}</span>
           </div>
         </div>
+      </div>
 
-        <div class="detail-divider"></div>
+      <!-- Card 2: Priority-First Authority Handover -->
+      <div class="dossier-section-card">
+        <div class="dossier-section-head">
+          <h3 class="dossier-section-title">Authority Handover</h3>
+          <span class="dossier-section-hint">
+            {{ inspectingDelegation.document_type_id ? `${inspectingDelegation.document_type_id} documents only` : 'All procurement documents' }}
+          </span>
+        </div>
 
-        <div class="detail-grid-3">
-          <div class="detail-field">
-            <span class="detail-label">Absent Approver</span>
-            <div class="buyer-profile-inline">
+        <div class="rule-flow-grid">
+          <div class="rule-flow-box">
+            <span class="rule-flow-eyebrow">Absent Approver</span>
+            <div class="handover-person-row">
               <BaseAvatar
                 :src="inspectingDelegation.delegator_avatar"
                 :name="inspectingDelegation.delegator_name"
-                size="sm"
+                size="md"
               />
               <div class="name-cell-stack">
-                <span class="detail-value text-bold">{{ inspectingDelegation.delegator_name }}</span>
-                <span class="detail-code">{{ inspectingDelegation.delegator_role || inspectingDelegation.delegator_title || 'Approver' }}</span>
+                <span class="rule-flow-primary">{{ inspectingDelegation.delegator_name }}</span>
+                <span class="rule-flow-caption">{{ inspectingDelegation.delegator_role || inspectingDelegation.delegator_title || 'Approver' }}</span>
               </div>
             </div>
           </div>
-          <div class="detail-field">
-            <span class="detail-label">Acting Delegate</span>
-            <div class="buyer-profile-inline">
+
+          <div class="rule-flow-arrow" aria-hidden="true">
+            <ArrowRight :size="18" />
+          </div>
+
+          <div class="rule-flow-box rule-flow-box--target">
+            <span class="rule-flow-eyebrow">Acting Delegate</span>
+            <div class="handover-person-row">
               <BaseAvatar
                 :src="inspectingDelegation.delegate_avatar"
                 :name="inspectingDelegation.delegate_name"
-                size="sm"
+                size="md"
               />
               <div class="name-cell-stack">
-                <span class="detail-value text-bold">{{ inspectingDelegation.delegate_name }}</span>
-                <span class="detail-code">{{ inspectingDelegation.delegate_role || inspectingDelegation.delegate_title || 'Delegate' }}</span>
+                <span class="rule-flow-primary rule-flow-primary--brand">{{ inspectingDelegation.delegate_name }}</span>
+                <span class="rule-flow-caption">{{ inspectingDelegation.delegate_role || inspectingDelegation.delegate_title || 'Delegate' }}</span>
               </div>
             </div>
           </div>
-          <div class="detail-field">
-            <span class="detail-label">Owning Legal Entity</span>
-            <span class="detail-value">Haleta General Hospital (Entity #{{ inspectingDelegation.entity_id }})</span>
-          </div>
         </div>
 
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
+        <div class="detail-grid-3 dossier-subrow">
           <div class="detail-field">
             <span class="detail-label">Document Scope</span>
             <span class="detail-value text-bold">
-              {{ inspectingDelegation.document_type_id ? `${inspectingDelegation.document_type_id} Documents Only` : 'All Procurement Documents (Universal)' }}
+              {{ inspectingDelegation.document_type_id ? `${inspectingDelegation.document_type_id} Only` : 'All Procurement Documents' }}
             </span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Delegated Monetary Ceiling</span>
-            <span class="detail-value text-bold">
-              {{ formatDelegationCurrency(inspectingDelegation.maximum_amount) }}
-            </span>
+            <span class="detail-label">Delegated Ceiling</span>
+            <span class="detail-value text-bold">{{ formatDelegationCurrency(inspectingDelegation.maximum_amount) }}</span>
           </div>
           <div class="detail-field">
-            <span class="detail-label">Operating Currency</span>
-            <span class="detail-value">ETB (Ethiopian Birr)</span>
-          </div>
-        </div>
-
-        <div class="detail-divider"></div>
-
-        <div class="detail-grid-3">
-          <div class="detail-field">
-            <span class="detail-label">Effective From</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingDelegation.valid_from) }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-label">Effective To</span>
-            <span class="detail-value">{{ formatDisplayDate(inspectingDelegation.valid_to, 'Open-ended') }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-label">Delegation Identification ID</span>
-            <span class="detail-value">#{{ inspectingDelegation.id }}</span>
+            <span class="detail-label">Active Window</span>
+            <span class="detail-value">{{ formatDisplayDateRange(inspectingDelegation.valid_from, inspectingDelegation.valid_to, 'Open-ended') }}</span>
           </div>
         </div>
       </div>
 
-      <div class="clean-card accordion-card">
-        <div
-          class="card-accordion-header"
-          :class="{ 'is-collapsed': !isDelegationNotesOpen }"
-          @click="isDelegationNotesOpen = !isDelegationNotesOpen"
-        >
-          <span>Handover Notes & Audit Memo</span>
-          <ChevronDown v-if="isDelegationNotesOpen" :size="16" class="header-chevron" />
-          <ChevronRight v-else :size="16" class="header-chevron" />
+      <!-- Card 3: Collapsed Handover Notes & Metadata -->
+      <BaseCollapsible title="Handover Notes & Entity Details" :default-open="false" radius="md">
+        <div class="dossier-notes-stack">
+          <p class="detail-description">{{ inspectingDelegation.note || 'No specific handover notes or audit memo documented.' }}</p>
+          <div class="detail-grid-3 dossier-subrow">
+            <div class="detail-field">
+              <span class="detail-label">Owning Legal Entity</span>
+              <span class="detail-value">{{ getEntityName(inspectingDelegation.entity_id) }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Operating Currency</span>
+              <span class="detail-value">ETB (Ethiopian Birr)</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Effective From / To</span>
+              <span class="detail-value">
+                {{ formatDisplayDate(inspectingDelegation.valid_from) }} → {{ formatDisplayDate(inspectingDelegation.valid_to, 'Open-ended') }}
+              </span>
+            </div>
+          </div>
         </div>
-        <div v-show="isDelegationNotesOpen" class="card-accordion-body">
-          <p class="detail-description">{{ inspectingDelegation.note || 'No specific handover notes or memo documented.' }}</p>
-        </div>
-      </div>
+      </BaseCollapsible>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -1769,7 +1967,7 @@ const handleQuickSaveDelegation = () => {
           title="Approval Routes"
           subtitle="Financial governance matrix deciding who approves procurement documents based on value bands and document type."
           v-model:searchQuery="searchApproval"
-          searchPlaceholder="Search routes, workflows, notes..."
+          searchPlaceholder="Search route..."
           :showSearch="true"
           :showFilter="true"
           :showFullscreen="true"
@@ -1862,7 +2060,7 @@ const handleQuickSaveDelegation = () => {
                       <span class="sr-only">Select all routes on this page</span>
                     </FormCheckbox>
                     <span>Document Type</span>
-                    <ArrowUpDown v-if="sortApproval === 'document_type'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'document_type'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1873,7 +2071,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Approval Workflow</span>
-                    <ArrowUpDown v-if="sortApproval === 'workflow'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'workflow'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1884,7 +2082,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Floor Amount</span>
-                    <ArrowUpDown v-if="sortApproval === 'floor_amount'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'floor_amount'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1895,7 +2093,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Ceiling Amount</span>
-                    <ArrowUpDown v-if="sortApproval === 'ceiling_amount'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'ceiling_amount'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1906,7 +2104,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Priority</span>
-                    <ArrowUpDown v-if="sortApproval === 'priority'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'priority'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1925,7 +2123,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>State</span>
-                    <ArrowUpDown v-if="sortApproval === 'state'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'state'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -1998,9 +2196,15 @@ const handleQuickSaveDelegation = () => {
                       Global Scope (All)
                     </span>
                     <template v-else>
-                      <span v-if="item.category_name" class="scope-pill">Cat: {{ item.category_name }}</span>
-                      <span v-if="item.method_name" class="scope-pill">Method: {{ item.method_name }}</span>
-                      <span v-if="item.unit_name" class="scope-pill">Desk: {{ item.unit_name }}</span>
+                      <BaseBadge v-if="item.category_name" size="sm" color="blue">
+                        Cat: {{ item.category_name }}
+                      </BaseBadge>
+                      <BaseBadge v-if="item.method_name" size="sm" color="indigo">
+                        Method: {{ item.method_name }}
+                      </BaseBadge>
+                      <BaseBadge v-if="item.unit_name" size="sm" color="purple">
+                        Desk: {{ item.unit_name }}
+                      </BaseBadge>
                     </template>
                   </div>
                 </td>
@@ -2071,7 +2275,7 @@ const handleQuickSaveDelegation = () => {
           title="Assignment Rules"
           subtitle="Operational demand dispatch rules assigning approved requisitions to designated buying desks and buyers."
           v-model:searchQuery="searchAssignment"
-          searchPlaceholder="Search desks, buyers, categories..."
+          searchPlaceholder="Search rule..."
           :showSearch="true"
           :showFilter="true"
           :showFullscreen="true"
@@ -2170,7 +2374,7 @@ const handleQuickSaveDelegation = () => {
                       <span class="sr-only">Select all rules on this page</span>
                     </FormCheckbox>
                     <span>Assigned Buying Desk</span>
-                    <ArrowUpDown v-if="sortAssignment === 'assigned_unit'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'assigned_unit'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2181,7 +2385,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Default Buyer</span>
-                    <ArrowUpDown v-if="sortAssignment === 'default_buyer'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'default_buyer'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2192,7 +2396,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Spend Category</span>
-                    <ArrowUpDown v-if="sortAssignment === 'category'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'category'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2203,7 +2407,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Origin</span>
-                    <ArrowUpDown v-if="sortAssignment === 'origin'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'origin'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2214,7 +2418,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Floor Amount</span>
-                    <ArrowUpDown v-if="sortAssignment === 'floor_amount'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'floor_amount'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2225,7 +2429,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Ceiling Amount</span>
-                    <ArrowUpDown v-if="sortAssignment === 'ceiling_amount'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'ceiling_amount'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2236,7 +2440,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Requesting Branch</span>
-                    <ArrowUpDown v-if="sortAssignment === 'requesting_entity'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'requesting_entity'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2247,7 +2451,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Priority</span>
-                    <ArrowUpDown v-if="sortAssignment === 'priority'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'priority'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2262,7 +2466,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>State</span>
-                    <ArrowUpDown v-if="sortAssignment === 'state'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'state'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2433,7 +2637,7 @@ const handleQuickSaveDelegation = () => {
           title="Approval Delegations"
           subtitle="Temporary transfer of financial approval authority during absence, leave, or vacancies."
           v-model:searchQuery="searchDelegation"
-          searchPlaceholder="Search approvers, delegates, scope, notes..."
+          searchPlaceholder="Search delegation..."
           :showSearch="true"
           :showFilter="true"
           :showFullscreen="true"
@@ -2522,7 +2726,7 @@ const handleQuickSaveDelegation = () => {
                       <span class="sr-only">Select all delegations on this page</span>
                     </FormCheckbox>
                     <span>Absent Approver</span>
-                    <ArrowUpDown v-if="sortDelegation === 'delegator_name'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'delegator_name'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2533,7 +2737,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Acting Delegate</span>
-                    <ArrowUpDown v-if="sortDelegation === 'delegate_name'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'delegate_name'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2544,7 +2748,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Document Scope</span>
-                    <ArrowUpDown v-if="sortDelegation === 'document_type_id'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'document_type_id'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2555,7 +2759,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Ceiling Amount</span>
-                    <ArrowUpDown v-if="sortDelegation === 'maximum_amount'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'maximum_amount'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2566,7 +2770,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Effective Period</span>
-                    <ArrowUpDown v-if="sortDelegation === 'valid_from'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'valid_from'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2577,7 +2781,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Delegation Reason</span>
-                    <ArrowUpDown v-if="sortDelegation === 'type_lookup_value_id'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'type_lookup_value_id'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2588,7 +2792,7 @@ const handleQuickSaveDelegation = () => {
                 >
                   <div class="th-content">
                     <span>Status</span>
-                    <ArrowUpDown v-if="sortDelegation === 'delegation_status_lookup_value_id'" :size="12" class="sort-icon active-sort" />
+                    <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'delegation_status_lookup_value_id'" :size="16" class="sort-icon active-sort" />
                   </div>
                 </th>
 
@@ -2747,19 +2951,24 @@ const handleQuickSaveDelegation = () => {
     <!-- BULK ACTIONS FLOATING BAR (Rule 17)                            -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <TableFloatingBar
+      :show="activeSelectedCount > 0"
       :selectedCount="activeSelectedCount"
+      :totalCount="activeTab === 'approval' ? filteredApprovalRoutes.length : activeTab === 'assignment' ? filteredAssignmentRules.length : filteredDelegations.length"
+      :showChangeStatus="false"
+      :showActivate="true"
+      :showDuplicate="false"
+      :showEdit="false"
+      :showExport="false"
+      @selectAll="() => {
+        if (activeTab === 'approval') selectedApprovalRowIds = filteredApprovalRoutes.map((r) => r.id);
+        else if (activeTab === 'assignment') selectedAssignmentRowIds = filteredAssignmentRules.map((r) => r.id);
+        else selectedDelegationRowIds = filteredDelegations.map((r) => r.id);
+      }"
+      @activate="handleBulkActivate"
+      @deactivate="handleBulkDeactivate"
+      @delete="handleBulkDelete"
       @clear="() => { selectedApprovalRowIds = []; selectedAssignmentRowIds = []; selectedDelegationRowIds = []; }"
-    >
-      <AppButton variant="secondary-gray" size="sm" @click="handleBulkActivate">
-        Activate Selected
-      </AppButton>
-      <AppButton variant="secondary-gray" size="sm" @click="handleBulkDeactivate">
-        Deactivate Selected
-      </AppButton>
-      <AppButton variant="danger" size="sm" @click="handleBulkDelete">
-        Delete Selected
-      </AppButton>
-    </TableFloatingBar>
+    />
 
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- QUICK CREATE MODAL: APPROVAL ROUTE (<= 5 Required Fields)      -->
@@ -2808,29 +3017,22 @@ const handleQuickSaveDelegation = () => {
           />
         </div>
 
-        <FormInput
-          v-model="approvalQuickForm.effective_from"
-          type="date"
-          label="Effective From"
-          :error="approvalQuickErrors.effective_from"
-          required
-        />
-
-        <FormCheckboxCard
-          v-model="approvalQuickForm.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="No upper limit above the minimum floor amount."
-        >
+        <div class="modal-grid-2">
           <FormInput
-            v-model.number="approvalQuickForm.maximum_amount"
+            v-model="approvalQuickForm.maximum_amount"
             type="number"
             label="Maximum Ceiling Amount (ETB)"
+            :min="0"
             :error="approvalQuickErrors.maximum_amount"
-            placeholder="Enter Ceiling"
+          />
+          <FormInput
+            v-model="approvalQuickForm.effective_from"
+            type="date"
+            label="Effective From"
+            :error="approvalQuickErrors.effective_from"
             required
           />
-        </FormCheckboxCard>
+        </div>
       </div>
     </QuickCreateModal>
 
@@ -2880,36 +3082,28 @@ const handleQuickSaveDelegation = () => {
 
         <div class="modal-grid-2">
           <FormInput
-            v-model.number="assignmentQuickForm.minimum_amount"
+            v-model="assignmentQuickForm.minimum_amount"
             type="number"
             label="Minimum Floor Amount (ETB)"
+            :min="0"
             :error="assignmentQuickErrors.minimum_amount"
-            required
           />
           <FormInput
-            v-model="assignmentQuickForm.effective_from"
-            type="date"
-            label="Effective From"
-            :error="assignmentQuickErrors.effective_from"
-            required
+            v-model="assignmentQuickForm.maximum_amount"
+            type="number"
+            label="Maximum Ceiling Amount (ETB)"
+            :min="0"
+            :error="assignmentQuickErrors.maximum_amount"
           />
         </div>
 
-        <FormCheckboxCard
-          v-model="assignmentQuickForm.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="Rule applies to all demand values exceeding the minimum floor without upper limit."
-        >
-          <FormInput
-            v-model.number="assignmentQuickForm.maximum_amount"
-            type="number"
-            label="Maximum Ceiling Amount (ETB)"
-            :error="assignmentQuickErrors.maximum_amount"
-            placeholder="Enter maximum ceiling amount"
-            required
-          />
-        </FormCheckboxCard>
+        <FormInput
+          v-model="assignmentQuickForm.effective_from"
+          type="date"
+          label="Effective From"
+          :error="assignmentQuickErrors.effective_from"
+          required
+        />
       </div>
     </QuickCreateModal>
 
@@ -2919,6 +3113,7 @@ const handleQuickSaveDelegation = () => {
     <QuickCreateModal
       v-model:show="showDelegationQuickModal"
       title="Create Approval Delegation"
+      save-label="Request"
       width="md"
       @expand="handleExpandDelegationForm"
       @save="handleQuickSaveDelegation"
@@ -2936,7 +3131,7 @@ const handleQuickSaveDelegation = () => {
           <FormSelect
             v-model="delegationQuickForm.delegate_user_id"
             label="Acting Delegate"
-            :options="delegateUserOptions"
+            :options="filteredQuickDelegateOptions"
             placeholder="Select Delegate"
             :error="delegationQuickErrors.delegate_user_id"
             required
@@ -2955,42 +3150,34 @@ const handleQuickSaveDelegation = () => {
             v-model="delegationQuickForm.document_type_id"
             label="Document Scope"
             :options="delegationDocTypeOptions"
-            placeholder="Select Scope (Optional)"
+            placeholder="Select Scope"
           />
         </div>
 
         <div class="modal-grid-2">
           <FormInput
             v-model="delegationQuickForm.valid_from"
-            type="date"
+            type="datetime-local"
             label="Effective From"
             :error="delegationQuickErrors.valid_from"
             required
           />
           <FormInput
             v-model="delegationQuickForm.valid_to"
-            type="date"
+            type="datetime-local"
             label="Effective To"
             :error="delegationQuickErrors.valid_to"
             required
           />
         </div>
 
-        <FormCheckboxCard
-          v-model="delegationQuickForm.is_full_authority"
-          :expand-when-checked="false"
-          label="Full Authority (No Monetary Ceiling)"
-          description="Acting delegate retains complete approval threshold of the absent approver."
-        >
-          <FormInput
-            v-model.number="delegationQuickForm.maximum_amount"
-            type="number"
-            label="Maximum Authority Ceiling (ETB)"
-            :error="delegationQuickErrors.maximum_amount"
-            placeholder="Enter ceiling amount in ETB"
-            required
-          />
-        </FormCheckboxCard>
+        <FormInput
+          v-model="delegationQuickForm.maximum_amount"
+          type="number"
+          label="Maximum Authority Ceiling (ETB)"
+          :min="0"
+          :error="delegationQuickErrors.maximum_amount"
+        />
       </div>
     </QuickCreateModal>
   </div>
@@ -3016,8 +3203,8 @@ const handleQuickSaveDelegation = () => {
 
 /* Unified Top Card (Attendance Standard: Metric Cards + Tabs in One White Section) */
 .routing-top-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -3064,8 +3251,8 @@ const handleQuickSaveDelegation = () => {
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ERP Table Standards */
@@ -3077,15 +3264,15 @@ const handleQuickSaveDelegation = () => {
 }
 
 .erp-table thead tr {
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table th {
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0.02em;
   user-select: none;
 }
@@ -3095,7 +3282,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -3109,25 +3296,25 @@ const handleQuickSaveDelegation = () => {
 }
 
 .sort-icon {
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .active-sort {
-  color: #0b529c;
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .erp-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table td {
@@ -3154,18 +3341,18 @@ const handleQuickSaveDelegation = () => {
 
 .table-name-primary {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
-  font-family: monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .table-workflow-text {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   max-width: 280px;
@@ -3180,19 +3367,19 @@ const handleQuickSaveDelegation = () => {
 }
 
 .table-buyer-name {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   font-size: 13px;
 }
 
 .table-category-text {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
 }
 
 .table-reason-text {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -3200,18 +3387,18 @@ const handleQuickSaveDelegation = () => {
 
 .td-amount-bold {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
 .tertiary-italic {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-style: italic;
 }
@@ -3226,17 +3413,17 @@ const handleQuickSaveDelegation = () => {
 
 .scope-text-global {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-style: italic;
 }
 
 .scope-pill {
   font-size: 11px;
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -3257,7 +3444,7 @@ const handleQuickSaveDelegation = () => {
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3265,8 +3452,8 @@ const handleQuickSaveDelegation = () => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-menu {
@@ -3274,8 +3461,8 @@ const handleQuickSaveDelegation = () => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
   z-index: 100;
@@ -3293,35 +3480,35 @@ const handleQuickSaveDelegation = () => {
   border: none;
   text-align: left;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
 
 .dropdown-menu-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-menu-item.text-danger {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-menu-item.text-danger:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .menu-item-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dropdown-menu-item.text-danger .menu-item-icon {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -3340,74 +3527,214 @@ const handleQuickSaveDelegation = () => {
 }
 
 .empty-state-icon {
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-state-title {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
-/* Inspection Dossier Styles */
+/* Inspection Dossier Styles (Compact Multi-Card Rhythm) */
 .detail-view-wrapper {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.detail-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+.dossier-hero-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
-  padding: 24px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dossier-hero-main {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dossier-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dossier-hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.dossier-hero-sub {
+  font-size: 13px;
+  color: var(--alias-color-text-tertiary, #737373);
+  margin: 0;
+}
+
+.dossier-hero-metrics {
+  display: flex;
+  align-items: center;
   gap: 20px;
 }
 
-.detail-header-row {
+.dossier-hero-metric {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
 }
 
-.detail-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #404040;
-  margin: 0 0 4px 0;
-}
-
-.detail-code {
+.dossier-metric-label {
   font-size: 12px;
-  color: #737373;
-  font-family: monospace;
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
-.detail-badges {
+.dossier-metric-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
+}
+
+.dossier-section-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dossier-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dossier-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  margin: 0;
+}
+
+.dossier-section-hint {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.rule-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.rule-flow-box {
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+
+.rule-flow-box--target {
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+}
+
+.rule-flow-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.rule-flow-primary {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  line-height: 1.35;
+}
+
+.rule-flow-primary--brand {
+  color: var(--alias-color-text-brand-primary, #0b529c);
+}
+
+.rule-flow-meta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.rule-flow-caption {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.rule-flow-person,
+.handover-person-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 2px;
 }
 
-.detail-divider {
-  height: 1px;
-  background-color: #e5e5e5;
-  width: 100%;
+.rule-flow-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+  border-radius: 9999px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-icon-tertiary, #737373);
+}
+
+.dossier-subrow {
+  padding-top: 16px;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.dossier-notes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .detail-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
 }
 
 .detail-field {
@@ -3419,16 +3746,21 @@ const handleQuickSaveDelegation = () => {
 .detail-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
-  color: #404040;
+  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-value.text-bold {
   font-weight: 600;
+}
+
+.detail-value--brand {
+  font-weight: 600;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .buyer-profile-inline {
@@ -3437,52 +3769,30 @@ const handleQuickSaveDelegation = () => {
   gap: 8px;
 }
 
-/* Accordion Description Card */
-.clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.card-accordion-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 4px;
-  padding: 16px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #404040;
-  cursor: pointer;
-  user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
-  transition: background-color 0.15s ease;
-}
-
-.card-accordion-header.is-collapsed {
-  border-bottom: none;
-}
-
-.card-accordion-header:hover {
-  background-color: #fafafa;
-}
-
-.card-accordion-divider {
-  display: none;
-}
-
-.card-accordion-body {
-  padding: 20px 24px 24px;
-  background-color: #ffffff;
-}
-
 .detail-description {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
+}
+
+@media (max-width: 780px) {
+  .rule-flow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rule-flow-arrow {
+    transform: rotate(90deg);
+    margin: 0 auto;
+  }
+
+  .detail-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .dossier-hero-metric {
+    align-items: flex-start;
+  }
 }
 
 .quick-modal-form {

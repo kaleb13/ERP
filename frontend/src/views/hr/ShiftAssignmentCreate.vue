@@ -560,17 +560,17 @@ const handleSavePublished = () => {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #737373;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-more-dots:hover {
-  background: #f8fafc;
-  color: #404040;
-  border-color: #cbd5e1;
+  background: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .more-dropdown-menu {
@@ -579,8 +579,8 @@ const handleSavePublished = () => {
   left: 0;
   margin-top: 4px;
   min-width: 190px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
   padding: 4px;
@@ -594,7 +594,7 @@ const handleSavePublished = () => {
   padding: 8px 12px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -604,8 +604,8 @@ const handleSavePublished = () => {
 }
 
 .more-menu-item:hover {
-  background: #f1f5f9;
-  color: #0B529C;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── Top Bar Buttons ─── */
@@ -616,9 +616,9 @@ const handleSavePublished = () => {
   height: 38px;
   padding: 0 14px;
   border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #737373;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -626,9 +626,9 @@ const handleSavePublished = () => {
 }
 
 .btn-clear-form:hover {
-  background: #f8fafc;
-  color: #404040;
-  border-color: #cbd5e1;
+  background: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-save-primary {
@@ -638,8 +638,8 @@ const handleSavePublished = () => {
   height: 38px;
   padding: 0 18px;
   border-radius: 8px;
-  background: #0B529C;
-  border: 1px solid #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -665,8 +665,8 @@ const handleSavePublished = () => {
 
 /* ─── Master Form Card ─── */
 .master-form-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -679,13 +679,13 @@ const handleSavePublished = () => {
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .section-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -711,8 +711,8 @@ const handleSavePublished = () => {
 .roster-slot-preview-card {
   display: flex;
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 14px 20px;
   margin-bottom: 20px;
@@ -733,9 +733,9 @@ const handleSavePublished = () => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #0B529C;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .item-text-box {
@@ -746,7 +746,7 @@ const handleSavePublished = () => {
 .item-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -754,18 +754,18 @@ const handleSavePublished = () => {
 .item-val {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .item-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .preview-divider {
   width: 1px;
   height: 36px;
-  background: #e2e8f0;
+  background: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 /* ─── Shift Specs Tab Grid ─── */
@@ -776,8 +776,8 @@ const handleSavePublished = () => {
 }
 
 .spec-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -787,24 +787,24 @@ const handleSavePublished = () => {
 .spec-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 6px;
 }
 
 .spec-value {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .spec-meta {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .highlight-night {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 </style>

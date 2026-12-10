@@ -16,6 +16,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   supplierRegistrationsStore,
@@ -33,6 +34,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Registrations' }];
 
@@ -64,7 +66,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'origin', label: 'Origin', visible: true, sortable: false },
   { key: 'verification', label: 'Email Verified', visible: true, sortable: false },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: false },
+  { key: 'state', label: 'State', visible: false, sortable: false },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false },
   { key: 'contact', label: 'Contact Person', visible: false, sortable: false },
   { key: 'entity', label: 'Applied To', visible: false, sortable: false },
@@ -218,17 +220,28 @@ const removeRegistrations = (ids: number[]) => {
   selectedIds.value = selectedIds.value.filter((id) => !set.has(id));
 };
 
-const handleToggleState = (r: SupplierRegistrationRecord) => {
-  r.state = r.state === 'active' ? 'inactive' : 'active';
+const handleToggleState = async (r: SupplierRegistrationRecord) => {
+  const nextState = r.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Supplier Registration',
+    entityName: `${r.registration_number} — ${r.legal_name}`
+  });
+  if (!ok) return;
+  r.state = nextState;
   toast.success(`${r.registration_number} marked as ${r.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDelete = (r: SupplierRegistrationRecord) => {
+const handleDelete = async (r: SupplierRegistrationRecord) => {
+  const ok = await confirmDelete({
+    entityType: 'Supplier Registration',
+    entityName: `${r.registration_number} — ${r.legal_name}`
+  });
+  if (!ok) return;
   removeRegistrations([r.id]);
   toast.success(`Registration "${r.registration_number}" deleted.`);
 };
 
-const handleBulkDelete = () => {
+const handleBulkDelete = async () => {
   const deletable = supplierRegistrationsStore.value
     .filter((r) => selectedIds.value.includes(r.id) && r.supplier_registration_status_lookup_value_id === 'draft')
     .map((r) => r.id);
@@ -236,6 +249,15 @@ const handleBulkDelete = () => {
     toast.error('Only draft registrations can be deleted.');
     return;
   }
+  const ok = await confirmDelete({
+    entityType: deletable.length === 1 ? 'Draft Registration' : 'Draft Registrations',
+    entityName:
+      deletable.length === 1
+        ? `${deletable.length} draft supplier registration`
+        : `${deletable.length} draft supplier registrations`,
+    count: deletable.length
+  });
+  if (!ok) return;
   removeRegistrations(deletable);
   toast.success(`${deletable.length} draft registration(s) deleted.`);
 };
@@ -300,7 +322,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
       title="Supplier Registrations"
       subtitle="Officer-entered supplier applications, their verification progress, and the categories requested for approval."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search by number, legal name, TIN, or contact..."
+      searchPlaceholder="Search registration..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -529,8 +551,8 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table {
@@ -541,11 +563,11 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 .erp-table thead th {
   height: 44px;
   padding: 0 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
   white-space: nowrap;
 }
@@ -562,17 +584,17 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 
 .erp-row {
   height: 72px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f1f7fe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table tbody td {
@@ -604,17 +626,17 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 .cell-primary-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
   font-size: 13.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-action-dots {
@@ -623,7 +645,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -635,8 +657,8 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-row-cell {
@@ -652,7 +674,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 }
 
 .empty-state-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
@@ -660,13 +682,13 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 @media (max-width: 1120px) {

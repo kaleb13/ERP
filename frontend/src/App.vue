@@ -1,14 +1,26 @@
 <script setup lang="ts">
 import { RouterView, useRoute } from 'vue-router'
 import DashboardLayout from './layouts/DashboardLayout.vue'
+import SupplierPortalLayout from './layouts/SupplierPortalLayout.vue'
 import BaseToaster from './components/BaseToaster.vue'
+import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
+import GuidedTourOverlay from './components/GuidedTourOverlay.vue'
+import AppLoadingOverlay from './components/AppLoadingOverlay.vue'
+import { useTheme } from './composables/useTheme'
 
 const route = useRoute()
+useTheme()
 </script>
 
 <template>
+  <AppLoadingOverlay />
   <BaseToaster />
-  <div v-if="route.meta.noSidebar" class="fullscreen-page">
+  <DeleteConfirmModal global />
+  <GuidedTourOverlay />
+  <SupplierPortalLayout v-if="route.meta.portalLayout">
+    <RouterView />
+  </SupplierPortalLayout>
+  <div v-else-if="route.meta.noSidebar" class="fullscreen-page">
     <RouterView />
   </div>
   <DashboardLayout v-else>
@@ -48,9 +60,9 @@ body {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-  background-color: #fafafa;
-  color: #111827;
+  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

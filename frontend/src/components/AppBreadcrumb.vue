@@ -138,8 +138,8 @@ withDefaults(
 }
 
 .breadcrumb-root-link:hover {
-  color: var(--primitive-color-brand-blue-700, #0B529C);
-  background-color: var(--primitive-color-brand-blue-50, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .breadcrumb-divider {
@@ -164,8 +164,8 @@ withDefaults(
 }
 
 .breadcrumb-link:hover {
-  color: var(--primitive-color-brand-blue-700, #0B529C);
-  background-color: var(--primitive-color-brand-blue-50, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .breadcrumb-btn {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Box, ChevronRight, HelpCircle, LayoutDashboard,
@@ -15,9 +15,12 @@ import {
   GitCommit, PieChart, Banknote, ListFilter,
   Fingerprint, UserMinus, CheckSquare, Receipt,
   ClipboardCheck, Calculator, Megaphone, LifeBuoy,
-  Tag, DollarSign, Check, Lock, Scale, Route
+  Tag, DollarSign, Check, Lock, Scale, Route, Globe,
+  Target, Truck, Ship, GitCompare, Send, AlertCircle
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
+import { useConfirmModal } from '../composables/useConfirmDelete';
+import { useToast } from '../composables/useToast';
 
 interface ERPModuleItem {
   id: string;
@@ -26,16 +29,17 @@ interface ERPModuleItem {
   iconColor: string;
   iconBg: string;
   subscribed: boolean;
+  isPlatformConfig?: boolean;
   route: string;
 }
 
-const allModulesList: ERPModuleItem[] = [
+const subscribedModulesList: ERPModuleItem[] = [
   {
     id: 'inventory',
     title: 'Inventory',
     icon: Box,
-    iconColor: '#0B529C',
-    iconBg: '#EFF6FF',
+    iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+    iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
     subscribed: true,
     route: '/inventory/stock-summary'
   },
@@ -43,8 +47,8 @@ const allModulesList: ERPModuleItem[] = [
     id: 'procurement',
     title: 'Procurement',
     icon: ShoppingCart,
-    iconColor: '#009966',
-    iconBg: '#ECFDF5',
+    iconColor: 'var(--alias-color-icon-success, #009966)',
+    iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
     subscribed: true,
     route: '/procurement/categories'
   },
@@ -52,72 +56,51 @@ const allModulesList: ERPModuleItem[] = [
     id: 'hr',
     title: 'Human Resources',
     icon: Users,
-    iconColor: '#7C3AED',
-    iconBg: '#F5F3FF',
+    iconColor: 'var(--alias-color-text-accent-primary-default, #8200DB)',
+    iconBg: 'var(--alias-color-background-accent-primary-surface-default, #FAF5FF)',
     subscribed: true,
     route: '/hr/employees'
   },
   {
-    id: 'buying',
-    title: 'Buying',
-    icon: Tag,
-    iconColor: '#0D9488',
-    iconBg: '#F0FDFA',
-    subscribed: false,
-    route: '/inventory/stock-summary'
-  },
+    id: 'pms',
+    title: 'Performance Management',
+    icon: Target,
+    iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+    iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+    subscribed: true,
+    route: '/pms'
+  }
+];
+
+const platformConfigModulesList: ERPModuleItem[] = [
   {
     id: 'company_setup',
     title: 'Company Setup',
     icon: Building2,
-    iconColor: '#525252',
-    iconBg: '#F5F5F5',
-    subscribed: false,
-    route: '/company-setup'
-  },
-  {
-    id: 'sales',
-    title: 'Sales',
-    icon: ShoppingBag,
-    iconColor: '#FA7014',
-    iconBg: '#FFF7ED',
-    subscribed: false,
-    route: '/inventory/stock-summary'
-  },
-  {
-    id: 'finance',
-    title: 'Finance & Accounting',
-    icon: DollarSign,
-    iconColor: '#E7000B',
-    iconBg: '#FEF2F2',
-    subscribed: false,
-    route: '/inventory/stock-summary'
-  },
-  {
-    id: 'selling',
-    title: 'Selling & POS',
-    icon: Receipt,
-    iconColor: '#D97706',
-    iconBg: '#FEF3C7',
-    subscribed: false,
-    route: '/inventory/stock-summary'
+    iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+    iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
+    subscribed: true,
+    isPlatformConfig: true,
+    route: '/company-setup/entities'
   },
   {
     id: 'sys_config',
-    title: 'System Config',
+    title: 'System Configuration',
     icon: Sliders,
-    iconColor: '#0284C7',
-    iconBg: '#F0F9FF',
-    subscribed: false,
+    iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+    iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
+    subscribed: true,
+    isPlatformConfig: true,
     route: '/sys-config'
   },
   {
     id: 'settings',
     title: 'Settings',
     icon: Settings,
-    iconColor: '#475569',
-    iconBg: '#F1F5F9',
-    subscribed: false,
+    iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+    iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
+    subscribed: true,
+    isPlatformConfig: true,
     route: '/settings'
   }
 ];
@@ -136,6 +119,8 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const route = useRoute();
+const { toast } = useToast();
+const { confirmAction } = useConfirmModal();
 
 const sidebarNavRef = ref<HTMLElement | null>(null);
 
@@ -143,15 +128,24 @@ const sidebarNavRef = ref<HTMLElement | null>(null);
 const isDropdownOpen = ref(false);
 const isSubmenuOpen = ref(false);
 
-// Collapsible group state
+// Collapsible group state (HR groups default open; Procurement groups auto-expand on active route)
 const expandedGroups = ref<Record<string, boolean>>({
   'Employees': true,
   'Attendance': true,
-  'Leave': true
+  'Leave': true,
+  'Planning & Demand': false,
+  'Sourcing & Tenders': false,
+  'Orders & Contracts': false,
+  'Receiving & Logistics': false,
+  'Invoicing & AP': false,
+  'Supplier Lifecycle': false,
+  'Supplier Performance': false,
+  'Foundation & Rules': false,
+  'Controls & Approvals': false
 });
 
 const isGroupExpanded = (item: any) => {
-  return expandedGroups.value[item.label] !== false; // defaults to true
+  return expandedGroups.value[item.label] !== false; // defaults to true if unlisted
 };
 
 const toggleGroupExpanded = (label: string) => {
@@ -191,10 +185,19 @@ const navigateToModule = (routePath: string) => {
   router.push(routePath);
 };
 
-const handleLogout = () => {
+const handleLogout = async () => {
   closeDropdown();
-  alert('Successfully logged out of Haleta ERP!');
-  router.push('/inventory/stock-summary');
+  const ok = await confirmAction({
+    tone: 'error',
+    title: 'Confirm logout?',
+    entityType: 'Active Session',
+    entityName: 'Marta Tadesse (martatadesse@haleta.com)',
+    message: 'You will be signed out of Haleta ERP on this browser. Please make sure your changes are saved.',
+    confirmLabel: 'Logout'
+  });
+  if (!ok) return;
+  toast.success('Successfully logged out of Haleta ERP.');
+  router.push('/');
 };
 
 const handleScroll = (e: Event) => {
@@ -253,7 +256,15 @@ const iconsMap: Record<string, any> = {
   Megaphone,
   LifeBuoy,
   Scale,
-  Route
+  Route,
+  Globe,
+  Target,
+  Lock,
+  Truck,
+  Ship,
+  GitCompare,
+  Send,
+  AlertCircle
 };
 
 // Active link matching helper (prefers most specific route when sibling paths share a prefix)
@@ -296,44 +307,159 @@ const isChildActive = (to?: string) => {
   return false;
 };
 
+const getActiveChildIndex = (item: any): number => {
+  if (!Array.isArray(item.children)) return -1;
+  return item.children.findIndex((child: any) => isChildActive(child.to));
+};
+
 const isGroupActive = (item: any) => {
-  if (!item.children) return false;
-  return item.children.some((child: any) => isChildActive(child.to));
+  return getActiveChildIndex(item) !== -1;
 };
 
 // Compute current active module
 const activeModule = computed(() => {
   const path = route.path;
-  if (path.startsWith('/procurement')) {
+  if (path.startsWith('/company-setup')) {
+    return {
+      id: 'company_setup',
+      name: 'Company Setup',
+      icon: 'Building2',
+      iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+      iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
+      menu: [
+        { isHeader: true, label: 'COMPANY SETUP' },
+        { to: '/company-setup/entity-types', label: 'Entity Types', icon: 'LayoutGrid' },
+        { to: '/company-setup/entities', label: 'Entities', icon: 'Building2' }
+      ]
+    };
+  } else if (path.startsWith('/procurement')) {
     return {
       id: 'procurement',
       name: 'Procurement',
       icon: 'ShoppingCart',
-      iconColor: '#009966',
-      iconBg: '#ECFDF5',
+      iconColor: 'var(--alias-color-icon-success, #009966)',
+      iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
       menu: [
-        { isHeader: true, label: 'Procurement Planning' },
-        { to: '/procurement/plans', label: 'Procurement Plans', icon: 'ClipboardList' },
-        { isHeader: true, label: 'Foundation & Policy' },
-        { to: '/procurement/categories', label: 'Procurement Categories', icon: 'FolderTree' },
-        { to: '/procurement/units', label: 'Procurement Units', icon: 'Building2' },
-        { to: '/procurement/methods', label: 'Purchase Methods', icon: 'Scale' },
-        { to: '/procurement/routing-rules', label: 'Approval & Assignment Rules', icon: 'GitPullRequest' },
-        { to: '/procurement/committee-mandates', label: 'Committee Mandates', icon: 'Users' },
-        { to: '/procurement/tolerances', label: 'Receipt & Matching Rules', icon: 'Sliders' },
-        { isHeader: true, label: 'Supplier Lifecycle' },
-        { to: '/procurement/suppliers', label: 'Supplier Hub', icon: 'Briefcase' },
-        { to: '/procurement/supplier-registrations', label: 'Supplier Registrations', icon: 'UserCheck' },
-        { to: '/procurement/performance-setup', label: 'Performance Setup', icon: 'Award' }
+        { isHeader: true, label: 'SOURCE-TO-AWARD' },
+        {
+          isGroup: true,
+          label: 'Planning & Demand',
+          icon: 'ClipboardList',
+          children: [
+            { to: '/procurement/plans', label: 'Procurement Plans', icon: 'ClipboardList' },
+            { to: '/procurement/requisitions', label: 'Purchase Requisitions', icon: 'FileText' },
+            { to: '/procurement/demand-consolidation', label: 'Demand Consolidation', icon: 'Layers' },
+            { to: '/procurement/policy-exceptions', label: 'Policy Exceptions', icon: 'ShieldCheck' }
+          ]
+        },
+        {
+          isGroup: true,
+          label: 'Sourcing & Tenders',
+          icon: 'Megaphone',
+          children: [
+            { to: '/procurement/rfqs', label: 'RFQs & Tenders', icon: 'Megaphone' },
+            { to: '/procurement/quotations', label: 'Supplier Quotations', icon: 'Receipt' },
+            { to: '/procurement/evaluation-criteria', label: 'Evaluation Criteria', icon: 'ClipboardCheck' },
+            { to: '/procurement/awards', label: 'Award Recommendations', icon: 'Award' }
+          ]
+        },
+        { isHeader: true, label: 'PROCURE-TO-PAY' },
+        {
+          isGroup: true,
+          label: 'Orders & Contracts',
+          icon: 'ShoppingCart',
+          children: [
+            { to: '/procurement/orders', label: 'Purchase Orders', icon: 'ShoppingCart' },
+            { to: '/procurement/agreements', label: 'Framework Agreements', icon: 'FileText' },
+            { to: '/procurement/contracts', label: 'Procurement Contracts', icon: 'FileText' },
+            { to: '/procurement/guarantees', label: 'Supplier Guarantees', icon: 'ShieldCheck' },
+            { to: '/procurement/claims', label: 'Supplier Claims', icon: 'AlertCircle' }
+          ]
+        },
+        {
+          isGroup: true,
+          label: 'Receiving & Logistics',
+          icon: 'Truck',
+          children: [
+            { to: '/procurement/import-shipments', label: 'Import Shipments', icon: 'Ship' },
+            { to: '/procurement/delivery-notices', label: 'Delivery Notices', icon: 'Truck' },
+            { to: '/procurement/receipts', label: 'Goods Receipts', icon: 'Receipt' },
+            { to: '/procurement/inspections', label: 'Quality Inspections', icon: 'ShieldCheck' },
+            { to: '/procurement/service-acceptances', label: 'Service Acceptances', icon: 'BadgeCheck' },
+            { to: '/procurement/returns', label: 'Supplier Returns', icon: 'ArrowLeftRight' }
+          ]
+        },
+        {
+          isGroup: true,
+          label: 'Invoicing & AP',
+          icon: 'Receipt',
+          children: [
+            { to: '/procurement/invoices', label: 'Supplier Invoices', icon: 'Receipt' },
+            { to: '/procurement/invoice-matches', label: 'Invoice Matches', icon: 'GitCompare' },
+            { to: '/procurement/ap-handovers', label: 'AP Handovers', icon: 'Send' }
+          ]
+        },
+        { isHeader: true, label: 'SUPPLIERS' },
+        {
+          isGroup: true,
+          label: 'Supplier Lifecycle',
+          icon: 'Briefcase',
+          children: [
+            { to: '/procurement/suppliers', label: 'Supplier Hub', icon: 'Briefcase' },
+            { to: '/procurement/supplier-registrations', label: 'Supplier Registrations', icon: 'UserCheck' },
+            { to: '/procurement/supplier-portal', label: 'Supplier Portal', icon: 'Globe' }
+          ]
+        },
+        {
+          isGroup: true,
+          label: 'Supplier Performance',
+          icon: 'Award',
+          children: [
+            { to: '/procurement/scorecards', label: 'Supplier Scorecards', icon: 'Award' },
+            { to: '/procurement/improvement-actions', label: 'Improvement Actions', icon: 'ClipboardCheck' },
+            { to: '/procurement/performance-setup', label: 'Performance Setup', icon: 'Sliders' }
+          ]
+        },
+        { isHeader: true, label: 'GOVERNANCE & SETUP' },
+        {
+          isGroup: true,
+          label: 'Foundation & Rules',
+          icon: 'Sliders',
+          children: [
+            { to: '/procurement/categories', label: 'Procurement Categories', icon: 'FolderTree' },
+            { to: '/procurement/units', label: 'Procurement Units', icon: 'Building2' },
+            { to: '/procurement/methods', label: 'Purchase Methods', icon: 'Scale' },
+            { to: '/procurement/tolerances', label: 'Receipt & Matching Rules', icon: 'Sliders' }
+          ]
+        },
+        {
+          isGroup: true,
+          label: 'Controls & Approvals',
+          icon: 'ShieldCheck',
+          children: [
+            { to: '/procurement/routing-rules', label: 'Approval & Assignment Rules', icon: 'GitPullRequest' },
+            { to: '/procurement/committee-mandates', label: 'Committee Mandates', icon: 'Users' },
+            { to: '/procurement/period-locks', label: 'Procurement Period Locks', icon: 'Lock' }
+          ]
+        }
       ]
+    };
+  } else if (path.startsWith('/pms')) {
+    return {
+      id: 'pms',
+      name: 'Performance Management',
+      icon: 'Target',
+      iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+      iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+      menu: []
     };
   } else if (path.startsWith('/hr')) {
     return {
       id: 'hr',
       name: 'Human Resource',
       icon: 'Users',
-      iconColor: '#7C3AED',
-      iconBg: '#F5F3FF',
+      iconColor: 'var(--alias-color-text-accent-primary-default, #8200DB)',
+      iconBg: 'var(--alias-color-background-accent-primary-surface-default, #FAF5FF)',
       menu: [
         { isHeader: true, label: 'USER AND ACCESS' },
         {
@@ -373,26 +499,28 @@ const activeModule = computed(() => {
       id: 'inventory',
       name: 'Inventory',
       icon: 'Box',
-      iconColor: '#0B529C',
-      iconBg: '#eff6ff',
+      iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+      iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
       menu: [
         { isHeader: true, label: 'Stock & Storage' },
-        { to: '/inventory/stock-summary', label: 'Stock Summary', icon: 'LayoutGrid' },
-        { to: '/inventory/warehouses', label: 'Warehouses', icon: 'Building2' },
-        { to: '/inventory/item-master', label: 'Item Master', icon: 'Box' },
-        { to: '/inventory/categories', label: 'Categories', icon: 'Layers' },
-        { to: '/inventory/units', label: 'Units of Measure', icon: 'Sliders' },
-        { isHeader: true, label: 'Operations' },
-        { to: '/inventory/stock-moves', label: 'Stock Moves', icon: 'ArrowLeftRight' },
-        { to: '/inventory/deliveries', label: 'Deliveries', icon: 'ShoppingBag' },
-        { to: '/inventory/receipts', label: 'Receipts', icon: 'Receipt' },
-        { isHeader: true, label: 'Adjustments' },
-        { to: '/inventory/physical-inventory', label: 'Physical Inventory', icon: 'CheckSquare' },
-        { to: '/inventory/scrap', label: 'Scrap Orders', icon: 'UserMinus' }
+        { to: '/inventory/stock-summary', label: 'Stock Summary', icon: 'LayoutGrid' }
       ]
     };
   }
 });
+
+// Auto-expand the collapsible group that owns the active route (e.g. deep links, Global Search, cross-module links)
+watch(
+  () => route.path,
+  () => {
+    for (const item of activeModule.value.menu as any[]) {
+      if (item.isGroup && isGroupActive(item)) {
+        expandedGroups.value[item.label] = true;
+      }
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   window.addEventListener('click', closeDropdown);
@@ -479,18 +607,15 @@ onUnmounted(() => {
               :chevron="ChevronRight"
             />
 
-            <!-- SUBMENU (positioned absolutely to the right) -->
+            <!-- SUBMENU (subscribed modules only + platform configuration below) -->
             <div v-if="isSubmenuOpen" class="brand-submenu-menu" @click.stop>
               <div 
-                v-for="mod in allModulesList" 
+                v-for="mod in subscribedModulesList" 
                 :key="mod.id"
                 class="submenu-module-card"
-                :class="{ 
-                  'is-active': activeModule.id === mod.id,
-                  'is-unsubscribed': !mod.subscribed 
-                }"
-                :title="mod.subscribed ? mod.title : `${mod.title} (Not Subscribed)`"
-                @click="navigateToModule(mod.subscribed ? mod.route : '/')"
+                :class="{ 'is-active': activeModule.id === mod.id }"
+                :title="mod.title"
+                @click="navigateToModule(mod.route)"
               >
                 <div class="submenu-module-tile" :style="{ backgroundColor: mod.iconBg }">
                   <component 
@@ -501,7 +626,29 @@ onUnmounted(() => {
                 </div>
                 <div class="submenu-module-body">
                   <span class="submenu-module-name">{{ mod.title }}</span>
-                  <span v-if="!mod.subscribed" class="submenu-module-pill">Not Subscribed</span>
+                </div>
+                <Check v-if="activeModule.id === mod.id" :size="14" class="submenu-module-check" />
+              </div>
+
+              <div class="dropdown-divider"></div>
+
+              <div 
+                v-for="mod in platformConfigModulesList" 
+                :key="mod.id"
+                class="submenu-module-card"
+                :class="{ 'is-active': activeModule.id === mod.id }"
+                :title="mod.title"
+                @click="navigateToModule(mod.route)"
+              >
+                <div class="submenu-module-tile" :style="{ backgroundColor: mod.iconBg }">
+                  <component 
+                    :is="mod.icon" 
+                    :size="16" 
+                    :style="{ color: mod.iconColor }" 
+                  />
+                </div>
+                <div class="submenu-module-body">
+                  <span class="submenu-module-name">{{ mod.title }}</span>
                 </div>
                 <Check v-if="activeModule.id === mod.id" :size="14" class="submenu-module-check" />
               </div>
@@ -589,26 +736,46 @@ onUnmounted(() => {
                 :active="isChildActive(item.to)"
               />
 
-              <!-- Collapsible Group Item -->
-              <div v-else class="nav-group">
+              <!-- Collapsible Group Item (parent highlights ONLY when collapsed & a child is active) -->
+              <div v-else class="nav-group" :class="{ 'is-expanded': isGroupExpanded(item) }">
                 <BaseNavItem
                   type="sidebar"
                   :icon="iconsMap[item.icon] || Database"
                   :label="item.label"
                   :show-chevron="true"
                   :expanded="isGroupExpanded(item)"
-                  :active="isGroupActive(item)"
+                  :active="isGroupActive(item) && !isGroupExpanded(item)"
                   @click="toggleGroupExpanded(item.label)"
                 />
-                <!-- Sub Items (Type=Sub item with indent) -->
+                <!-- Sub Items with Tree-Branch Connector & Active Junction Dot -->
                 <ul v-show="isGroupExpanded(item)" class="nav-group-children">
-                  <li v-for="child in item.children" :key="child.to">
+                  <li
+                    v-for="(child, cIdx) in item.children"
+                    :key="child.to"
+                    class="nav-branch-row"
+                    :class="{
+                      'is-first': cIdx === 0,
+                      'is-last': cIdx === item.children.length - 1,
+                      'is-active': getActiveChildIndex(item) === cIdx,
+                      'is-before-active': getActiveChildIndex(item) > cIdx
+                    }"
+                  >
+                    <svg
+                      v-if="getActiveChildIndex(item) === cIdx"
+                      class="nav-branch-dot"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10.5" fill="currentColor" />
+                    </svg>
                     <BaseNavItem
                       type="sub-item"
                       :to="child.to"
                       :icon="iconsMap[child.icon] || Users"
                       :label="child.label"
+                      :title="child.label"
                       :active="isChildActive(child.to)"
+                      custom-class="nav-branch-item"
                     />
                   </li>
                 </ul>
@@ -640,7 +807,7 @@ onUnmounted(() => {
   max-height: 100vh;
   max-height: 100dvh;
   flex-shrink: 0;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   flex-direction: column;
@@ -696,7 +863,7 @@ onUnmounted(() => {
   top: calc(100% + 8px);
   left: 0;
   width: 100%;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-xl, 12px);
   box-shadow: 0 10px 25px -5px rgba(10, 13, 18, 0.08), 0 8px 10px -6px rgba(10, 13, 18, 0.04);
@@ -732,11 +899,11 @@ onUnmounted(() => {
 }
 
 :deep(.logout-nav-item:hover) {
-  background-color: var(--primitive-color-red-50, #fef2f2) !important;
-  color: var(--primitive-color-red-600, #e7000b) !important;
+  background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
+  color: var(--alias-color-icon-error, #e7000b) !important;
 }
 :deep(.logout-nav-item:hover .qmt-nav-item__icon) {
-  color: var(--primitive-color-red-600, #e7000b) !important;
+  color: var(--alias-color-icon-error, #e7000b) !important;
 }
 
 /* SUBMENU SYSTEM */
@@ -748,7 +915,7 @@ onUnmounted(() => {
   max-height: 440px;
   overflow-y: auto;
   overflow-x: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-xl, 12px);
   box-shadow: 0 10px 25px -5px rgba(10, 13, 18, 0.08), 0 8px 10px -6px rgba(10, 13, 18, 0.04);
@@ -765,7 +932,7 @@ onUnmounted(() => {
   width: 5px;
 }
 .brand-submenu-menu::-webkit-scrollbar-thumb {
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 9999px;
 }
 
@@ -781,11 +948,11 @@ onUnmounted(() => {
 }
 
 .submenu-module-card:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .submenu-module-card.is-active {
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .submenu-module-tile {
@@ -809,25 +976,25 @@ onUnmounted(() => {
 .submenu-module-name {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .submenu-module-card.is-active .submenu-module-name {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .submenu-module-pill {
   font-size: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.2;
 }
 
 .submenu-module-check {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   flex-shrink: 0;
 }
 
@@ -883,21 +1050,115 @@ onUnmounted(() => {
 .mt-5 { margin-top: var(--alias-spacing-2xl, 20px); }
 .mt-auto { margin-top: auto; }
 
-/* Collapsible Menu Group Styling */
+/* Collapsible Menu Group Styling (Tree-Branch Connector UI) */
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: var(--alias-spacing-xs, 4px);
+  gap: 0;
   width: 100%;
 }
 
 .nav-group-children {
+  /* Parent row: 1px border + 12px padding-x + 9px (half of 18px icon) = 22px icon center -> 21px trunk left */
+  --branch-trunk-x: 21px;
+  --branch-indent: 36px;
+  --branch-span: calc(var(--branch-indent) - var(--branch-trunk-x));
+  --branch-gap: 4px;
+  --branch-radius: 10px;
+  --branch-color: var(--alias-color-border-subtle, #e5e5e5);
+  --branch-color-active: var(--alias-color-text-disabled, #a1a1a1);
+  --branch-dot-color: var(--alias-color-icon-secondary, #404040);
+
   list-style: none;
-  padding: 0;
+  padding: var(--branch-gap) 0 0 var(--branch-indent);
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--alias-spacing-xs, 4px);
+  gap: var(--branch-gap);
+  position: relative;
+}
+
+.nav-branch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  --row-upper-color: var(--branch-color);
+  --row-lower-color: var(--branch-color);
+  --row-tick-color: var(--branch-color);
+}
+
+/* Rows above the active child carry the darkened vertical trunk down to it; their own ticks stay subtle */
+.nav-branch-row.is-before-active {
+  --row-upper-color: var(--branch-color-active);
+  --row-lower-color: var(--branch-color-active);
+  --row-tick-color: var(--branch-color);
+}
+
+/* Active child darkens its incoming upper vertical trunk + horizontal/curved connector into the pill */
+.nav-branch-row.is-active {
+  --row-upper-color: var(--branch-color-active);
+  --row-tick-color: var(--branch-color-active);
+  --row-lower-color: var(--branch-color);
+}
+
+/* Upper vertical trunk + horizontal branch line (identical border-left primitive at all DPI scales) */
+.nav-branch-row::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--branch-span));
+  top: calc(-1 * var(--branch-gap));
+  width: var(--branch-span);
+  height: calc(50% + var(--branch-gap) + 0.5px);
+  border-left: 1px solid var(--row-upper-color);
+  border-bottom: 1px solid var(--row-tick-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.nav-branch-row.is-last::before {
+  border-bottom-left-radius: var(--branch-radius);
+}
+
+/* Lower vertical trunk uses the exact same border-left primitive + left/width box so it never steps or thickens */
+.nav-branch-row:not(.is-last)::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--branch-span));
+  top: 50%;
+  bottom: -1px;
+  width: var(--branch-span);
+  border-left: 1px solid var(--row-lower-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* True-vector circular junction dot (8px even box + inset SVG radius avoids CSS border-radius pole clipping) */
+.nav-branch-dot {
+  position: absolute;
+  left: calc(-1 * var(--branch-span) + 0.5px);
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  display: block;
+  color: var(--branch-dot-color);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* When the last child is active, seat the circular dot directly on the 45° elbow of the curved corner */
+.nav-branch-row.is-last .nav-branch-dot {
+  left: calc(-1 * var(--branch-span) + 3.3px);
+  top: calc(50% - 2.8px);
+}
+
+/* Child pill sits cleanly to the right of the tree-branch gutter */
+.nav-group-children :deep(.nav-branch-item) {
+  position: relative;
+  z-index: 1;
+  padding-left: 10px;
 }
 
 .nav-group-collapsed {
@@ -938,14 +1199,14 @@ onUnmounted(() => {
   background: transparent;
 }
 .sidebar-nav::-webkit-scrollbar-thumb {
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 9999px;
 }
 .sidebar-nav::-webkit-scrollbar-thumb:hover {
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 .sidebar-nav {
   scrollbar-width: thin;
-  scrollbar-color: #e2e8f0 transparent;
+  scrollbar-color: var(--alias-color-border-subtle, #e5e5e5) transparent;
 }
 </style>

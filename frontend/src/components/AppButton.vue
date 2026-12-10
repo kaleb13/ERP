@@ -6,6 +6,7 @@
 -->
 <script setup lang="ts">
 import BaseButton, { type ButtonSize, type ButtonVariant } from './BaseButton.vue';
+import type { BadgeColor } from './BaseBadge.vue';
 
 interface Props {
   variant?: ButtonVariant;
@@ -16,6 +17,8 @@ interface Props {
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
   title?: string;
+  badge?: number | string;
+  badgeColor?: BadgeColor;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -26,7 +29,9 @@ const props = withDefaults(defineProps<Props>(), {
   active: false,
   disabled: false,
   type: 'button',
-  title: undefined
+  title: undefined,
+  badge: undefined,
+  badgeColor: undefined
 });
 
 const emit = defineEmits<{
@@ -44,6 +49,8 @@ const emit = defineEmits<{
     :disabled="props.disabled"
     :type="props.type"
     :title="props.title"
+    :badge="props.badge"
+    :badge-color="props.badgeColor"
     @click="(e) => emit('click', e)"
   >
     <template #icon-left><slot name="icon-left" /></template>

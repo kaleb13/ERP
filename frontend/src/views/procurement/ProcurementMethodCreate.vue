@@ -37,6 +37,9 @@ import {
   governanceStatusOptions,
   categoryOptions,
   unitOptions,
+  entityOptions,
+  methodEntityOptions,
+  currencyOptions,
   generateMethodCode
 } from './procurementMethodData';
 
@@ -66,6 +69,7 @@ const form = ref({
   name: '',
   description: '',
   minimum_quotations: 3,
+  entity_id: '2',
   requires_committee: false,
   requires_sealed_bid: false,
   requires_post_facto_approval: false,
@@ -80,6 +84,8 @@ const newBandFactory = () => {
     id: Date.now() + Math.random(),
     minimum_amount: 0,
     maximum_amount: 50000 as number | null,
+    currency_code: 'ETB',
+    entity_id: '2',
     is_mandatory: true,
     procurement_category_id: '',
     procurement_unit_id: '',
@@ -93,6 +99,8 @@ const bandsList = ref<Array<{
   id: number;
   minimum_amount: number;
   maximum_amount: number | null;
+  currency_code: string;
+  entity_id: string;
   is_mandatory: boolean;
   procurement_category_id: string;
   procurement_unit_id: string;
@@ -100,17 +108,48 @@ const bandsList = ref<Array<{
   effective_to: string;
 }>>([newBandFactory()]);
 
-// ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
-// Non-mandatory/scope attributes (Category, Buying Desk, Validity dates) are configured in the Expand Row Modal (↗)
-const bandTableColumns: DynamicTableColumn[] = [
-  { key: 'minimum_amount', label: 'Floor Amount (ETB)', minWidth: '180px', type: 'custom' },
-  { key: 'maximum_amount', label: 'Ceiling Amount (ETB)', minWidth: '180px', type: 'custom' },
-  { key: 'is_mandatory', label: 'Enforcement Mode', minWidth: '180px', type: 'custom' }
-];
-
 const enforcementOptions = [
   { value: true, label: 'Mandatory (Forces Procedure)' },
   { value: false, label: 'Permissive (Permits Alternative)' }
+];
+
+// ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
+// Non-mandatory/scope attributes (Currency, Entity, Category, Buying Desk, Validity dates) are configured in the Expand Row Modal (↗)
+const bandTableColumns: DynamicTableColumn[] = [
+  {
+    key: 'minimum_amount',
+    label: 'Floor Amount',
+    minWidth: '180px',
+    type: 'number',
+    min: 0,
+    step: 1
+  },
+  {
+    key: 'maximum_amount',
+    label: 'Ceiling Amount',
+    minWidth: '180px',
+    type: 'number',
+    min: (row) => (Number(row.minimum_amount) || 0) + 0.01,
+    step: 1,
+    placeholder: 'Open Ceiling'
+  },
+  {
+    key: 'is_mandatory',
+    label: 'Enforcement Mode',
+    minWidth: '200px',
+    type: 'select',
+    options: enforcementOptions,
+    placeholder: 'Select Mode'
+  },
+  {
+    key: 'procurement_unit_id',
+    label: 'Procurement Unit',
+    minWidth: '200px',
+    type: 'select',
+    options: unitOptions,
+    placeholder: 'Select Unit',
+    searchable: true
+  }
 ];
 
 // ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 29) ───
@@ -128,6 +167,7 @@ const hydrateForm = () => {
         name: existing.name,
         description: existing.description || '',
         minimum_quotations: existing.minimum_quotations,
+        entity_id: existing.entity_id ? String(existing.entity_id) : '',
         requires_committee: existing.requires_committee,
         requires_sealed_bid: existing.requires_sealed_bid,
         requires_post_facto_approval: existing.requires_post_facto_approval,
@@ -142,6 +182,8 @@ const hydrateForm = () => {
           id: b.id,
           minimum_amount: b.minimum_amount,
           maximum_amount: b.maximum_amount,
+          currency_code: b.currency_code || 'ETB',
+          entity_id: String(b.entity_id || 2),
           is_mandatory: b.is_mandatory,
           procurement_category_id: b.procurement_category_id ? String(b.procurement_category_id) : '',
           procurement_unit_id: b.procurement_unit_id ? String(b.procurement_unit_id) : '',
@@ -157,6 +199,7 @@ const hydrateForm = () => {
   const q = route.query;
   if (q.name) form.value.name = String(q.name);
   if (q.minimum_quotations !== undefined) form.value.minimum_quotations = Number(q.minimum_quotations);
+  if (q.entity_id !== undefined) form.value.entity_id = String(q.entity_id);
   if (q.requires_committee !== undefined) form.value.requires_committee = q.requires_committee === '1' || q.requires_committee === 'true';
   if (q.requires_sealed_bid !== undefined) form.value.requires_sealed_bid = q.requires_sealed_bid === '1' || q.requires_sealed_bid === 'true';
   if (q.is_open_invitation !== undefined) form.value.is_open_invitation = q.is_open_invitation === '1' || q.is_open_invitation === 'true';
@@ -172,6 +215,7 @@ const clearForm = () => {
     name: '',
     description: '',
     minimum_quotations: 3,
+    entity_id: '2',
     requires_committee: false,
     requires_sealed_bid: false,
     requires_post_facto_approval: false,
@@ -208,6 +252,7 @@ const handleSave = () => {
       : null;
     if (min < 0) return true;
     if (max !== null && max <= min) return true;
+    if (!band.currency_code || !band.entity_id) return true;
     if (!band.effective_from) return true;
     if (band.effective_to && band.effective_to < band.effective_from) return true;
     return false;
@@ -217,13 +262,14 @@ const handleSave = () => {
     activeTab.value = 'bands';
     toast.error(
       'Invalid Threshold Bands',
-      'Ensure ceiling amount is greater than floor amount, valid-from is provided, and valid-to is not earlier than valid-from.'
+      'Ensure ceiling amount is greater than floor amount, currency and entity are selected, and effective dates are valid.'
     );
     return;
   }
 
   let methodId: number;
   let methodCode: string;
+  const resolvedMethodEntityId = form.value.entity_id ? Number(form.value.entity_id) : null;
 
   if (editingId.value) {
     methodId = editingId.value;
@@ -236,6 +282,7 @@ const handleSave = () => {
         name: form.value.name.trim(),
         description: form.value.description.trim(),
         minimum_quotations: Number(form.value.minimum_quotations),
+        entity_id: resolvedMethodEntityId,
         requires_committee: form.value.requires_committee,
         requires_sealed_bid: form.value.requires_sealed_bid,
         requires_post_facto_approval: form.value.requires_post_facto_approval,
@@ -264,7 +311,7 @@ const handleSave = () => {
       requires_post_facto_approval: form.value.requires_post_facto_approval,
       allows_single_source: form.value.allows_single_source,
       is_open_invitation: form.value.is_open_invitation,
-      entity_id: 2,
+      entity_id: resolvedMethodEntityId,
       status: form.value.status,
       state: 'active'
     };
@@ -294,7 +341,7 @@ const handleSave = () => {
       method_code: methodCode,
       minimum_amount: Number(b.minimum_amount),
       maximum_amount: max,
-      currency_code: 'ETB',
+      currency_code: b.currency_code || 'ETB',
       is_mandatory: b.is_mandatory,
       procurement_category_id: b.procurement_category_id ? Number(b.procurement_category_id) : null,
       category_name: cat && cat.value ? cat.label.split(' (')[0] : 'All Categories',
@@ -302,7 +349,7 @@ const handleSave = () => {
       unit_name: unit && unit.value ? unit.label.split(' (')[0] : 'All Buying Units',
       effective_from: b.effective_from,
       effective_to: b.effective_to || null,
-      entity_id: 2,
+      entity_id: Number(b.entity_id) || 2,
       state: existingBand?.state ?? 'active'
     };
   });
@@ -367,6 +414,14 @@ const handleSave = () => {
             required
           />
 
+          <FormSelect
+            v-model="form.entity_id"
+            label="Entity"
+            :options="methodEntityOptions"
+            placeholder="Select Entity"
+            :searchable="true"
+          />
+
           <FormInput
             v-model="form.minimum_quotations"
             type="number"
@@ -422,7 +477,6 @@ const handleSave = () => {
         <div v-show="isDescriptionOpen" class="card-accordion-body">
           <FormRichText
             v-model="form.description"
-            placeholder="Enter statutory procedural guidelines, regulatory mandates, and operational rationale..."
             :max-length="5000"
           />
         </div>
@@ -437,7 +491,7 @@ const handleSave = () => {
         <div class="subtable-header-box">
           <h3 class="section-title">Threshold Bands</h3>
           <p class="section-subtitle">
-            Order value thresholds (ETB) that force or permit this procurement procedure across categories and buying desks.
+            Order value thresholds that force or permit this procurement procedure across currencies, entities, categories, and buying desks.
           </p>
         </div>
 
@@ -451,46 +505,6 @@ const handleSave = () => {
           :can-delete="true"
           :new-row-factory="newBandFactory"
         >
-          <!-- Custom Cell: Floor Amount -->
-          <template #minimum_amount="{ row }">
-            <div class="cell-wrap">
-              <input
-                v-model.number="row.minimum_amount"
-                type="number"
-                step="0.01"
-                min="0"
-                class="cell-grid-input text-right font-mono"
-                placeholder="0.00"
-              />
-            </div>
-          </template>
-
-          <!-- Custom Cell: Ceiling Amount -->
-          <template #maximum_amount="{ row }">
-            <div class="cell-wrap">
-              <input
-                v-model.number="row.maximum_amount"
-                type="number"
-                step="0.01"
-                min="0"
-                class="cell-grid-input text-right font-mono"
-                placeholder="No limit"
-              />
-            </div>
-          </template>
-
-          <!-- Custom Cell: Enforcement Mode -->
-          <template #is_mandatory="{ row }">
-            <div class="cell-wrap">
-              <FormSelect
-                v-model="row.is_mandatory"
-                :options="enforcementOptions"
-                variant="cell"
-                :teleport="true"
-              />
-            </div>
-          </template>
-
           <!-- ─── Expand Row Modal Slot (Figma 6095:96370 Standard) ─── -->
           <template #expand-modal="{ row }">
             <div class="expand-modal-form">
@@ -498,23 +512,42 @@ const handleSave = () => {
                 <FormInput
                   v-model="row.minimum_amount"
                   type="number"
-                  label="Floor Amount (ETB)"
+                  :label="`Floor Amount (${row.currency_code || 'ETB'})`"
                   required
                 />
 
                 <FormInput
                   v-model="row.maximum_amount"
                   type="number"
-                  label="Ceiling Amount (ETB)"
+                  :label="`Ceiling Amount (${row.currency_code || 'ETB'})`"
                 />
               </div>
 
               <div class="modal-grid-2">
                 <FormSelect
+                  v-model="row.currency_code"
+                  label="Currency"
+                  :options="currencyOptions"
+                  placeholder="Select Currency"
+                  required
+                />
+
+                <FormSelect
                   v-model="row.is_mandatory"
                   label="Enforcement Mode"
                   :options="enforcementOptions"
                   placeholder="Select Mode"
+                  required
+                />
+              </div>
+
+              <div class="modal-grid-2">
+                <FormSelect
+                  v-model="row.entity_id"
+                  label="Entity"
+                  :options="entityOptions"
+                  placeholder="Select Entity"
+                  :searchable="true"
                   required
                 />
 
@@ -539,7 +572,7 @@ const handleSave = () => {
                 <FormInput
                   v-model="row.effective_from"
                   type="date"
-                  label="Valid From"
+                  label="Effective From"
                   required
                 />
               </div>
@@ -548,7 +581,7 @@ const handleSave = () => {
                 <FormInput
                   v-model="row.effective_to"
                   type="date"
-                  label="Valid To"
+                  label="Effective To"
                 />
               </div>
             </div>
@@ -593,7 +626,7 @@ const handleSave = () => {
 
 /* FORM CARDS */
 .clean-card {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-xl, 12px);
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
@@ -670,7 +703,7 @@ const handleSave = () => {
   padding: 16px 24px;
   cursor: pointer;
   user-select: none;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   font-size: 14px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
@@ -687,7 +720,7 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .header-chevron {
@@ -697,37 +730,9 @@ const handleSave = () => {
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-bottom-left-radius: var(--alias-radius-xl, 12px);
   border-bottom-right-radius: var(--alias-radius-xl, 12px);
-}
-
-.cell-wrap {
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.cell-grid-input {
-  width: 100%;
-  height: 40px;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 0 12px;
-  font-size: 13.5px;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.cell-grid-date {
-  width: 100%;
-  height: 40px;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Expand Row Modal Inside DynamicSubTable (Figma 6095:96370) ─── */

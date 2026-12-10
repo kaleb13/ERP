@@ -2,10 +2,11 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Check, Trash2,
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2,
   FolderTree, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -42,6 +43,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── View & Selection State ───
 const searchQuery = ref('');
@@ -108,7 +110,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'item_category', label: 'Item Category', visible: false, sortable: false },
   { key: 'entity', label: 'Owning Entity', visible: false, sortable: false },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -319,21 +321,39 @@ const openCreateModal = () => {
 };
 
 const openEditModal = (item: ProcurementCategoryRecord) => {
-  editingCategoryId.value = item.id;
-  quickFieldErrors.value = {};
-  quickForm.value = {
-    name: item.name,
-    class_code: item.class_code,
-    receipt_mode: item.receipt_mode,
-    parent_id: item.parent_id ? String(item.parent_id) : '',
-    item_category_id: item.item_category_id ? String(item.item_category_id) : '',
-    requires_inspection: item.requires_inspection,
-    requires_contract: item.requires_contract,
-    requires_budget_line: item.requires_budget_line
-  };
-  showQuickModal.value = true;
   activeActionMenuId.value = null;
+  router.push({ path: '/procurement/categories/create', query: { editId: String(item.id) } });
 };
+
+const isQuickReceiptModeLocked = computed(
+  () => quickForm.value.class_code === 'goods' || quickForm.value.class_code === 'service'
+);
+const isQuickItemCategoryDisabled = computed(() => quickForm.value.class_code === 'service');
+const isQuickInspectionDisabled = computed(() => quickForm.value.receipt_mode === 'service_acceptance');
+
+watch(
+  () => quickForm.value.class_code,
+  (cls) => {
+    if (!cls) return;
+    if (cls === 'goods' || cls === 'capital_asset' || cls === 'non_stock') {
+      quickForm.value.receipt_mode = 'goods_receipt';
+    } else if (cls === 'service' || cls === 'project') {
+      quickForm.value.receipt_mode = 'service_acceptance';
+    }
+    if (cls === 'service') {
+      quickForm.value.item_category_id = '';
+    }
+  }
+);
+
+watch(
+  () => quickForm.value.receipt_mode,
+  (mode) => {
+    if (mode === 'service_acceptance') {
+      quickForm.value.requires_inspection = false;
+    }
+  }
+);
 
 watch(
   quickForm,
@@ -455,29 +475,57 @@ const openDetailView = (item: ProcurementCategoryRecord) => {
   activeActionMenuId.value = null;
 };
 
-const handleToggleState = (item: ProcurementCategoryRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
-  showToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleState = async (item: ProcurementCategoryRecord) => {
   closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Procurement Category',
+    entityName: item.name
+  });
+  if (!ok) return;
+  item.state = nextState;
+  showToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDelete = (item: ProcurementCategoryRecord) => {
+const handleBatchDeactivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? procurementCategoriesStore.value.find((c) => c.id === selectedRowIds.value[0]) : undefined;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Procurement Category' : 'Procurement Categories',
+    entityName: single ? single.name : `${count} selected procurement categories`,
+    count
+  });
+  if (!ok) return;
+  selectedRowIds.value.forEach((id) => {
+    const cat = procurementCategoriesStore.value.find((c) => c.id === id);
+    if (cat) cat.state = 'inactive';
+  });
+  selectedRowIds.value = [];
+  showToast(`Deactivated ${count} selected categor${count === 1 ? 'y' : 'ies'}.`);
+};
+
+const handleDelete = async (item: ProcurementCategoryRecord) => {
+  closeActionMenu();
   const hasChildren = procurementCategoriesStore.value.some((c) => c.parent_id === item.id);
   if (hasChildren) {
     showToast(`Cannot delete "${item.name}" while sub-categories reference it.`, 'error');
-    closeActionMenu();
     return;
   }
+  const ok = await confirmDelete({
+    entityType: 'Procurement Category',
+    entityName: item.name
+  });
+  if (!ok) return;
   procurementCategoriesStore.value = procurementCategoriesStore.value.filter((c) => c.id !== item.id);
   selectedRowIds.value = selectedRowIds.value.filter((i) => i !== item.id);
   if (inspectingCategory.value?.id === item.id) {
     inspectingCategory.value = null;
   }
   showToast(`Deleted "${item.name}".`);
-  closeActionMenu();
 };
 
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
   const selectedSet = new Set(selectedRowIds.value);
   const blocked = procurementCategoriesStore.value.some(
     (c) => c.parent_id !== null && selectedSet.has(c.parent_id) && !selectedSet.has(c.id)
@@ -486,8 +534,18 @@ const handleBatchDelete = () => {
     showToast('Deselect parent categories that still have active child categories, or include their sub-categories.', 'error');
     return;
   }
+  const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Procurement Category' : 'Procurement Categories',
+    entityName:
+      count === 1
+        ? procurementCategoriesStore.value.find((c) => c.id === selectedRowIds.value[0])?.name ?? '1 selected category'
+        : `${count} selected procurement categories`,
+    count
+  });
+  if (!ok) return;
   procurementCategoriesStore.value = procurementCategoriesStore.value.filter((c) => !selectedSet.has(c.id));
-  showToast(`Deleted ${selectedRowIds.value.length} selected categories.`);
+  showToast(`Deleted ${count} selected categories.`);
   selectedRowIds.value = [];
 };
 
@@ -511,7 +569,17 @@ onUnmounted(() => {
   <div class="procurement-categories-page">
     <!-- ═══ BREADCRUMB NAVIGATION (Rule 3: Exact Page Name Only, Zero Section Titles) ═══ -->
     <div class="breadcrumb-container">
-      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingCategory"
+            size="sm"
+            :color="getGovernanceBadgeColor(inspectingCategory.status)"
+          >
+            {{ getGovernanceStatusLabel(inspectingCategory.status) }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -523,20 +591,6 @@ onUnmounted(() => {
           <div>
             <h2 class="detail-title">{{ inspectingCategory.name }}</h2>
             <span class="detail-code">{{ inspectingCategory.code }}</span>
-          </div>
-          <div class="detail-badges">
-            <BaseBadge
-              size="sm"
-              :color="getGovernanceBadgeColor(inspectingCategory.status)"
-            >
-              {{ getGovernanceStatusLabel(inspectingCategory.status) }}
-            </BaseBadge>
-            <BaseBadge
-              size="sm"
-              :color="inspectingCategory.state === 'active' ? 'success' : 'gray'"
-            >
-              {{ inspectingCategory.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
           </div>
         </div>
 
@@ -643,7 +697,7 @@ onUnmounted(() => {
         title="Procurement Categories"
         subtitle="Hierarchical spend classification tree governing quality inspection, contract requirements, budget validation, and receipt confirmation paths."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search category or code..."
+        searchPlaceholder="Search category..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -746,7 +800,7 @@ onUnmounted(() => {
                     <span class="sr-only">Select all categories on this page</span>
                   </FormCheckbox>
                   <span>Category Name</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -757,7 +811,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Spend Class</span>
-                  <ArrowUpDown v-if="currentSort === 'spend_class'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'spend_class'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -768,7 +822,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Receipt Mode</span>
-                  <ArrowUpDown v-if="currentSort === 'receipt_mode'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'receipt_mode'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -779,7 +833,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Parent Category</span>
-                  <ArrowUpDown v-if="currentSort === 'parent'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'parent'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -810,7 +864,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown v-if="currentSort === 'status'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'status'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -821,7 +875,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -961,8 +1015,14 @@ onUnmounted(() => {
         :show="selectedRowIds.length > 0"
         :selected-count="selectedRowIds.length"
         :total-count="filteredCategories.length"
+        :show-change-status="false"
+        :show-duplicate="false"
+        :show-edit="false"
+        :show-export="false"
+        @deactivate="handleBatchDeactivate"
         @delete="handleBatchDelete"
         @selectAll="selectAllFilteredCategories"
+        @clear="selectedRowIds = []"
       />
     </template>
 
@@ -1004,6 +1064,7 @@ onUnmounted(() => {
             label="Receipt Mode"
             :options="receiptModeOptions"
             placeholder="Select Mode"
+            :disabled="isQuickReceiptModeLocked"
             :error="quickFieldErrors.receipt_mode"
             required
           />
@@ -1024,6 +1085,7 @@ onUnmounted(() => {
             label="Inventory Item Category"
             :options="itemCategoryOptions"
             placeholder="Select Item Category"
+            :disabled="isQuickItemCategoryDisabled"
           />
         </div>
 
@@ -1033,6 +1095,7 @@ onUnmounted(() => {
             v-model="quickForm.requires_inspection"
             label="Requires Quality Inspection"
             description="Deliveries in this category must pass Goods Inspection before final stock acceptance."
+            :disabled="isQuickInspectionDisabled"
           />
           <FormCheckbox
             v-model="quickForm.requires_contract"
@@ -1089,9 +1152,9 @@ onUnmounted(() => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   white-space: nowrap;
 }
@@ -1102,7 +1165,7 @@ onUnmounted(() => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -1129,7 +1192,7 @@ onUnmounted(() => {
 }
 
 .sort-icon {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1137,7 +1200,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1147,11 +1210,11 @@ onUnmounted(() => {
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .name-cell-stack {
@@ -1161,19 +1224,19 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   font-size: 13px;
 }
 
 .table-code-subtext {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .tertiary-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1195,7 +1258,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1203,8 +1266,8 @@ onUnmounted(() => {
 }
 
 .btn-action-dots:hover {
-  background: #f1f5f9;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -1212,8 +1275,8 @@ onUnmounted(() => {
   right: 0;
   top: 32px;
   min-width: 170px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -1227,7 +1290,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -1236,29 +1299,29 @@ onUnmounted(() => {
 }
 
 .dropdown-item:hover {
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .dropdown-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dropdown-divider {
   height: 1px;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
 .dropdown-item-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .dropdown-item-danger .dropdown-icon {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .dropdown-item-danger:hover {
-  background: #fef2f2;
+  background: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 /* Empty State */
@@ -1275,20 +1338,20 @@ onUnmounted(() => {
 }
 
 .empty-state-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 4px;
 }
 
 .empty-state-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1302,9 +1365,9 @@ onUnmounted(() => {
 .modal-error-banner {
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  background: var(--alias-color-background-error-surface, #fef2f2);
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
+  color: var(--alias-color-text-error, #c10007);
   font-size: 12.5px;
 }
 
@@ -1329,8 +1392,8 @@ onUnmounted(() => {
 }
 
 .detail-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -1349,15 +1412,15 @@ onUnmounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-code {
   display: inline-block;
   margin-top: 2px;
   font-size: 12px;
-  color: #737373;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .detail-badges {
@@ -1368,12 +1431,12 @@ onUnmounted(() => {
 
 .detail-divider {
   height: 1px;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .clean-card.accordion-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1386,11 +1449,11 @@ onUnmounted(() => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -1399,17 +1462,17 @@ onUnmounted(() => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .detail-grid-3 {
@@ -1426,26 +1489,26 @@ onUnmounted(() => {
 
 .detail-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-description {
   margin: 0;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
 }
 
 .nested-mini-table {
   width: 100%;
   border-collapse: collapse;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -1455,9 +1518,9 @@ onUnmounted(() => {
   padding: 8px 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
 }
 
@@ -1465,11 +1528,11 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 14px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 @media (max-width: 768px) {

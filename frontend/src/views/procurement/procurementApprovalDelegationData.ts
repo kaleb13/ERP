@@ -35,8 +35,8 @@ export interface ApprovalDelegationRecord {
   document_type_name: string;
   maximum_amount: number | null; // null = Unlimited / Delegator's Full Limit
   currency_code: string;
-  valid_from: string; // YYYY-MM-DD
-  valid_to: string; // YYYY-MM-DD
+  valid_from: string; // YYYY-MM-DDTHH:mm (timestamp)
+  valid_to: string; // YYYY-MM-DDTHH:mm (timestamp)
   type_lookup_value_id: DelegationType;
   type_label?: string;
   delegation_status_lookup_value_id: DelegationStatus;
@@ -170,8 +170,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'Purchase Order (PO)',
     maximum_amount: 200000,
     currency_code: 'ETB',
-    valid_from: '2026-09-01',
-    valid_to: '2026-09-14',
+    valid_from: '2026-09-01T00:00',
+    valid_to: '2026-09-14T23:59',
     type_lookup_value_id: 'planned_leave',
     delegation_status_lookup_value_id: 'active',
     document_id: 1204,
@@ -197,8 +197,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'All Documents (Global Scope)',
     maximum_amount: 50000,
     currency_code: 'ETB',
-    valid_from: '2026-11-09',
-    valid_to: '2026-11-13',
+    valid_from: '2026-11-09T08:00',
+    valid_to: '2026-11-13T18:00',
     type_lookup_value_id: 'travel',
     delegation_status_lookup_value_id: 'active',
     document_id: 1208,
@@ -224,8 +224,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'Goods Receipt Note (PGRN)',
     maximum_amount: null, // Full authority
     currency_code: 'ETB',
-    valid_from: '2026-10-12',
-    valid_to: '2026-10-12',
+    valid_from: '2026-10-12T08:00',
+    valid_to: '2026-10-12T18:00',
     type_lookup_value_id: 'sick_leave',
     delegation_status_lookup_value_id: 'expired',
     document_id: null,
@@ -250,8 +250,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'Purchase Requisition (PREQ)',
     maximum_amount: 100000,
     currency_code: 'ETB',
-    valid_from: '2026-12-01',
-    valid_to: '2026-12-15',
+    valid_from: '2026-12-01T08:00',
+    valid_to: '2026-12-15T18:00',
     type_lookup_value_id: 'planned_leave',
     delegation_status_lookup_value_id: 'pending_approval',
     document_id: 1215,
@@ -277,8 +277,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'Purchase Order (PO)',
     maximum_amount: 150000,
     currency_code: 'ETB',
-    valid_from: '2026-08-01',
-    valid_to: '2026-08-10',
+    valid_from: '2026-08-01T08:00',
+    valid_to: '2026-08-10T18:00',
     type_lookup_value_id: 'workload',
     delegation_status_lookup_value_id: 'revoked',
     document_id: null,
@@ -303,8 +303,8 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
     document_type_name: 'All Documents (Global Scope)',
     maximum_amount: 500000,
     currency_code: 'ETB',
-    valid_from: '2026-07-01',
-    valid_to: '2026-07-31',
+    valid_from: '2026-07-01T08:00',
+    valid_to: '2026-07-31T18:00',
     type_lookup_value_id: 'vacancy',
     delegation_status_lookup_value_id: 'expired',
     document_id: 1198,

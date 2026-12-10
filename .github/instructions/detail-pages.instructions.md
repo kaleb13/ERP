@@ -25,9 +25,9 @@ Used for transactional entities subject to multi-stage human approval, review, o
   2. **Core Domain Blueprint Card(s)**:
      * High-contrast operational panels (e.g. side-by-side Current vs. Proposed assignment comparison in movements; 4 Entitlement Balance Quota cards in leave).
      * Card title (`16px font-semibold text-[#262626]`) + 1-line subtitle (`14px text-[#737373]`).
-  3. **Operational Narrative & Delta Callout Card**:
+  3. **Operational Narrative & Alert / Delta Callout Banner**:
      * Formal justification quote container (`bg-[#fafafa]` or `bg-[#f5f5f5]`, rounded 8px–16px, subtle border `#e5e5e5`).
-     * Delta or Impact Banner (e.g. Compensation Delta `+ETB 3,350 (+46.9%)` in tinted blue `bg-[#f1f7fe]` with border `#83bff6` and `Info` icon).
+     * Delta, Impact, or Policy Warning Banner: ALWAYS use **`<BaseAlert />`** (`type="subtle"`, `status="info" | "warning" | "error" | "success"`) on Web and a linked **`Alert - 2`** (`10777:60848`) instance in Figma (`Show title badge`, `Show Button` for right-aligned links like `Open PEX-0015`). NEVER hand-build raw banner frames or custom `.delta-banner` divs.
   4. **Granular Breakdown / Sub-table**:
      * Embedded child table (e.g. `Daily Attendance Schedule`) structured cleanly with `No.`, `Date`, `Day of the Week`, `Shift Portion`.
 * **Right Approval Rail (`ApprovalWorkflowRail` — `360px` default, collapsible to `68px`)**:

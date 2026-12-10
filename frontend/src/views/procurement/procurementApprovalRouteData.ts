@@ -28,6 +28,7 @@ export interface ProcurementApprovalRouteRecord {
 
 // ─── Supported Document Types (procurement-v4.sql Line 476) ───
 export const documentTypeOptions = [
+  { value: 'PPLN', label: 'Procurement Plan (PPLN)', code: 'PPLN', desc: 'Annual or periodic buying plan & revision approval' },
   { value: 'PREQ', label: 'Purchase Requisition (PREQ)', code: 'PREQ', desc: 'Internal purchase demand & budget authorization' },
   { value: 'PO', label: 'Purchase Order (PO)', code: 'PO', desc: 'Legally binding supplier commercial commitment' },
   { value: 'PGRN', label: 'Goods Receipt Note (PGRN)', code: 'PGRN', desc: 'Physical receiving inspection & inventory posting' },
@@ -37,6 +38,8 @@ export const documentTypeOptions = [
 
 // ─── Document Type Workflows (XFK Workflow) ───
 export const workflowOptions = [
+  { value: '401', label: 'Standard Plan Approval (Unit Head + Finance Director)', docType: 'PPLN' },
+  { value: '402', label: 'Executive Plan Approval (Unit Head + Finance + GM)', docType: 'PPLN' },
   { value: '410', label: 'Standard Low-Value Requisition Approval (Unit Head)', docType: 'PREQ' },
   { value: '411', label: 'Dual Requisition Sign-Off (Unit Head + Finance)', docType: 'PREQ' },
   { value: '412', label: 'Executive Committee Capital Requisition Flow', docType: 'PREQ' },
@@ -212,6 +215,46 @@ export const initialApprovalRoutes: ProcurementApprovalRouteRecord[] = [
     effective_to: null,
     entity_id: 2,
     notes: 'Dispatches invoice line items exceeding tolerance thresholds to Purchasing Lead for contract reconciliation.',
+    state: 'active'
+  },
+  {
+    id: 7,
+    uuid: 'par-0007-ppln-std',
+    document_type_id: 'PPLN',
+    document_type_name: 'Procurement Plan (PPLN)',
+    workflow_id: 401,
+    workflow_name: 'Standard Plan Approval (Unit Head + Finance Director)',
+    minimum_amount: 0,
+    maximum_amount: 1000000,
+    currency_code: 'ETB',
+    priority: 1,
+    procurement_category_id: null,
+    purchase_method_id: null,
+    procurement_unit_id: null,
+    effective_from: '2026-07-01',
+    effective_to: null,
+    entity_id: 2,
+    notes: 'Routes periodic and annual procurement plans up to 1,000,000 ETB to Procurement Unit Head and Finance & Budget Director.',
+    state: 'active'
+  },
+  {
+    id: 8,
+    uuid: 'par-0008-ppln-exec',
+    document_type_id: 'PPLN',
+    document_type_name: 'Procurement Plan (PPLN)',
+    workflow_id: 402,
+    workflow_name: 'Executive Plan Approval (Unit Head + Finance + GM)',
+    minimum_amount: 1000000.01,
+    maximum_amount: null,
+    currency_code: 'ETB',
+    priority: 1,
+    procurement_category_id: null,
+    purchase_method_id: null,
+    procurement_unit_id: null,
+    effective_from: '2026-07-01',
+    effective_to: null,
+    entity_id: 2,
+    notes: 'Routes high-value annual and CAPEX procurement plans above 1,000,000 ETB through Unit Head, Finance Director, and General Manager.',
     state: 'active'
   }
 ];

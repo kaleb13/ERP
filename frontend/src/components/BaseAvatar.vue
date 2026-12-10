@@ -270,7 +270,7 @@ const normalizedStatus = computed(() => {
 
 /* Avatar Profile Photo Sizes (3345:29188: 96px md & 160px lg with 4px white ring + dual shadow) */
 .qmt-avatar--profile {
-  border: 4px solid #ffffff;
+  border: 4px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow:
     0 4px 6px -2px rgba(10, 13, 18, 0.03),
     0 12px 16px -4px rgba(10, 13, 18, 0.08);
@@ -335,11 +335,11 @@ const normalizedStatus = computed(() => {
 }
 
 .qmt-avatar--interactive:focus-visible {
-  box-shadow: 0 0 0 4px #e1eefd;
+  box-shadow: 0 0 0 4px var(--qmt-color-focus-ring-brand, #e1eefd);
 }
 
 .qmt-avatar--bordered {
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* QMT Verified Rosette Tick (Figma 5230:115, all 8 sizes) */
@@ -351,7 +351,7 @@ const normalizedStatus = computed(() => {
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .qmt-avatar__verified-svg {
@@ -375,8 +375,8 @@ const normalizedStatus = computed(() => {
   bottom: -2px;
   right: -2px;
   border-radius: 9999px;
-  border: 1.5px solid #ffffff;
-  background-color: #f4ebff;
+  border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-accent-primary-surface-default, #f4ebff);
   overflow: hidden;
   display: inline-flex;
   align-items: center;

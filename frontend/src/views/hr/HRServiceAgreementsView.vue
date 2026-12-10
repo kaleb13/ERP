@@ -13,6 +13,9 @@ import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 
 import {
   serviceAgreementsData,
@@ -26,6 +29,29 @@ import {
 } from './serviceAgreementData';
 
 const router = useRouter();
+const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const handleBulkDeleteAgreements = async () => {
+  const count = selectedIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? serviceAgreementsData.value.find(a => a.id === selectedIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'HR Service Agreement' : 'HR Service Agreements',
+    entityName: single ? `${single.code} — ${single.client_party_name}` : `${count} selected service agreements`,
+    count
+  });
+  if (!ok) return;
+  selectedIds.value.forEach(id => deleteServiceAgreement(id));
+  toast.success(`Deleted ${count} service agreement${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
+
+const handleBulkExportAgreements = () => {
+  const count = selectedIds.value.length;
+  toast.success(`Exported ${count} service agreement${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
 
 // ─── BREADCRUMBS (Rule 3: Exact Sidebar Page Name Only) ───────────────────
 const breadcrumbs = [
@@ -632,13 +658,27 @@ const handleStateChange = (id: number, newState: AgreementState) => {
         </div>
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedIds.length > 0"
+      :selected-count="selectedIds.length"
+      :total-count="filteredAgreements.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedIds = filteredAgreements.map(a => a.id))"
+      @delete="handleBulkDeleteAgreements"
+      @export="handleBulkExportAgreements"
+      @clear="selectedIds = []"
+    />
   </div>
 </template>
 
 <style scoped>
 .service-agreements-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -669,9 +709,9 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
 /* Table Card Wrapper */
 .table-card-wrapper {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -682,7 +722,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   gap: 8px;
   height: 38px;
   padding: 0 18px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px */
@@ -693,7 +733,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .btn-primary-add:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .table-search-box {
@@ -706,24 +746,24 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .search-input {
   width: 100%;
   height: 38px;
   padding: 0 12px 0 34px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
 
 .search-input:focus {
-  border-color: #0b529c;
-  background-color: #ffffff;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 /* Table & Cells */
@@ -735,12 +775,12 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 .erp-table th {
   height: 34px;
   padding: 8px 14px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   user-select: none;
 }
 
@@ -748,17 +788,17 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   height: 44px;
   padding: 8px 14px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .erp-table-row:hover td {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected td {
-  background-color: #eff6ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .th-checkbox,
@@ -789,23 +829,23 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040; /* Rule 7 */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 7 */
 }
 
 .table-name-primary:hover {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  font-family: monospace;
-  color: #737373;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Tertiary text (Rule 9) */
 .tertiary-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Actions Menu */
@@ -826,17 +866,17 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-menu-dropdown {
@@ -845,8 +885,8 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   top: 100%;
   margin-top: 4px;
   width: 200px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -866,30 +906,30 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   background: transparent;
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.12s;
 }
 
 .menu-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .menu-item-warning:hover {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .menu-item-danger:hover {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .menu-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 3px 0;
 }
 
@@ -907,19 +947,19 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .empty-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -936,7 +976,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .detail-modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 100%;
   max-width: 680px;
@@ -952,7 +992,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   align-items: flex-start;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .ticket-badge-row {
@@ -964,10 +1004,10 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
 .ticket-code-pill {
   font-size: 12px;
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   font-weight: 600;
-  color: #0b529c;
-  background-color: #eff6ff;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -975,7 +1015,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 .detail-subject-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -988,14 +1028,14 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-close-modal:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-body-scroll {
@@ -1007,8 +1047,8 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .info-block-card {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 16px;
   display: flex;
@@ -1020,7 +1060,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .requester-grid {
@@ -1032,20 +1072,20 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 .field-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .field-val {
   margin: 2px 0 0 0;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .desc-text {
   margin: 0;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
 }
 
@@ -1055,24 +1095,24 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 24px;
-  border-top: 1px solid #e2e8f0;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-footer-secondary {
   height: 36px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
 .btn-footer-secondary:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-footer-primary {
@@ -1081,7 +1121,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   gap: 8px;
   height: 36px;
   padding: 0 16px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -1091,6 +1131,6 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .btn-footer-primary:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

@@ -12,14 +12,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
-import FormRichText from '../../components/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -40,7 +38,6 @@ const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
 const isSaved = ref(false);
-const isNotesOpen = ref(true);
 
 const fieldErrors = ref<{
   document_type_id?: string;
@@ -55,15 +52,13 @@ const form = ref({
   workflow_id: '',
   priority: '1',
   minimum_amount: 0,
-  maximum_amount: null as number | null,
-  is_unlimited: true,
+  maximum_amount: '' as number | '',
   procurement_category_id: '',
   purchase_method_id: '',
   procurement_unit_id: '',
   effective_from: new Date().toISOString().split('T')[0],
   effective_to: '',
-  entity_id: '2',
-  notes: ''
+  entity_id: '2'
 });
 
 // Dynamic workflow filtering based on selected document type
@@ -107,18 +102,9 @@ watch(
     if (form.value.workflow_id) fieldErrors.value.workflow_id = undefined;
     if (form.value.minimum_amount >= 0) fieldErrors.value.minimum_amount = undefined;
     if (form.value.effective_from) fieldErrors.value.effective_from = undefined;
+    fieldErrors.value.maximum_amount = undefined;
   },
   { deep: true }
-);
-
-// Toggle unlimited ceiling
-watch(
-  () => form.value.is_unlimited,
-  (val) => {
-    if (val) {
-      form.value.maximum_amount = null;
-    }
-  }
 );
 
 onMounted(() => {
@@ -130,19 +116,14 @@ onMounted(() => {
         workflow_id: String(existing.workflow_id),
         priority: String(existing.priority),
         minimum_amount: existing.minimum_amount,
-        maximum_amount: existing.maximum_amount,
-        is_unlimited: existing.maximum_amount === null,
+        maximum_amount: existing.maximum_amount ?? '',
         procurement_category_id: existing.procurement_category_id ? String(existing.procurement_category_id) : '',
         purchase_method_id: existing.purchase_method_id ? String(existing.purchase_method_id) : '',
         procurement_unit_id: existing.procurement_unit_id ? String(existing.procurement_unit_id) : '',
         effective_from: existing.effective_from,
         effective_to: existing.effective_to || '',
-        entity_id: String(existing.entity_id),
-        notes: existing.notes || ''
+        entity_id: String(existing.entity_id)
       };
-      if (existing.notes) {
-        isNotesOpen.value = true;
-      }
       isSaved.value = true;
     }
     return;
@@ -156,12 +137,6 @@ onMounted(() => {
   if (route.query.maximum_amount !== undefined && route.query.maximum_amount !== '') {
     form.value.maximum_amount = Number(route.query.maximum_amount);
   }
-  if (route.query.is_unlimited === '1') {
-    form.value.is_unlimited = true;
-    form.value.maximum_amount = null;
-  } else if (route.query.is_unlimited === '0') {
-    form.value.is_unlimited = false;
-  }
   if (route.query.effective_from) form.value.effective_from = String(route.query.effective_from);
 });
 
@@ -172,15 +147,13 @@ const clearForm = () => {
     workflow_id: '',
     priority: '1',
     minimum_amount: 0,
-    maximum_amount: null,
-    is_unlimited: true,
+    maximum_amount: '',
     procurement_category_id: '',
     purchase_method_id: '',
     procurement_unit_id: '',
     effective_from: new Date().toISOString().split('T')[0],
     effective_to: '',
-    entity_id: '2',
-    notes: ''
+    entity_id: '2'
   };
   isSaved.value = false;
 };
@@ -201,11 +174,12 @@ const handleSave = () => {
     errors.minimum_amount = 'Floor amount cannot be negative.';
     missingLabels.push('Valid Floor Amount');
   }
-  if (!form.value.is_unlimited) {
-    if (form.value.maximum_amount === null || form.value.maximum_amount <= 0) {
-      errors.maximum_amount = 'Provide a ceiling amount or enable Unlimited Ceiling.';
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
+  if (hasMax) {
+    if (Number(form.value.maximum_amount) <= 0) {
+      errors.maximum_amount = 'Ceiling amount must be greater than zero.';
       missingLabels.push('Valid Ceiling Amount');
-    } else if (form.value.maximum_amount < form.value.minimum_amount) {
+    } else if (Number(form.value.maximum_amount) < form.value.minimum_amount) {
       errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
       missingLabels.push('Ceiling > Floor Amount');
     }
@@ -230,7 +204,7 @@ const handleSave = () => {
   const categoryId = form.value.procurement_category_id ? Number(form.value.procurement_category_id) : null;
   const methodId = form.value.purchase_method_id ? Number(form.value.purchase_method_id) : null;
   const unitId = form.value.procurement_unit_id ? Number(form.value.procurement_unit_id) : null;
-  const ceiling = form.value.is_unlimited ? null : form.value.maximum_amount;
+  const ceiling = hasMax ? Number(form.value.maximum_amount) : null;
 
   const categoryName = categoryId ? categoryScopeOptions.find((c) => c.value === String(categoryId))?.label : undefined;
   const methodName = methodId ? methodScopeOptions.find((m) => m.value === String(methodId))?.label : undefined;
@@ -257,8 +231,7 @@ const handleSave = () => {
         unit_name: unitName,
         effective_from: form.value.effective_from,
         effective_to: form.value.effective_to ? form.value.effective_to : null,
-        entity_id: Number(form.value.entity_id) || 2,
-        notes: form.value.notes.trim()
+        entity_id: Number(form.value.entity_id) || 2
       };
     }
   } else {
@@ -283,7 +256,6 @@ const handleSave = () => {
       effective_from: form.value.effective_from,
       effective_to: form.value.effective_to ? form.value.effective_to : null,
       entity_id: Number(form.value.entity_id) || 2,
-      notes: form.value.notes.trim(),
       state: 'active'
     });
   }
@@ -324,6 +296,14 @@ const handleSave = () => {
       <!-- Grid 1: Core Routing Identity & Workflow -->
       <div class="form-grid-3">
         <FormSelect
+          v-model="form.entity_id"
+          label="Owning Legal Entity"
+          :options="entityOptions"
+          placeholder="Select Entity"
+          required
+        />
+
+        <FormSelect
           v-model="form.document_type_id"
           label="Document Type"
           :options="documentTypeOptions"
@@ -340,7 +320,10 @@ const handleSave = () => {
           :error="fieldErrors.workflow_id"
           required
         />
+      </div>
 
+      <!-- Grid 2: Priority & Monetary Band -->
+      <div class="form-grid-3">
         <FormSelect
           v-model="form.priority"
           label="Precedence Priority"
@@ -348,10 +331,7 @@ const handleSave = () => {
           placeholder="Select Priority"
           required
         />
-      </div>
 
-      <!-- Grid 2: Monetary Floor & Owning Legal Entity -->
-      <div class="form-grid-2">
         <FormInput
           v-model.number="form.minimum_amount"
           type="number"
@@ -360,32 +340,13 @@ const handleSave = () => {
           required
         />
 
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Legal Entity"
-          :options="entityOptions"
-          placeholder="Select Entity"
-          required
+        <FormInput
+          v-model="form.maximum_amount"
+          type="number"
+          label="Maximum Ceiling Amount (ETB)"
+          :min="0"
+          :error="fieldErrors.maximum_amount"
         />
-      </div>
-
-      <!-- Conditional Ceiling Checkbox Card (Collapsed when Unlimited checked; Expanded reveals Maximum Ceiling input) -->
-      <div class="checkbox-cards-grid">
-        <FormCheckboxCard
-          v-model="form.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="Applies to all document amounts meeting or exceeding the minimum floor without upper limit."
-        >
-          <FormInput
-            v-model.number="form.maximum_amount"
-            type="number"
-            label="Maximum Ceiling Amount (ETB)"
-            :error="fieldErrors.maximum_amount"
-            placeholder="Enter Ceiling"
-            required
-          />
-        </FormCheckboxCard>
       </div>
 
       <!-- Grid 3: Scope Rules & Context Constraints -->
@@ -412,8 +373,8 @@ const handleSave = () => {
         />
       </div>
 
-      <!-- Grid 4: Validity Period -->
-      <div class="form-grid-2">
+      <!-- Grid 4: Validity Period (Strict 3-Column Form Grid) -->
+      <div class="form-grid-3">
         <FormInput
           v-model="form.effective_from"
           type="date"
@@ -426,27 +387,6 @@ const handleSave = () => {
           v-model="form.effective_to"
           type="date"
           label="Effective To"
-        />
-      </div>
-    </div>
-
-    <!-- ═══ DEDICATED COLLAPSIBLE CARD: ROUTING RATIONALE ═══ -->
-    <div class="clean-card accordion-card">
-      <div
-        class="card-accordion-header"
-        :class="{ 'is-collapsed': !isNotesOpen }"
-        @click="isNotesOpen = !isNotesOpen"
-      >
-        <span class="card-accordion-title">Approval Routing Rationale</span>
-        <ChevronDown v-if="isNotesOpen" :size="16" class="header-chevron" />
-        <ChevronRight v-else :size="16" class="header-chevron" />
-      </div>
-
-      <div v-show="isNotesOpen" class="card-accordion-body">
-        <FormRichText
-          v-model="form.notes"
-          placeholder="Document statutory procurement directives, budget authorization thresholds, board resolution mandates, or exception handling pathways..."
-          :max-length="5000"
         />
       </div>
     </div>
@@ -479,8 +419,8 @@ const handleSave = () => {
 
 /* Master Form Card */
 .clean-card.form-card-body {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -509,8 +449,8 @@ const handleSave = () => {
 
 /* Rule 1: Dedicated Collapsible Accordion Card */
 .clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -523,11 +463,11 @@ const handleSave = () => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -536,22 +476,22 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 </style>

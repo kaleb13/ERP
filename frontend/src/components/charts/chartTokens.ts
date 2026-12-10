@@ -7,30 +7,30 @@
 export type ChartPalette = 'brand' | 'categorical';
 
 export const QMT_CHART_TOKENS = {
-  surface: '#FFFFFF',
-  border: '#E5E5E5',
-  grid: '#E5E5E5',
-  axis: '#D4D4D4',
-  crosshair: '#D4D4D4',
-  tickFg: '#737373',
-  labelFg: '#404040',
-  titleFg: '#404040',
-  subtitleFg: '#737373',
-  tooltipBg: '#FFFFFF',
-  tooltipBorder: '#E5E5E5',
-  other: '#737373',
-  brand: '#0B529C',
+  surface: 'var(--qmt-chart-surface, #FFFFFF)',
+  border: 'var(--qmt-chart-border, #E5E5E5)',
+  grid: 'var(--qmt-chart-grid, #E5E5E5)',
+  axis: 'var(--qmt-chart-axis, #D4D4D4)',
+  crosshair: 'var(--qmt-chart-crosshair, #D4D4D4)',
+  tickFg: 'var(--qmt-chart-tick-fg, #737373)',
+  labelFg: 'var(--qmt-chart-label-fg, #404040)',
+  titleFg: 'var(--qmt-chart-title-fg, #404040)',
+  subtitleFg: 'var(--qmt-chart-subtitle-fg, #737373)',
+  tooltipBg: 'var(--qmt-chart-tooltip-bg, #FFFFFF)',
+  tooltipBorder: 'var(--qmt-chart-tooltip-border, #E5E5E5)',
+  other: 'var(--qmt-chart-other, #737373)',
+  brand: 'var(--qmt-chart-brand, #0B529C)',
   brandShades: [
-    '#0B529C',                // 100%
-    'rgba(11, 82, 156, 0.8)', // 80%
-    'rgba(11, 82, 156, 0.6)', // 60%
-    'rgba(11, 82, 156, 0.45)' // 45%
+    'var(--qmt-chart-brand, #0B529C)',
+    'var(--qmt-chart-brand-80, rgba(11, 82, 156, 0.8))',
+    'var(--qmt-chart-brand-60, rgba(11, 82, 156, 0.6))',
+    'var(--qmt-chart-brand-45, rgba(11, 82, 156, 0.45))'
   ],
   categorical: [
-    '#0084D1', // chart/categorical-1 (sky/600)
-    '#F54900', // chart/categorical-2 (orange/600)
-    '#615FFF', // chart/categorical-3 (indigo/500)
-    '#F6339A'  // chart/categorical-4 (pink/500)
+    'var(--qmt-chart-cat-1, #0084D1)',
+    'var(--qmt-chart-cat-2, #F54900)',
+    'var(--qmt-chart-cat-3, #615FFF)',
+    'var(--qmt-chart-cat-4, #F6339A)'
   ]
 } as const;
 

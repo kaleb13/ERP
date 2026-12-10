@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+﻿import { ref } from 'vue';
 import ethioTelecomLogo from '../../assets/Ethiotelecom.png';
 import shoaLogo from '../../assets/Shoa.png';
 import siemensLogo from '../../assets/Siemens.png';
@@ -12,23 +12,28 @@ import queensLogo from '../../assets/Queens.png';
  * + read-only summary from #11 (SupplierScorecard, SupplierImprovementAction).
  */
 
-export type SupplierEligibilityStatus = 'active' | 'suspended' | 'blacklisted' | 'expired';
+export type SupplierEligibilityStatus = 'active' | 'pending' | 'suspended' | 'blacklisted' | 'reinstated' | 'expired';
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 export type ScorecardGrade = 'excellent' | 'satisfactory' | 'needs_improvement' | 'unsatisfactory';
 export type DocumentReviewResult = 'pending' | 'compliant' | 'non_compliant' | 'waived';
-export type RiskEventStatus = 'open' | 'mitigated' | 'closed';
-export type PortalAccountStatus = 'invited' | 'active' | 'suspended' | 'revoked';
-export type ChangeRequestStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
+export type RiskEventStatus = 'open' | 'under_review' | 'mitigated' | 'accepted' | 'closed';
+export type PortalAccountStatus = 'invited' | 'active' | 'suspended' | 'expired' | 'revoked';
+export type ChangeRequestStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'applied' | 'cancelled';
 
 export interface SupplierQualificationSummary {
   qualification_number: string;
   application_type: 'new' | 'renewal' | 'category_extension' | 'reinstatement';
+  application_type_lookup_value_id?: 'new' | 'renewal' | 'category_extension' | 'reinstatement';
   channel: 'internal' | 'supplier_portal';
+  channel_lookup_value_id?: 'internal' | 'supplier_portal';
   qualified_from: string;
   qualified_to: string;
   maximum_order_value: number | null;
   currency_id: string;
-  status: 'approved' | 'submitted' | 'under_review' | 'expired';
+  review_notes?: string;
+  decision_notes?: string;
+  status: 'approved' | 'submitted' | 'under_review' | 'returned' | 'rejected' | 'expired';
+  qualification_status_lookup_value_id?: 'draft' | 'submitted' | 'under_review' | 'returned' | 'approved' | 'rejected' | 'expired';
   decided_by: string;
   decided_at: string;
 }
@@ -42,6 +47,10 @@ export interface SupplierQualificationDocItem {
   is_mandatory: boolean;
   review_result: DocumentReviewResult;
   verified_by: string | null;
+  verified_at?: string | null;
+  supplier_qualification_id?: number;
+  supersedes_id?: number | null;
+  document_attachment_id?: string | null;
 }
 
 export interface SupplierCategoryEligibility {
@@ -51,7 +60,9 @@ export interface SupplierCategoryEligibility {
   is_preferred: boolean;
   minimum_order_value: number | null;
   approved_at: string;
-  status: 'active' | 'suspended' | 'expired';
+  supplier_qualification_id?: number;
+  status: 'active' | 'pending' | 'suspended' | 'expired';
+  supplier_procurement_status_lookup_value_id?: 'active' | 'suspended' | 'blacklisted' | 'reinstated' | 'expired';
 }
 
 export interface SupplierStatusLogEntry {
@@ -64,18 +75,31 @@ export interface SupplierStatusLogEntry {
   changed_at: string;
   changed_by: string;
   reason: string;
+  supplier_qualification_id?: number | null;
+  supplier_procurement_category_id?: number | null;
 }
 
 export interface SupplierRiskEventItem {
   id: number;
-  risk_type: 'delivery' | 'financial' | 'compliance' | 'quality';
+  risk_type: 'delivery' | 'financial' | 'compliance';
   risk_level: RiskLevel;
   description: string;
   evidence_note: string;
   mitigation: string;
   raised_at: string;
   review_due_at: string | null;
+  closed_at?: string | null;
+  supplier_risk_profile_id?: number;
+  source_purchase_order_id?: string | null;
+  document_attachment_id?: string | null;
+  reviewed_by?: string | null;
   status: RiskEventStatus;
+  supplier_risk_event_status_lookup_value_id?: RiskEventStatus;
+}
+
+export interface SupplierRiskRestrictions {
+  max_po_amount: number | null;
+  note: string;
 }
 
 export interface SupplierRiskProfileData {
@@ -83,7 +107,8 @@ export interface SupplierRiskProfileData {
   risk_score: number;
   concentration_percent: number;
   requires_dual_approval: boolean;
-  restrictions: string;
+  restrictions: SupplierRiskRestrictions;
+  notes?: string;
   assessed_at: string;
   next_review_at: string;
   assessed_by: string;
@@ -92,28 +117,45 @@ export interface SupplierRiskProfileData {
 
 export interface SupplierPriceListItemRow {
   id: number;
+  product_id?: string | null;
   product_name: string;
   supplier_item_code: string;
+  supplier_item_name?: string;
+  description?: string;
   minimum_quantity: number;
   maximum_quantity: number | null;
   unit_price: number;
   measurement_id: string;
   lead_time_days: number;
+  pack_size?: number | null;
   minimum_billable_quantity: number | null;
+  supplier_price_list_id?: number;
   is_available: boolean;
 }
+
+export const supplierCatalogProductOptions = [
+  { value: '', label: 'Custom / Non-Catalog Service Item', defaultUom: 'unit' },
+  { value: 'PROD-1001', label: 'PROD-1001 — Fresh Roma Tomato', defaultUom: 'kg' },
+  { value: 'PROD-1002', label: 'PROD-1002 — Red Onion Grade A', defaultUom: 'kg' },
+  { value: 'PROD-2010', label: 'PROD-2010 — A4 Printing Paper 80gsm Carton', defaultUom: 'box' },
+  { value: 'PROD-2014', label: 'PROD-2014 — Laser Printer Toner Cartridge', defaultUom: 'unit' },
+  { value: 'PROD-3050', label: 'PROD-3050 — Certified Kitchen Technician (Service Rate)', defaultUom: 'hour' },
+  { value: 'PROD-4012', label: 'PROD-4012 — Commercial Steam Oven Spare Kit', defaultUom: 'set' }
+];
 
 export interface SupplierPriceListData {
   id: number;
   code: string;
   name: string;
-  source: 'catalogue' | 'contract';
+  source: 'catalogue' | 'contract' | 'quotation' | 'negotiated';
+  procurement_contract_id?: string | null;
   valid_from: string;
   valid_to: string | null;
   currency_id: string;
   includes_tax: boolean;
   includes_delivery: boolean;
-  status: 'active' | 'draft' | 'expired';
+  status: 'active' | 'draft' | 'superseded' | 'expired';
+  price_list_status_lookup_value_id?: 'draft' | 'active' | 'superseded' | 'expired';
   items: SupplierPriceListItemRow[];
 }
 
@@ -123,17 +165,24 @@ export interface SupplierPortalUserItem {
   email: string;
   designation: string;
   is_primary_contact: boolean;
+  portal_user_id?: string;
+  status_reason?: string;
   status: PortalAccountStatus;
+  portal_account_status_lookup_value_id?: PortalAccountStatus;
 }
 
 export interface SupplierChangeRequestItem {
   id: number;
   request_number: string;
-  scope: 'bank' | 'tax' | 'contact' | 'address';
+  scope: 'identity' | 'contact' | 'address' | 'tax' | 'bank' | 'categories' | 'documents';
   channel: 'supplier_portal' | 'internal';
+  channel_lookup_value_id?: 'supplier_portal' | 'internal';
+  supplier_user_id?: number | null;
   reason: string;
   effective_from: string | null;
+  applied_at?: string | null;
   status: ChangeRequestStatus;
+  supplier_change_status_lookup_value_id?: ChangeRequestStatus;
   current_values: Record<string, string>;
   proposed_values: Record<string, string>;
 }
@@ -209,8 +258,10 @@ export function formatCurrency(amount: number, currency = 'ETB'): string {
 
 export function getEligibilityBadgeColor(
   status: SupplierEligibilityStatus
-): 'success' | 'warning' | 'error' | 'gray' {
+): 'success' | 'blue' | 'warning' | 'error' | 'gray' {
   if (status === 'active') return 'success';
+  if (status === 'pending') return 'warning';
+  if (status === 'reinstated') return 'blue';
   if (status === 'suspended') return 'warning';
   if (status === 'blacklisted') return 'error';
   return 'gray';
@@ -218,6 +269,8 @@ export function getEligibilityBadgeColor(
 
 export function getEligibilityLabel(status: SupplierEligibilityStatus): string {
   if (status === 'active') return 'Active';
+  if (status === 'pending') return 'Pending';
+  if (status === 'reinstated') return 'Reinstated';
   if (status === 'suspended') return 'Suspended';
   if (status === 'blacklisted') return 'Blacklisted';
   return 'Expired';
@@ -302,7 +355,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
       channel: 'internal',
       qualified_from: '2026-07-01',
       qualified_to: '2027-06-30',
-      maximum_order_value: 1500000,
+      maximum_order_value: 3000000,
       currency_id: 'ETB',
       status: 'approved',
       decided_by: 'Marta Tadesse',
@@ -379,7 +432,11 @@ export const suppliersStore = ref<SupplierRecord[]>([
       risk_score: 18,
       concentration_percent: 62.4,
       requires_dual_approval: false,
-      restrictions: 'Standard PO ceiling applies (ETB 1.5M).',
+      restrictions: {
+        max_po_amount: 1500000,
+        note: 'Pending annual trade licence renewal verification.'
+      },
+      notes: 'Consistent financial standing; monitor trade licence renewal 60 days ahead of expiry.',
       assessed_at: '2026-07-01',
       next_review_at: '2027-01-01',
       assessed_by: 'Dawit Mekonnen',
@@ -412,6 +469,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
         items: [
           {
             id: 1,
+            product_id: 'PROD-1001',
             product_name: 'Fresh Roma Tomato',
             supplier_item_code: 'AB-TOM-A',
             minimum_quantity: 1,
@@ -424,6 +482,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
           },
           {
             id: 2,
+            product_id: 'PROD-1001',
             product_name: 'Fresh Roma Tomato (Bulk)',
             supplier_item_code: 'AB-TOM-A',
             minimum_quantity: 100,
@@ -465,7 +524,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
       period_label: 'Q3 2026 (Jul 1 – Sep 30)',
       overall_score: 79.3,
       grade: 'satisfactory',
-      status: 'approved',
+      status: 'published',
       lines: [
         { code: 'OTD', name: 'On-Time Delivery', weight: 35, score: 80.0 },
         { code: 'QUALITY', name: 'Quality Acceptance', weight: 35, score: 92.1 },
@@ -582,7 +641,11 @@ export const suppliersStore = ref<SupplierRecord[]>([
       risk_score: 71,
       concentration_percent: 12.0,
       requires_dual_approval: true,
-      restrictions: 'Every PO requires secondary Finance Director sign-off.',
+      restrictions: {
+        max_po_amount: 500000,
+        note: 'Every PO requires secondary Finance Director sign-off until tax clearance is verified.'
+      },
+      notes: 'Under 60-day delivery recovery watch following MOR tax notice and Q3 late dispatches.',
       assessed_at: '2026-10-02',
       next_review_at: '2026-12-01',
       assessed_by: 'Dawit Mekonnen',
@@ -744,7 +807,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
       risk_score: 44,
       concentration_percent: 100.0,
       requires_dual_approval: false,
-      restrictions: 'Single-source concentration monitored annually.',
+      restrictions: { max_po_amount: null, note: 'Single-source concentration monitored annually.' },
       assessed_at: '2026-08-01',
       next_review_at: '2027-02-01',
       assessed_by: 'Dawit Mekonnen',
@@ -765,8 +828,10 @@ export const suppliersStore = ref<SupplierRecord[]>([
         items: [
           {
             id: 3,
+            product_id: null,
             product_name: 'Certified Kitchen Technician (Service Rate)',
             supplier_item_code: 'TECH-KITCHEN',
+            description: 'Certified commercial kitchen technician on-site maintenance rate (4-hour minimum call-out).',
             minimum_quantity: 1,
             maximum_quantity: null,
             unit_price: 85,
@@ -881,7 +946,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
       risk_score: 12,
       concentration_percent: 18.5,
       requires_dual_approval: false,
-      restrictions: 'None',
+      restrictions: { max_po_amount: null, note: '' },
       assessed_at: '2026-07-05',
       next_review_at: '2027-01-05',
       assessed_by: 'Dawit Mekonnen',
@@ -902,6 +967,7 @@ export const suppliersStore = ref<SupplierRecord[]>([
         items: [
           {
             id: 4,
+            product_id: 'PROD-2010',
             product_name: 'A4 Printing Paper 80gsm Carton',
             supplier_item_code: 'LM-A4-80',
             minimum_quantity: 1,
@@ -941,7 +1007,6 @@ export const suppliersStore = ref<SupplierRecord[]>([
     scorecard: null,
     score_history: [],
     improvement_actions: [],
-    linked_counts: { purchase_orders: 3, returns: 0, invoices: 2, contracts: 0 }
+    linked_counts: { purchase_orders: 3, returns: 1, invoices: 2, contracts: 0 }
   }
 ]);
-

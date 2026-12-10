@@ -112,7 +112,9 @@ interface Props {
 </QuickCreateModal>
 ```
 
-Use the shared `FormInput`, `FormSelect`, and `FormCheckbox` components shown above (import them where required). **Non-select inputs (`<FormInput />` text, number, and date fields) MUST NEVER have a `placeholder` attribute.** Select placeholders (`<FormSelect />`) must be concise and action-led: use `Select [core noun]`, not the full field label (for example, `Statutory Purchase Method` uses `Select Method`, and both `Category Scope` and `Buying Desk Scope` use `Select Scope`). Do not use explanatory text such as `All Categories (Global Scope)` as a form placeholder; use `All ...` prompts for filters only.
+Use the shared `FormInput`, `FormSelect`, and `FormCheckbox` components shown above (import them where required). **Plain text, number, textarea, and rich text inputs (`<FormInput />` text/number, `<FormTextarea />`, `<FormRichText />`) MUST NEVER have a `placeholder` attribute.** Only two control types carry placeholders:
+1. **Select / Dropdown inputs (`<FormSelect />`)**: concise and action-led `Select [core noun]`, never the full field label (for example, `Statutory Purchase Method` uses `Select Method`, and both `Category Scope` and `Buying Desk Scope` use `Select Scope`). Do not use explanatory text such as `All Categories (Global Scope)` as a form placeholder; use `All ...` prompts for filters only.
+2. **Date inputs (`<FormInput type="date" />` / QMT `Date Input`)**: MUST display the standard **`DD/MM/YYYY`** placeholder format when empty. For date ranges (preferring `Effective From` / `Effective To` whenever representing an effective period, or domain labels like `Window From` / `Window To` when `effective` does not apply), the **`From`** date always defaults to **today's current numeric date** (`DD/MM/YYYY` in Figma, `todayIso()` on Web), while the **`To`** date and standalone future dates show the **`DD/MM/YYYY`** placeholder.
 
 - **2-Column Input Pairs in Quick Create Modals**: When a `<QuickCreateModal />` has 2 inputs (for example, `Method Name` and `Minimum Quotations Required`), place them side-by-side in a single 2-column `.modal-grid-2` row rather than stacking a lone input in a half-empty row.
 
@@ -145,7 +147,10 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
    - Right Actions:
      - **Dynamic 3-Dots More Menu `[ ⋮ ]`**: Placed on the far left of the actions block (`[ ⋮ ] [ ✕ Clear Form ] [ Save ]`). This 3-dots button **MUST ONLY appear on creation pages where the schema entity supports a `draft` lifecycle state** (e.g. `EmployeeCreate` for `EMPLOYMENT_STATUS = draft`, `OrgStructureCreate` for `ORG_STRUCTURE_STATE = draft`, `LeaveRequest`, `LeaveAllocation`, `OvertimeRequest`, `HeadcountBudget`). Clicking `[ ⋮ ]` opens a popup dropdown containing `"Save as Draft"`. Pages without draft in their schema enum omit this 3-dots button and display only `[ ✕ Clear Form ] [ Save ]`.
      - `✕ Clear Form`: Secondary outline button with `<X />` icon (resets form).
-     - `Save`: Primary `#0B529C` brand-blue button (validates, compiles, and persists record).
+     - **Strict Primary CTA Vocabulary (`Save` | `Submit` | `Request`)**: The primary `#0B529C` brand-blue button on EVERY Create form (and Quick Create modal) MUST strictly use ONLY ONE of these three exact single-word labels — **zero icons, zero extra words, zero compound phrases**:
+       - **`Save`** — configuration, catalog, draftable setup, or direct record creation (never `"Save Route"`, `"Update"`, `"Create Minutes"`, `"Save Score"`, `"Log Receipt"`).
+       - **`Submit`** — workflow/approval submissions (never `"Update & Submit"`, `"Submit Registration"`, `"Submit Recommendation"`).
+       - **`Request`** — formal request documents such as Policy Exceptions, Approval Delegations, Change Requests, or Requisitions (never `"Submit Request"`, `"Request Waiver"`).
 2. **Top-Level Tabs (`<BaseTabs />`)**:
    - Capsule/Pill shaped tabs with active white elevated pill across top to switch between primary entity details and 1:N relations (e.g. `Party Details`, `Addresses`, `Dependents`, `Qualifications`, `Work Experience`, `Skills & Languages`).
 3. **Master Creation Card (`border-radius: 16px`, `border: 1px solid #f1f5f9`)**: Include only identity and profile fields required by this entity's domain and schema. The Party/individual identity example below is not a universal template for other entities.
@@ -187,7 +192,7 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
   - **Zero `<textarea>` in Master Card**: Operational narratives, statutory guidelines, procedural notes, and descriptions MUST NEVER be placed as a `<textarea>` or `<FormTextarea>` inside the master parameters grid card.
   - **Separate Collapsible Card**: Place inside `<div class="clean-card accordion-card">` positioned beneath the master card, rendered strictly with `<FormRichText v-model="form.description" />`.
   - **Single Explanatory Title (No Stacked Title + Subtitle)**: The header `.card-accordion-header` MUST declare a single, concise, explanatory title (e.g., `<span>Description</span>`, `<span>Mandate Guidelines</span>`, `<span>Routing Rationale</span>`) directly beside the chevron. NEVER stack a title and secondary description/subtitle inside the accordion header.
-  - **Zero Label on `<FormRichText />`**: Inside the accordion body, `<FormRichText />` MUST NOT have a `label` prop. The collapsible header title already identifies the section; adding a label on the rich text editor causes redundant double labeling. Use `placeholder="..."` for input instructions.
+  - **Zero Label & Zero Description Placeholder on `<FormRichText />` (Web + Figma Parity)**: Inside the accordion body, `<FormRichText />` MUST NOT have a `label` prop (the collapsible header title already identifies the section). **NEVER write placeholder or sample description text inside `<FormRichText />` (on Web) or `Rich Text editor input field` (in Figma)**, and **NEVER overwrite the bottom-left character counter pill (`0 / 5,000 Characters`)**. Leave the editing surface cleanly blank on empty/create forms so Web and Figma align 1:1.
   - **Mandatory `overflow: hidden`**: Both `.clean-card` and `.clean-card.accordion-card` MUST have `overflow: hidden; border-radius: 12px;`. The header `.card-accordion-header` and body `.card-accordion-body` must explicitly respect and clip to this border radius (via `overflow: hidden` and `border-radius: inherit`) so child element backgrounds NEVER bleed past card boundaries or create square 90° corners when open or collapsed.
 - **Dynamic SubTable Inset & Scanning Column Invariants**:
   - **3 to 5 Scanning Columns Only**: Inline dynamic tables (`<DynamicSubTable />`) must ONLY display 3 to 5 mandatory scanning attributes. Secondary/scope attributes (e.g. scopes, units, categories, validity dates) belong inside the `#expand-modal` slot (`<DynamicTableModal>`).
@@ -196,65 +201,44 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
 
 ---
 
-## 6. No Governance / Status Lookups in Create Forms (`status_lookup_value_id`)
+## 6. Zero Backend-Managed / System-Derived Fields in Create Forms
 
-- **Never Expose Status / Governance Scope on Create Forms**: Schema status lookup fields (`status` / `status_lookup_value_id`, e.g., `Governance Sharing Scope`: `Approved for All Entities`, `Approved for This Entity Only`, `Pending Approval`, `Rejected`) are workflow/review-stage states, **NOT** creation inputs.
-- **Applies to Both ERP Code & Figma**: Do NOT render `Governance Sharing Scope` or any `status_lookup_value_id` selector in `<QuickCreateModal />` or dedicated `[Entity]Create.vue` pages (nor in their Figma counterparts). New records default to their initial workflow status (`pending`) on save.
+- **Never Expose Status, Audit Stamps, Sequence Numbers, or Derived/Backend Columns on Create Forms**:
+  - **Status / Governance Lookups** (`status`, `status_lookup_value_id`, `*_status_lookup_value_id`, e.g., `Governance Sharing Scope`): workflow states set by the backend — NEVER create inputs.
+  - **Backend Sequences & Identifiers** (`code`, `<x>_number`, `revision_number`): minted or incremented by the backend — NEVER create inputs.
+  - **Backend Actor & Timestamp Stamps** (`submitted_at`, `approved_at`, `recommended_at`, `decided_at`, `verified_at`, `qualification_verified_at`, `received_by`, `checked_by`, `evaluated_by`, `published_by`): populated automatically by the backend — NEVER create inputs.
+  - **Backend-Computed Totals / Verdicts** (`subtotal`, `grand_total`, `evaluated_total`, `overall_score`, `supplier_rating_band_id`, `meets_specification`, derived `Allocation Mode` / `Envelope Architecture`): computed from child lines or recorded in downstream evaluation/approval steps — NEVER rendered as disabled fake inputs on Create master cards.
+- **Applies to Both ERP Code & Figma**: Do NOT render any of these fields in `<QuickCreateModal />`, dedicated `[Entity]Create.vue` pages, or their Figma counterparts.
 
 ---
 
-## 7. Conditional Expandable Checkbox Cards (`<FormCheckboxCard />`)
+## 7. Conditional Expandable Checkbox Cards (`<FormCheckboxCard />`) — Strict Real-Boolean Law
 
 **Component**: `frontend/src/components/FormCheckboxCard.vue`  
 **Figma Reference**: `10415:37682` (Collapsed) & `10415:37687` (Expanded) in `Haleta-ERP---Procurement-Module`.
 
-### When to Use
-Use `<FormCheckboxCard />` whenever a checkbox controls whether one or more dependent input fields are active or omitted:
-1. **Nullable Limit / Sentinel Columns** (e.g., `minimum_amount` with *"No Minimum Floor"*, `maximum_amount` with *"Unlimited / Open Ceiling"*, `authority_ceiling`, `effective_to`):
-   - Set `:expand-when-checked="false"` (inverted):
-     - **Checked = Collapsed** (`#FAFAFA` primary background + `1px solid #E5E5E5` subtle border) $\rightarrow$ field is omitted (`null`).
-     - **Unchecked = Expanded** (`#FFFFFF` card white background + `1px solid #E5E5E5` subtle border) $\rightarrow$ reveals the nested input(s) cleanly inside the card.
-2. **Boolean-Gated Feature Columns** (e.g., `requires_guarantee` revealing guarantee percentage/type, `auto_match_enabled` revealing variance limits):
-   - Keep `:expand-when-checked="true"` *(default)*:
-     - **Unchecked = Collapsed** (`#FAFAFA` + `#E5E5E5`).
-     - **Checked = Expanded** (`#FFFFFF` + `#E5E5E5`) $\rightarrow$ reveals the nested input(s).
+### Mandatory Rule: Real SQL `bool` Column Only (Zero Phantom Booleans)
+- **ONLY** use `<FormCheckboxCard />` when the authoritative SQL schema contains an **actual `bool` column** that activates one or more dependent companion inputs (e.g., `RfqTenderDetail.bid_bond_required` gating `bid_bond_percent` / `bid_bond_amount` / `bid_bond_validity_days`, or `FrameworkAgreement.price_revision_allowed` / `auto_renew`).
+- **NEVER invent phantom/synthetic booleans** (neither negative inverted flags like *"No Minimum Pass Score"*, *"No Minimum Floor"*, *"Unlimited / Open Ceiling"*, *"Full Authority"*, *"No Maximum Order Cap"*, *"Free Tender Document"*, *"Single-Document Exception Only"* nor positive boolean twins like *"Revised Quotation"* or *"Post-Tender Negotiation Conducted"*) to wrap nullable columns that do not have a `bool` column in SQL.
+- **Nullable Scalar / Date / FK Columns (`minimum_amount`, `maximum_amount`, `minimum_pass_score`, `performance_bond_percent`, `document_fee`, `expires_at`, `maximum_order_value`, `revised_from_id`, `negotiated_at`)** MUST ALWAYS be rendered directly as plain optional `<FormInput>` / `<FormSelect>` fields (blank = `NULL`).
+- **Plain Standalone Booleans (`is_knockout`, `is_sealed`, `is_two_envelope`, `is_alternative_offer`, etc.)** that do NOT expand dependent inputs MUST ALWAYS use plain `<FormCheckbox />` sitting directly on the white card surface with **zero `#FAFAFA` background and zero border**.
 
-### Visual Contract (Strict QMT Tokens)
-- **Collapsed State**: `background-color: #FAFAFA;` (`var(--alias-color-background-primary)`), `border: 1px solid #E5E5E5;`, `border-radius: 12px;`, `padding: 16px;`.
-- **Expanded State**: `background-color: #FFFFFF;` (matches the white card surface behind it), `border: 1px solid #E5E5E5;`, `border-radius: 12px;`, clean `16px` vertical gap between the checkbox header and the slot inputs (NO internal horizontal divider line).
-- **Anti-Pattern**: ❌ Never leave disabled `<FormInput :disabled="..." />` fields sitting detached above or beside a separate checkbox row when `<FormCheckboxCard />` can encapsulate them.
+### Visual Contract (Strict QMT Tokens — Only When Gating Dependent Inputs via Real SQL `bool`)
+- **Collapsed State (Unchecked)**: `background-color: #FAFAFA;` (`var(--alias-color-background-primary)`), `border: 1px solid #E5E5E5;`, `border-radius: 12px;`, `padding: 16px;`.
+- **Expanded State (Checked)**: `background-color: #FFFFFF;` (matches the white card surface behind it), `border: 1px solid #E5E5E5;`, `border-radius: 12px;`, clean `16px` vertical gap between the checkbox header and the slot inputs (NO internal horizontal divider line).
 
 ### Template Example
 ```html
-<div class="checkbox-cards-grid">
-  <FormCheckboxCard
-    v-model="form.no_floor"
-    :expand-when-checked="false"
-    label="No Minimum Floor"
-    description="Mandate applies starting from any event value with no lower threshold."
-  >
-    <FormInput
-      v-model.number="form.minimum_amount"
-      type="number"
-      label="Minimum Event Value (ETB)"
-      :error="fieldErrors.minimum_amount"
-      required
-    />
-  </FormCheckboxCard>
-
-  <FormCheckboxCard
-    v-model="form.is_unlimited"
-    :expand-when-checked="false"
-    label="Unlimited / Open Ceiling"
-    description="Mandate covers all event values at or above the floor with no upper limit."
-  >
-    <FormInput
-      v-model.number="form.maximum_amount"
-      type="number"
-      label="Maximum Event Value (ETB)"
-      :error="fieldErrors.maximum_amount"
-      required
-    />
-  </FormCheckboxCard>
-</div>
+<FormCheckboxCard
+  v-model="tenderForm.bid_bond_required"
+  :expand-when-checked="true"
+  label="Require Bid Bond Security"
+  description="Bidders must lodge a bank guarantee or CPO with their sealed submission."
+>
+  <div class="form-grid-3">
+    <FormInput v-model.number="tenderForm.bid_bond_percent" type="number" label="Bid Bond (%)" />
+    <FormInput v-model.number="tenderForm.bid_bond_amount" type="number" label="Fixed Bond Amount" />
+    <FormInput v-model.number="tenderForm.bid_bond_validity_days" type="number" label="Bond Validity (Days)" />
+  </div>
+</FormCheckboxCard>
 ```

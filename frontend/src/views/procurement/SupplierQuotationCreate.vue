@@ -1,0 +1,1362 @@
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Receipt, ListChecks, FileCheck2, X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormRichText from '../../components/FormRichText.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useToast } from '../../composables/useToast';
+import { formatDisplayDate } from '../../utils/dateFormat';
+import { entityOptions, currencyOptions, productOptions, formatMoney } from './purchaseRequisitionData';
+import {
+  rfqsStore,
+  rfqSuppliersStore,
+  rfqSupplierDocumentsStore,
+  bidSubmissionsStore,
+  supplierQuotationsStore,
+  supplierQuotationLinesStore,
+  sourcingActivityLogsStore,
+  sourcingSupplierOptions,
+  incotermOptions,
+  paymentTermOptions,
+  taxRateOptions,
+  brandOptions,
+  countryOptions,
+  type Incoterm,
+  getQuotationById,
+  getQuotationLines,
+  getRfqById,
+  getRfqTenderDetail,
+  getRfqLines,
+  getRfqRequiredDocs,
+  getRfqSuppliers,
+  getRfqBidSubmissions,
+  getRfqQuotations,
+  getRequiredDocTypeLabel,
+  getDocReviewLabel,
+  getDocReviewColor,
+  getSourcingSupplierLabel,
+  getSupplierForRfqSupplier,
+  generateQuotationNumber
+} from './sourcingData';
+
+const route = useRoute();
+const router = useRouter();
+const { toast } = useToast();
+
+const todayIso = () => new Date().toISOString().split('T')[0];
+
+const addDaysToIso = (iso: string, days: number): string => {
+  const base = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(base.getTime())) return '';
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().split('T')[0];
+};
+
+const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
+const isEditMode = computed(() => editId.value !== null);
+const existing = computed(() => (editId.value ? getQuotationById(editId.value) : null));
+
+const isSaved = ref(isEditMode.value);
+const activeTab = ref<'details' | 'lines' | 'docs'>('details');
+const isDeliveryTermsOpen = ref(true);
+const isPaymentTermsOpen = ref(false);
+const isWarrantyTermsOpen = ref(false);
+const isNotesOpen = ref(false);
+
+const initialRfqId = route.query.rfqId ? String(route.query.rfqId) : '';
+const initialSupplierId = route.query.supplierId ? String(route.query.supplierId) : '';
+const initialBidSubmissionId = route.query.bidSubmissionId ? String(route.query.bidSubmissionId) : '';
+const initialBidSub = initialBidSubmissionId
+  ? bidSubmissionsStore.value.find((b) => b.id === Number(initialBidSubmissionId)) ?? null
+  : null;
+
+const form = ref({
+  rfq_id: existing.value ? String(existing.value.rfq_id) : initialRfqId,
+  rfq_supplier_id: existing.value ? String(existing.value.rfq_supplier_id) : initialSupplierId,
+  bid_submission_id: existing.value?.bid_submission_id
+    ? String(existing.value.bid_submission_id)
+    : initialBidSubmissionId,
+  entity_id: existing.value?.entity_id ?? 'ENT-SA',
+  supplier_reference: existing.value?.supplier_reference ?? '',
+  document_id: existing.value?.document_id ?? '',
+  quoted_at: existing.value?.quoted_at ?? todayIso(),
+  valid_until: existing.value?.valid_until ?? '',
+  currency_id: existing.value?.currency_id ?? initialBidSub?.currency_id ?? 'ETB',
+  incoterm_lookup_value_id: (existing.value?.incoterm_lookup_value_id ?? 'ddp') as Incoterm,
+  payment_term_id: existing.value?.payment_term_id ?? 'NET-30',
+  lead_time_days: existing.value?.lead_time_days !== null && existing.value?.lead_time_days !== undefined ? String(existing.value.lead_time_days) : '',
+  freight_amount: existing.value?.freight_amount ?? 0,
+  other_charges: existing.value?.other_charges ?? 0,
+  discount_total: existing.value?.discount_total ?? 0,
+  tax_total: existing.value?.tax_total ?? 0,
+  port_of_loading: existing.value?.port_of_loading ?? '',
+  port_of_discharge: existing.value?.port_of_discharge ?? '',
+  carrier_name: existing.value?.carrier_name ?? '',
+  is_alternative_offer: existing.value?.is_alternative_offer ?? false,
+  revised_from_id: existing.value?.revised_from_id ? String(existing.value.revised_from_id) : '',
+  delivery_terms: existing.value?.delivery_terms ?? '',
+  payment_terms_text: existing.value?.payment_terms_text ?? '',
+  warranty_terms: existing.value?.warranty_terms ?? '',
+  notes: existing.value?.notes ?? ''
+});
+
+interface QuotedLineDraft {
+  id: number;
+  rfq_line_id: string;
+  supplier_item_code: string;
+  description: string;
+  quoted_quantity: number;
+  unit_price: number;
+  discount_percent: number;
+  tax_rate_id: string;
+  lead_time_days: string;
+  is_alternative: boolean;
+  meets_specification: boolean | null;
+  deviation_note: string;
+  brand_offered_id: string;
+  country_of_origin_id: string;
+  product_id: string | null;
+  measurement_id: string | null;
+}
+
+const initialLines = (): QuotedLineDraft[] => {
+  if (editId.value) {
+    return getQuotationLines(editId.value).map((l) => ({
+      id: l.id,
+      rfq_line_id: String(l.rfq_line_id),
+      supplier_item_code: l.supplier_item_code ?? '',
+      description: l.description,
+      quoted_quantity: l.quoted_quantity,
+      unit_price: l.unit_price,
+      discount_percent: l.discount_percent,
+      tax_rate_id: l.tax_rate_id ?? '',
+      lead_time_days: l.lead_time_days !== null ? String(l.lead_time_days) : '',
+      is_alternative: l.is_alternative,
+      meets_specification: l.meets_specification ?? null,
+      deviation_note: l.deviation_note,
+      brand_offered_id: l.brand_offered_id ?? '',
+      country_of_origin_id: l.country_of_origin_id ?? 'ET',
+      product_id: l.product_id,
+      measurement_id: l.measurement_id
+    }));
+  }
+  return [];
+};
+
+const lineRows = ref<QuotedLineDraft[]>(initialLines());
+
+const rfqOptions = computed(() =>
+  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} — ${r.title}` }))
+);
+
+const selectedRfqNum = computed(() => (form.value.rfq_id ? Number(form.value.rfq_id) : 0));
+const selectedRfq = computed(() => (selectedRfqNum.value ? getRfqById(selectedRfqNum.value) : null));
+const selectedRfqTender = computed(() => (selectedRfqNum.value ? getRfqTenderDetail(selectedRfqNum.value) : null));
+const selectedRfqLines = computed(() => (selectedRfqNum.value ? getRfqLines(selectedRfqNum.value) : []));
+const selectedRfqRequiredDocs = computed(() => (selectedRfqNum.value ? getRfqRequiredDocs(selectedRfqNum.value) : []));
+
+const isPublicRfq = computed(() => Boolean(selectedRfq.value?.is_public));
+const isSealedTender = computed(() => Boolean(selectedRfqTender.value?.is_sealed));
+const allowsPartialBid = computed(() => Boolean(selectedRfq.value?.allows_partial_bid));
+const allowsAlternativeOffer = computed(() => Boolean(selectedRfq.value?.allows_alternative_offer));
+
+const getRfqLineRecord = (lineId: string | number | null | undefined) =>
+  lineId ? selectedRfqLines.value.find((l) => String(l.id) === String(lineId)) ?? null : null;
+
+const rfqSupplierOptions = computed(() => {
+  if (!selectedRfqNum.value) return [];
+  const linked = getRfqSuppliers(selectedRfqNum.value);
+  const invitedOpts = linked.map((s) => ({
+    value: String(s.id),
+    label: s.invited_at
+      ? getSourcingSupplierLabel(s.supplier_id)
+      : `${getSourcingSupplierLabel(s.supplier_id)} (Public Notice)`
+  }));
+  if (!isPublicRfq.value) return invitedOpts;
+  const linkedSupplierIds = new Set(linked.map((s) => s.supplier_id));
+  const walkInOpts = sourcingSupplierOptions
+    .filter((s) => !linkedSupplierIds.has(s.value))
+    .map((s) => ({
+      value: `new:${s.value}`,
+      label: `${s.label} (Walk-In / Public Notice)`
+    }));
+  return [...invitedOpts, ...walkInOpts];
+});
+
+const supplierSelectHint = computed(() => {
+  if (!selectedRfq.value) return undefined;
+  return isPublicRfq.value
+    ? 'Public RFQ — choose an invited bidder or any registered walk-in supplier.'
+    : 'Invited RFQ — restricted to invited suppliers on this RFQ.';
+});
+
+const bidSubmissionOptions = computed(() => {
+  if (!selectedRfqNum.value) return [{ value: '', label: 'None (Direct Quote)' }];
+  const isNewWalkIn = form.value.rfq_supplier_id.startsWith('new:');
+  const subs = isNewWalkIn
+    ? []
+    : getRfqBidSubmissions(selectedRfqNum.value).filter(
+        (b) => !form.value.rfq_supplier_id || String(b.rfq_supplier_id) === form.value.rfq_supplier_id
+      );
+  return [
+    { value: '', label: isSealedTender.value ? 'Select Opened Envelope' : 'None (Direct Quote)' },
+    ...subs.map((b) => ({
+      value: String(b.id),
+      label: `${b.submission_number} (${b.envelope_type_lookup_value_id} · ${b.bid_submission_status_lookup_value_id})`,
+      disabled: isSealedTender.value && b.bid_submission_status_lookup_value_id === 'received'
+    }))
+  ];
+});
+
+const selectedBidSubmission = computed(() =>
+  form.value.bid_submission_id
+    ? bidSubmissionsStore.value.find((b) => String(b.id) === String(form.value.bid_submission_id)) ?? null
+    : null
+);
+
+const priorQuotationOptions = computed(() => {
+  if (!selectedRfqNum.value) return [];
+  return getRfqQuotations(selectedRfqNum.value)
+    .filter((q) => q.id !== editId.value)
+    .filter((q) => !form.value.rfq_supplier_id || String(q.rfq_supplier_id) === form.value.rfq_supplier_id)
+    .map((q) => ({ value: String(q.id), label: `${q.quotation_number} (Rev ${q.revision_number})` }));
+});
+
+const rfqLineOptions = computed(() => {
+  if (!selectedRfqNum.value) return [];
+  return selectedRfqLines.value.map((l) => ({
+    value: String(l.id),
+    label: `Line #${l.line_number} — ${l.description} (${l.quantity} ${l.measurement_id || ''}${l.allows_partial_quantity ? ', partial qty ok' : ''})`
+  }));
+});
+
+const quotedRfqLineIds = computed(
+  () => new Set(lineRows.value.map((r) => String(r.rfq_line_id)).filter(Boolean))
+);
+
+const unquotedRfqLines = computed(() =>
+  selectedRfqLines.value.filter((l) => !quotedRfqLineIds.value.has(String(l.id)))
+);
+
+const isLineQtyLocked = (row: Record<string, any>): boolean => {
+  if (!selectedRfq.value) return false;
+  const src = getRfqLineRecord(row.rfq_line_id);
+  return src ? !src.allows_partial_quantity : false;
+};
+
+const isLineSelectorLocked = (row: Record<string, any>): boolean => {
+  if (!selectedRfq.value) return false;
+  return !allowsPartialBid.value && !allowsAlternativeOffer.value && Boolean(row.rfq_line_id);
+};
+
+const getRowRfqLineOptions = (row: Record<string, any>) => {
+  if (!selectedRfq.value || allowsAlternativeOffer.value) return rfqLineOptions.value;
+  const currentId = String(row.rfq_line_id || '');
+  return rfqLineOptions.value.filter(
+    (opt) => opt.value === currentId || !quotedRfqLineIds.value.has(opt.value)
+  );
+};
+
+const canAddQuotedRow = computed(() => {
+  if (!selectedRfq.value) return true;
+  if (allowsAlternativeOffer.value) return true;
+  return unquotedRfqLines.value.length > 0;
+});
+
+const canDeleteQuotedRow = computed(() => {
+  if (!selectedRfq.value) return true;
+  if (allowsPartialBid.value) return true;
+  return allowsAlternativeOffer.value && lineRows.value.length > selectedRfqLines.value.length;
+});
+
+const canDuplicateQuotedRow = computed(() => !selectedRfq.value || allowsAlternativeOffer.value);
+
+const rfqRulesSummary = computed(() => {
+  if (!selectedRfq.value) return '';
+  const parts: string[] = [
+    allowsPartialBid.value ? 'Partial lines allowed' : 'All RFQ lines required',
+    selectedRfqLines.value.some((l) => l.allows_partial_quantity)
+      ? selectedRfqLines.value.every((l) => l.allows_partial_quantity)
+        ? 'Partial quantity editable on all lines'
+        : 'Partial quantity enabled per line'
+      : 'Full line quantities locked',
+    allowsAlternativeOffer.value ? 'Alternative offers allowed' : 'No alternative offers'
+  ];
+  return parts.join(' · ');
+});
+
+// Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id — zero duplication)
+const docDraftMap = ref<Record<number, { attachment: string; reviewStatus: string }>>({});
+
+const hydrateDocDrafts = () => {
+  const next: Record<number, { attachment: string; reviewStatus: string }> = {};
+  const rsIdNum =
+    form.value.rfq_supplier_id && !form.value.rfq_supplier_id.startsWith('new:')
+      ? Number(form.value.rfq_supplier_id)
+      : 0;
+  for (const req of selectedRfqRequiredDocs.value) {
+    const existingRec = rsIdNum
+      ? rfqSupplierDocumentsStore.value.find(
+          (d) => d.rfq_supplier_id === rsIdNum && d.rfq_required_document_id === req.id
+        )
+      : undefined;
+    next[req.id] = {
+      attachment: existingRec?.document_attachment_id ?? '',
+      reviewStatus: existingRec?.review_result_lookup_value_id ?? 'not_uploaded'
+    };
+  }
+  docDraftMap.value = next;
+};
+
+const uploadedDocCount = computed(() =>
+  selectedRfqRequiredDocs.value.filter((req) => Boolean(docDraftMap.value[req.id]?.attachment?.trim())).length
+);
+
+const seedLinesFromRfq = (rfqIdNum: number) => {
+  const srcLines = getRfqLines(rfqIdNum);
+  const rfqRec = getRfqById(rfqIdNum);
+  if (rfqRec && !isEditMode.value) {
+    form.value.entity_id = rfqRec.entity_id;
+    form.value.currency_id = rfqRec.currency_id;
+    if (rfqRec.payment_term_id) form.value.payment_term_id = rfqRec.payment_term_id;
+    if (!rfqRec.allows_alternative_offer) form.value.is_alternative_offer = false;
+    if (rfqRec.closing_at && rfqRec.validity_days) {
+      form.value.valid_until = addDaysToIso(rfqRec.closing_at, rfqRec.validity_days);
+    }
+  }
+  if (!isEditMode.value && srcLines.length > 0) {
+    lineRows.value = srcLines.map((l, idx) => ({
+      id: Date.now() + idx,
+      rfq_line_id: String(l.id),
+      supplier_item_code: '',
+      description: l.description,
+      quoted_quantity: l.quantity,
+      unit_price: 0,
+      discount_percent: 0,
+      tax_rate_id: '',
+      lead_time_days: form.value.lead_time_days,
+      is_alternative: false,
+      meets_specification: null,
+      deviation_note: '',
+      brand_offered_id: '',
+      country_of_origin_id: 'ET',
+      product_id: l.product_id,
+      measurement_id: l.measurement_id
+    }));
+  }
+};
+
+watch(
+  () => form.value.rfq_id,
+  (val) => {
+    if (!isEditMode.value && val) {
+      const idNum = Number(val);
+      const sups = getRfqSuppliers(idNum);
+      const validIds = new Set(rfqSupplierOptions.value.map((o) => o.value));
+      if (sups.length > 0 && !validIds.has(form.value.rfq_supplier_id)) {
+        form.value.rfq_supplier_id = String(sups[0].id);
+      }
+      seedLinesFromRfq(idNum);
+    }
+    if (selectedRfqRequiredDocs.value.length === 0 && activeTab.value === 'docs') {
+      activeTab.value = 'details';
+    }
+    hydrateDocDrafts();
+  },
+  { immediate: !isEditMode.value && !!initialRfqId }
+);
+
+watch(
+  () => form.value.rfq_supplier_id,
+  () => {
+    hydrateDocDrafts();
+  },
+  { immediate: isEditMode.value }
+);
+
+const computeLineDiscount = (r: QuotedLineDraft) => {
+  const gross = Number(r.quoted_quantity || 0) * Number(r.unit_price || 0);
+  return (gross * Number(r.discount_percent || 0)) / 100;
+};
+
+const computeLineTax = (r: QuotedLineDraft) => {
+  const net = Number(r.quoted_quantity || 0) * Number(r.unit_price || 0) - computeLineDiscount(r);
+  const tr = taxRateOptions.find((t) => t.value === r.tax_rate_id);
+  const rate = tr && 'rate' in tr ? Number(tr.rate) : 0;
+  return net * rate;
+};
+
+const computeLineTotal = (r: QuotedLineDraft) =>
+  Number(r.quoted_quantity || 0) * Number(r.unit_price || 0) - computeLineDiscount(r) + computeLineTax(r);
+
+const computedSubtotal = computed(() =>
+  lineRows.value.reduce((sum, r) => sum + Number(r.quoted_quantity || 0) * Number(r.unit_price || 0), 0)
+);
+
+const computedGrandTotal = computed(
+  () =>
+    computedSubtotal.value -
+    Number(form.value.discount_total || 0) +
+    Number(form.value.tax_total || 0) +
+    Number(form.value.freight_amount || 0) +
+    Number(form.value.other_charges || 0)
+);
+
+const lineColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'rfq_line_id',
+    label: 'RFQ Line',
+    type: 'select',
+    options: rfqLineOptions.value,
+    rowOptions: getRowRfqLineOptions,
+    disabled: isLineSelectorLocked,
+    disabledTitle: 'All RFQ lines are required (partial bidding & alternative offers are disabled).',
+    placeholder: 'Select Line',
+    searchable: true,
+    minWidth: '260px'
+  },
+  {
+    key: 'quoted_quantity',
+    label: 'Quoted Qty',
+    type: 'number',
+    min: (row) => (isLineQtyLocked(row) ? getRfqLineRecord(row.rfq_line_id)?.quantity ?? 1 : 0.01),
+    max: (row) => getRfqLineRecord(row.rfq_line_id)?.quantity,
+    disabled: isLineQtyLocked,
+    disabledTitle: 'Locked to full RFQ line quantity (partial quantity not allowed on this line).',
+    step: 1,
+    minWidth: '120px'
+  },
+  { key: 'unit_price', label: 'Unit Price', type: 'number', min: 0, step: 1, minWidth: '140px' },
+  { key: 'discount_percent', label: 'Discount (%)', type: 'number', min: 0, max: 100, step: 1, minWidth: '120px' }
+]);
+
+const createDefaultLine = (): QuotedLineDraft => {
+  const nextLine = unquotedRfqLines.value[0] ?? selectedRfqLines.value[0] ?? null;
+  const isAddingAlt = unquotedRfqLines.value.length === 0 && allowsAlternativeOffer.value;
+  return {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    rfq_line_id: nextLine ? String(nextLine.id) : '',
+    supplier_item_code: '',
+    description: nextLine?.description ?? '',
+    quoted_quantity: nextLine?.quantity ?? 1,
+    unit_price: 0,
+    discount_percent: 0,
+    tax_rate_id: '',
+    lead_time_days: form.value.lead_time_days,
+    is_alternative: isAddingAlt,
+    meets_specification: null,
+    deviation_note: '',
+    brand_offered_id: '',
+    country_of_origin_id: 'ET',
+    product_id: nextLine?.product_id ?? null,
+    measurement_id: nextLine?.measurement_id ?? null
+  };
+};
+
+watch(
+  lineRows,
+  (rows) => {
+    rows.forEach((row) => {
+      if (!row.rfq_line_id || !selectedRfqNum.value) return;
+      const src = getRfqLineRecord(row.rfq_line_id);
+      if (!src) return;
+      if (!row.description) {
+        row.description = src.description;
+        row.product_id = src.product_id;
+        row.measurement_id = src.measurement_id;
+      }
+      if (!src.allows_partial_quantity && Number(row.quoted_quantity) !== Number(src.quantity)) {
+        row.quoted_quantity = src.quantity;
+      }
+      if (!allowsAlternativeOffer.value && row.is_alternative) {
+        row.is_alternative = false;
+      }
+    });
+  },
+  { deep: true }
+);
+
+const formTabs = computed<BaseTabItem<'details' | 'lines' | 'docs'>[]>(() => {
+  const tabs: BaseTabItem<'details' | 'lines' | 'docs'>[] = [
+    { id: 'details', label: 'Quotation Details', icon: Receipt },
+    { id: 'lines', label: 'Quoted Lines', icon: ListChecks, count: lineRows.value.length }
+  ];
+  if (selectedRfqRequiredDocs.value.length > 0) {
+    tabs.push({
+      id: 'docs',
+      label: 'Required Documents',
+      icon: FileCheck2,
+      count: `${uploadedDocCount.value}/${selectedRfqRequiredDocs.value.length}`
+    });
+  }
+  return tabs;
+});
+
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+  { label: 'Supplier Quotations', to: '/procurement/quotations' },
+  { label: isEditMode.value && existing.value ? `Edit ${existing.value.quotation_number}` : 'Record Quotation' }
+]);
+
+const errors = ref<Record<string, string>>({});
+
+watch(
+  [form, lineRows],
+  () => {
+    isSaved.value = false;
+  },
+  { deep: true }
+);
+
+const clearForm = () => {
+  form.value = {
+    rfq_id: '',
+    rfq_supplier_id: '',
+    bid_submission_id: '',
+    entity_id: 'ENT-SA',
+    supplier_reference: '',
+    document_id: '',
+    quoted_at: todayIso(),
+    valid_until: '',
+    currency_id: 'ETB',
+    incoterm_lookup_value_id: 'ddp',
+    payment_term_id: 'NET-30',
+    lead_time_days: '',
+    freight_amount: 0,
+    other_charges: 0,
+    discount_total: 0,
+    tax_total: 0,
+    port_of_loading: '',
+    port_of_discharge: '',
+    carrier_name: '',
+    is_alternative_offer: false,
+    revised_from_id: '',
+    delivery_terms: '',
+    payment_terms_text: '',
+    warranty_terms: '',
+    notes: ''
+  };
+  lineRows.value = [];
+  errors.value = {};
+  isSaved.value = false;
+  toast.info('Form cleared.');
+};
+
+const handleSave = () => {
+  const e: Record<string, string> = {};
+  if (!form.value.rfq_id) e.rfq_id = 'RFQ / Tender is required.';
+  if (!form.value.rfq_supplier_id) e.rfq_supplier_id = 'Participating supplier is required.';
+  if (!form.value.quoted_at) e.quoted_at = 'Quoted date is required.';
+  if (!form.value.valid_until) e.valid_until = 'Valid until date is required.';
+  if (form.value.quoted_at && form.value.valid_until && form.value.valid_until < form.value.quoted_at) {
+    e.valid_until = 'Validity date cannot be earlier than the quoted date.';
+  }
+  if (form.value.revised_from_id) {
+    const parentRfqCheck = getRfqById(Number(form.value.rfq_id));
+    if (parentRfqCheck?.quotations_finalized_at) {
+      e.rfq_id = 'Revisions are only permitted before the RFQ closing / quotation finalisation cutoff.';
+    }
+  }
+  if (isSealedTender.value && selectedBidSubmission.value?.bid_submission_status_lookup_value_id === 'received') {
+    e.bid_submission_id = 'Cannot record a priced quotation for an unopened sealed envelope. Open it first.';
+  }
+  if (!allowsAlternativeOffer.value && form.value.is_alternative_offer) {
+    e.is_alternative_offer = 'This RFQ does not permit alternative offers.';
+  }
+  if (!isEditMode.value && form.value.rfq_id && form.value.rfq_supplier_id && !form.value.rfq_supplier_id.startsWith('new:') && !form.value.revised_from_id) {
+    const duplicateBase = getRfqQuotations(Number(form.value.rfq_id)).some(
+      (q) =>
+        String(q.rfq_supplier_id) === String(form.value.rfq_supplier_id) &&
+        q.is_alternative_offer === form.value.is_alternative_offer &&
+        q.quotation_status_lookup_value_id !== 'superseded'
+    );
+    if (duplicateBase) {
+      e.revised_from_id = allowsAlternativeOffer.value
+        ? 'An active offer already exists for this bidder. Pick "Supersedes Quotation" to revise it or mark this as an Alternative Offer.'
+        : 'An active offer already exists for this bidder. Select it under "Supersedes Quotation" to submit a revision.';
+    }
+  }
+  errors.value = e;
+  if (Object.keys(e).length > 0) {
+    activeTab.value = 'details';
+    toast.error('Please fix the highlighted fields in Quotation Details.');
+    return;
+  }
+  if (lineRows.value.length === 0) {
+    activeTab.value = 'lines';
+    toast.error('Add at least one quoted line item before saving.');
+    return;
+  }
+  // Enforce RFQ partial-bid, partial-quantity, and alternative-line rules
+  if (selectedRfq.value && !allowsPartialBid.value && unquotedRfqLines.value.length > 0) {
+    activeTab.value = 'lines';
+    toast.error(
+      `Partial bidding is disabled on this RFQ. Missing line(s): ${unquotedRfqLines.value.map((l) => `#${l.line_number}`).join(', ')}.`
+    );
+    return;
+  }
+  for (const r of lineRows.value) {
+    const src = getRfqLineRecord(r.rfq_line_id);
+    if (!src) continue;
+    const qty = Number(r.quoted_quantity || 0);
+    if (!src.allows_partial_quantity && qty !== Number(src.quantity)) {
+      activeTab.value = 'lines';
+      toast.error(`Line #${src.line_number} requires the full quantity (${src.quantity}). Partial quantity is disabled.`);
+      return;
+    }
+    if (src.allows_partial_quantity && (qty <= 0 || qty > Number(src.quantity))) {
+      activeTab.value = 'lines';
+      toast.error(`Line #${src.line_number} quoted quantity must be between 1 and ${src.quantity}.`);
+      return;
+    }
+  }
+
+  // Auto-register walk-in supplier on public RFQs (invited_at = null per schema L1399)
+  let resolvedRfqSupplierId = Number(form.value.rfq_supplier_id);
+  if (form.value.rfq_supplier_id.startsWith('new:')) {
+    const supCode = form.value.rfq_supplier_id.slice(4);
+    const meta = sourcingSupplierOptions.find((s) => s.value === supCode);
+    const newRsId = Math.max(0, ...rfqSuppliersStore.value.map((s) => s.id)) + 1;
+    rfqSuppliersStore.value.push({
+      id: newRsId,
+      uuid: `rfqs-${newRsId}`,
+      rfq_id: Number(form.value.rfq_id),
+      supplier_id: supCode,
+      contact_party_id: meta?.contact ?? null,
+      supplier_qualification_id: meta?.qualId ?? null,
+      invitation_method_lookup_value_id: 'walk_in',
+      invited_at: null,
+      acknowledged_at: todayIso(),
+      responded_at: todayIso(),
+      declined_at: null,
+      decline_reason: '',
+      qualification_verified_at: null,
+      document_fee_reference: null,
+      outcome_notified_at: null,
+      rfq_supplier_status_lookup_value_id: 'responded',
+      state: 'active'
+    });
+    resolvedRfqSupplierId = newRsId;
+  }
+
+  const qId = editId.value ?? Date.now();
+  const qNo = existing.value?.quotation_number ?? generateQuotationNumber();
+  const prevQuote = form.value.revised_from_id ? getQuotationById(Number(form.value.revised_from_id)) : null;
+  const resolvedRevisionNumber = form.value.revised_from_id ? (prevQuote ? prevQuote.revision_number + 1 : 1) : 0;
+
+  const payload = {
+    id: qId,
+    uuid: existing.value?.uuid ?? `sq-${qId}`,
+    quotation_number: qNo,
+    supplier_reference: form.value.supplier_reference.trim() || null,
+    quoted_at: form.value.quoted_at,
+    valid_until: form.value.valid_until,
+    subtotal: computedSubtotal.value,
+    discount_total: Number(form.value.discount_total || 0),
+    tax_total: Number(form.value.tax_total || 0),
+    freight_amount: Number(form.value.freight_amount || 0),
+    other_charges: Number(form.value.other_charges || 0),
+    grand_total: computedGrandTotal.value,
+    evaluated_total: existing.value?.evaluated_total ?? null,
+    lead_time_days: form.value.lead_time_days ? Number(form.value.lead_time_days) : null,
+    delivery_terms: form.value.delivery_terms,
+    payment_terms_text: form.value.payment_terms_text,
+    warranty_terms: form.value.warranty_terms,
+    port_of_loading: form.value.port_of_loading.trim(),
+    port_of_discharge: form.value.port_of_discharge.trim(),
+    carrier_name: form.value.carrier_name.trim(),
+    revision_number: resolvedRevisionNumber,
+    is_alternative_offer: form.value.is_alternative_offer,
+    non_responsive_reason: existing.value?.non_responsive_reason ?? '',
+    total_score: existing.value?.total_score ?? null,
+    rank: existing.value?.rank ?? null,
+    notes: form.value.notes,
+    rfq_id: Number(form.value.rfq_id),
+    rfq_supplier_id: resolvedRfqSupplierId,
+    bid_submission_id: form.value.bid_submission_id ? Number(form.value.bid_submission_id) : null,
+    revised_from_id: form.value.revised_from_id ? Number(form.value.revised_from_id) : null,
+    entity_id: form.value.entity_id,
+    currency_id: form.value.currency_id,
+    payment_term_id: form.value.payment_term_id || null,
+    incoterm_lookup_value_id: form.value.incoterm_lookup_value_id || null,
+    document_id: form.value.document_id.trim() || existing.value?.document_id || `DOC-${qNo}`,
+    quotation_status_lookup_value_id: existing.value?.quotation_status_lookup_value_id ?? ('received' as const),
+    state: existing.value?.state ?? ('active' as const)
+  };
+
+  if (isEditMode.value && existing.value) {
+    const idx = supplierQuotationsStore.value.findIndex((q) => q.id === editId.value);
+    if (idx !== -1) supplierQuotationsStore.value[idx] = payload;
+  } else {
+    supplierQuotationsStore.value.unshift(payload);
+    if (payload.revised_from_id) {
+      const prior = getQuotationById(payload.revised_from_id);
+      if (prior) prior.quotation_status_lookup_value_id = 'superseded';
+    }
+    // Cascade: mark RfqSupplier as responded and advance issued RFQ -> open
+    const rs = rfqSuppliersStore.value.find((s) => s.id === payload.rfq_supplier_id);
+    if (rs) {
+      rs.responded_at = todayIso();
+      if (['invited', 'acknowledged', 'no_response'].includes(rs.rfq_supplier_status_lookup_value_id)) {
+        rs.rfq_supplier_status_lookup_value_id = 'responded';
+      }
+    }
+    const parentRfq = getRfqById(payload.rfq_id);
+    if (parentRfq && parentRfq.rfq_status_lookup_value_id === 'issued') {
+      parentRfq.rfq_status_lookup_value_id = 'open';
+    }
+    sourcingActivityLogsStore.value.unshift({
+      id: Date.now(),
+      entityType: 'rfq',
+      entityId: payload.rfq_id,
+      actor: getSupplierForRfqSupplier(payload.rfq_supplier_id),
+      action: `submitted quotation ${qNo} (${formatMoney(payload.grand_total, payload.currency_id)}).`,
+      timestamp: formatDisplayDate(todayIso()),
+      linkLabel: `Open ${qNo}`,
+      linkTo: `/procurement/quotations/${qId}`
+    });
+  }
+
+  supplierQuotationLinesStore.value = supplierQuotationLinesStore.value.filter(
+    (l) => l.supplier_quotation_id !== qId
+  );
+  lineRows.value.forEach((r, idx) => {
+    const disc = computeLineDiscount(r);
+    const tax = computeLineTax(r);
+    supplierQuotationLinesStore.value.push({
+      id: r.id,
+      uuid: `sql-${qId}-${idx + 1}`,
+      supplier_quotation_id: qId,
+      rfq_line_id: Number(r.rfq_line_id),
+      line_number: idx + 1,
+      supplier_item_code: r.supplier_item_code.trim() || null,
+      description: r.description,
+      quoted_quantity: Number(r.quoted_quantity || 0),
+      unit_price: Number(r.unit_price || 0),
+      discount_percent: Number(r.discount_percent || 0),
+      discount_amount: disc,
+      tax_amount: tax,
+      line_total: computeLineTotal(r),
+      lead_time_days: r.lead_time_days ? Number(r.lead_time_days) : null,
+      is_alternative: r.is_alternative,
+      meets_specification: r.meets_specification,
+      deviation_note: r.deviation_note.trim(),
+      product_id: r.product_id,
+      measurement_id: r.measurement_id,
+      tax_rate_id: r.tax_rate_id || null,
+      brand_offered_id: r.brand_offered_id || null,
+      country_of_origin_id: r.country_of_origin_id || null,
+      state: 'active'
+    });
+  });
+
+  // Sync Required Bidder Documents directly to RfqSupplierDocument (shared with RfqDetail & Supplier Portal)
+  if (selectedRfqRequiredDocs.value.length > 0) {
+    let nextDocId = Math.max(0, ...rfqSupplierDocumentsStore.value.map((d) => d.id)) + 1;
+    for (const req of selectedRfqRequiredDocs.value) {
+      const att = docDraftMap.value[req.id]?.attachment?.trim() || '';
+      const existingDoc = rfqSupplierDocumentsStore.value.find(
+        (d) => d.rfq_supplier_id === resolvedRfqSupplierId && d.rfq_required_document_id === req.id
+      );
+      if (existingDoc) {
+        if (att && att !== existingDoc.document_attachment_id) {
+          existingDoc.document_attachment_id = att;
+          existingDoc.submitted_at = existingDoc.submitted_at || todayIso();
+        }
+      } else if (att) {
+        rfqSupplierDocumentsStore.value.push({
+          id: nextDocId++,
+          uuid: `rsd-${Date.now()}-${req.id}`,
+          rfq_supplier_id: resolvedRfqSupplierId,
+          rfq_required_document_id: req.id,
+          submitted_at: todayIso(),
+          review_result_lookup_value_id: 'pending',
+          remark: '',
+          document_attachment_id: att,
+          checked_by: null,
+          state: 'active'
+        });
+      }
+    }
+  }
+
+  isSaved.value = true;
+  toast.success(`${qNo} saved.`);
+  router.push(`/procurement/quotations/${qId}`);
+};
+</script>
+
+<template>
+  <div class="create-page">
+    <!-- Transparent Canvas Top Bar (NO Save as Draft because QUOTATION_STATUS has no draft) -->
+    <div class="create-header-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <SaveStateBadge :isSaved="isSaved" />
+        </template>
+      </AppBreadcrumb>
+      <div class="header-actions">
+        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
+          <template #icon-left><X :size="14" /></template>
+          Clear Form
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSave">
+          Save
+        </AppButton>
+      </div>
+    </div>
+
+    <div class="tabs-row">
+      <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
+    </div>
+
+    <!-- TAB 1: Quotation Details -->
+    <div v-if="activeTab === 'details'" class="form-stack">
+      <div class="form-card">
+        <div class="form-grid-3">
+          <FormSelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
+          <FormSelect
+            v-model="form.rfq_id"
+            label="RFQ / Tender"
+            placeholder="Select RFQ"
+            :options="rfqOptions"
+            :error="errors.rfq_id"
+            required
+          />
+          <FormSelect
+            v-model="form.rfq_supplier_id"
+            label="Participating Supplier"
+            placeholder="Select Supplier"
+            :options="rfqSupplierOptions"
+            :hint="supplierSelectHint"
+            :error="errors.rfq_supplier_id"
+            searchable
+            required
+          />
+          <FormSelect
+            v-model="form.bid_submission_id"
+            label="Sealed Bid Envelope"
+            placeholder="Select Bid Envelope"
+            :options="bidSubmissionOptions"
+            :error="errors.bid_submission_id"
+            :hint="isSealedTender ? 'Only opened sealed envelopes can be linked to priced quotations.' : undefined"
+          />
+          <FormInput v-model="form.supplier_reference" label="Supplier Reference Number" />
+          <FormInput
+            v-model="form.document_id"
+            label="Quotation / Proforma Document Ref"
+            placeholder="e.g. PROFORMA-2026-088.pdf"
+          />
+          <FormSelect
+            v-model="form.revised_from_id"
+            label="Supersedes Quotation"
+            placeholder="Select Quotation"
+            :options="[{ value: '', label: 'None (Original Offer)' }, ...priorQuotationOptions]"
+            :error="errors.revised_from_id"
+          />
+          <FormInput v-model="form.quoted_at" type="date" label="Quoted Date" :error="errors.quoted_at" required />
+          <FormInput
+            v-model="form.valid_until"
+            type="date"
+            label="Valid Until"
+            :hint="selectedRfq?.validity_days ? `Auto-defaulted to ${selectedRfq.validity_days} days after closing.` : undefined"
+            :error="errors.valid_until"
+            required
+          />
+          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
+          <FormSelect v-model="form.incoterm_lookup_value_id" label="Incoterm" placeholder="Select Incoterm" :options="incotermOptions" />
+          <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Payment Term" :options="paymentTermOptions" />
+          <FormInput v-model="form.lead_time_days" type="number" label="Committed Lead Time (Days)" :min="0" />
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="form-grid-3">
+          <FormInput v-model.number="form.freight_amount" type="number" label="Freight Amount" :min="0" />
+          <FormInput v-model.number="form.other_charges" type="number" label="Other Charges" :min="0" />
+          <FormInput v-model.number="form.discount_total" type="number" label="Header Discount" :min="0" />
+          <FormInput v-model.number="form.tax_total" type="number" label="Header Tax Total" :min="0" />
+        </div>
+
+        <div class="section-divider"></div>
+        <div class="form-grid-3">
+          <FormInput v-model="form.port_of_loading" label="Port of Loading" />
+          <FormInput v-model="form.port_of_discharge" label="Port of Discharge" />
+          <FormInput v-model="form.carrier_name" label="Carrier Name" />
+        </div>
+
+        <div v-if="!selectedRfq || allowsAlternativeOffer" class="policy-checkboxes">
+          <FormCheckbox
+            v-model="form.is_alternative_offer"
+            label="Alternative Offer"
+            description="Marks this offer as a supplier-proposed alternative specification."
+          />
+        </div>
+        <BaseAlert
+          v-else
+          type="subtle"
+          status="info"
+          :title="`${selectedRfq.rfq_number} · Active Bidding Rules`"
+          :description="rfqRulesSummary"
+        />
+      </div>
+
+      <!-- Dedicated Collapsible Commercial Terms & Notes Accordions (Default 220px Rich Text height) -->
+      <div class="accordion-card">
+        <div
+          class="card-accordion-header"
+          :class="{ 'is-collapsed': !isDeliveryTermsOpen }"
+          @click="isDeliveryTermsOpen = !isDeliveryTermsOpen"
+        >
+          <span class="card-accordion-title">Delivery Terms</span>
+          <ChevronDown v-if="isDeliveryTermsOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
+        </div>
+        <div v-show="isDeliveryTermsOpen" class="card-accordion-body">
+          <FormRichText v-model="form.delivery_terms" :max-length="5000" />
+        </div>
+      </div>
+
+      <div class="accordion-card">
+        <div
+          class="card-accordion-header"
+          :class="{ 'is-collapsed': !isPaymentTermsOpen }"
+          @click="isPaymentTermsOpen = !isPaymentTermsOpen"
+        >
+          <span class="card-accordion-title">Payment Terms</span>
+          <ChevronDown v-if="isPaymentTermsOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
+        </div>
+        <div v-show="isPaymentTermsOpen" class="card-accordion-body">
+          <FormRichText v-model="form.payment_terms_text" :max-length="5000" />
+        </div>
+      </div>
+
+      <div class="accordion-card">
+        <div
+          class="card-accordion-header"
+          :class="{ 'is-collapsed': !isWarrantyTermsOpen }"
+          @click="isWarrantyTermsOpen = !isWarrantyTermsOpen"
+        >
+          <span class="card-accordion-title">Warranty Terms</span>
+          <ChevronDown v-if="isWarrantyTermsOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
+        </div>
+        <div v-show="isWarrantyTermsOpen" class="card-accordion-body">
+          <FormRichText v-model="form.warranty_terms" :max-length="5000" />
+        </div>
+      </div>
+
+      <div class="accordion-card">
+        <div
+          class="card-accordion-header"
+          :class="{ 'is-collapsed': !isNotesOpen }"
+          @click="isNotesOpen = !isNotesOpen"
+        >
+          <span class="card-accordion-title">Buyer Notes</span>
+          <ChevronDown v-if="isNotesOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
+        </div>
+        <div v-show="isNotesOpen" class="card-accordion-body">
+          <FormRichText v-model="form.notes" :max-length="5000" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Quoted Lines (DynamicSubTable with RFQ Rule Gating) -->
+    <div v-else-if="activeTab === 'lines'" class="subtable-card subtable-card--stacked">
+      <BaseAlert
+        v-if="selectedRfq"
+        type="subtle"
+        status="info"
+        :title="`RFQ Line Rules · ${selectedRfq.rfq_number}`"
+        :description="`${rfqRulesSummary}${!canAddQuotedRow ? ' — all requested lines are seeded; Add Row is hidden because alternative offers are disabled.' : ''}`"
+      />
+      <DynamicSubTable
+        v-model="lineRows"
+        :columns="lineColumns"
+        entityName="Quoted Line"
+        entityNamePlural="Quoted Lines"
+        :canAddRow="canAddQuotedRow"
+        :canDelete="canDeleteQuotedRow"
+        :canDuplicate="canDuplicateQuotedRow"
+        :defaultInitialRow="!selectedRfq"
+        :newRowFactory="createDefaultLine"
+      >
+        <template #expand-modal="{ row }">
+          <div class="modal-grid-2">
+            <FormSelect
+              v-model="row.rfq_line_id"
+              label="RFQ Line"
+              placeholder="Select Line"
+              :options="getRowRfqLineOptions(row)"
+              :disabled="isLineSelectorLocked(row)"
+              searchable
+              required
+            />
+            <FormInput v-model="row.supplier_item_code" label="Supplier Item Code" />
+            <FormInput
+              v-model.number="row.quoted_quantity"
+              type="number"
+              label="Quoted Quantity"
+              :min="isLineQtyLocked(row) ? getRfqLineRecord(row.rfq_line_id)?.quantity ?? 1 : 0.01"
+              :max="getRfqLineRecord(row.rfq_line_id)?.quantity"
+              :disabled="isLineQtyLocked(row)"
+              :hint="
+                isLineQtyLocked(row)
+                  ? `Locked to full RFQ quantity (${getRfqLineRecord(row.rfq_line_id)?.quantity}).`
+                  : getRfqLineRecord(row.rfq_line_id)
+                    ? `Partial quantity allowed (max ${getRfqLineRecord(row.rfq_line_id)?.quantity}).`
+                    : undefined
+              "
+              required
+            />
+            <FormInput v-model.number="row.unit_price" type="number" label="Unit Price" :min="0" required />
+            <FormInput v-model.number="row.discount_percent" type="number" label="Line Discount (%)" :min="0" :max="100" />
+            <FormSelect v-model="row.tax_rate_id" label="Tax Rate" placeholder="Select Tax Rate" :options="taxRateOptions" />
+            <FormSelect
+              v-model="row.product_id"
+              label="Offered Product"
+              placeholder="Select Product"
+              :options="productOptions"
+              :disabled="!allowsAlternativeOffer || !row.is_alternative"
+              :hint="
+                !allowsAlternativeOffer
+                  ? 'Alternative offers are disabled on this RFQ.'
+                  : !row.is_alternative
+                    ? 'Enable Alternative Item Offer below to substitute a different product.'
+                    : 'Select the alternative catalogue item offered.'
+              "
+              searchable
+            />
+            <FormSelect v-model="row.brand_offered_id" label="Brand Offered" placeholder="Select Brand" :options="brandOptions" />
+            <FormSelect v-model="row.country_of_origin_id" label="Country of Origin" placeholder="Select Country" :options="countryOptions" />
+            <FormInput v-model="row.lead_time_days" type="number" label="Line Lead Time (Days)" :min="0" />
+          </div>
+          <div class="modal-extra-stack">
+            <div v-if="allowsAlternativeOffer" class="policy-checkboxes">
+              <FormCheckbox
+                v-model="row.is_alternative"
+                label="Alternative Item Offer"
+                description="Mark this line as an alternative to the requested RFQ specification."
+              />
+            </div>
+            <FormTextarea v-model="row.description" label="Offered Description" placeholder="Supplier's offered item description or model specification..." :rows="3" />
+            <FormTextarea v-model="row.deviation_note" label="Specification Deviation Note" placeholder="Any deviations from the RFQ technical specification..." :rows="3" />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </div>
+
+    <!-- TAB 3: Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id) -->
+    <div v-else-if="activeTab === 'docs'" class="form-card">
+      <div class="card-heading">
+        <h3 class="card-title">Required Bidder Documents</h3>
+        <p class="card-subtitle">
+          Synced directly to this supplier's RFQ compliance checklist. Documents already uploaded on the Supplier Portal appear here automatically.
+        </p>
+      </div>
+
+      <div class="docs-checklist-stack">
+        <div
+          v-for="req in selectedRfqRequiredDocs"
+          :key="req.id"
+          class="doc-checklist-row"
+        >
+          <div class="doc-checklist-meta">
+            <div class="doc-checklist-title-line">
+              <span class="doc-checklist-name">{{ getRequiredDocTypeLabel(req.document_type_lookup_value_id) }}</span>
+              <span v-if="req.is_knockout" class="doc-rule-tag doc-rule-tag--knockout">· Knockout</span>
+              <span v-else-if="req.is_mandatory" class="doc-rule-tag">· Mandatory</span>
+              <span v-else class="doc-rule-tag">· Optional</span>
+            </div>
+            <p v-if="req.description" class="doc-checklist-desc">{{ req.description }}</p>
+          </div>
+
+          <div class="doc-checklist-input">
+            <FormInput
+              v-if="docDraftMap[req.id]"
+              v-model="docDraftMap[req.id].attachment"
+              placeholder="Attach file ref (e.g. trade-license-2026.pdf)"
+            />
+          </div>
+
+          <div class="doc-checklist-status">
+            <BaseBadge
+              v-if="docDraftMap[req.id]?.reviewStatus && docDraftMap[req.id].reviewStatus !== 'not_uploaded'"
+              :color="getDocReviewColor(docDraftMap[req.id].reviewStatus as any)"
+              size="sm"
+            >
+              {{ getDocReviewLabel(docDraftMap[req.id].reviewStatus as any) }}
+            </BaseBadge>
+            <BaseBadge
+              v-else-if="docDraftMap[req.id]?.attachment?.trim()"
+              color="blue"
+              size="sm"
+            >
+              Ready to Sync
+            </BaseBadge>
+            <span v-else class="doc-empty-lbl">Not uploaded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.create-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.create-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tabs-row {
+  display: flex;
+  align-items: center;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.subtable-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.subtable-card--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.docs-checklist-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.doc-checklist-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.doc-checklist-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doc-checklist-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.doc-checklist-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.doc-rule-tag {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.doc-rule-tag--knockout {
+  color: var(--alias-color-text-error, #e7000b);
+  font-weight: 500;
+}
+
+.doc-checklist-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.doc-checklist-status {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 112px;
+}
+
+.doc-empty-lbl {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+@media (max-width: 820px) {
+  .doc-checklist-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .doc-checklist-status {
+    justify-content: flex-start;
+  }
+}
+
+.card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.sub-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.card-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.section-divider {
+  height: 1px;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+}
+
+.policy-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.accordion-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-accordion-header {
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.card-accordion-header.is-collapsed {
+  border-bottom: none;
+}
+
+.card-accordion-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.header-chevron {
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.card-accordion-body {
+  padding: 20px 24px;
+}
+
+.terms-rich-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rich-sub-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.modal-extra-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (max-width: 820px) {
+  .form-grid-2,
+  .form-grid-3,
+  .policy-checkboxes,
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

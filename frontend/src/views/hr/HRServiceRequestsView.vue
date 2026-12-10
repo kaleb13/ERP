@@ -12,6 +12,9 @@ import AppButton from '../../components/AppButton.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -31,6 +34,29 @@ import {
 } from './hrServiceRequestData';
 
 const router = useRouter();
+const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const handleBulkDeleteRequests = async () => {
+  const count = selectedIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? serviceRequestsData.value.find(r => r.id === selectedIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'HR Service Request' : 'HR Service Requests',
+    entityName: single ? `${single.code} — ${single.subject}` : `${count} selected service requests`,
+    count
+  });
+  if (!ok) return;
+  selectedIds.value.forEach(id => deleteServiceRequest(id));
+  toast.success(`Deleted ${count} service request${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
+
+const handleBulkExportRequests = () => {
+  const count = selectedIds.value.length;
+  toast.success(`Exported ${count} service request${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
 
 // ─── BREADCRUMBS (Rule 3: Exact Sidebar Page Name Only) ───────────────────
 const breadcrumbs = [
@@ -729,6 +755,20 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
         </div>
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedIds.length > 0"
+      :selected-count="selectedIds.length"
+      :total-count="filteredRequests.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedIds = filteredRequests.map(r => r.id))"
+      @delete="handleBulkDeleteRequests"
+      @export="handleBulkExportRequests"
+      @clear="selectedIds = []"
+    />
   </div>
 </template>
 
@@ -738,7 +778,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -760,19 +800,19 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .metric-interactive:hover {
   transform: translateY(-1px);
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .metric-active {
-  border-color: #0B529C !important;
+  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
   box-shadow: 0 0 0 1px #0B529C !important;
 }
 
 /* Table Card Wrapper (Rule 10) */
 .table-card-wrapper {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
@@ -784,7 +824,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
@@ -795,7 +835,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .btn-primary-add:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .table-search-box {
@@ -808,7 +848,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -816,17 +856,17 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   width: 100%;
   height: 38px;
   padding: 0 12px 0 34px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: border-color 0.15s ease;
 }
 
 .search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -840,27 +880,27 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .th-checkbox,
@@ -887,12 +927,12 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040; /* Rule 9: Secondary Color for Name/Subject */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 9: Secondary Color for Name/Subject */
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
@@ -900,17 +940,17 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #737373; /* Rule 5/9: Tertiary for right columns */
+  color: var(--alias-color-text-tertiary, #737373); /* Rule 5/9: Tertiary for right columns */
 }
 
 .table-sub-tertiary {
   display: block;
   font-size: 11.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .tertiary-text {
-  color: #737373; /* Rule 5/9 */
+  color: var(--alias-color-text-tertiary, #737373); /* Rule 5/9 */
   font-size: 12.5px;
 }
 
@@ -919,13 +959,13 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 12px;
   font-weight: 500;
 }
 
 .link-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Action Dropdown Menu */
@@ -950,14 +990,14 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #0B529C;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .action-menu-dropdown {
@@ -966,8 +1006,8 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   top: 100%;
   margin-top: 4px;
   width: 175px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -984,24 +1024,24 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   border: none;
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .menu-item:hover {
-  background-color: #fafafa;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .menu-item-danger {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .menu-item-danger:hover {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* Empty State */
@@ -1012,19 +1052,19 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .empty-icon {
   margin: 0 auto 12px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .empty-sub {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1057,7 +1097,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   width: 680px;
   max-width: 95vw;
   max-height: 90vh;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -1070,7 +1110,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .ticket-badge-row {
@@ -1083,8 +1123,8 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .ticket-code-pill {
   font-size: 12px;
   font-weight: 600;
-  color: #0B529C;
-  background-color: #eff6ff;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -1093,21 +1133,21 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close-modal {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
 }
 
 .btn-close-modal:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-body-scroll {
@@ -1119,8 +1159,8 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .info-block-card {
-  background: #fafafa;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 16px;
 }
@@ -1131,7 +1171,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .requester-grid {
@@ -1143,7 +1183,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .field-label {
   display: block;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 2px;
 }
 
@@ -1151,13 +1191,13 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   margin: 0;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .desc-text {
   margin: 0;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
 }
 
@@ -1174,24 +1214,24 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .btn-reassign {
   height: 38px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   cursor: pointer;
 }
 
 .btn-reassign:hover {
-  background-color: #fafafa;
-  border-color: #0B529C;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .letter-fulfillment-box {
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
   padding: 12px 16px;
   display: flex;
@@ -1200,7 +1240,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .letter-box-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -1209,7 +1249,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   margin-bottom: 2px;
 }
 
@@ -1223,14 +1263,14 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .resolved-timestamp {
   margin: 8px 0 0 0;
   font-size: 11.5px;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
   font-style: italic;
 }
 
 .detail-footer {
   padding: 14px 24px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1239,11 +1279,11 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .btn-cancel {
   height: 38px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
@@ -1259,7 +1299,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1269,7 +1309,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .btn-resolve-primary:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-close-ticket {

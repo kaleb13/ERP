@@ -76,19 +76,14 @@ Before creating or auditing any view, the agent MUST explicitly execute and veri
 
 ---
 
-## 5. Conditional & Nullable-Bound Schema Fields (`<FormCheckboxCard />`)
+## 5. Strict Schema-to-Control Fidelity (`<FormCheckboxCard />`, Plain Checkboxes, & Backend Fields)
 
-When reading a SQL schema, watch for **two recurring conditional column patterns**:
-
-1. **Nullable Limit / Sentinel Columns** (where `NULL` means *"no limit / open-ended / applies to all"*):
-   - Examples: `minimum_amount` (`NULL = no floor`), `maximum_amount` (`NULL = unlimited`), `authority_ceiling` (`NULL = unlimited`), `effective_to` (`NULL = still in force`).
-   - **UI Mapping**: Use `<FormCheckboxCard :expand-when-checked="false" />`.
-     - **Checked (`true`) = Collapsed** (`#FAFAFA` background + `#E5E5E5` border) → submits `NULL` to the schema.
-     - **Unchecked (`false`) = Expanded** (`#FFFFFF` background + `#E5E5E5` border) → reveals the required numeric/date input inside the card.
-2. **Boolean-Gated Feature Columns** (where a `bool` flag activates one or more companion parameters):
-   - Examples: `requires_guarantee` + `guarantee_percent`, `auto_match_enabled` + tolerance thresholds, `has_probation` + `probation_days`.
-   - **UI Mapping**: Use `<FormCheckboxCard :expand-when-checked="true" />` *(default)*.
-     - **Unchecked (`false`) = Collapsed** (`#FAFAFA` background + `#E5E5E5` border) → hides irrelevant companion fields.
-     - **Checked (`true`) = Expanded** (`#FFFFFF` background + `#E5E5E5` border) → reveals the companion inputs inside the card.
-
-**Strict Anti-Pattern**: ❌ Do NOT render permanently visible disabled `<FormInput :disabled="..." />` fields detached from a separate checkbox row when `<FormCheckboxCard />` can cleanly enclose and toggle the conditional input.
+1. **`<FormCheckboxCard />` Requires an Actual SQL `bool` Column**:
+   - Use `<FormCheckboxCard :expand-when-checked="true" />` **ONLY** when the SQL schema defines a real `bool` column that gates one or more dependent companion inputs (e.g., `RfqTenderDetail.bid_bond_required` gating `bid_bond_percent` / `bid_bond_amount` / `bid_bond_validity_days`, or `FrameworkAgreement.price_revision_allowed` / `auto_renew`).
+   - ❌ **NEVER invent phantom/synthetic booleans** for nullable scalar, date, or FK columns (`minimum_amount`, `maximum_amount`, `minimum_pass_score`, `performance_bond_percent`, `document_fee`, `expires_at`, `maximum_order_value`, `revised_from_id`, `negotiated_at`). Nullable columns MUST be rendered directly as plain optional `<FormInput>` / `<FormSelect>` controls (blank = `NULL`).
+2. **Standalone Booleans Have Zero Card Background**:
+   - Plain `bool` flags without dependent inputs (`is_knockout`, `is_sealed`, `is_two_envelope`, `is_alternative_offer`, etc.) MUST use plain `<FormCheckbox />` directly on the white card surface — **NEVER** wrapped in a `#FAFAFA` bordered card/slot box.
+3. **Zero Backend-Managed Fields in Create Forms**:
+   - Never expose backend-generated codes/numbers (`code`, `*_number`, `revision_number`), workflow status lookups (`*_status_lookup_value_id`), actor/timestamp stamps (`submitted_at`, `approved_at`, `recommended_at`, `verified_at`, `evaluated_by`, `received_by`), or derived/computed totals (`subtotal`, `grand_total`, `evaluated_total`, `overall_score`, `supplier_rating_band_id`) as inputs on Create forms.
+4. **Strict 3-Word Create Form Primary CTA Vocabulary**:
+   - Every Create form's top-right primary button MUST strictly read **`Save`**, **`Submit`**, or **`Request`** — zero extra words or variants.

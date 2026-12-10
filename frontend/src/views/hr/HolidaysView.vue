@@ -544,7 +544,7 @@ const handleBatchDelete = () => {
 <style scoped>
 .holidays-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -561,7 +561,7 @@ const handleBatchDelete = () => {
 
 .view-mode-toggle {
   display: flex;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px;
   border-radius: 8px;
 }
@@ -573,7 +573,7 @@ const handleBatchDelete = () => {
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border: none;
   background: transparent;
   cursor: pointer;
@@ -581,8 +581,8 @@ const handleBatchDelete = () => {
 }
 
 .btn-toggle-view.active {
-  background: #ffffff;
-  color: #0B529C;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
@@ -592,7 +592,7 @@ const handleBatchDelete = () => {
   gap: 0.5rem;
   height: 38px;
   padding: 0 1rem;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -603,12 +603,12 @@ const handleBatchDelete = () => {
 }
 
 .btn-create-holiday:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .table-subnav {
   padding: 0 1.25rem 0.5rem 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* Table */
@@ -626,11 +626,11 @@ const handleBatchDelete = () => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -638,16 +638,16 @@ const handleBatchDelete = () => {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .th-checkbox, .td-checkbox {
@@ -659,7 +659,7 @@ const handleBatchDelete = () => {
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
   accent-color: #0B529C;
   cursor: pointer;
 }
@@ -672,29 +672,29 @@ const handleBatchDelete = () => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 1px;
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .plain-cell-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .ethiopian-calendar-tag {
   font-size: 12px;
   font-weight: 500;
-  color: #0B529C;
-  background: #f0f7ff;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -702,7 +702,7 @@ const handleBatchDelete = () => {
 .paid-indicator {
   font-size: 12px;
   font-weight: 600;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Actions */
@@ -725,14 +725,14 @@ const handleBatchDelete = () => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -740,8 +740,8 @@ const handleBatchDelete = () => {
   top: 100%;
   right: 0;
   width: 140px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -755,7 +755,7 @@ const handleBatchDelete = () => {
   width: 100%;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -764,7 +764,7 @@ const handleBatchDelete = () => {
 }
 
 .action-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Date-Square Cards Grid */
@@ -776,8 +776,8 @@ const handleBatchDelete = () => {
 }
 
 .holiday-card-item {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -787,7 +787,7 @@ const handleBatchDelete = () => {
 }
 
 .holiday-card-item:hover {
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
@@ -795,8 +795,8 @@ const handleBatchDelete = () => {
   width: 68px;
   height: 68px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -808,19 +808,19 @@ const handleBatchDelete = () => {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .date-day {
   font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .date-year {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .holiday-card-details {
@@ -831,7 +831,7 @@ const handleBatchDelete = () => {
 .card-en-name {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -840,13 +840,13 @@ const handleBatchDelete = () => {
 
 .card-am-name {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .card-code-sub {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin: 2px 0 0 0;
 }
 
@@ -863,8 +863,8 @@ const handleBatchDelete = () => {
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #f1f5f9;
-  color: #737373;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tag-paid {
@@ -872,8 +872,8 @@ const handleBatchDelete = () => {
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .tag-recurring {
@@ -881,9 +881,9 @@ const handleBatchDelete = () => {
   font-weight: 500;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #f8fafc;
-  color: #737373;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .quick-form-grid {

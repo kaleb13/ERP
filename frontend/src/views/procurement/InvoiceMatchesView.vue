@@ -1,0 +1,962 @@
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  GitCompare,
+  ArrowUp,
+  ArrowDown,
+  MoreVertical,
+  Eye,
+  Send,
+  Trash2,
+  Receipt,
+  CheckCircle2,
+  AlertTriangle,
+  Scale
+} from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import AppDataTable from '../../components/AppDataTable.vue';
+import { type ColumnDef, type SortOption } from '../../components/BaseTable.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
+import MetricCard from '../../components/MetricCard.vue';
+import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { formatDisplayDate } from '../../utils/dateFormat';
+import {
+  supplierInvoicesStore,
+  invoiceMatchesStore,
+  apHandoversStore,
+  matchResultOptions,
+  matchTypeOptions,
+  matchStatusOptions,
+  getUnresolvedBlockingCount,
+  hasUnresolvedBlockingExceptions,
+  executeInvoiceMatchEngine,
+  queueApHandoverFromMatch,
+  deleteInvoiceMatchRun,
+  formatCurrency,
+  formatMatchTypeLabel,
+  formatMatchResultLabel,
+  formatMatchStatusLabel,
+  getMatchTypeBadgeColor,
+  getMatchResultBadgeColor,
+  getMatchStatusBadgeColor,
+  type InvoiceMatchRecord,
+  type MatchType
+} from './invoiceMatchingData';
+
+const router = useRouter();
+const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Invoice Matches' }];
+
+// ─── 4 Bare KPI Cards on #FAFAFA Canvas ─────────────────────────────────────
+const metrics = computed(() => {
+  const active = invoiceMatchesStore.value.filter(
+    (m) => m.state === 'active' && m.status !== 'cancelled'
+  );
+  const autoCount = active.filter((m) => m.is_automatic).length;
+  const clearedCount = active.filter((m) => ['completed', 'approved'].includes(m.status)).length;
+  const blockingExceptions = active.reduce((sum, m) => sum + getUnresolvedBlockingCount(m.id), 0);
+  const totalVariance = active.reduce((sum, m) => sum + Math.abs(m.total_variance_amount), 0);
+  return {
+    activeCount: active.length,
+    autoCount,
+    manualCount: active.length - autoCount,
+    clearedCount,
+    blockingExceptions,
+    totalVariance
+  };
+});
+
+// ─── Table State ────────────────────────────────────────────────────────────
+const searchQuery = ref('');
+const filterResult = ref('');
+const filterType = ref('');
+const filterStatus = ref('');
+const filterState = ref('');
+const sortKey = ref('matched_at');
+const sortOrder = ref<'asc' | 'desc'>('desc');
+const currentPage = ref(1);
+const perPage = ref(10);
+const selectedIds = ref<number[]>([]);
+
+const stateFilterOptions = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' }
+];
+
+watch([searchQuery, filterResult, filterType, filterStatus, filterState], () => {
+  currentPage.value = 1;
+});
+
+const columns = ref<ColumnDef[]>([
+  { key: 'match_number', label: 'Match Run', visible: true, hideable: false },
+  { key: 'supplier_name', label: 'Supplier', visible: true },
+  { key: 'match_type', label: 'Match Type', visible: true },
+  { key: 'result', label: 'Result', visible: true },
+  { key: 'total_variance_amount', label: 'Total Variance', visible: true },
+  { key: 'status', label: 'Status', visible: true },
+  { key: 'matched_at', label: 'Matched Date', visible: false },
+  { key: 'po_amount', label: 'PO Amount', visible: false },
+  { key: 'invoiced_amount', label: 'Invoiced Amount', visible: false },
+  { key: 'open_exceptions', label: 'Blocking', visible: false },
+  { key: 'state', label: 'State', visible: false },
+  { key: 'actions', label: 'Actions', visible: true, hideable: false }
+]);
+
+const sortOptions: SortOption[] = [
+  { key: 'matched_at', label: 'Matched Date' },
+  { key: 'match_number', label: 'Match #' },
+  { key: 'supplier_name', label: 'Supplier' },
+  { key: 'total_variance_amount', label: 'Total Variance' },
+  { key: 'status', label: 'Status' }
+];
+
+const toggleSort = (key: string) => {
+  if (sortKey.value === key) {
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortKey.value = key;
+    sortOrder.value = 'asc';
+  }
+};
+
+const isColVisible = (key: string) => {
+  const col = columns.value.find((c) => c.key === key);
+  return col ? col.visible !== false : true;
+};
+
+const visibleColCount = computed(() => columns.value.filter((c) => c.visible !== false).length);
+
+const handleToggleCol = (key: string) => {
+  const col = columns.value.find((c) => c.key === key);
+  if (col && col.hideable !== false) col.visible = col.visible === false;
+};
+
+const activeFilterCount = computed(
+  () =>
+    [filterResult.value, filterType.value, filterStatus.value, filterState.value].filter(Boolean)
+      .length
+);
+
+const resetFilters = () => {
+  searchQuery.value = '';
+  filterResult.value = '';
+  filterType.value = '';
+  filterStatus.value = '';
+  filterState.value = '';
+  currentPage.value = 1;
+};
+
+// ─── Filtering, Sorting & Pagination ────────────────────────────────────────
+const filteredRecords = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  return invoiceMatchesStore.value.filter((row) => {
+    if (filterResult.value && row.result !== filterResult.value) return false;
+    if (filterType.value && row.match_type !== filterType.value) return false;
+    if (filterStatus.value && row.status !== filterStatus.value) return false;
+    if (filterState.value && row.state !== filterState.value) return false;
+    if (!q) return true;
+    const hay = [
+      row.match_number,
+      row.supplier_invoice_number,
+      row.purchase_order_number || '',
+      row.supplier_name
+    ]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+});
+
+const sortedRecords = computed(() => {
+  const arr = [...filteredRecords.value];
+  const dir = sortOrder.value === 'asc' ? 1 : -1;
+  arr.sort((a, b) => {
+    if (sortKey.value === 'total_variance_amount') {
+      return (a.total_variance_amount - b.total_variance_amount) * dir;
+    }
+    const va = String((a as unknown as Record<string, unknown>)[sortKey.value] || '');
+    const vb = String((b as unknown as Record<string, unknown>)[sortKey.value] || '');
+    return va.localeCompare(vb) * dir;
+  });
+  return arr;
+});
+
+const paginatedRecords = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return sortedRecords.value.slice(start, start + perPage.value);
+});
+
+// ─── Selection & Batch Actions ──────────────────────────────────────────────
+const isAllSelected = computed(
+  () =>
+    paginatedRecords.value.length > 0 &&
+    paginatedRecords.value.every((r) => selectedIds.value.includes(r.id))
+);
+
+const isPartiallySelected = computed(
+  () =>
+    paginatedRecords.value.some((r) => selectedIds.value.includes(r.id)) && !isAllSelected.value
+);
+
+const toggleSelectAll = (checked: boolean) => {
+  const pageIds = paginatedRecords.value.map((r) => r.id);
+  if (checked) {
+    selectedIds.value = Array.from(new Set([...selectedIds.value, ...pageIds]));
+  } else {
+    selectedIds.value = selectedIds.value.filter((id) => !pageIds.includes(id));
+  }
+};
+
+const selectAllFiltered = () => {
+  selectedIds.value = filteredRecords.value.map((r) => r.id);
+};
+
+const toggleSelectRow = (id: number) => {
+  selectedIds.value = selectedIds.value.includes(id)
+    ? selectedIds.value.filter((x) => x !== id)
+    : [...selectedIds.value, id];
+};
+
+const handleBatchDelete = async () => {
+  const ids = [...selectedIds.value];
+  if (ids.length === 0) return;
+  const confirmed = await confirmDelete({
+    entityType: 'Invoice Match',
+    count: ids.length,
+    message: 'Only unlocked Draft or Rejected match runs without an AP Handover can be deleted.'
+  });
+  if (!confirmed) return;
+  let removed = 0;
+  let blocked = 0;
+  for (const id of ids) {
+    const res = deleteInvoiceMatchRun(id);
+    if (res.ok) removed++;
+    else blocked++;
+  }
+  selectedIds.value = [];
+  if (removed > 0) toast.success(`Deleted ${removed} match run(s).`);
+  if (blocked > 0) toast.warning(`${blocked} locked match run(s) could not be deleted.`);
+};
+
+const canPrepareHandover = (row: InvoiceMatchRecord): boolean => {
+  if (row.state !== 'active' || row.superseded_by_match_id) return false;
+  if (!['completed', 'approved'].includes(row.status)) return false;
+  if (hasUnresolvedBlockingExceptions(row.id)) return false;
+  const exists = apHandoversStore.value.some(
+    (h) =>
+      (h.invoice_match_id === row.id ||
+        h.supplier_invoice_reference_id === row.supplier_invoice_reference_id) &&
+      h.status !== 'cancelled'
+  );
+  return !exists;
+};
+
+const handleDeleteRow = async (row: InvoiceMatchRecord) => {
+  const confirmed = await confirmDelete({
+    entityType: 'Invoice Match',
+    entityName: `${row.match_number} (${row.supplier_invoice_number})`
+  });
+  if (!confirmed) return;
+  const res = deleteInvoiceMatchRun(row.id);
+  if (res.ok) {
+    selectedIds.value = selectedIds.value.filter((id) => id !== row.id);
+    toast.success(`Deleted ${row.match_number}.`);
+  } else {
+    toast.error(res.error || 'Could not delete match run.');
+  }
+};
+
+const getRowActionItems = (row: InvoiceMatchRecord): DropdownMenuItem[] => {
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'view',
+      label: 'View Details',
+      icon: Eye,
+      onClick: () => router.push(`/procurement/invoice-matches/${row.id}`)
+    },
+    {
+      key: 'invoice',
+      label: 'Open Supplier Invoice',
+      icon: Receipt,
+      onClick: () => router.push(`/procurement/invoices/${row.supplier_invoice_reference_id}`)
+    }
+  ];
+
+  if (canPrepareHandover(row)) {
+    items.push({
+      key: 'handover',
+      label: 'Prepare AP Handover',
+      icon: Send,
+      onClick: () => {
+        const res = queueApHandoverFromMatch(row.id);
+        if (res.error || !res.handover) {
+          toast.error(res.error || 'Could not prepare AP handover.');
+          return;
+        }
+        toast.success(`Prepared ${res.handover.handover_number}.`);
+        router.push(`/procurement/ap-handovers/${res.handover.id}`);
+      }
+    });
+  }
+
+  if (['draft', 'rejected', 'cancelled'].includes(row.status)) {
+    items.push(
+      { key: 'div-del', label: '', divider: true },
+      {
+        key: 'delete',
+        label: 'Delete Match Run',
+        icon: Trash2,
+        destructive: true,
+        onClick: () => handleDeleteRow(row)
+      }
+    );
+  }
+
+  return items;
+};
+
+// ─── Run New Match Modal ────────────────────────────────────────────────────
+const runMatchModalOpen = ref(false);
+const runMatchForm = ref({
+  invoiceId: '',
+  matchType: '',
+  notes: ''
+});
+
+const matchableInvoiceOptions = computed(() =>
+  supplierInvoicesStore.value
+    .filter(
+      (i) =>
+        i.state === 'active' &&
+        !['cancelled', 'rejected', 'handed_over', 'returned_to_supplier'].includes(i.status)
+    )
+    .map((i) => ({
+      value: String(i.id),
+      label: `${i.supplier_invoice_number} — ${i.supplier_name} (${formatCurrency(i.grand_total, i.currency_code)})`
+    }))
+);
+
+const matchTypeOverrideOptions = [
+  { value: '', label: 'Auto-Derive from Category Policy' },
+  ...matchTypeOptions
+];
+
+const openRunMatchModal = () => {
+  runMatchForm.value = {
+    invoiceId: matchableInvoiceOptions.value[0]?.value || '',
+    matchType: '',
+    notes: ''
+  };
+  runMatchModalOpen.value = true;
+};
+
+const submitRunMatch = () => {
+  if (!runMatchForm.value.invoiceId) {
+    toast.error('Select a supplier invoice first.');
+    return;
+  }
+  const res = executeInvoiceMatchEngine({
+    invoiceId: Number(runMatchForm.value.invoiceId),
+    matchTypeOverride: (runMatchForm.value.matchType || null) as MatchType | null,
+    notes: runMatchForm.value.notes || undefined
+  });
+  if ('error' in res) {
+    toast.error(res.error);
+    return;
+  }
+  runMatchModalOpen.value = false;
+  toast.success(`Match ${res.match.match_number} created.`);
+  router.push(`/procurement/invoice-matches/${res.match.id}`);
+};
+</script>
+
+<template>
+  <div class="list-page">
+    <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+
+    <!-- Bare 4 KPI Cards on #FAFAFA Canvas -->
+    <div class="metrics-grid">
+      <MetricCard
+        label="Active Match Runs"
+        :value="metrics.activeCount"
+        :subtext="`${metrics.autoCount} automatic · ${metrics.manualCount} manual`"
+        :icon="GitCompare"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Cleared for AP"
+        :value="metrics.clearedCount"
+        subtext="Completed or approved matches"
+        :icon="CheckCircle2"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Blocking Exceptions"
+        :value="metrics.blockingExceptions"
+        subtext="Unresolved variances blocking sign-off"
+        :icon="AlertTriangle"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Total Variance"
+        :value="formatCurrency(metrics.totalVariance, 'ETB')"
+        subtext="Combined price & quantity variance"
+        :icon="Scale"
+        :show-menu="false"
+      />
+    </div>
+
+    <AppDataTable
+      title="Invoice Matches"
+      subtitle="Audit 2-way, 3-way, and 4-way variance checks against POs, accepted receipts, and tolerance rules."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search match..."
+      :showFilter="true"
+      :filterCount="activeFilterCount"
+      :showSort="true"
+      :sortOptions="sortOptions"
+      v-model:currentSort="sortKey"
+      v-model:sortOrder="sortOrder"
+      :showColumns="true"
+      :columns="columns"
+      :showFullscreen="true"
+      :totalEntries="sortedRecords.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+      @toggleColumn="handleToggleCol"
+      @resetFilter="resetFilters"
+    >
+      <template #actions>
+        <AppButton variant="primary" size="sm" @click="openRunMatchModal">
+          <template #icon-left><GitCompare :size="15" /></template>
+          Run New Match
+        </AppButton>
+      </template>
+
+      <template #filter-panel>
+        <div class="filter-panel-grid">
+          <FormSelect
+            v-model="filterResult"
+            label="Match Result"
+            placeholder="All Results"
+            :options="matchResultOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterType"
+            label="Match Type"
+            placeholder="All Match Types"
+            :options="matchTypeOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterStatus"
+            label="Status"
+            placeholder="All Statuses"
+            :options="matchStatusOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterState"
+            label="State"
+            placeholder="All States"
+            :options="stateFilterOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+        </div>
+      </template>
+
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th v-if="isColVisible('match_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+                <FormCheckbox
+                  :modelValue="isAllSelected"
+                  :indeterminate="isPartiallySelected"
+                  aria-label="Select all matches"
+                  @click.stop
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
+                />
+                <button type="button" class="th-sort-btn" @click="toggleSort('match_number')">
+                  <span>Match Run</span>
+                  <ArrowUp
+                    v-if="sortKey === 'match_number' && sortOrder === 'asc'"
+                    :size="16"
+                    class="th-sort-icon"
+                  />
+                  <ArrowDown
+                    v-else-if="sortKey === 'match_number' && sortOrder === 'desc'"
+                    :size="16"
+                    class="th-sort-icon"
+                  />
+                </button>
+              </div>
+            </th>
+
+            <th v-if="isColVisible('supplier_name')">
+              <button type="button" class="th-sort-btn" @click="toggleSort('supplier_name')">
+                <span>Supplier</span>
+                <ArrowUp
+                  v-if="sortKey === 'supplier_name' && sortOrder === 'asc'"
+                  :size="16"
+                  class="th-sort-icon"
+                />
+                <ArrowDown
+                  v-else-if="sortKey === 'supplier_name' && sortOrder === 'desc'"
+                  :size="16"
+                  class="th-sort-icon"
+                />
+              </button>
+            </th>
+
+            <th v-if="isColVisible('match_type')">Match Type</th>
+            <th v-if="isColVisible('result')">Result</th>
+
+            <th v-if="isColVisible('total_variance_amount')" class="th-right">
+              <button
+                type="button"
+                class="th-sort-btn th-sort-btn--right"
+                @click="toggleSort('total_variance_amount')"
+              >
+                <span>Total Variance</span>
+                <ArrowUp
+                  v-if="sortKey === 'total_variance_amount' && sortOrder === 'asc'"
+                  :size="16"
+                  class="th-sort-icon"
+                />
+                <ArrowDown
+                  v-else-if="sortKey === 'total_variance_amount' && sortOrder === 'desc'"
+                  :size="16"
+                  class="th-sort-icon"
+                />
+              </button>
+            </th>
+
+            <th v-if="isColVisible('status')">Status</th>
+
+            <th v-if="isColVisible('matched_at')">Matched Date</th>
+            <th v-if="isColVisible('po_amount')" class="th-right">PO Amount</th>
+            <th v-if="isColVisible('invoiced_amount')" class="th-right">Invoiced Amount</th>
+            <th v-if="isColVisible('open_exceptions')" class="th-right">Blocking</th>
+            <th v-if="isColVisible('state')">State</th>
+            <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr v-if="paginatedRecords.length === 0">
+            <td :colspan="visibleColCount" class="empty-row-cell">
+              <div class="empty-state-box">
+                <GitCompare :size="28" class="empty-state-icon" />
+                <p class="empty-state-title">No invoice matches found</p>
+                <p class="empty-state-sub">Adjust filters or run a match against a registered invoice.</p>
+              </div>
+            </td>
+          </tr>
+
+          <tr
+            v-for="row in paginatedRecords"
+            :key="row.id"
+            class="erp-row"
+            :class="{ 'row-selected': selectedIds.includes(row.id) }"
+            @click="router.push(`/procurement/invoice-matches/${row.id}`)"
+          >
+            <td v-if="isColVisible('match_number')" class="td-lead">
+              <div class="lead-cell-wrap">
+                <FormCheckbox
+                  :modelValue="selectedIds.includes(row.id)"
+                  :aria-label="`Select ${row.match_number}`"
+                  @click.stop
+                  @update:modelValue="() => toggleSelectRow(row.id)"
+                />
+                <div class="lead-text-stack">
+                  <span class="cell-primary-title tabular-nums">{{ row.match_number }}</span>
+                  <span class="cell-subtext tabular-nums">
+                    {{ row.supplier_invoice_number }} · {{ row.purchase_order_number || 'Non-PO' }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <td v-if="isColVisible('supplier_name')">
+              <div class="supplier-inline">
+                <BaseAvatar :name="row.supplier_name" size="xs" />
+                <span class="cell-tertiary-text cell-truncate">{{ row.supplier_name }}</span>
+              </div>
+            </td>
+
+            <td v-if="isColVisible('match_type')">
+              <BaseBadge :color="getMatchTypeBadgeColor(row.match_type)" size="sm">
+                {{ formatMatchTypeLabel(row.match_type) }}
+              </BaseBadge>
+            </td>
+
+            <td v-if="isColVisible('result')">
+              <BaseBadge :color="getMatchResultBadgeColor(row.result)" size="sm">
+                {{ formatMatchResultLabel(row.result) }}
+              </BaseBadge>
+            </td>
+
+            <td v-if="isColVisible('total_variance_amount')" class="td-right">
+              <span class="cell-amount-text tabular-nums">
+                {{ formatCurrency(row.total_variance_amount, 'ETB') }}
+              </span>
+            </td>
+
+            <td v-if="isColVisible('status')">
+              <BaseBadge :color="getMatchStatusBadgeColor(row.status)" size="sm">
+                {{ formatMatchStatusLabel(row.status) }}
+              </BaseBadge>
+            </td>
+
+            <td v-if="isColVisible('matched_at')">
+              <span class="cell-tertiary-text tabular-nums">
+                {{ formatDisplayDate(row.matched_at.slice(0, 10)) }}
+              </span>
+            </td>
+
+            <td v-if="isColVisible('po_amount')" class="td-right">
+              <span class="cell-tertiary-text tabular-nums">
+                {{ formatCurrency(row.po_amount, 'ETB') }}
+              </span>
+            </td>
+
+            <td v-if="isColVisible('invoiced_amount')" class="td-right">
+              <span class="cell-tertiary-text tabular-nums">
+                {{ formatCurrency(row.invoiced_amount, 'ETB') }}
+              </span>
+            </td>
+
+            <td v-if="isColVisible('open_exceptions')" class="td-right">
+              <span class="cell-tertiary-text tabular-nums">
+                {{ getUnresolvedBlockingCount(row.id) }}
+              </span>
+            </td>
+
+            <td v-if="isColVisible('state')">
+              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+                {{ row.state === 'active' ? 'Active' : 'Inactive' }}
+              </BaseBadge>
+            </td>
+
+            <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
+              <BaseDropdownMenu :items="getRowActionItems(row)" align="right" minWidth="210px">
+                <template #trigger="{ toggle }">
+                  <button
+                    type="button"
+                    class="btn-action-dots"
+                    aria-label="Row actions"
+                    @click.stop="toggle"
+                  >
+                    <MoreVertical :size="18" />
+                  </button>
+                </template>
+              </BaseDropdownMenu>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </AppDataTable>
+
+    <TableFloatingBar
+      :show="selectedIds.length > 0"
+      :selectedCount="selectedIds.length"
+      :totalCount="filteredRecords.length"
+      :showChangeStatus="false"
+      :showActivate="false"
+      :showDuplicate="false"
+      :showEdit="false"
+      :showExport="false"
+      :showMore="false"
+      :showDeactivate="false"
+      :showDelete="true"
+      @selectAll="selectAllFiltered"
+      @clear="selectedIds = []"
+      @close="selectedIds = []"
+      @delete="handleBatchDelete"
+    />
+
+    <!-- Run New Match Modal -->
+    <QuickCreateModal
+      v-model:show="runMatchModalOpen"
+      title="Run Invoice Match"
+      save-label="Execute Match"
+      :show-expand-button="false"
+      width="md"
+      @save="submitRunMatch"
+    >
+      <div class="modal-stack">
+        <FormSelect
+          v-model="runMatchForm.invoiceId"
+          label="Supplier Invoice"
+          :options="matchableInvoiceOptions"
+          placeholder="Select Invoice"
+          :required="true"
+          :teleport="true"
+        />
+        <FormSelect
+          v-model="runMatchForm.matchType"
+          label="Match Type Override"
+          :options="matchTypeOverrideOptions"
+          :teleport="true"
+        />
+        <FormTextarea
+          v-model="runMatchForm.notes"
+          label="Run Notes (Optional)"
+          :rows="3"
+        />
+      </div>
+    </QuickCreateModal>
+  </div>
+</template>
+
+<style scoped>
+.list-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1080px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.filter-panel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.filter-panel-grid > * {
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.erp-table thead th {
+  height: 36px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  white-space: nowrap;
+}
+
+.erp-table tbody td {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.erp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.erp-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.erp-row:hover {
+  background: var(--alias-color-background-hover, #f5f5f5);
+}
+
+.erp-row.row-selected {
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+}
+
+.th-lead,
+.td-lead {
+  padding-left: 24px !important;
+  min-width: 230px;
+}
+
+.th-right,
+.td-right {
+  text-align: right !important;
+}
+
+.th-actions,
+.td-actions {
+  width: 80px;
+  text-align: center !important;
+  padding-right: 24px !important;
+}
+
+.lead-cell-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lead-text-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cell-primary-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.cell-subtext {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.cell-tertiary-text {
+  font-size: 13px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.cell-amount-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.cell-truncate {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.th-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.th-sort-btn--right {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.th-sort-icon {
+  color: var(--alias-color-icon-secondary, #404040);
+  flex-shrink: 0;
+}
+
+.btn-action-dots {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-icon-secondary, #404040);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none !important;
+}
+
+.btn-action-dots:hover {
+  background: var(--alias-color-background-hover, #f5f5f5);
+}
+
+.empty-row-cell {
+  padding: 44px 24px !important;
+  text-align: center;
+}
+
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.empty-state-icon {
+  color: var(--alias-color-icon-tertiary, #737373);
+  margin-bottom: 4px;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.empty-state-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+</style>

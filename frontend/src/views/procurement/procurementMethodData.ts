@@ -275,6 +275,23 @@ export const entityOptions = [
   { value: '4', label: 'Adama Referral Center' }
 ];
 
+export const methodEntityOptions = [
+  { value: '', label: 'All Entities (Shared)' },
+  ...entityOptions
+];
+
+export const currencyOptions = [
+  { value: 'ETB', label: 'ETB — Ethiopian Birr' },
+  { value: 'USD', label: 'USD — US Dollar' },
+  { value: 'EUR', label: 'EUR — Euro' },
+  { value: 'GBP', label: 'GBP — British Pound' }
+];
+
+export const getEntityName = (entityId: number | null | undefined): string => {
+  if (!entityId) return 'All Entities (Shared)';
+  return entityOptions.find((e) => e.value === String(entityId))?.label ?? `Entity #${entityId}`;
+};
+
 export const governanceStatusOptions = [
   { value: 'acceptForAll', label: 'Shared with All Subsidiaries' },
   { value: 'acceptForThis', label: 'Restricted to Owning Entity' },

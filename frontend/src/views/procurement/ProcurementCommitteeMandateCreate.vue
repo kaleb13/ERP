@@ -20,7 +20,6 @@ import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
 import {
@@ -62,10 +61,8 @@ const form = ref({
   committee_id: '',
   purpose: '' as ProcurementCommitteePurpose | '',
   quorum: 3,
-  no_floor: false,
-  minimum_amount: 0 as number | null,
-  is_unlimited: true,
-  maximum_amount: null as number | null,
+  minimum_amount: '' as number | '',
+  maximum_amount: '' as number | '',
   procurement_category_id: '',
   procurement_unit_id: '',
   entity_id: '2',
@@ -108,37 +105,14 @@ watch(
     if (form.value.committee_id) fieldErrors.value.committee_id = undefined;
     if (form.value.purpose) fieldErrors.value.purpose = undefined;
     if (form.value.quorum >= 1) fieldErrors.value.quorum = undefined;
-    if (form.value.no_floor || (form.value.minimum_amount !== null && form.value.minimum_amount >= 0)) {
-      fieldErrors.value.minimum_amount = undefined;
-    }
+    fieldErrors.value.minimum_amount = undefined;
+    fieldErrors.value.maximum_amount = undefined;
     if (form.value.effective_from) fieldErrors.value.effective_from = undefined;
     if (!form.value.effective_to || form.value.effective_to >= form.value.effective_from) {
       fieldErrors.value.effective_to = undefined;
     }
   },
   { deep: true }
-);
-
-watch(
-  () => form.value.no_floor,
-  (val) => {
-    if (val) {
-      form.value.minimum_amount = null;
-      fieldErrors.value.minimum_amount = undefined;
-    } else if (form.value.minimum_amount === null) {
-      form.value.minimum_amount = 0;
-    }
-  }
-);
-
-watch(
-  () => form.value.is_unlimited,
-  (val) => {
-    if (val) {
-      form.value.maximum_amount = null;
-      fieldErrors.value.maximum_amount = undefined;
-    }
-  }
 );
 
 onMounted(() => {
@@ -149,10 +123,8 @@ onMounted(() => {
         committee_id: String(existing.committee_id),
         purpose: existing.purpose,
         quorum: existing.quorum,
-        no_floor: existing.minimum_amount === null,
-        minimum_amount: existing.minimum_amount,
-        is_unlimited: existing.maximum_amount === null,
-        maximum_amount: existing.maximum_amount,
+        minimum_amount: existing.minimum_amount ?? '',
+        maximum_amount: existing.maximum_amount ?? '',
         procurement_category_id: existing.procurement_category_id
           ? String(existing.procurement_category_id)
           : '',
@@ -185,10 +157,8 @@ const clearForm = () => {
     committee_id: '',
     purpose: '',
     quorum: 3,
-    no_floor: false,
-    minimum_amount: 0,
-    is_unlimited: true,
-    maximum_amount: null,
+    minimum_amount: '',
+    maximum_amount: '',
     procurement_category_id: '',
     procurement_unit_id: '',
     entity_id: '2',
@@ -222,22 +192,17 @@ const handleSave = () => {
     missingLabels.push('Quorum within Committee Size');
   }
 
-  if (!form.value.no_floor) {
-    if (form.value.minimum_amount === null || form.value.minimum_amount < 0) {
-      errors.minimum_amount = 'Minimum floor amount cannot be negative.';
-      missingLabels.push('Valid Floor Amount');
-    }
+  const hasMin = form.value.minimum_amount !== '' && form.value.minimum_amount !== null;
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
+  if (hasMin && Number(form.value.minimum_amount) < 0) {
+    errors.minimum_amount = 'Minimum floor amount cannot be negative.';
+    missingLabels.push('Valid Floor Amount');
   }
-
-  if (!form.value.is_unlimited) {
-    if (form.value.maximum_amount === null || form.value.maximum_amount <= 0) {
-      errors.maximum_amount = 'Provide a ceiling amount or enable Unlimited Ceiling.';
+  if (hasMax) {
+    if (Number(form.value.maximum_amount) <= 0) {
+      errors.maximum_amount = 'Maximum ceiling amount must be greater than zero.';
       missingLabels.push('Maximum Ceiling Amount');
-    } else if (
-      !form.value.no_floor &&
-      form.value.minimum_amount !== null &&
-      form.value.maximum_amount < form.value.minimum_amount
-    ) {
+    } else if (hasMin && Number(form.value.maximum_amount) < Number(form.value.minimum_amount)) {
       errors.maximum_amount = 'Ceiling amount must be greater than or equal to the floor amount.';
       missingLabels.push('Ceiling >= Floor Amount');
     }
@@ -266,8 +231,8 @@ const handleSave = () => {
   const committeeId = Number(form.value.committee_id);
   const committee = getCoreCommittee(committeeId);
   const purpose = form.value.purpose as ProcurementCommitteePurpose;
-  const minAmount = form.value.no_floor ? null : Number(form.value.minimum_amount ?? 0);
-  const maxAmount = form.value.is_unlimited ? null : Number(form.value.maximum_amount);
+  const minAmount = hasMin ? Number(form.value.minimum_amount) : null;
+  const maxAmount = hasMax ? Number(form.value.maximum_amount) : null;
   const categoryId = form.value.procurement_category_id
     ? Number(form.value.procurement_category_id)
     : null;
@@ -363,8 +328,16 @@ const handleSave = () => {
 
     <!-- ═══ MASTER CONFIGURATION CARD (Zero Section Titles) ═══ -->
     <div class="clean-card form-card-body">
-      <!-- Row 1: Core Committee, Procurement Purpose, Quorum -->
+      <!-- Row 1: Owning Entity, Core Committee, Procurement Purpose -->
       <div class="form-grid-3">
+        <FormSelect
+          v-model="form.entity_id"
+          label="Owning Legal Entity"
+          :options="entityOptions"
+          placeholder="Select Entity"
+          required
+        />
+
         <FormSelect
           v-model="form.committee_id"
           label="Core Committee"
@@ -382,7 +355,10 @@ const handleSave = () => {
           :error="fieldErrors.purpose"
           required
         />
+      </div>
 
+      <!-- Row 2: Quorum & Event Value Band -->
+      <div class="form-grid-3">
         <FormInput
           v-model.number="form.quorum"
           type="number"
@@ -391,42 +367,25 @@ const handleSave = () => {
           :error="fieldErrors.quorum"
           required
         />
+
+        <FormInput
+          v-model="form.minimum_amount"
+          type="number"
+          label="Minimum Event Value (ETB)"
+          :min="0"
+          :error="fieldErrors.minimum_amount"
+        />
+
+        <FormInput
+          v-model="form.maximum_amount"
+          type="number"
+          label="Maximum Event Value (ETB)"
+          :min="0"
+          :error="fieldErrors.maximum_amount"
+        />
       </div>
 
-      <!-- Row 2: Event Value Band — Expandable Checkbox Cards (Collapsed: #FAFAFA, Expanded: #FFFFFF) -->
-      <div class="checkbox-cards-grid">
-        <FormCheckboxCard
-          v-model="form.no_floor"
-          :expand-when-checked="false"
-          label="No Minimum Floor"
-          description="Mandate applies starting from any event value with no lower threshold."
-        >
-          <FormInput
-            v-model.number="form.minimum_amount"
-            type="number"
-            label="Minimum Event Value (ETB)"
-            :error="fieldErrors.minimum_amount"
-            required
-          />
-        </FormCheckboxCard>
-
-        <FormCheckboxCard
-          v-model="form.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="Mandate covers all event values at or above the floor with no upper limit."
-        >
-          <FormInput
-            v-model.number="form.maximum_amount"
-            type="number"
-            label="Maximum Event Value (ETB)"
-            :error="fieldErrors.maximum_amount"
-            required
-          />
-        </FormCheckboxCard>
-      </div>
-
-      <!-- Row 3: Resolution Scope & Owning Entity -->
+      <!-- Row 3: Resolution Scope -->
       <div class="form-grid-3">
         <FormSelect
           v-model="form.procurement_category_id"
@@ -442,14 +401,6 @@ const handleSave = () => {
           :options="fullUnitOptions"
           placeholder="Select Unit"
           helper-text="Leave as All Buying Units for an entity-wide committee mandate."
-        />
-
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Legal Entity"
-          :options="entityOptions"
-          placeholder="Select Entity"
-          required
         />
       </div>
 
@@ -488,7 +439,6 @@ const handleSave = () => {
       <div v-show="isNotesOpen" class="card-accordion-body">
         <FormRichText
           v-model="form.notes"
-          placeholder="Document voting rules, conflict-of-interest declarations, attendance sign-off requirements, or escalation terms for this committee mandate..."
           :max-length="5000"
         />
       </div>
@@ -523,8 +473,8 @@ const handleSave = () => {
 
 /* White Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -565,9 +515,9 @@ const handleSave = () => {
   user-select: none;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -576,17 +526,17 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 

@@ -745,11 +745,11 @@ const formatDateRange = (start: string, end: string) => {
 
 .metric-interactive:hover {
   transform: translateY(-2px);
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .metric-active {
-  border-color: #0B529C !important;
+  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
   box-shadow: 0 4px 14px rgba(11, 82, 156, 0.12) !important;
 }
 
@@ -763,7 +763,7 @@ const formatDateRange = (start: string, end: string) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -786,21 +786,21 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .erp-table th {
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   height: 34px;
   padding: 8px 16px;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -810,7 +810,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .table-row-hover:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -843,7 +843,7 @@ const formatDateRange = (start: string, end: string) => {
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-shrink: 0;
 }
 
@@ -856,16 +856,16 @@ const formatDateRange = (start: string, end: string) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Action Dots */
@@ -889,22 +889,22 @@ const formatDateRange = (start: string, end: string) => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-popup {
   position: absolute;
   top: 32px;
   right: 0;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -921,22 +921,22 @@ const formatDateRange = (start: string, end: string) => {
   border: none;
   background: transparent;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 5px;
   text-align: left;
 }
 
 .action-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .text-green {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .text-red {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .empty-state-cell {
@@ -946,7 +946,7 @@ const formatDateRange = (start: string, end: string) => {
 
 .empty-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Quick Create Modal Content */

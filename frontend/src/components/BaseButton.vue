@@ -17,6 +17,7 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
+import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
 
 export type QmtButtonHierarchy =
   | 'primary'
@@ -48,6 +49,9 @@ interface Props {
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
   title?: string;
+  /** Optional QMT number badge counter inside the button (e.g. secondary filter or action count). */
+  badge?: number | string;
+  badgeColor?: BadgeColor;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -58,7 +62,15 @@ const props = withDefaults(defineProps<Props>(), {
   active: false,
   disabled: false,
   type: 'button',
-  title: undefined
+  title: undefined,
+  badge: undefined,
+  badgeColor: undefined
+});
+
+const resolvedBadgeColor = computed<BadgeColor>(() => {
+  if (props.badgeColor) return props.badgeColor;
+  if (resolvedHierarchy.value === 'secondary-color') return 'primary';
+  return 'gray';
 });
 
 const emit = defineEmits<{
@@ -147,6 +159,13 @@ const handleClick = (e: MouseEvent) => {
     <slot v-else name="icon-left" />
     <slot v-if="!isIconOnly" />
     <slot v-else-if="!props.loading" />
+    <BaseBadge
+      v-if="!isIconOnly && props.badge !== undefined && props.badge !== ''"
+      size="sm"
+      :color="resolvedBadgeColor"
+    >
+      {{ props.badge }}
+    </BaseBadge>
     <slot v-if="!isIconOnly" name="icon-right" />
   </button>
 </template>

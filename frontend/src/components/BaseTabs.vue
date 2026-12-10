@@ -13,6 +13,7 @@
 -->
 <script setup lang="ts" generic="T extends string | number">
 import { computed, type Component } from 'vue';
+import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
 
 export type TabType = 'rounded' | 'underline' | 'segmented' | 'button' | 'outline';
 export type TabColor = 'light' | 'brand';
@@ -24,6 +25,8 @@ export interface BaseTabItem<IdType = T> {
   label: string;
   icon?: Component;
   count?: number | string;
+  /** Optional semantic BaseBadge color override (e.g. 'warning' for items needing attention). Renders pill-color when inactive and solid when active. */
+  countColor?: BadgeColor;
   badge?: string;
   badgeVariant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary';
   disabled?: boolean;
@@ -75,6 +78,24 @@ const effectiveColor = computed<TabColor>(() => {
   if (props.color) return props.color;
   return props.type === 'underline' ? 'brand' : 'light';
 });
+
+const resolveTabBadgeColor = (tab: BaseTabItem<T>): BadgeColor | null => {
+  if (tab.countColor) return tab.countColor;
+  switch (tab.badgeVariant) {
+    case 'warning':
+      return 'warning';
+    case 'danger':
+      return 'error';
+    case 'success':
+      return 'success';
+    case 'info':
+      return 'blue';
+    case 'primary':
+      return 'primary';
+    default:
+      return null;
+  }
+};
 
 const emit = defineEmits<{
   'update:modelValue': [value: T];
@@ -143,12 +164,20 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
           <!-- Label -->
           <span class="qmt-tab__label">{{ tab.label }}</span>
 
-          <!-- Count Badge -->
-          <span 
-            v-if="showCount && tab.count !== undefined" 
+          <!-- Count Badge (Authoritative QMT BaseBadge for semantic/attention states, matching UnderlineTabs) -->
+          <BaseBadge
+            v-if="showCount && tab.count !== undefined && resolveTabBadgeColor(tab)"
+            size="sm"
+            :type="modelValue === tab.id ? 'solid' : 'pill-color'"
+            :color="resolveTabBadgeColor(tab)!"
+            class="qmt-tab__native-badge"
+          >
+            {{ tab.count }}
+          </BaseBadge>
+          <span
+            v-else-if="showCount && tab.count !== undefined"
             :class="[
               'qmt-tab__count',
-              `count-variant-${tab.badgeVariant || 'default'}`,
               { 'count-active': modelValue === tab.id }
             ]"
           >
@@ -273,8 +302,8 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--rounded:hover:not(.active):not(.is-disabled) {
-  color: #404040;
-  background-color: rgba(255, 255, 255, 0.4);
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .qmt-tab--rounded.active.qmt-tab--light {
@@ -285,8 +314,8 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--rounded.active.qmt-tab--brand {
-  background-color: #0b529c;
-  border-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0px 1px 2px rgba(11, 82, 156, 0.2);
   color: #ffffff;
 }
@@ -434,18 +463,18 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--segmented:hover:not(.active):not(.is-disabled) {
-  color: #404040;
-  background-color: rgba(255, 255, 255, 0.4);
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .qmt-tab--segmented.active.qmt-tab--light {
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0px 1px 1px rgba(10, 13, 18, 0.06), 0px 1px 1.5px rgba(10, 13, 18, 0.1);
 }
 
 .qmt-tab--segmented.active.qmt-tab--brand {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   box-shadow: 0px 1px 2px rgba(11, 82, 156, 0.2);
 }
@@ -505,7 +534,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--button.active.qmt-tab--brand {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
 }
 
@@ -554,21 +583,21 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--outline:hover:not(.active):not(.is-disabled) {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-tab--outline.active.qmt-tab--light {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-color: var(--qmt-tab-outline-border, #d4d4d4);
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
 }
 
 .qmt-tab--outline.active.qmt-tab--brand {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-color: var(--qmt-tab-outline-border-brand, #0b529c);
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   box-shadow: 0 1px 2px rgba(11, 82, 156, 0.1);
 }
 
@@ -578,7 +607,6 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 .qmt-tab.is-disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  pointer-events: none;
 }
 
 .qmt-tab__icon {
@@ -590,6 +618,10 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   font-family: inherit;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.qmt-tab__native-badge {
+  flex-shrink: 0;
 }
 
 /* Count Badge */
@@ -608,34 +640,34 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 /* Count badges on rounded / segmented tabs */
 .qmt-tab--rounded .qmt-tab__count,
 .qmt-tab--segmented .qmt-tab__count {
-  background-color: rgba(255, 255, 255, 0.65);
-  color: #404040;
+  background-color: var(--qmt-tab-count-bg, rgba(255, 255, 255, 0.65));
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-tab__count.count-variant-warning {
-  background-color: #FEF3C6 !important;
-  color: #BB4D00 !important;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6) !important;
+  color: var(--alias-color-text-warning, #bb4d00) !important;
 }
 
 .qmt-tab__count.count-variant-success {
-  background-color: #D0FAE5 !important;
-  color: #007A55 !important;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5) !important;
+  color: var(--alias-color-text-success, #007a55) !important;
 }
 
 .qmt-tab__count.count-variant-danger {
-  background-color: #FFE2E2 !important;
-  color: #C10007 !important;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2) !important;
+  color: var(--alias-color-text-error, #c10007) !important;
 }
 
 .qmt-tab__count.count-variant-primary {
-  background-color: #E1EEFD !important;
-  color: #0B529C !important;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd) !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
 }
 
 .qmt-tab--rounded.active.qmt-tab--light .qmt-tab__count,
 .qmt-tab--segmented.active.qmt-tab--light .qmt-tab__count {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-tab--rounded.active.qmt-tab--brand .qmt-tab__count,
@@ -646,12 +678,12 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 /* Count badges on underline tabs */
 .qmt-tab--underline .qmt-tab__count {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .qmt-tab--underline.active.qmt-tab--brand .qmt-tab__count {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
 }
 
@@ -671,27 +703,27 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .badge-variant-primary {
-  background-color: #e1eefd;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .badge-variant-success {
-  background-color: #d0fae5;
-  color: #007a55;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .badge-variant-warning {
-  background-color: #fef3c6;
-  color: #bb4d00;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .badge-variant-danger {
-  background-color: #ffe2e2;
-  color: #c10007;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .badge-variant-info {
-  background-color: #f0f9ff;
-  color: #0069a8;
+  background-color: var(--alias-color-background-info-surface, #f0f9ff);
+  color: var(--alias-color-text-info, #0069a8);
 }
 </style>

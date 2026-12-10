@@ -280,7 +280,7 @@ const maxPay = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 12px;
-  border-bottom: 0.5px solid #f5f5f5;
+  border-bottom: 0.5px solid var(--alias-color-border-subtle, #f5f5f5);
 }
 
 .setting-toggle-title {
@@ -288,7 +288,7 @@ const maxPay = computed(() => {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: #404040; /* Secondary */
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .layout-selector-section {
@@ -297,35 +297,35 @@ const maxPay = computed(() => {
   gap: 10px;
   margin-top: 14px;
   padding: 16px 12px;
-  border-top: 1px solid #f5f5f5;
+  border-top: 1px solid var(--alias-color-border-subtle, #f5f5f5);
 }
 
 .selector-section-label {
   font-family: 'Inter', -apple-system, sans-serif;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .layout-radio-option {
   padding: 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .layout-radio-option:hover {
-  border-color: #d4d4d4;
-  background: #fafafa;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  background: var(--alias-color-background-hover, #fafafa);
 }
 
 .layout-radio-option.radio-selected {
-  border-color: #0b529c;
-  background: #f0f7ff;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background: var(--alias-color-background-brand-blue-surface, #f0f7ff);
 }
 
 /* ─── Amharic Banner ─── */

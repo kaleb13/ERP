@@ -15,14 +15,19 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
   Plus, Maximize2, ArrowUp, ArrowDown,
   Copy, FileDown, FileUp, X,
-  Search, Info
+  Search, Info, ChevronUp, ChevronDown, AlertCircle
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
+import BaseBadge from './BaseBadge.vue';
 import BaseButton from './BaseButton.vue';
 import FormCheckbox from './FormCheckbox.vue';
+import FormInput from './FormInput.vue';
 import FormSelect from './FormSelect.vue';
 import IconColumnSolid from './IconColumnSolid.vue';
 import DynamicTableModal from './DynamicTableModal.vue';
+import { useConfirmDelete } from '../composables/useConfirmDelete';
+
+const { confirmDelete } = useConfirmDelete();
 
 export interface DynamicTableColumn {
   key: string;
@@ -38,6 +43,16 @@ export interface DynamicTableColumn {
   visible?: boolean;
   subtitleKey?: string;
   searchable?: boolean;
+  min?: number | ((row: Record<string, any>) => number | undefined);
+  max?: number | ((row: Record<string, any>) => number | undefined);
+  step?: number;
+  disabled?: boolean | ((row: Record<string, any>) => boolean);
+  disabledTitle?: string | ((row: Record<string, any>) => string | undefined);
+  rowOptions?: (row: Record<string, any>) => Array<any>;
+  /** Optional expanded-row modal title override (defaults to `label`). */
+  modalLabel?: string;
+  /** Optional expanded-row modal description shown on FormCheckbox for boolean columns. */
+  modalDescription?: string;
 }
 
 export interface CatalogItem {
@@ -243,6 +258,66 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleWindowScrollOrResize);
 });
 
+// ─── Numeric Cell Bounds & Spinner Helpers (Aligned with FormInput.vue) ──────
+const resolveNumericBound = (
+  bound: number | ((row: Record<string, any>) => number | undefined) | undefined,
+  row: Record<string, any> | undefined
+): number | undefined => {
+  if (bound === undefined) return undefined;
+  return typeof bound === 'function' ? (row ? bound(row) : undefined) : bound;
+};
+
+const getCellNumberWarning = (row: Record<string, any>, col: DynamicTableColumn): string => {
+  if (col.type !== 'number') return '';
+  const raw = row[col.key];
+  if (raw === '' || raw === null || raw === undefined) return '';
+  const val = Number(raw);
+  if (Number.isNaN(val)) return '';
+  const minVal = resolveNumericBound(col.min, row);
+  const maxVal = resolveNumericBound(col.max, row);
+  if (minVal !== undefined && val < minVal) {
+    return `Value is below the minimum (${minVal.toLocaleString()})`;
+  }
+  if (maxVal !== undefined && val > maxVal) {
+    return `Value exceeds the maximum (${maxVal.toLocaleString()})`;
+  }
+  return '';
+};
+
+const isCellDisabled = (col: DynamicTableColumn, row: Record<string, any>): boolean => {
+  if (col.disabled === undefined) return false;
+  return typeof col.disabled === 'function' ? Boolean(col.disabled(row)) : Boolean(col.disabled);
+};
+
+const getCellDisabledTitle = (col: DynamicTableColumn, row: Record<string, any>): string | undefined => {
+  if (!isCellDisabled(col, row) || !col.disabledTitle) return undefined;
+  return typeof col.disabledTitle === 'function' ? col.disabledTitle(row) : col.disabledTitle;
+};
+
+const resolveSelectOptions = (col: DynamicTableColumn, row: Record<string, any>): Array<any> => {
+  if (typeof col.rowOptions === 'function') return col.rowOptions(row);
+  return col.options || [];
+};
+
+const stepCellNumber = (row: Record<string, any>, col: DynamicTableColumn, direction: 1 | -1) => {
+  if (isCellDisabled(col, row)) return;
+  const step = col.step ?? 1;
+  const raw = row[col.key];
+  const minVal = resolveNumericBound(col.min, row);
+  const maxVal = resolveNumericBound(col.max, row);
+  const isEmpty = raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw));
+  let next: number;
+  if (isEmpty && direction > 0 && minVal !== undefined) {
+    next = minVal;
+  } else {
+    const current = isEmpty ? 0 : Number(raw);
+    next = Number((current + direction * step).toFixed(6));
+  }
+  if (direction > 0 && maxVal !== undefined) next = Math.min(next, maxVal);
+  if (direction < 0 && minVal !== undefined) next = Math.max(next, minVal);
+  row[col.key] = next;
+};
+
 // ─── Default Row Factory ───────────────────────────────────────────────────
 const createDefaultRow = (): any => {
   if (props.newRowFactory) {
@@ -286,8 +361,15 @@ const handleCellEnter = (rowIndex: number, columnKey: string) => {
 };
 
 // ─── Batch Delete Action ───────────────────────────────────────────────────
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
   if (selectedIndices.value.length === 0) return;
+  const count = selectedIndices.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Table Row' : 'Table Rows',
+    entityName: count === 1 ? `Row #${selectedIndices.value[0] + 1}` : `${count} selected rows`,
+    count
+  });
+  if (!ok) return;
   const deletedRows = selectedIndices.value.map(i => props.modelValue[i]);
   const deletedIndices = [...selectedIndices.value];
   const next = props.modelValue.filter((_, i) => !selectedIndices.value.includes(i));
@@ -411,8 +493,13 @@ const handleModalInsertBelow = () => {
   emit('update:modelValue', next);
 };
 
-const handleModalDeleteRow = () => {
+const handleModalDeleteRow = async () => {
   if (activeRowIndex.value < 0) return;
+  const ok = await confirmDelete({
+    entityType: 'Table Row',
+    entityName: `Row #${activeRowIndex.value + 1}`
+  });
+  if (!ok) return;
   const deletedIndex = activeRowIndex.value;
   const deletedRow = props.modelValue[deletedIndex];
   const next = [...props.modelValue];
@@ -629,10 +716,10 @@ const hideTooltip = () => {
                   :style="{
                     width: col.width,
                     minWidth: col.minWidth || '140px',
-                    textAlign: col.align || 'left'
+                    textAlign: col.type === 'number' ? 'left' : (col.align || 'left')
                   }"
                 >
-                  <div class="th-inner" :class="`align-${col.align || 'left'}`">
+                  <div class="th-inner" :class="`align-${col.type === 'number' ? 'left' : (col.align || 'left')}`">
                     <span>{{ col.label }}</span>
                     <!-- Info / Help Tooltip Icon -->
                     <button
@@ -712,7 +799,7 @@ const hideTooltip = () => {
                       'td-checkbox-cell': col.type === 'checkbox'
                     }
                   ]"
-                  :style="{ textAlign: col.align || 'left' }"
+                  :style="{ textAlign: col.type === 'number' ? 'left' : (col.align || 'left') }"
                 >
                   <slot
                     :name="`cell-${col.key}`"
@@ -742,27 +829,72 @@ const hideTooltip = () => {
                         </span>
                       </div>
 
-                      <!-- 2. Number Cell (Left-Aligned by default for consistency with text) -->
-                      <div v-else-if="col.type === 'number'" class="cell-grid-wrap">
+                      <!-- 2. Number Cell (Strictly Left-Aligned to match text inputs & FormInput, with QMT Spinner & Range Feedback) -->
+                      <div
+                        v-else-if="col.type === 'number'"
+                        class="cell-grid-wrap cell-grid-number-wrap"
+                        :class="{
+                          'is-cell-error': !!getCellNumberWarning(row, col),
+                          'is-cell-disabled': isCellDisabled(col, row)
+                        }"
+                        :title="getCellDisabledTitle(col, row) || getCellNumberWarning(row, col) || undefined"
+                      >
                         <input
                           type="number"
                           v-model.number="row[col.key]"
-                          class="cell-grid-input"
-                          :class="{ 'text-right': col.align === 'right' }"
+                          :min="resolveNumericBound(col.min, row)"
+                          :max="resolveNumericBound(col.max, row)"
+                          :step="col.step ?? 1"
+                          :disabled="isCellDisabled(col, row)"
+                          class="cell-grid-input cell-grid-number-input"
+                          :class="{
+                            'with-cell-error': !!getCellNumberWarning(row, col)
+                          }"
                           :data-cell-row="idx"
                           :data-cell-key="col.key"
                           :placeholder="col.placeholder ?? ''"
                           @keydown.enter="handleCellEnter(idx, col.key)"
                         />
+                        <AlertCircle
+                          v-if="getCellNumberWarning(row, col)"
+                          :size="14"
+                          class="cell-number-error-icon"
+                          aria-hidden="true"
+                        />
+                        <div v-if="!isCellDisabled(col, row)" class="cell-number-spinner">
+                          <button
+                            type="button"
+                            class="cell-spinner-btn"
+                            tabindex="-1"
+                            aria-label="Increase value"
+                            @click.stop="stepCellNumber(row, col, 1)"
+                          >
+                            <ChevronUp :size="10" stroke-width="2.5" />
+                          </button>
+                          <button
+                            type="button"
+                            class="cell-spinner-btn"
+                            tabindex="-1"
+                            aria-label="Decrease value"
+                            @click.stop="stepCellNumber(row, col, -1)"
+                          >
+                            <ChevronDown :size="10" stroke-width="2.5" />
+                          </button>
+                        </div>
                       </div>
 
                       <!-- 3. FormSelect Dropdown Cell (Product Dropdown with Grouping & Checkmarks) -->
-                      <div v-else-if="col.type === 'select'" class="cell-grid-select-wrap">
+                      <div
+                        v-else-if="col.type === 'select'"
+                        class="cell-grid-select-wrap"
+                        :title="getCellDisabledTitle(col, row) || undefined"
+                      >
                         <FormSelect
                           v-model="row[col.key]"
-                          :options="col.options || []"
+                          :options="resolveSelectOptions(col, row)"
                           :placeholder="col.placeholder || `Select ${col.label}`"
-                          :searchable="col.searchable ?? ((col.options?.length || 0) > 6)"
+                          :searchable="col.searchable ?? ((resolveSelectOptions(col, row)?.length || 0) > 6)"
+                          :disabled="isCellDisabled(col, row)"
                           variant="cell"
                           :teleport="true"
                           class="cell-grid-select"
@@ -805,10 +937,10 @@ const hideTooltip = () => {
                         <span class="switch-label">{{ row[col.key] ? 'Yes' : 'No' }}</span>
                       </div>
 
-                      <!-- 7. Status Badge Cell (QMT 3345:71204) -->
-                      <span v-else-if="col.type === 'badge'" class="cell-badge-pill">
+                      <!-- 7. Status Badge Cell (QMT 3345:21147) -->
+                      <BaseBadge v-else-if="col.type === 'badge'" size="sm" color="blue">
                         {{ row[col.key] }}
-                      </span>
+                      </BaseBadge>
 
                       <!-- 8. Readonly Text Cell (QMT 3345:71204) -->
                       <div v-else-if="col.type === 'readonly'" class="cell-readonly-text">
@@ -957,8 +1089,12 @@ const hideTooltip = () => {
             v-for="col in columns"
             :key="col.key"
             class="modal-field-wrap"
+            :class="{ 'modal-field-wrap--checkbox': col.type === 'switch' || col.type === 'checkbox' }"
           >
-            <label class="modal-field-label">{{ col.label }}</label>
+            <label
+              v-if="col.type !== 'switch' && col.type !== 'checkbox'"
+              class="modal-field-label"
+            >{{ col.modalLabel || col.label }}</label>
             <!-- Render custom slot if provided for this column in modal -->
             <slot
               v-if="col.type === 'custom'"
@@ -983,36 +1119,31 @@ const hideTooltip = () => {
               :searchable="col.searchable ?? ((col.options?.length || 0) > 6)"
               :teleport="true"
             />
-            <div v-else-if="col.type === 'switch'" class="switch-cell-wrapper mt-2">
-              <button
-                type="button"
-                class="qmt-switch"
-                :class="{ 'switch-active': activeRowData[col.key] }"
-                @click="activeRowData[col.key] = !activeRowData[col.key]"
-                role="switch"
-              >
-                <span class="switch-thumb"></span>
-              </button>
-              <span class="switch-label">{{ activeRowData[col.key] ? 'Yes' : 'No' }}</span>
-            </div>
-            <div v-else-if="col.type === 'checkbox'" class="flex items-center gap-2 mt-2">
+            <!-- Expanded row modal boolean rule: ALWAYS FormCheckbox (table column stays toggle switch) -->
+            <div v-else-if="col.type === 'switch' || col.type === 'checkbox'" class="modal-checkbox-field">
               <FormCheckbox
                 v-model="activeRowData[col.key]"
-                :title="col.label"
+                :label="col.modalLabel || col.label"
+                :description="col.modalDescription || `Enable ${col.label.toLowerCase()} for this row.`"
               />
-              <span class="text-sm text-[#404040]">{{ activeRowData[col.key] ? 'Enabled' : 'Disabled' }}</span>
             </div>
-            <input
+            <FormInput
               v-else-if="col.type === 'date'"
+              v-model="activeRowData[col.key]"
               type="date"
-              v-model="activeRowData[col.key]"
-              class="modal-input"
             />
-            <input
+            <FormInput
+              v-else-if="col.type === 'number'"
+              v-model.number="activeRowData[col.key]"
+              type="number"
+              :min="resolveNumericBound(col.min, activeRowData)"
+              :max="resolveNumericBound(col.max, activeRowData)"
+              :step="col.step ?? 1"
+            />
+            <FormInput
               v-else
-              :type="col.type === 'number' ? 'number' : 'text'"
               v-model="activeRowData[col.key]"
-              class="modal-input"
+              type="text"
             />
           </div>
         </div>
@@ -1171,7 +1302,7 @@ const hideTooltip = () => {
 /* ─── Table Container Box ─────────────────────────────────────────────────── */
 .table-container-card {
   width: 100%;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-xl, 12px);
   overflow: hidden;
@@ -1193,19 +1324,34 @@ const hideTooltip = () => {
 
 /* ─── Header Styling ──────────────────────────────────────────────────────── */
 .table-header-row {
-  background-color: var(--color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .th-cell {
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 500;
+  padding: var(--qmt-table-head-compact-padding-y, 8px) 14px;
+  height: 36px;
+  box-sizing: border-box;
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: var(--qmt-font-weight-semibold, 600);
+  line-height: var(--qmt-font-line-height-xs, 18px);
+  letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   user-select: none;
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: var(--color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.is-cell-disabled {
+  background-color: var(--alias-color-background-primary, #fafafa);
+  cursor: not-allowed;
+}
+
+.is-cell-disabled .cell-grid-input:disabled {
+  color: var(--alias-color-text-tertiary, #737373);
+  cursor: not-allowed;
+  opacity: 0.85;
 }
 
 .th-cell:last-child {
@@ -1227,13 +1373,13 @@ const hideTooltip = () => {
 }
 
 .dynamic-table th.th-lead {
-  height: 44px;
-  background-color: var(--color-background-primary, #fafafa);
+  height: 36px;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .dynamic-table td.td-lead {
   height: 44px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .lead-th-content,
@@ -1342,7 +1488,7 @@ const hideTooltip = () => {
 }
 
 .th-info-btn:hover {
-  color: var(--alias-color-brand-default, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .btn-density {
@@ -1360,8 +1506,8 @@ const hideTooltip = () => {
 
 .btn-density:hover,
 .btn-density-active {
-  color: var(--alias-color-brand-default, #0b529c) !important;
-  background-color: #f0f7ff;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 /* ─── Column Hider Popover Menu (Figma 6095:96580) ────────────────────────── */
@@ -1374,7 +1520,7 @@ const hideTooltip = () => {
 
 .columns-dropdown-popover {
   width: 220px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
@@ -1435,21 +1581,9 @@ const hideTooltip = () => {
   font-weight: 400;
 }
 
-/* ─── Checkbox Token Styling ──────────────────────────────────────────────── */
-.qmt-checkbox {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  cursor: pointer;
-  accent-color: var(--alias-color-brand-default, #0b529c);
-  display: block;
-  margin: 0 auto;
-}
-
 /* ─── Body Rows Styling ───────────────────────────────────────────────────── */
 .table-body-row {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.12s ease;
 }
@@ -1459,11 +1593,11 @@ const hideTooltip = () => {
 }
 
 .table-body-row:hover {
-  background-color: #fafcff;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .table-body-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .td-cell {
@@ -1473,7 +1607,7 @@ const hideTooltip = () => {
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   height: 42px;
   position: relative;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.12s ease;
 }
 
@@ -1517,11 +1651,11 @@ const hideTooltip = () => {
 }
 
 .td-editable:hover:not(:focus-within) {
-  background-color: #fcfcfc;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .td-editable:focus-within {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: inset 0 0 0 2px var(--alias-color-brand-default, #0b529c);
   z-index: 5;
 }
@@ -1557,10 +1691,79 @@ const hideTooltip = () => {
   color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
-.cell-grid-input.text-right,
-.cell-inline-input.text-right {
-  text-align: right;
+.cell-grid-number-wrap {
+  flex-direction: row;
+  align-items: center;
+}
+
+.cell-grid-number-wrap.is-cell-error {
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  box-shadow: inset 0 0 0 1.5px var(--qmt-input-border-error, #ffa2a2);
+}
+
+.cell-grid-number-input {
+  text-align: left;
+  padding-right: 30px;
   font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.cell-grid-number-input.with-cell-error {
+  padding-right: 48px;
+}
+
+.cell-grid-number-input::-webkit-outer-spin-button,
+.cell-grid-number-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cell-number-error-icon {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--qmt-input-error-icon, #e7000b);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.cell-number-spinner {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 26px;
+  display: flex;
+  flex-direction: column;
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+
+.td-editable:hover .cell-number-spinner,
+.td-editable:focus-within .cell-number-spinner {
+  opacity: 1;
+}
+
+.cell-spinner-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--qmt-input-icon, #737373);
+  padding: 0;
+  line-height: 1;
+  border-radius: 3px;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.cell-spinner-btn:hover {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-grid-date,
@@ -1625,7 +1828,7 @@ const hideTooltip = () => {
 .qmt-switch {
   width: 36px;
   height: 20px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 9999px;
   border: none;
   cursor: pointer;
@@ -1644,7 +1847,7 @@ const hideTooltip = () => {
 .switch-thumb {
   width: 16px;
   height: 16px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   display: block;
   transition: transform 0.2s ease;
@@ -1679,8 +1882,8 @@ const hideTooltip = () => {
 }
 
 .btn-expand-row:hover {
-  background-color: #f0f4f9;
-  color: var(--alias-color-brand-default, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── Empty State ─────────────────────────────────────────────────────────── */
@@ -1719,7 +1922,7 @@ const hideTooltip = () => {
   padding: 0 16px;
   border-radius: 100px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
@@ -1729,8 +1932,8 @@ const hideTooltip = () => {
 }
 
 .qmt-pill-btn:hover {
-  background-color: #fafafa;
-  border-color: #d1d5db;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   color: var(--alias-color-text-primary, #262626);
 }
 
@@ -1751,7 +1954,7 @@ const hideTooltip = () => {
   width: 100%;
   max-width: 820px;
   max-height: 90vh;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: var(--alias-radius-2xl, 16px);
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   display: flex;
@@ -1787,7 +1990,7 @@ const hideTooltip = () => {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 9999px;
+  border-radius: var(--alias-radius-lg, 8px);
   border: none;
   background: transparent;
   color: var(--alias-color-icon-tertiary, #737373);
@@ -1796,8 +1999,8 @@ const hideTooltip = () => {
 }
 
 .btn-modal-close:hover {
-  background-color: #f5f5f5;
-  color: var(--alias-color-text-primary, #262626);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .expand-modal-body {
@@ -1818,6 +2021,16 @@ const hideTooltip = () => {
   gap: 6px;
 }
 
+.modal-field-wrap--checkbox {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+}
+
+.modal-checkbox-field {
+  display: flex;
+  align-items: flex-start;
+}
+
 .modal-field-label {
   font-size: 14px;
   font-weight: 500;
@@ -1830,7 +2043,7 @@ const hideTooltip = () => {
   padding: 0 14px;
   border: 1px solid var(--alias-color-border-subtle, #d4d4d4);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   font-size: 14px;
   color: var(--alias-color-text-primary, #262626);
   outline: none;
@@ -1849,7 +2062,7 @@ const hideTooltip = () => {
   display: flex;
   align-items: center;
   padding: 0 14px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #d4d4d4);
   border-radius: 12px;
   font-size: 14px;
@@ -1862,10 +2075,10 @@ const hideTooltip = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background-color: var(--primitive-color-neutral-100, #f5f5f5);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 6px;
   border-radius: 8px;
-  border: 1px solid var(--primitive-color-neutral-200, #e5e5e5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-nav-counter {
@@ -1893,8 +2106,8 @@ const hideTooltip = () => {
 }
 
 .btn-modal-nav:hover:not(:disabled) {
-  background-color: #ffffff;
-  color: var(--primitive-color-brand-blue-700, #0B529C);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .btn-modal-nav:disabled {
@@ -1909,7 +2122,7 @@ const hideTooltip = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   gap: 12px;
 }
 
@@ -1946,7 +2159,7 @@ const hideTooltip = () => {
   height: 38px;
   border-radius: var(--alias-radius-md, 8px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;
   align-items: center;
@@ -1956,8 +2169,8 @@ const hideTooltip = () => {
 }
 
 .btn-nav-arrow:hover:not(:disabled) {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   color: var(--alias-color-text-primary, #262626);
 }
 
@@ -1977,7 +2190,7 @@ const hideTooltip = () => {
   padding: 0 14px;
   border-radius: var(--alias-radius-md, 8px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
@@ -1989,8 +2202,8 @@ const hideTooltip = () => {
 }
 
 .btn-modal-action:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   color: var(--alias-color-text-primary, #262626);
 }
 
@@ -1999,7 +2212,7 @@ const hideTooltip = () => {
   width: 100%;
   max-width: 520px;
   max-height: 85vh;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: var(--alias-radius-2xl, 16px);
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -2066,11 +2279,11 @@ const hideTooltip = () => {
 }
 
 .catalog-checklist-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .catalog-checklist-item.item-active {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .catalog-checklist-item :deep(.qmt-checkbox-wrapper) {
@@ -2099,7 +2312,7 @@ const hideTooltip = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--alias-color-brand-default, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -2160,7 +2373,7 @@ const hideTooltip = () => {
 
 .tooltip-desc {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   line-height: 1.4;
 }
 

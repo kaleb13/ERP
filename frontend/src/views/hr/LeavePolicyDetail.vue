@@ -828,7 +828,7 @@ const simProgressionRows = computed(() => {
 
 /* White Card Container Standard (Rule 6: Solid White Card Container Guarantee) */
 .white-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
 }
@@ -860,7 +860,7 @@ const simProgressionRows = computed(() => {
   width: 52px;
   height: 52px;
   border-radius: 14px;
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--color-brand-blue-primary, #0B529C);
   display: flex;
   align-items: center;
@@ -952,7 +952,7 @@ const simProgressionRows = computed(() => {
 }
 
 .metric-box {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 20px;
@@ -1083,7 +1083,7 @@ const simProgressionRows = computed(() => {
 .table-code-subtext {
   font-size: 11px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .table-text-primary {
@@ -1111,7 +1111,7 @@ const simProgressionRows = computed(() => {
   height: 32px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;
   align-items: center;
@@ -1123,7 +1123,7 @@ const simProgressionRows = computed(() => {
 }
 .btn-action-dots:hover {
   background-color: var(--color-background-primary, #fafafa);
-  border-color: #d4d4d4;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .action-dropdown-menu {
@@ -1132,7 +1132,7 @@ const simProgressionRows = computed(() => {
   right: 0;
   z-index: 50;
   min-width: 170px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -1273,7 +1273,7 @@ const simProgressionRows = computed(() => {
   font-size: 13px;
   font-weight: 600;
   color: var(--color-brand-blue-primary, #0B529C);
-  background-color: #e0f2fe;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
   padding: 2px 10px;
   border-radius: 6px;
 }
@@ -1294,8 +1294,8 @@ const simProgressionRows = computed(() => {
 
 /* Simulation Result Hero Box */
 .sim-result-hero {
-  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
-  border: 1px solid #bae6fd;
+  background: linear-gradient(135deg, var(--alias-color-background-info-surface, #f0f9ff) 0%, var(--alias-color-background-surface-elevated, #ffffff) 100%);
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -1311,7 +1311,7 @@ const simProgressionRows = computed(() => {
 
 .sim-res-sub {
   font-size: 12px;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
   font-weight: 500;
 }
 
@@ -1329,11 +1329,11 @@ const simProgressionRows = computed(() => {
 .sim-res-unit {
   font-size: 14px;
   font-weight: 500;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .sim-formula-box {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid #e0f2fe;
   border-radius: 8px;
   padding: 10px 14px;
@@ -1424,7 +1424,7 @@ const simProgressionRows = computed(() => {
 }
 
 .active-progression-row {
-  background-color: #e0f2fe !important;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe) !important;
 }
 
 .prog-days-val {
@@ -1446,7 +1446,7 @@ const simProgressionRows = computed(() => {
 }
 
 .rule-modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 16px;
   width: 100%;
   max-width: 680px;
@@ -1481,7 +1481,7 @@ const simProgressionRows = computed(() => {
 .modal-subtitle {
   font-size: 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .modal-close-btn {
@@ -1576,12 +1576,12 @@ const simProgressionRows = computed(() => {
 }
 
 .perm-yes {
-  background-color: #e6f7ef;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--color-success, #009966);
 }
 
 .perm-no {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

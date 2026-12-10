@@ -2,10 +2,11 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Trash2, Copy, Check, X, Sliders,
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, Copy, Check, X, Sliders,
   PackageCheck, FileCheck2, ShieldAlert, CheckCircle2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -17,6 +18,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import {
   receiptToleranceRulesStore,
   type ReceiptToleranceRuleRecord,
@@ -40,6 +42,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── Unified Tab State (Synced with ?tab=receipt|matching) ───
 type ToleranceTabId = 'receipt' | 'matching';
@@ -76,7 +79,7 @@ const filterScopeLevel = ref('');
 const filterOverAction = ref('');
 const filterUnderAction = ref('');
 const filterState = ref('');
-const currentSort = ref('priority');
+const currentSort = ref('scope');
 const sortOrder = ref<'asc' | 'desc'>('asc');
 const currentPage = ref(1);
 const perPage = ref(10);
@@ -128,7 +131,6 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'state', label: 'State', visible: true, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false },
   // Secondary Columns (Hidden by default, available in Column Hider):
-  { key: 'priority', label: 'Priority', visible: false, sortable: true },
   { key: 'category_scope', label: 'Category Scope', visible: false, sortable: false },
   { key: 'supplier_scope', label: 'Supplier Scope', visible: false, sortable: false },
   { key: 'product_scope', label: 'Product Scope', visible: false, sortable: false },
@@ -136,7 +138,6 @@ const tableColumns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'priority', label: 'Priority (Highest Precedence)' },
   { key: 'scope', label: 'Scope Target' },
   { key: 'over_tolerance', label: 'Over-Receipt %' },
   { key: 'under_tolerance', label: 'Under-Receipt %' },
@@ -329,15 +330,25 @@ const handleDuplicate = (rule: ReceiptToleranceRuleRecord) => {
   toast.success(`Rule duplicated as #${nextId}`);
 };
 
-const handleToggleState = (rule: ReceiptToleranceRuleRecord) => {
+const handleToggleState = async (rule: ReceiptToleranceRuleRecord) => {
   closeActionMenu();
   const newState = rule.state === 'active' ? 'inactive' : 'active';
+  const ok = await (newState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Receipt Tolerance Rule',
+    entityName: `Receipt Tolerance Rule #${rule.id}`
+  });
+  if (!ok) return;
   rule.state = newState;
   toast.success(`Rule #${rule.id} marked as ${newState}.`);
 };
 
-const handleDelete = (id: number) => {
+const handleDelete = async (id: number) => {
   closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Receipt Tolerance Rule',
+    entityName: `Receipt Tolerance Rule #${id}`
+  });
+  if (!ok) return;
   const idx = receiptToleranceRulesStore.value.findIndex((r) => r.id === id);
   if (idx !== -1) {
     receiptToleranceRulesStore.value.splice(idx, 1);
@@ -350,28 +361,50 @@ const handleDelete = (id: number) => {
 };
 
 // ─── Bulk Actions ───
-const handleBulkActivate = () => {
+const handleBulkActivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmActivate({
+    entityType: count === 1 ? 'Receipt Tolerance Rule' : 'Receipt Tolerance Rules',
+    entityName: count === 1 ? `Receipt Tolerance Rule #${selectedRowIds.value[0]}` : `${count} selected receipt tolerance rules`,
+    count
+  });
+  if (!ok) return;
   receiptToleranceRulesStore.value.forEach((r) => {
     if (selectedRowIds.value.includes(r.id)) {
       r.state = 'active';
     }
   });
-  toast.success(`${selectedRowIds.value.length} rules activated.`);
+  toast.success(`${count} rules activated.`);
   selectedRowIds.value = [];
 };
 
-const handleBulkDeactivate = () => {
+const handleBulkDeactivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Receipt Tolerance Rule' : 'Receipt Tolerance Rules',
+    entityName: count === 1 ? `Receipt Tolerance Rule #${selectedRowIds.value[0]}` : `${count} selected receipt tolerance rules`,
+    count
+  });
+  if (!ok) return;
   receiptToleranceRulesStore.value.forEach((r) => {
     if (selectedRowIds.value.includes(r.id)) {
       r.state = 'inactive';
     }
   });
-  toast.success(`${selectedRowIds.value.length} rules deactivated.`);
+  toast.success(`${count} rules deactivated.`);
   selectedRowIds.value = [];
 };
 
-const handleBulkDelete = () => {
+const handleBulkDelete = async () => {
   const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Receipt Tolerance Rule' : 'Receipt Tolerance Rules',
+    entityName: count === 1 ? `Receipt Tolerance Rule #${selectedRowIds.value[0]}` : `${count} selected receipt tolerance rules`,
+    count
+  });
+  if (!ok) return;
   receiptToleranceRulesStore.value = receiptToleranceRulesStore.value.filter(
     (r) => !selectedRowIds.value.includes(r.id)
   );
@@ -387,7 +420,7 @@ const filterMatchType = ref('');
 const filterExceptionAction = ref('');
 const filterAutoMatch = ref('');
 const filterMatchState = ref('');
-const matchSort = ref('priority');
+const matchSort = ref('scope');
 const matchSortOrder = ref<'asc' | 'desc'>('asc');
 const matchPage = ref(1);
 const matchPerPage = ref(10);
@@ -404,14 +437,12 @@ const matchTableColumns = ref<ColumnDef[]>([
   { key: 'actions', label: 'Actions', visible: true, sortable: false },
   // Secondary Columns (Hidden by default in Column Hider):
   { key: 'exception_action', label: 'Exception Action', visible: false, sortable: false },
-  { key: 'priority', label: 'Priority', visible: false, sortable: true },
   { key: 'category_scope', label: 'Category Scope', visible: false, sortable: false },
   { key: 'supplier_scope', label: 'Supplier Scope', visible: false, sortable: false },
   { key: 'validity', label: 'Validity Period', visible: false, sortable: false }
 ]);
 
 const matchSortOptions: SortOption[] = [
-  { key: 'priority', label: 'Priority (Highest Precedence)' },
   { key: 'scope', label: 'Scope Target' },
   { key: 'match_type', label: 'Match Type' },
   { key: 'price_variance', label: 'Price Variance %' },
@@ -595,15 +626,25 @@ const handleDuplicateMatch = (rule: MatchingToleranceRuleRecord) => {
   toast.success(`Matching rule duplicated as #${nextId}`);
 };
 
-const handleToggleMatchState = (rule: MatchingToleranceRuleRecord) => {
+const handleToggleMatchState = async (rule: MatchingToleranceRuleRecord) => {
   closeAllMenus();
   const newState = rule.state === 'active' ? 'inactive' : 'active';
+  const ok = await (newState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Matching Tolerance Rule',
+    entityName: `Matching Tolerance Rule #${rule.id}`
+  });
+  if (!ok) return;
   rule.state = newState;
   toast.success(`Matching rule #${rule.id} marked as ${newState}.`);
 };
 
-const handleDeleteMatch = (id: number) => {
+const handleDeleteMatch = async (id: number) => {
   closeAllMenus();
+  const ok = await confirmDelete({
+    entityType: 'Matching Tolerance Rule',
+    entityName: `Matching Tolerance Rule #${id}`
+  });
+  if (!ok) return;
   const idx = matchingToleranceRulesStore.value.findIndex((r) => r.id === id);
   if (idx !== -1) {
     matchingToleranceRulesStore.value.splice(idx, 1);
@@ -623,36 +664,58 @@ const clearActiveSelection = () => {
   else selectedMatchRowIds.value = [];
 };
 
-const handleActiveBulkActivate = () => {
+const handleActiveBulkActivate = async () => {
   if (activeTab.value === 'receipt') {
-    handleBulkActivate();
-    return;
-  }
-  matchingToleranceRulesStore.value.forEach((r) => {
-    if (selectedMatchRowIds.value.includes(r.id)) r.state = 'active';
-  });
-  toast.success(`${selectedMatchRowIds.value.length} matching rules activated.`);
-  selectedMatchRowIds.value = [];
-};
-
-const handleActiveBulkDeactivate = () => {
-  if (activeTab.value === 'receipt') {
-    handleBulkDeactivate();
-    return;
-  }
-  matchingToleranceRulesStore.value.forEach((r) => {
-    if (selectedMatchRowIds.value.includes(r.id)) r.state = 'inactive';
-  });
-  toast.success(`${selectedMatchRowIds.value.length} matching rules deactivated.`);
-  selectedMatchRowIds.value = [];
-};
-
-const handleActiveBulkDelete = () => {
-  if (activeTab.value === 'receipt') {
-    handleBulkDelete();
+    await handleBulkActivate();
     return;
   }
   const count = selectedMatchRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmActivate({
+    entityType: count === 1 ? 'Matching Tolerance Rule' : 'Matching Tolerance Rules',
+    entityName: count === 1 ? `Matching Tolerance Rule #${selectedMatchRowIds.value[0]}` : `${count} selected matching tolerance rules`,
+    count
+  });
+  if (!ok) return;
+  matchingToleranceRulesStore.value.forEach((r) => {
+    if (selectedMatchRowIds.value.includes(r.id)) r.state = 'active';
+  });
+  toast.success(`${count} matching rules activated.`);
+  selectedMatchRowIds.value = [];
+};
+
+const handleActiveBulkDeactivate = async () => {
+  if (activeTab.value === 'receipt') {
+    await handleBulkDeactivate();
+    return;
+  }
+  const count = selectedMatchRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Matching Tolerance Rule' : 'Matching Tolerance Rules',
+    entityName: count === 1 ? `Matching Tolerance Rule #${selectedMatchRowIds.value[0]}` : `${count} selected matching tolerance rules`,
+    count
+  });
+  if (!ok) return;
+  matchingToleranceRulesStore.value.forEach((r) => {
+    if (selectedMatchRowIds.value.includes(r.id)) r.state = 'inactive';
+  });
+  toast.success(`${count} matching rules deactivated.`);
+  selectedMatchRowIds.value = [];
+};
+
+const handleActiveBulkDelete = async () => {
+  if (activeTab.value === 'receipt') {
+    await handleBulkDelete();
+    return;
+  }
+  const count = selectedMatchRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Matching Tolerance Rule' : 'Matching Tolerance Rules',
+    entityName: count === 1 ? `Matching Tolerance Rule #${selectedMatchRowIds.value[0]}` : `${count} selected matching tolerance rules`,
+    count
+  });
+  if (!ok) return;
   matchingToleranceRulesStore.value = matchingToleranceRulesStore.value.filter(
     (r) => !selectedMatchRowIds.value.includes(r.id)
   );
@@ -678,77 +741,94 @@ const strictBlockCount = computed(
     <!-- BREADCRUMB BAR (Strict Canvas Standard: transparent, zero box) -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div class="breadcrumb-bar">
-      <AppBreadcrumb :items="breadcrumbItems" />
+      <AppBreadcrumb :items="breadcrumbItems">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingRule"
+            size="sm"
+            :color="inspectingRule.state === 'active' ? 'success' : 'gray'"
+          >
+            {{ inspectingRule.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+          <BaseBadge
+            v-else-if="inspectingMatchingRule"
+            size="sm"
+            :color="inspectingMatchingRule.state === 'active' ? 'success' : 'gray'"
+          >
+            {{ inspectingMatchingRule.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- INSPECTION DOSSIER CARD (Inline detail view on row click)      -->
+    <!-- INSPECTION DOSSIER: RECEIPT TOLERANCE RULE                     -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-if="inspectingRule" class="inspection-wrapper">
-      <div class="clean-card dossier-card">
-        <div class="dossier-header-row">
-          <div class="dossier-identity">
-            <h1 class="dossier-title">{{ getScopeLevel(inspectingRule).summary }}</h1>
-            <BaseBadge :color="inspectingRule.state === 'active' ? 'success' : 'gray'">
-              {{ inspectingRule.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
+      <!-- Card 1: Compact Hero (Zero inline X close button — breadcrumb navigates back) -->
+      <div class="clean-card dossier-hero-card">
+        <div class="dossier-hero-main">
+          <h1 class="dossier-title">{{ getScopeLevel(inspectingRule).summary }}</h1>
+          <p class="dossier-sub">
+            Receipt Tolerance · Level {{ getScopeLevel(inspectingRule).level }} ({{ getScopeLevel(inspectingRule).title }}) ·
+            {{ formatDisplayDateRange(inspectingRule.effective_from, inspectingRule.effective_to, 'Indefinite') }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Card 2: Primary Receiving Tolerance Limits -->
+      <div class="clean-card dossier-section-card">
+        <div class="dossier-section-head">
+          <h2 class="dossier-section-title">Receiving Limits &amp; Enforcement</h2>
+          <span class="dossier-section-hint">Applied automatically during Goods Receipt posting</span>
+        </div>
+        <div class="tolerance-limits-grid">
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Over-Receipt Limit</span>
+            <span class="tolerance-stat-value">+{{ inspectingRule.over_receipt_percent.toFixed(2) }}%</span>
+            <span class="tolerance-stat-caption">On breach: {{ getActionLabel(inspectingRule.over_action_lookup_value_id) }}</span>
           </div>
-          <div class="dossier-close-btn" @click="inspectingRule = null">
-            <X :size="18" />
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Under-Receipt Shortfall</span>
+            <span class="tolerance-stat-value">-{{ inspectingRule.under_receipt_percent.toFixed(2) }}%</span>
+            <span class="tolerance-stat-caption">On breach: {{ getActionLabel(inspectingRule.under_action_lookup_value_id) }}</span>
+          </div>
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Early Delivery Window</span>
+            <span class="tolerance-stat-value">{{ inspectingRule.early_delivery_days }} days</span>
+            <span class="tolerance-stat-caption">Accepted ahead of PO date</span>
+          </div>
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Late Delivery Grace</span>
+            <span class="tolerance-stat-value">{{ inspectingRule.late_delivery_days }} days</span>
+            <span class="tolerance-stat-caption">Grace period after PO date</span>
           </div>
         </div>
+      </div>
 
-        <div class="detail-divider"></div>
-
+      <!-- Card 3: Collapsed Scope & Validity -->
+      <BaseCollapsible title="Scope Hierarchy & Effective Window" :default-open="false" radius="md">
         <div class="detail-meta-grid">
           <div class="meta-item">
-            <span class="meta-label">Evaluation Precedence</span>
+            <span class="meta-label">Scope Level</span>
             <span class="meta-value text-bold">
-              Level {{ getScopeLevel(inspectingRule).level }} ({{ getScopeLevel(inspectingRule).title }}) · Priority {{ inspectingRule.priority }}
+              Level {{ getScopeLevel(inspectingRule).level }} ({{ getScopeLevel(inspectingRule).title }})
             </span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Category Scope</span>
             <span class="meta-value">{{ inspectingRule.category_name || 'All Categories (Global)' }}</span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Supplier Scope</span>
             <span class="meta-value">{{ inspectingRule.supplier_name || 'All Suppliers (Global)' }}</span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Product / Item Scope</span>
             <span class="meta-value">
               {{ inspectingRule.product_name ? `${inspectingRule.product_name} (${inspectingRule.product_sku || 'SKU'})` : 'All Products (Global)' }}
             </span>
           </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Over-Receipt Limit</span>
-            <span class="meta-value text-bold">
-              +{{ inspectingRule.over_receipt_percent.toFixed(2) }}% ({{ getActionLabel(inspectingRule.over_action_lookup_value_id) }})
-            </span>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Under-Receipt Shortfall</span>
-            <span class="meta-value text-bold">
-              -{{ inspectingRule.under_receipt_percent.toFixed(2) }}% ({{ getActionLabel(inspectingRule.under_action_lookup_value_id) }})
-            </span>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Early Delivery Allowed</span>
-            <span class="meta-value">{{ inspectingRule.early_delivery_days }} days early</span>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Late Delivery Grace</span>
-            <span class="meta-value">{{ inspectingRule.late_delivery_days }} days grace</span>
-          </div>
-
           <div class="meta-item">
             <span class="meta-label">Effective Dates</span>
             <span class="meta-value">
@@ -756,81 +836,88 @@ const strictBlockCount = computed(
             </span>
           </div>
         </div>
-
-      </div>
+      </BaseCollapsible>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- INSPECTION DOSSIER CARD: MATCHING TOLERANCE RULE               -->
+    <!-- INSPECTION DOSSIER: MATCHING TOLERANCE RULE                    -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-else-if="inspectingMatchingRule" class="inspection-wrapper">
-      <div class="clean-card dossier-card">
-        <div class="dossier-header-row">
+      <!-- Card 1: Compact Hero -->
+      <div class="clean-card dossier-hero-card">
+        <div class="dossier-hero-main">
           <div class="dossier-identity">
             <h1 class="dossier-title">{{ getMatchingScopeSummary(inspectingMatchingRule).summary }}</h1>
-            <BaseBadge :color="getMatchTypeBadgeColor(inspectingMatchingRule.match_type_lookup_value_id)">
+            <BaseBadge size="sm" :color="getMatchTypeBadgeColor(inspectingMatchingRule.match_type_lookup_value_id)">
               {{ getMatchTypeLabel(inspectingMatchingRule.match_type_lookup_value_id) }}
             </BaseBadge>
-            <BaseBadge :color="inspectingMatchingRule.state === 'active' ? 'success' : 'gray'">
-              {{ inspectingMatchingRule.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
           </div>
-          <div class="dossier-close-btn" @click="inspectingMatchingRule = null">
-            <X :size="18" />
+          <p class="dossier-sub">
+            Invoice Matching Tolerance · Level {{ getMatchingScopeSummary(inspectingMatchingRule).level }} ({{ getMatchingScopeSummary(inspectingMatchingRule).title }}) ·
+            {{ formatDisplayDateRange(inspectingMatchingRule.effective_from, inspectingMatchingRule.effective_to, 'Indefinite') }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Card 2: Primary Matching Variance Limits -->
+      <div class="clean-card dossier-section-card">
+        <div class="dossier-section-head">
+          <h2 class="dossier-section-title">Invoice Variance Limits &amp; Action</h2>
+          <span class="dossier-section-hint">
+            {{ inspectingMatchingRule.auto_match_enabled ? 'Auto-match enabled within band' : 'Manual review required' }}
+          </span>
+        </div>
+        <div class="tolerance-limits-grid">
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Price Variance Limit</span>
+            <span class="tolerance-stat-value">±{{ inspectingMatchingRule.price_variance_percent.toFixed(2) }}%</span>
+            <span class="tolerance-stat-caption">Cap: {{ formatEtb(inspectingMatchingRule.price_variance_amount) }}</span>
+          </div>
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Quantity Variance Limit</span>
+            <span class="tolerance-stat-value">±{{ inspectingMatchingRule.quantity_variance_percent.toFixed(2) }}%</span>
+            <span class="tolerance-stat-caption">Against PO / GRN quantity</span>
+          </div>
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Invoice Total Cap</span>
+            <span class="tolerance-stat-value">{{ formatEtb(inspectingMatchingRule.total_variance_amount) }}</span>
+            <span class="tolerance-stat-caption">Maximum absolute variance</span>
+          </div>
+          <div class="tolerance-stat-box">
+            <span class="meta-label">Exception Action</span>
+            <span class="tolerance-stat-value">{{ getExceptionActionLabel(inspectingMatchingRule.exception_action_lookup_value_id) }}</span>
+            <span class="tolerance-stat-caption">{{ inspectingMatchingRule.auto_match_enabled ? 'Zero-touch below cap' : 'Routed to AP review' }}</span>
           </div>
         </div>
+      </div>
 
-        <div class="detail-divider"></div>
-
+      <!-- Card 3: Collapsed Scope & Validity -->
+      <BaseCollapsible title="Scope Hierarchy & Effective Window" :default-open="false" radius="md">
         <div class="detail-meta-grid">
           <div class="meta-item">
-            <span class="meta-label">Evaluation Precedence</span>
+            <span class="meta-label">Scope Level</span>
             <span class="meta-value text-bold">
-              Level {{ getMatchingScopeSummary(inspectingMatchingRule).level }} ({{ getMatchingScopeSummary(inspectingMatchingRule).title }}) · Priority {{ inspectingMatchingRule.priority }}
+              Level {{ getMatchingScopeSummary(inspectingMatchingRule).level }} ({{ getMatchingScopeSummary(inspectingMatchingRule).title }})
             </span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Owning Legal Entity</span>
             <span class="meta-value">{{ getMatchingEntityName(inspectingMatchingRule.entity_id) }}</span>
           </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Exception Action</span>
-            <span class="meta-value text-bold">{{ getExceptionActionLabel(inspectingMatchingRule.exception_action_lookup_value_id) }}</span>
-          </div>
-
           <div class="meta-item">
             <span class="meta-label">Category Scope</span>
             <span class="meta-value">{{ inspectingMatchingRule.category_name || 'All Categories (Global)' }}</span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Supplier Scope</span>
             <span class="meta-value">{{ inspectingMatchingRule.supplier_name || 'All Suppliers (Global)' }}</span>
           </div>
-
           <div class="meta-item">
             <span class="meta-label">Auto-Match Mode</span>
             <span class="meta-value text-bold">
               {{ inspectingMatchingRule.auto_match_enabled ? 'Enabled (Zero-touch within band)' : 'Manual Review Required' }}
             </span>
           </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Price Variance Limit</span>
-            <span class="meta-value text-bold">
-              ±{{ inspectingMatchingRule.price_variance_percent.toFixed(2) }}% (Cap {{ formatEtb(inspectingMatchingRule.price_variance_amount) }})
-            </span>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-label">Quantity &amp; Total Variance</span>
-            <span class="meta-value text-bold">
-              ±{{ inspectingMatchingRule.quantity_variance_percent.toFixed(2) }}% · Invoice Cap {{ formatEtb(inspectingMatchingRule.total_variance_amount) }}
-            </span>
-          </div>
-
           <div class="meta-item">
             <span class="meta-label">Effective Dates</span>
             <span class="meta-value">
@@ -838,7 +925,7 @@ const strictBlockCount = computed(
             </span>
           </div>
         </div>
-      </div>
+      </BaseCollapsible>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -893,7 +980,7 @@ const strictBlockCount = computed(
         title="Receipt Tolerances"
         subtitle="Delivery limits and grace windows controlling allowed over-receipt, shortfall closure, and schedule variance."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search by scope target, category, supplier, or product..."
+        searchPlaceholder="Search rule..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -986,7 +1073,7 @@ const strictBlockCount = computed(
                     <span class="sr-only">Select all rules on this page</span>
                   </FormCheckbox>
                   <span>Scope Target</span>
-                  <ArrowUpDown v-if="currentSort === 'scope'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'scope'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -997,7 +1084,7 @@ const strictBlockCount = computed(
               >
                 <div class="th-content">
                   <span>Over-Receipt Limit</span>
-                  <ArrowUpDown v-if="currentSort === 'over_tolerance'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'over_tolerance'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1008,7 +1095,7 @@ const strictBlockCount = computed(
               >
                 <div class="th-content">
                   <span>Under-Receipt Shortfall</span>
-                  <ArrowUpDown v-if="currentSort === 'under_tolerance'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'under_tolerance'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1019,18 +1106,7 @@ const strictBlockCount = computed(
               >
                 <div class="th-content">
                   <span>Schedule Grace</span>
-                  <ArrowUpDown v-if="currentSort === 'schedule'" :size="12" class="sort-icon active-sort" />
-                </div>
-              </th>
-
-              <th
-                v-if="isColumnVisible('priority')"
-                class="sortable"
-                @click="handleSortColumn('priority')"
-              >
-                <div class="th-content">
-                  <span>Priority</span>
-                  <ArrowUpDown v-if="currentSort === 'priority'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'schedule'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1057,7 +1133,7 @@ const strictBlockCount = computed(
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1087,7 +1163,7 @@ const strictBlockCount = computed(
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ getScopeLevel(rule).summary }}</span>
                     <span class="table-code-subtext">
-                      {{ getScopeLevel(rule).title }} · Priority {{ rule.priority }}
+                      {{ getScopeLevel(rule).title }}
                     </span>
                   </div>
                 </div>
@@ -1112,11 +1188,6 @@ const strictBlockCount = computed(
               <!-- 4. Schedule Grace -->
               <td v-if="isColumnVisible('schedule')">
                 <span class="table-cell-text">Early: {{ rule.early_delivery_days }}d · Late: {{ rule.late_delivery_days }}d</span>
-              </td>
-
-              <!-- Priority (Secondary) -->
-              <td v-if="isColumnVisible('priority')">
-                <span class="table-cell-text">P{{ rule.priority }}</span>
               </td>
 
               <!-- Category Scope (Secondary) -->
@@ -1231,7 +1302,7 @@ const strictBlockCount = computed(
         title="Matching Tolerances"
         subtitle="Invoice price and quantity variance limits for 2-way, 3-way, and 4-way automated matching."
         v-model:searchQuery="matchSearchQuery"
-        searchPlaceholder="Search by scope target, category, supplier, or match type..."
+        searchPlaceholder="Search rule..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -1308,21 +1379,21 @@ const strictBlockCount = computed(
                     @update:model-value="toggleSelectAllMatch"
                   />
                   <span>Scope Target</span>
-                  <ArrowUpDown v-if="matchSort === 'scope'" :size="12" class="sort-icon active-sort" />
+                  <component :is="matchSortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="matchSort === 'scope'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
               <th v-if="isMatchColVisible('match_type')" class="sortable" @click="handleSortMatchCol('match_type')">
                 <div class="th-content">
                   <span>Match Type</span>
-                  <ArrowUpDown v-if="matchSort === 'match_type'" :size="12" class="sort-icon active-sort" />
+                  <component :is="matchSortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="matchSort === 'match_type'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
               <th v-if="isMatchColVisible('price_variance')" class="sortable" @click="handleSortMatchCol('price_variance')">
                 <div class="th-content">
                   <span>Price Variance</span>
-                  <ArrowUpDown v-if="matchSort === 'price_variance'" :size="12" class="sort-icon active-sort" />
+                  <component :is="matchSortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="matchSort === 'price_variance'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1336,13 +1407,6 @@ const strictBlockCount = computed(
 
               <th v-if="isMatchColVisible('exception_action')">
                 <div class="th-content"><span>Exception Action</span></div>
-              </th>
-
-              <th v-if="isMatchColVisible('priority')" class="sortable" @click="handleSortMatchCol('priority')">
-                <div class="th-content">
-                  <span>Priority</span>
-                  <ArrowUpDown v-if="matchSort === 'priority'" :size="12" class="sort-icon active-sort" />
-                </div>
               </th>
 
               <th v-if="isMatchColVisible('category_scope')">
@@ -1360,7 +1424,7 @@ const strictBlockCount = computed(
               <th v-if="isMatchColVisible('state')" class="sortable" @click="handleSortMatchCol('state')">
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="matchSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="matchSortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="matchSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1397,7 +1461,7 @@ const strictBlockCount = computed(
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ getMatchingScopeSummary(item).summary }}</span>
                     <span class="table-code-subtext">
-                      {{ getMatchingScopeSummary(item).title }} · Priority {{ item.priority }}
+                      {{ getMatchingScopeSummary(item).title }}
                     </span>
                   </div>
                 </div>
@@ -1431,10 +1495,6 @@ const strictBlockCount = computed(
 
               <td v-if="isMatchColVisible('exception_action')">
                 <span class="secondary-cell-text">{{ getExceptionActionLabel(item.exception_action_lookup_value_id) }}</span>
-              </td>
-
-              <td v-if="isMatchColVisible('priority')">
-                <span class="priority-text">P{{ item.priority }}</span>
               </td>
 
               <td v-if="isMatchColVisible('category_scope')">
@@ -1499,20 +1559,23 @@ const strictBlockCount = computed(
 
     <!-- Floating Batch Selection Bar -->
     <TableFloatingBar
-      v-if="activeSelectedCount > 0"
+      :show="activeSelectedCount > 0"
       :selected-count="activeSelectedCount"
+      :total-count="activeTab === 'receipt' ? filteredRules.length : filteredMatchRules.length"
+      :show-change-status="false"
+      :show-activate="true"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      @selectAll="() => {
+        if (activeTab === 'receipt') selectedRowIds = filteredRules.map((r) => r.id);
+        else selectedMatchRowIds = filteredMatchRules.map((r) => r.id);
+      }"
+      @activate="handleActiveBulkActivate"
+      @deactivate="handleActiveBulkDeactivate"
+      @delete="handleActiveBulkDelete"
       @clear="clearActiveSelection"
-    >
-      <AppButton variant="secondary" size="sm" @click="handleActiveBulkActivate">
-        Activate Selected
-      </AppButton>
-      <AppButton variant="secondary" size="sm" @click="handleActiveBulkDeactivate">
-        Deactivate Selected
-      </AppButton>
-      <AppButton variant="destructive" size="sm" @click="handleActiveBulkDelete">
-        Delete Selected
-      </AppButton>
-    </TableFloatingBar>
+    />
   </div>
 </template>
 
@@ -1533,15 +1596,15 @@ const strictBlockCount = computed(
 
 /* Clean White Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
 /* Unified Top Card (Metrics + BaseTabs) */
 .tolerances-top-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -1567,61 +1630,119 @@ const strictBlockCount = computed(
   }
 }
 
-/* Dossier Card */
+/* Dossier Cards (Compact Multi-Card Rhythm) */
 .inspection-wrapper {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.dossier-card {
-  padding: 24px;
-}
-
-.dossier-header-row {
+.dossier-hero-card {
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+}
+
+.dossier-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .dossier-identity {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .dossier-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.dossier-sub {
+  font-size: 13px;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
-.dossier-close-btn {
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 6px;
-  color: #737373;
+.dossier-section-card {
+  padding: 20px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.dossier-close-btn:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+.dossier-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.detail-divider {
-  height: 1px;
-  background-color: #e5e5e5;
-  margin: 20px 0;
+.dossier-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  margin: 0;
+}
+
+.dossier-section-hint {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.tolerance-limits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tolerance-stat-box {
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tolerance-stat-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
+}
+
+.tolerance-stat-caption {
+  font-size: 12px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+@media (max-width: 1024px) {
+  .tolerance-limits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tolerance-limits-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .detail-meta-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
 }
 
 .meta-item {
@@ -1633,14 +1754,14 @@ const strictBlockCount = computed(
 .meta-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .meta-value {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-bold {
@@ -1655,7 +1776,7 @@ const strictBlockCount = computed(
 
 .detail-notes-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   margin: 0;
 }
@@ -1669,14 +1790,14 @@ const strictBlockCount = computed(
 }
 
 .erp-table thead tr {
-  background-color: #FAFAFA;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table th {
   padding: 12px 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   user-select: none;
   white-space: nowrap;
@@ -1699,11 +1820,11 @@ const strictBlockCount = computed(
 }
 
 .sort-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sort-icon.active-sort {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .col-actions {
@@ -1713,23 +1834,23 @@ const strictBlockCount = computed(
 }
 
 .erp-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
   cursor: pointer;
 }
 
 .erp-row:hover {
-  background-color: #F5F5F5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .erp-row.row-selected {
-  background-color: #F0F9FF;
+  background-color: var(--alias-color-background-info-surface, #f0f9ff);
 }
 
 .erp-table td {
   padding: 14px 16px;
   vertical-align: middle;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-name {
@@ -1751,12 +1872,12 @@ const strictBlockCount = computed(
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tolerance-cell {
@@ -1768,17 +1889,17 @@ const strictBlockCount = computed(
 .td-amount-bold {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .tertiary-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-cell-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Action Kebab Menu */
@@ -1794,7 +1915,7 @@ const strictBlockCount = computed(
   padding: 6px;
   border-radius: 6px;
   cursor: pointer;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1802,8 +1923,8 @@ const strictBlockCount = computed(
 }
 
 .btn-action-dots:hover {
-  background-color: #E5E5E5;
-  color: #404040;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-menu {
@@ -1811,8 +1932,8 @@ const strictBlockCount = computed(
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   min-width: 160px;
@@ -1827,7 +1948,7 @@ const strictBlockCount = computed(
   gap: 8px;
   padding: 8px 14px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
   cursor: pointer;
@@ -1836,20 +1957,20 @@ const strictBlockCount = computed(
 }
 
 .dropdown-menu-item:hover {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .dropdown-menu-item.item-danger {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-menu-item.item-danger:hover {
-  background-color: #FEE2E2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .dropdown-menu-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -1865,7 +1986,7 @@ const strictBlockCount = computed(
   display: flex;
   justify-content: flex-end;
   padding: 8px 12px 12px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .empty-state-cell {
@@ -1881,19 +2002,19 @@ const strictBlockCount = computed(
 }
 
 .empty-state-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .empty-state-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 

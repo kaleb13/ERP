@@ -165,20 +165,20 @@ const handleSave = () => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background-color: #fafafa;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
 }
 
 .rating-supplier-name {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .rating-supplier-code {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rating-stars-field {
@@ -190,7 +190,7 @@ const handleSave = () => {
 .rating-field-label {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-star-row {
@@ -201,6 +201,6 @@ const handleSave = () => {
 
 .modal-star-count {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

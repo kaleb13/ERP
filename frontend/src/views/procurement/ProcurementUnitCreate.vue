@@ -105,9 +105,31 @@ const membersList = ref<Array<{
 // ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
 // Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (↗)
 const memberTableColumns: DynamicTableColumn[] = [
-  { key: 'employee', label: 'Employee / Person', minWidth: '240px', type: 'custom' },
-  { key: 'role', label: 'Assigned Role', minWidth: '200px', type: 'custom' },
-  { key: 'department', label: 'Department Served', minWidth: '220px', type: 'custom' }
+  {
+    key: 'member_employee_id',
+    label: 'Employee / Person',
+    minWidth: '240px',
+    type: 'select',
+    options: employeeOptions,
+    placeholder: 'Select Employee',
+    searchable: true
+  },
+  {
+    key: 'role',
+    label: 'Assigned Role',
+    minWidth: '200px',
+    type: 'select',
+    options: unitRoleOptions,
+    placeholder: 'Select Role'
+  },
+  {
+    key: 'organization_unit_id',
+    label: 'Department Served',
+    minWidth: '220px',
+    type: 'select',
+    options: departmentOptions,
+    placeholder: 'Select Department'
+  }
 ];
 
 // ─── Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) ───
@@ -411,6 +433,15 @@ const handleSave = () => {
           />
 
           <FormSelect
+            v-model="form.entity_id"
+            label="Owning Entity"
+            :options="entityOptions"
+            placeholder="Select Entity"
+            :error="fieldErrors.entity_id"
+            required
+          />
+
+          <FormSelect
             v-model="form.mode"
             label="Procurement Unit Mode"
             :options="unitModeOptions"
@@ -418,7 +449,10 @@ const handleSave = () => {
             :error="fieldErrors.mode"
             required
           />
+        </div>
 
+        <!-- Row 2: Authority & Infrastructure Linkage -->
+        <div class="form-grid-3">
           <div class="ceiling-amount-group">
             <FormInput
               v-model="form.authority_ceiling"
@@ -427,18 +461,6 @@ const handleSave = () => {
               :error="fieldErrors.authority_ceiling"
             />
           </div>
-        </div>
-
-        <!-- Row 2: Entity & Infrastructure Linkage -->
-        <div class="form-grid-3">
-          <FormSelect
-            v-model="form.entity_id"
-            label="Owning Entity"
-            :options="entityOptions"
-            placeholder="Select Entity"
-            :error="fieldErrors.entity_id"
-            required
-          />
 
           <FormSelect
             v-model="form.currency_code"
@@ -503,46 +525,6 @@ const handleSave = () => {
             :can-delete="true"
             :new-row-factory="newMemberFactory"
           >
-            <!-- Custom Cell: Employee Select -->
-            <template #employee="{ row }">
-              <div class="cell-wrap">
-                <FormSelect
-                  v-model="row.member_employee_id"
-                  :options="employeeOptions"
-                  placeholder="Select Employee"
-                  variant="cell"
-                  :teleport="true"
-                  :searchable="true"
-                />
-              </div>
-            </template>
-
-            <!-- Custom Cell: Role Select -->
-            <template #role="{ row }">
-              <div class="cell-wrap">
-                <FormSelect
-                  v-model="row.role"
-                  :options="unitRoleOptions"
-                  placeholder="Select Role"
-                  variant="cell"
-                  :teleport="true"
-                />
-              </div>
-            </template>
-
-            <!-- Custom Cell: Department Served -->
-            <template #department="{ row }">
-              <div class="cell-wrap">
-                <FormSelect
-                  v-model="row.organization_unit_id"
-                  :options="departmentOptions"
-                  placeholder="Select Department"
-                  variant="cell"
-                  :teleport="true"
-                />
-              </div>
-            </template>
-
             <!-- Expand Modal Slot (Full Edit Form) -->
             <template #expand-modal="{ row }">
               <div class="expand-modal-form">
@@ -637,8 +619,8 @@ const handleSave = () => {
 
 /* ─── Master Form Card ─── */
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
@@ -688,14 +670,14 @@ const handleSave = () => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
   margin: 0;
 }
 
 .section-subtitle {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
   line-height: 18px;
 }

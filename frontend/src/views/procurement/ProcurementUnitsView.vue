@@ -2,10 +2,11 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Check, Trash2,
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2,
   Building2, Users, UserPlus
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -44,6 +45,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const getGovernanceBadgeColor = (status: GovernanceStatus): BadgeColor => {
   if (status === 'acceptForAll') return 'success';
@@ -136,7 +138,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'cost_center', label: 'Cost Center', visible: false, sortable: false },
   { key: 'members_count', label: 'Active Members', visible: true, sortable: false },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -355,15 +357,8 @@ const openCreateModal = () => {
 };
 
 const openEditModal = (item: ProcurementUnitRecord) => {
-  editingUnitId.value = item.id;
-  quickFieldErrors.value = {};
-  quickForm.value = {
-    name: item.name,
-    mode: item.mode,
-    entity_id: String(item.entity_id)
-  };
-  showQuickModal.value = true;
   closeActionMenu();
+  router.push({ path: '/procurement/units/create', query: { editId: String(item.id) } });
 };
 
 const handleSaveQuick = () => {
@@ -464,29 +459,57 @@ const openDetailView = (item: ProcurementUnitRecord) => {
   activeActionMenuId.value = null;
 };
 
-const handleToggleState = (item: ProcurementUnitRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
-  showLocalToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
+const handleToggleState = async (item: ProcurementUnitRecord) => {
   closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Procurement Unit',
+    entityName: `${item.name} (${item.code})`
+  });
+  if (!ok) return;
+  item.state = nextState;
+  showLocalToast(`Marked "${item.name}" as ${item.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDelete = (item: ProcurementUnitRecord) => {
+const handleBatchDeactivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? procurementUnitsStore.value.find((u) => u.id === selectedRowIds.value[0]) : undefined;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Procurement Unit' : 'Procurement Units',
+    entityName: single ? `${single.name} (${single.code})` : `${count} selected procurement units`,
+    count
+  });
+  if (!ok) return;
+  selectedRowIds.value.forEach((id) => {
+    const unit = procurementUnitsStore.value.find((u) => u.id === id);
+    if (unit) unit.state = 'inactive';
+  });
+  selectedRowIds.value = [];
+  showLocalToast(`Deactivated ${count} selected unit${count === 1 ? '' : 's'}.`);
+};
+
+const handleDelete = async (item: ProcurementUnitRecord) => {
+  closeActionMenu();
   const members = unitMembersStore.value.filter((m) => m.procurement_unit_id === item.id);
   if (members.length > 0) {
     showLocalToast(`Cannot delete "${item.name}" while member records are assigned to it.`, 'error');
-    closeActionMenu();
     return;
   }
+  const ok = await confirmDelete({
+    entityType: 'Procurement Unit',
+    entityName: `${item.name} (${item.code})`
+  });
+  if (!ok) return;
   procurementUnitsStore.value = procurementUnitsStore.value.filter((u) => u.id !== item.id);
   selectedRowIds.value = selectedRowIds.value.filter((i) => i !== item.id);
   if (inspectingUnit.value?.id === item.id) {
     inspectingUnit.value = null;
   }
   showLocalToast(`Deleted "${item.name}".`);
-  closeActionMenu();
 };
 
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
   const selectedSet = new Set(selectedRowIds.value);
   const blocked = procurementUnitsStore.value.some(
     (u) => selectedSet.has(u.id) && unitMembersStore.value.some((m) => m.procurement_unit_id === u.id)
@@ -495,8 +518,21 @@ const handleBatchDelete = () => {
     showLocalToast('Some selected units have member records. Remove those members before deleting.', 'error');
     return;
   }
+  const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Procurement Unit' : 'Procurement Units',
+    entityName:
+      count === 1
+        ? (() => {
+            const unit = procurementUnitsStore.value.find((u) => u.id === selectedRowIds.value[0]);
+            return unit ? `${unit.name} (${unit.code})` : '1 selected unit';
+          })()
+        : `${count} selected procurement units`,
+    count
+  });
+  if (!ok) return;
   procurementUnitsStore.value = procurementUnitsStore.value.filter((u) => !selectedSet.has(u.id));
-  showLocalToast(`Deleted ${selectedRowIds.value.length} selected units.`);
+  showLocalToast(`Deleted ${count} selected units.`);
   selectedRowIds.value = [];
 };
 
@@ -616,7 +652,14 @@ const handleToggleMemberState = (member: ProcurementUnitMemberRecord) => {
   showLocalToast(`Marked member "${member.employee_name}" as ${member.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDeleteMember = (member: ProcurementUnitMemberRecord) => {
+const handleDeleteMember = async (member: ProcurementUnitMemberRecord) => {
+  const ok = await confirmDelete({
+    title: 'Confirm removal?',
+    entityType: 'Unit Member',
+    entityName: `${member.employee_name} — ${inspectingUnit.value?.name ?? 'Procurement Unit'}`,
+    confirmLabel: 'Remove'
+  });
+  if (!ok) return;
   unitMembersStore.value = unitMembersStore.value.filter((m) => m.id !== member.id);
   showLocalToast(`Removed "${member.employee_name}" from unit.`);
 };
@@ -642,7 +685,17 @@ onUnmounted(() => {
   <div class="procurement-units-page">
     <!-- ═══ BREADCRUMB NAVIGATION (Rule 3: Exact Page Name Only) ═══ -->
     <div class="breadcrumb-container">
-      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <BaseBadge
+            v-if="inspectingUnit"
+            size="sm"
+            :color="getGovernanceBadgeColor(inspectingUnit.status)"
+          >
+            {{ getGovernanceStatusLabel(inspectingUnit.status) }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -654,16 +707,7 @@ onUnmounted(() => {
         <div class="detail-header-row">
           <div>
             <h2 class="detail-title">{{ inspectingUnit.name }}</h2>
-            <span class="detail-code">{{ inspectingUnit.code }}</span>
-          </div>
-          <div class="detail-badges">
-            <span class="tertiary-plain-text">{{ getUnitModeLabel(inspectingUnit.mode) }}</span>
-            <BaseBadge size="sm" :color="getGovernanceBadgeColor(inspectingUnit.status)">
-              {{ getGovernanceStatusLabel(inspectingUnit.status) }}
-            </BaseBadge>
-            <BaseBadge size="sm" :color="inspectingUnit.state === 'active' ? 'success' : 'gray'">
-              {{ inspectingUnit.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
+            <span class="detail-code">{{ inspectingUnit.code }} · {{ getUnitModeLabel(inspectingUnit.mode) }}</span>
           </div>
         </div>
 
@@ -805,7 +849,7 @@ onUnmounted(() => {
         title="Procurement Units"
         subtitle="Centralised buying hubs, branch buying desks, and decentralised units managing spend authority ceilings and role rosters."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search unit by name, code, or entity..."
+        searchPlaceholder="Search unit..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -902,7 +946,7 @@ onUnmounted(() => {
                     <span class="sr-only">Select all units on this page</span>
                   </FormCheckbox>
                   <span>Unit Name</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -913,7 +957,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Operating Mode</span>
-                  <ArrowUpDown v-if="currentSort === 'mode'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'mode'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -924,7 +968,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Authority Ceiling</span>
-                  <ArrowUpDown v-if="currentSort === 'authority_ceiling'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'authority_ceiling'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -935,7 +979,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Descendant Scope</span>
-                  <ArrowUpDown v-if="currentSort === 'buys_for_descendants'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'buys_for_descendants'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -962,7 +1006,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown v-if="currentSort === 'status'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'status'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -973,7 +1017,7 @@ onUnmounted(() => {
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1122,8 +1166,14 @@ onUnmounted(() => {
         :show="selectedRowIds.length > 0"
         :selected-count="selectedRowIds.length"
         :total-count="filteredUnits.length"
+        :show-change-status="false"
+        :show-duplicate="false"
+        :show-edit="false"
+        :show-export="false"
+        @deactivate="handleBatchDeactivate"
         @delete="handleBatchDelete"
         @selectAll="selectAllFilteredUnits"
+        @clear="selectedRowIds = []"
       />
     </template>
 
@@ -1149,20 +1199,20 @@ onUnmounted(() => {
 
         <div class="modal-grid-2">
           <FormSelect
-            v-model="quickForm.mode"
-            label="Operating Mode"
-            :options="unitModeOptions"
-            placeholder="Select Mode"
-            :error="quickFieldErrors.mode"
-            required
-          />
-
-          <FormSelect
             v-model="quickForm.entity_id"
             label="Owning Legal Entity"
             :options="entityOptions"
             placeholder="Select Entity"
             :error="quickFieldErrors.entity_id"
+            required
+          />
+
+          <FormSelect
+            v-model="quickForm.mode"
+            label="Operating Mode"
+            :options="unitModeOptions"
+            placeholder="Select Mode"
+            :error="quickFieldErrors.mode"
             required
           />
         </div>
@@ -1208,9 +1258,9 @@ onUnmounted(() => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #E5E5E5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   white-space: nowrap;
 }
@@ -1221,7 +1271,7 @@ onUnmounted(() => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -1244,7 +1294,7 @@ onUnmounted(() => {
 }
 
 .sort-icon {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1252,7 +1302,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1262,11 +1312,11 @@ onUnmounted(() => {
 }
 
 .erp-row:hover {
-  background-color: #F5F5F5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .row-selected {
-  background-color: #E1EEFD;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
 }
 
 .member-identity-cell {
@@ -1282,19 +1332,19 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   font-size: 13px;
 }
 
 .table-code-subtext {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .tertiary-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1316,7 +1366,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1324,8 +1374,8 @@ onUnmounted(() => {
 }
 
 .btn-action-dots:hover {
-  background: #F5F5F5;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -1333,8 +1383,8 @@ onUnmounted(() => {
   right: 0;
   top: 32px;
   min-width: 170px;
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -1348,7 +1398,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -1357,29 +1407,29 @@ onUnmounted(() => {
 }
 
 .dropdown-item:hover {
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dropdown-divider {
   height: 1px;
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
 .dropdown-item-danger {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-item-danger .dropdown-icon {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-item-danger:hover {
-  background: #FEF2F2;
+  background: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 /* Empty State */
@@ -1396,20 +1446,20 @@ onUnmounted(() => {
 }
 
 .empty-state-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
 .empty-state-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1441,8 +1491,8 @@ onUnmounted(() => {
 }
 
 .detail-card {
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -1467,22 +1517,22 @@ onUnmounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-code {
   display: inline-block;
   margin-top: 2px;
   font-size: 12px;
-  color: #737373;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .detail-badges {
@@ -1493,7 +1543,7 @@ onUnmounted(() => {
 
 .detail-divider {
   height: 1px;
-  background: #F5F5F5;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .detail-meta-grid {
@@ -1511,13 +1561,13 @@ onUnmounted(() => {
 .meta-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Sub-table in detail view */
@@ -1526,7 +1576,7 @@ onUnmounted(() => {
 }
 
 .subtable-row:hover {
-  background-color: #F5F5F5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .subtable-actions {
@@ -1545,19 +1595,19 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-icon-subtle:hover {
-  background-color: #F5F5F5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-danger-subtle:hover {
-  background-color: #FEF2F2;
-  color: #E7000B;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 </style>

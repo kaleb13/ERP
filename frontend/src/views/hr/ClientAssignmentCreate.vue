@@ -1271,7 +1271,7 @@ const handleClear = () => {
 <style scoped>
 .client-assignment-create-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -1310,17 +1310,17 @@ const handleClear = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-more-dots:hover {
-  background-color: #f5f5f5;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .more-dropdown-menu {
@@ -1328,8 +1328,8 @@ const handleClear = () => {
   left: 0;
   top: calc(100% + 4px);
   width: 170px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -1347,14 +1347,14 @@ const handleClear = () => {
   background: transparent;
   border-radius: 6px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
 }
 
 .dropdown-action-btn:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Secondary Button (Clear Form) */
@@ -1364,20 +1364,20 @@ const handleClear = () => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-secondary-clear:hover {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border-color: var(--alias-color-border-error, #ffa2a2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* Primary Button (Rule 27: strictly plain text "Save", zero icon) */
@@ -1387,7 +1387,7 @@ const handleClear = () => {
   justify-content: center;
   height: 36px;
   padding: 0 24px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13.5px;
@@ -1415,8 +1415,8 @@ const handleClear = () => {
 }
 
 .creation-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 20px 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -1432,7 +1432,7 @@ const handleClear = () => {
 }
 
 .card-header-icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -1446,21 +1446,21 @@ const handleClear = () => {
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.45;
 }
 
 /* Callout Box */
 .agreement-info-box {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 10px 14px;
 }
@@ -1473,11 +1473,11 @@ const handleClear = () => {
 }
 
 .info-tag-label {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-tag-value {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-tag-sep {
@@ -1492,13 +1492,13 @@ const handleClear = () => {
 }
 
 .badge-tenant {
-  background-color: #eff6ff;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .badge-external {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Grids */
@@ -1525,10 +1525,10 @@ const handleClear = () => {
 .rich-editor-wrapper {
   display: flex;
   flex-direction: column;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .editor-toolbar {
@@ -1536,8 +1536,8 @@ const handleClear = () => {
   align-items: center;
   gap: 4px;
   padding: 6px 10px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .editor-tool-btn {
@@ -1549,20 +1549,20 @@ const handleClear = () => {
   border: none;
   background: transparent;
   border-radius: 4px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.12s;
 }
 
 .editor-tool-btn:hover {
-  background-color: #e5e5e5;
-  color: #404040;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .toolbar-sep {
   width: 1px;
   height: 16px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
   margin: 0 4px;
 }
 
@@ -1572,7 +1572,7 @@ const handleClear = () => {
   border: none;
   font-size: 13.5px;
   font-family: inherit;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
   resize: vertical;
   outline: none;
@@ -1582,13 +1582,13 @@ const handleClear = () => {
   display: flex;
   justify-content: flex-end;
   padding: 6px 12px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .char-counter {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── ALLOCATION TAB SPECIFIC STYLES ─────────────────────────────────────── */
@@ -1604,8 +1604,8 @@ const handleClear = () => {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 16px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   flex-wrap: wrap;
 }
@@ -1614,9 +1614,9 @@ const handleClear = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 3px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
@@ -1631,13 +1631,13 @@ const handleClear = () => {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .mode-pill-btn.active {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
 }
 
@@ -1657,23 +1657,23 @@ const handleClear = () => {
 }
 
 .balance-pill.balanced {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .balance-pill.warning {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .balance-pill.error {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .balance-pill.neutral {
-  background-color: #eff6ff;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Child Sub-Table Styles (Rule 11) */
@@ -1685,9 +1685,9 @@ const handleClear = () => {
 
 .child-table-wrapper {
   overflow-x: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .child-table {
@@ -1699,28 +1699,28 @@ const handleClear = () => {
 .child-th {
   height: 34px;
   padding: 6px 12px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
 .child-td {
   padding: 8px 12px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
 
 .child-table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .child-table-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .child-th-check,
@@ -1748,11 +1748,11 @@ const handleClear = () => {
   align-items: center;
   height: 32px;
   padding: 0 10px;
-  background-color: #f5f5f5;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   width: 100%;
   box-sizing: border-box;
@@ -1779,7 +1779,7 @@ const handleClear = () => {
 
 .row-index-text {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
@@ -1795,11 +1795,11 @@ const handleClear = () => {
 .child-inline-input {
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 13px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
   width: 100%;
   box-sizing: border-box;
@@ -1807,7 +1807,7 @@ const handleClear = () => {
 
 .child-inline-select:focus,
 .child-inline-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .input-with-suffix {
@@ -1825,7 +1825,7 @@ const handleClear = () => {
   right: 10px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -1863,18 +1863,18 @@ const handleClear = () => {
   background: transparent;
   border-radius: 4px;
   cursor: pointer;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   transition: all 0.12s;
 }
 
 .btn-row-expand:hover {
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .btn-row-remove:hover {
-  background-color: #fee2e2;
-  color: #ef4444;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .child-td-empty {
@@ -1890,19 +1890,19 @@ const handleClear = () => {
 }
 
 .empty-alloc-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-alloc-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-alloc-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   max-width: 480px;
 }
@@ -1917,9 +1917,9 @@ const handleClear = () => {
   gap: 6px;
   height: 32px;
   padding: 0 14px;
-  border: 1px dashed #cbd5e1;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   font-size: 12.5px;
   font-weight: 500;
@@ -1928,9 +1928,9 @@ const handleClear = () => {
 }
 
 .btn-add-row:hover {
-  border-color: #0b529c;
-  color: #0b529c;
-  background-color: #f0f7ff;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 /* ─── EXPAND ROW MODAL ───────────────────────────────────────────────────── */
@@ -1948,7 +1948,7 @@ const handleClear = () => {
 .row-modal-container {
   width: 100%;
   max-width: 520px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 10px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   overflow: hidden;
@@ -1961,7 +1961,7 @@ const handleClear = () => {
   align-items: flex-start;
   justify-content: space-between;
   padding: 18px 22px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .row-modal-header-text {
@@ -1973,13 +1973,13 @@ const handleClear = () => {
 .row-modal-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .row-modal-subtitle {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1991,14 +1991,14 @@ const handleClear = () => {
   height: 28px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .btn-modal-close:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .row-modal-body {
@@ -2026,24 +2026,24 @@ const handleClear = () => {
 .modal-label {
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-select,
 .modal-input {
   height: 38px;
   padding: 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
 }
 
 .modal-select:focus,
 .modal-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .row-modal-footer {
@@ -2052,16 +2052,16 @@ const handleClear = () => {
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 22px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-cancel {
   height: 34px;
   padding: 0 16px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -2069,14 +2069,14 @@ const handleClear = () => {
 }
 
 .btn-modal-cancel:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-modal-save {
   height: 34px;
   padding: 0 18px;
   border: none;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border-radius: 8px;
   font-size: 13px;

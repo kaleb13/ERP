@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Users, User, Plus, Search,
-  Filter, ArrowUpDown, MapPin, Heart,
+  Filter, ArrowDown, ArrowUp, MapPin, Heart,
   GraduationCap, Award, Briefcase, Sparkles,
   Languages, MoreVertical, Edit2, Eye,
   EyeOff, Copy, Check, Phone,
@@ -650,7 +650,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'tin', label: 'TIN Number', visible: false, sortable: false },
   { key: 'pension', label: 'POESSA Pension', visible: false, sortable: false },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true }
+  { key: 'state', label: 'State', visible: false, sortable: true }
 ]);
 
 const handleToggleColumn = (colKey: string) => {
@@ -1295,7 +1295,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('identity')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Employee Name</span>
-                  <ArrowUpDown :size="12" class="sort-icon" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" :size="16" class="sort-icon" />
                 </div>
               </th>
 
@@ -1305,14 +1305,14 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('position')" class="col-position sortable" @click="currentSort = 'position'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Job Position</span>
-                  <ArrowUpDown :size="12" class="sort-icon" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" :size="16" class="sort-icon" />
                 </div>
               </th>
 
               <th v-if="isColumnVisible('department')" class="col-dept sortable" @click="currentSort = 'department'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Department</span>
-                  <ArrowUpDown :size="12" class="sort-icon" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" :size="16" class="sort-icon" />
                 </div>
               </th>
 
@@ -1325,14 +1325,14 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('status')" class="col-status sortable" @click="currentSort = 'status'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown :size="12" class="sort-icon" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" :size="16" class="sort-icon" />
                 </div>
               </th>
 
               <th v-if="isColumnVisible('state')" class="col-state sortable" @click="currentSort = 'state'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown :size="12" class="sort-icon" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" :size="16" class="sort-icon" />
                 </div>
               </th>
 
@@ -2559,7 +2559,7 @@ onUnmounted(() => {
 <style scoped>
 .employee-master-page {
   padding: 0;
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
 }
 
@@ -2600,8 +2600,8 @@ onUnmounted(() => {
   min-width: 16px;
   min-height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #d1d5db;
-  background-color: #ffffff;
+  border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   cursor: pointer;
   display: inline-grid;
   place-content: center;
@@ -2615,11 +2615,11 @@ onUnmounted(() => {
 }
 .custom-checkbox:hover:not(:checked):not(:disabled) {
   border-color: #9ca3af;
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 .custom-checkbox:checked {
-  background-color: #0B529C;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpolyline points='3.5 8.5 6.5 11.5 12.5 5.5'/%3e%3c/svg%3e");
   background-position: center;
   background-repeat: no-repeat;
@@ -2638,7 +2638,7 @@ onUnmounted(() => {
   height: 30px;
   border-radius: 50%;
   object-fit: cover;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   flex-shrink: 0;
 }
 
@@ -2650,25 +2650,25 @@ onUnmounted(() => {
 .employee-name-text {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .employee-sub-text {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-val {
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-type-tag {
   display: inline-block;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #f1f5f9;
-  color: #737373;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11px;
   font-weight: 500;
 }
@@ -2679,7 +2679,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -2699,12 +2699,12 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 .btn-action-dots:hover {
-  background: #f1f5f9;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-cell-wrapper {
@@ -2717,8 +2717,8 @@ onUnmounted(() => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -2735,14 +2735,14 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
 }
 .action-menu-item:hover {
-  background-color: #fafafa;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .filter-grid {
@@ -2750,18 +2750,18 @@ onUnmounted(() => {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   padding: 10px 14px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .empty-state-cell {
   padding: 28px 16px;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .empty-icon {
   margin: 0 auto 6px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -2780,8 +2780,8 @@ onUnmounted(() => {
 
 /* HERO PROFILE HEADER BANNER (MINIMAL & BALANCED) */
 .profile-hero-banner {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 18px 24px;
   display: flex;
@@ -2808,7 +2808,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .hero-avatar-img {
@@ -2833,7 +2833,7 @@ onUnmounted(() => {
 .hero-employee-name {
   font-size: 20px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.2;
   margin: 0;
 }
@@ -2847,22 +2847,22 @@ onUnmounted(() => {
 
 .hero-code-id {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .hero-job-pill {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
   border-radius: 5px;
 }
 
 .hero-work-location {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
@@ -2879,7 +2879,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-contact-item {
@@ -2889,12 +2889,12 @@ onUnmounted(() => {
 }
 
 .contact-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .contact-link {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -2905,19 +2905,19 @@ onUnmounted(() => {
 
 .contact-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .reports-to-text {
   font-size: 13px;
 }
-.manager-label { color: #737373; }
-.manager-name { font-weight: 500; color: #404040; }
+.manager-label { color: var(--alias-color-text-tertiary, #737373); }
+.manager-name { font-weight: 500; color: var(--alias-color-text-secondary, #404040); }
 
 /* UNIFIED MASTER WORKSPACE CARD */
 .master-workspace-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 20px 24px 0 24px;
   display: flex;
@@ -2939,7 +2939,7 @@ onUnmounted(() => {
 
 .profile-desc-paragraph {
   font-size: 13px;
-  color: #525252;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.55;
   margin: 0;
 }
@@ -2948,7 +2948,7 @@ onUnmounted(() => {
   background: none;
   border: none;
   padding: 0;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -2960,7 +2960,7 @@ onUnmounted(() => {
 }
 
 .profile-tabs-wrapper-inline {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   margin-top: 2px;
 }
 
@@ -2981,8 +2981,8 @@ onUnmounted(() => {
 }
 
 .overview-section-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 22px 24px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
@@ -2991,7 +2991,7 @@ onUnmounted(() => {
 .overview-card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 20px 0;
   line-height: 1.2;
 }
@@ -3019,23 +3019,23 @@ onUnmounted(() => {
 
 .overview-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
 }
 
 .overview-value {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
 }
 
 /* Inset Bank Disbursement Box */
 .overview-disbursement-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 10px 16px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3045,14 +3045,14 @@ onUnmounted(() => {
 .bank-name {
   font-size: 13px;
   font-weight: 500;
-  color: #525252;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .bank-acc {
   font-size: 13px;
   font-weight: 500;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #525252;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0.05em;
 }
 
@@ -3066,13 +3066,13 @@ onUnmounted(() => {
 .emergency-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .emergency-phone {
   font-size: 13.5px;
   font-weight: 600;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
 }
 .emergency-phone:hover {
@@ -3080,8 +3080,8 @@ onUnmounted(() => {
 }
 
 .content-section-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
@@ -3093,13 +3093,13 @@ onUnmounted(() => {
   justify-content: space-between;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .section-card-title {
   font-size: 12px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   margin: 0;
@@ -3110,12 +3110,12 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .badge-confidential {
-  background-color: #fef2f2;
-  color: #991b1b;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -3124,7 +3124,7 @@ onUnmounted(() => {
 .card-header-link {
   background: none;
   border: none;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
@@ -3150,12 +3150,12 @@ onUnmounted(() => {
 .detail-field-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-field-value {
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .verified-tag {
@@ -3166,8 +3166,8 @@ onUnmounted(() => {
   border-radius: 4px;
   font-size: 10.5px;
   font-weight: 600;
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Nested Mini Tables */
@@ -3178,19 +3178,19 @@ onUnmounted(() => {
 }
 
 .nested-mini-table th {
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11px;
   font-weight: 600;
   text-align: left;
   padding: 7px 10px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .nested-mini-table td {
   padding: 8px 10px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -3201,8 +3201,8 @@ onUnmounted(() => {
   font-size: 10.5px;
   font-weight: 500;
 }
-.tax-exempt { background: #eff6ff; color: #0369a1; }
-.tax-taxable { background: #fef2f2; color: #b91c1c; }
+.tax-exempt { background: var(--alias-color-background-brand-blue-surface, #f1f7fe); color: var(--alias-color-text-info, #0069a8); }
+.tax-taxable { background: var(--alias-color-background-error-surface, #fef2f2); color: var(--alias-color-text-error, #c10007); }
 
 .priority-badge {
   display: inline-block;
@@ -3210,8 +3210,8 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 10.5px;
   font-weight: 600;
-  background: #f1f5f9;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Bank Accounts Grid */
@@ -3222,10 +3222,10 @@ onUnmounted(() => {
 }
 
 .bank-account-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3246,12 +3246,12 @@ onUnmounted(() => {
 .bank-name-text {
   font-size: 12.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .branch-name-text {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .primary-badge {
@@ -3259,8 +3259,8 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
-  background-color: #eff6ff;
-  color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .secondary-badge {
@@ -3268,8 +3268,8 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .account-num-row {
@@ -3280,7 +3280,7 @@ onUnmounted(() => {
 
 .acc-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .acc-val-group {
@@ -3291,7 +3291,7 @@ onUnmounted(() => {
 
 .acc-val-masked {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0.02em;
 }
 
@@ -3299,7 +3299,7 @@ onUnmounted(() => {
 .btn-copy-acc {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 2px;
   border-radius: 3px;
@@ -3308,8 +3308,8 @@ onUnmounted(() => {
 }
 .btn-toggle-mask:hover,
 .btn-copy-acc:hover {
-  color: #0B529C;
-  background: #f1f5f9;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .bank-card-footer {
@@ -3317,14 +3317,14 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding-top: 6px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 11px;
 }
 
 /* ─── Guarantor Profile Card ─── */
 .guarantor-profile-card {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 16px;
 }
@@ -3347,7 +3347,7 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3356,14 +3356,14 @@ onUnmounted(() => {
 .guarantor-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .guarantor-relation-tag {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 1.5px 7px;
   border-radius: 4px;
 }
@@ -3376,7 +3376,7 @@ onUnmounted(() => {
 }
 
 .dot-sep {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-size: 10px;
 }
 
@@ -3384,8 +3384,8 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   padding: 4px 10px;
 }
@@ -3393,7 +3393,7 @@ onUnmounted(() => {
 .bond-label {
   font-size: 10px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -3401,7 +3401,7 @@ onUnmounted(() => {
 .bond-amount {
   font-size: 13px;
   font-weight: 700;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .guarantor-doc-tag {
@@ -3410,8 +3410,8 @@ onUnmounted(() => {
   gap: 4px;
   padding: 1.5px 7px;
   border-radius: 4px;
-  background-color: #eff6ff;
-  color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 11px;
   font-weight: 500;
   text-decoration: none;

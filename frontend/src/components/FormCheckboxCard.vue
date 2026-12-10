@@ -87,7 +87,7 @@ const handleUpdate = (val: boolean | (string | number)[]) => {
 <style scoped>
 .qmt-checkbox-card {
   border-radius: 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -97,12 +97,12 @@ const handleUpdate = (val: boolean | (string | number)[]) => {
 
 /* Collapsed state: primary background (#FAFAFA) + subtle border (#E5E5E5) */
 .qmt-checkbox-card.is-collapsed {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Expanded state: card white background (#FFFFFF) + subtle border (#E5E5E5) */
 .qmt-checkbox-card.is-expanded {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .qmt-checkbox-card.is-disabled {

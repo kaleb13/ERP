@@ -6,8 +6,8 @@
     policy mandates, maintenance notices, or inline validation summaries.
   - Supports Type: 'subtle' (tinted surface) | 'outline' (white surface + semantic border)
     and Status: 'default' | 'info' | 'success' | 'warning' | 'error'.
-  - Supports optional #badges slot (e.g., clickable BadgeGroup or BaseBadge chips)
-    and #actions slot.
+  - Supports optional #title-badge, #badges, #actions, and right-aligned #button
+    (matching Figma `Show Button#11052:0`) slots.
 
   WHEN NOT TO USE:
   - DO NOT use for temporary feedback/confirmation messages (use useToast() / BaseToaster).
@@ -90,6 +90,10 @@ const defaultIconComponent = computed(() => {
       </div>
     </div>
 
+    <div v-if="$slots.button" class="qmt-alert__trailing-button">
+      <slot name="button" />
+    </div>
+
     <button
       v-if="closable"
       type="button"
@@ -109,8 +113,8 @@ const defaultIconComponent = computed(() => {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid #d4d4d4;
-  background-color: #f5f5f5;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   box-sizing: border-box;
 }
 
@@ -170,6 +174,14 @@ const defaultIconComponent = computed(() => {
   gap: 8px;
 }
 
+.qmt-alert__trailing-button {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
 .qmt-alert__close {
   display: inline-flex;
   align-items: center;
@@ -180,113 +192,113 @@ const defaultIconComponent = computed(() => {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .qmt-alert__close:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  color: #404040;
+  background-color: var(--alias-color-background-hover, rgba(0, 0, 0, 0.05));
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Subtle Variants (Figma 10777:60849 - 10777:60917) ─── */
 .qmt-alert--type-subtle.qmt-alert--status-default {
-  background-color: #f5f5f5;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 .qmt-alert--type-subtle.qmt-alert--status-default .qmt-alert__icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-alert--type-subtle.qmt-alert--status-default .qmt-alert__title,
 .qmt-alert--type-subtle.qmt-alert--status-default .qmt-alert__description {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-alert--type-subtle.qmt-alert--status-info {
-  background-color: #f0f9ff;
-  border-color: #74d4ff;
+  background-color: var(--alias-color-background-info-surface, #f0f9ff);
+  border-color: var(--alias-color-border-info, #74d4ff);
 }
 .qmt-alert--type-subtle.qmt-alert--status-info .qmt-alert__icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-alert--type-subtle.qmt-alert--status-info .qmt-alert__title,
 .qmt-alert--type-subtle.qmt-alert--status-info .qmt-alert__description {
-  color: #0069a8;
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .qmt-alert--type-subtle.qmt-alert--status-success {
-  background-color: #ecfdf5;
-  border-color: #5ee9b5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 .qmt-alert--type-subtle.qmt-alert--status-success .qmt-alert__icon {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 .qmt-alert--type-subtle.qmt-alert--status-success .qmt-alert__title,
 .qmt-alert--type-subtle.qmt-alert--status-success .qmt-alert__description {
-  color: #007a55;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .qmt-alert--type-subtle.qmt-alert--status-warning {
-  background-color: #fffbeb;
-  border-color: #ffd230;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 .qmt-alert--type-subtle.qmt-alert--status-warning .qmt-alert__icon {
-  color: #e17100;
+  color: var(--alias-color-icon-warning, #e17100);
 }
 .qmt-alert--type-subtle.qmt-alert--status-warning .qmt-alert__title,
 .qmt-alert--type-subtle.qmt-alert--status-warning .qmt-alert__description {
-  color: #bb4d00;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .qmt-alert--type-subtle.qmt-alert--status-error {
-  background-color: #fef2f2;
-  border-color: #ffa2a2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 .qmt-alert--type-subtle.qmt-alert--status-error .qmt-alert__icon {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 .qmt-alert--type-subtle.qmt-alert--status-error .qmt-alert__title,
 .qmt-alert--type-subtle.qmt-alert--status-error .qmt-alert__description {
-  color: #c10007;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* ─── Outline Variants (Figma 10777:60934 - 10777:61006) ─── */
 .qmt-alert--type-outline {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 .qmt-alert--type-outline .qmt-alert__title,
 .qmt-alert--type-outline .qmt-alert__description {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .qmt-alert--type-outline.qmt-alert--status-default {
-  border-color: #e5e5e5;
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .qmt-alert--type-outline.qmt-alert--status-default .qmt-alert__icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-alert--type-outline.qmt-alert--status-info {
   border-color: #00a6f4;
 }
 .qmt-alert--type-outline.qmt-alert--status-info .qmt-alert__icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-alert--type-outline.qmt-alert--status-success {
-  border-color: #5ee9b5;
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 .qmt-alert--type-outline.qmt-alert--status-success .qmt-alert__icon {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 .qmt-alert--type-outline.qmt-alert--status-warning {
-  border-color: #ffd230;
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 .qmt-alert--type-outline.qmt-alert--status-warning .qmt-alert__icon {
-  color: #e17100;
+  color: var(--alias-color-icon-warning, #e17100);
 }
 .qmt-alert--type-outline.qmt-alert--status-error {
-  border-color: #ffa2a2;
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 .qmt-alert--type-outline.qmt-alert--status-error .qmt-alert__icon {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 </style>

@@ -236,9 +236,9 @@ watch(
 
 /* ─── Modal Card Container (Figma 6095:96370) ─── */
 .dynamic-modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 16px;
-  border: 1px solid #d4d4d4;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
@@ -265,7 +265,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   flex-shrink: 0;
 }
 
@@ -279,41 +279,40 @@ watch(
 .dynamic-modal-title-main {
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 28px;
 }
 
 .dynamic-modal-title-row {
   font-size: 20px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 28px;
 }
 
 .btn-modal-close {
   width: 32px;
   height: 32px;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  border-radius: var(--alias-radius-lg, 8px);
+  background-color: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-modal-close:hover {
-  background-color: #f5f5f5;
-  color: #404040;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Body (Figma 6095:96375) ─── */
 .dynamic-modal-body {
   padding: 0 24px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   overflow-y: auto;
   max-height: calc(100vh - 220px);
   flex-grow: 1;
@@ -322,8 +321,8 @@ watch(
 /* ─── Footer (Figma 6095:96395) ─── */
 .dynamic-modal-footer {
   height: 74px;
-  background-color: #fafafa;
-  border-top: 1px solid #e5e7eb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -367,13 +366,13 @@ watch(
 .btn-secondary-nav-arrow {
   width: 44px;
   height: 44px;
-  background-color: #ffffff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   box-shadow: 0 1px 2px 0 rgba(10, 13, 18, 0.05);
   transition: all 0.15s ease;
@@ -381,26 +380,26 @@ watch(
 }
 
 .btn-secondary-nav-arrow:hover:not(:disabled) {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   border-color: #bfbfbf;
 }
 
 .btn-secondary-nav-arrow:disabled {
   opacity: 0.35;
   cursor: not-allowed;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-secondary-action {
   height: 44px;
   padding: 0 18px;
-  background-color: #ffffff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -411,7 +410,7 @@ watch(
 }
 
 .btn-secondary-action:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   border-color: #bfbfbf;
 }
 

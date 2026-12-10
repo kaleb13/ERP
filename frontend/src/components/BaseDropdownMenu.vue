@@ -267,11 +267,11 @@ defineExpose({ open, close, toggle, isOpen });
 }
 
 .qmt-dropdown-item.is-destructive {
-  color: var(--alias-color-error-600, #e7000b);
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .qmt-dropdown-item.is-destructive:hover:not(:disabled) {
-  background-color: var(--primitive-color-red-50, #fef2f2);
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .qmt-dropdown-item.is-destructive .qmt-dropdown-item__icon {

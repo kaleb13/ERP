@@ -2,11 +2,12 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowUpDown, MoreVertical, Eye, Edit2, Trash2,
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2,
   Route, ShieldCheck, FileText, ShoppingCart, ChevronDown, ChevronRight,
   Filter, Check, Layers, AlertCircle
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -16,7 +17,6 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
 import MetricCard from '../../components/MetricCard.vue';
@@ -41,6 +41,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── View & Selection State ───
 const searchQuery = ref('');
@@ -73,8 +74,7 @@ const quickForm = ref({
   document_type_id: '',
   workflow_id: '',
   minimum_amount: 0,
-  maximum_amount: null as number | null,
-  is_unlimited: false,
+  maximum_amount: '' as number | '',
   priority: 1,
   entity_id: '2',
   effective_from: new Date().toISOString().split('T')[0],
@@ -297,10 +297,10 @@ const openCreateModal = () => {
     document_type_id: '',
     workflow_id: '',
     minimum_amount: 0,
-    maximum_amount: null,
-    is_unlimited: true,
+    maximum_amount: '',
     priority: 1,
     entity_id: '2',
+    effective_from: new Date().toISOString().split('T')[0],
     notes: ''
   };
   showQuickModal.value = true;
@@ -313,10 +313,10 @@ const openEditModal = (item: ProcurementApprovalRouteRecord) => {
     document_type_id: item.document_type_id,
     workflow_id: String(item.workflow_id),
     minimum_amount: item.minimum_amount,
-    maximum_amount: item.maximum_amount,
-    is_unlimited: item.maximum_amount === null,
+    maximum_amount: item.maximum_amount ?? '',
     priority: item.priority,
     entity_id: String(item.entity_id),
+    effective_from: item.effective_from,
     notes: item.notes || ''
   };
   showQuickModal.value = true;
@@ -339,11 +339,10 @@ const handleSaveQuick = () => {
     errors.minimum_amount = 'Floor amount cannot be negative.';
     missingLabels.push('Valid Floor Amount');
   }
-  if (!quickForm.value.is_unlimited && quickForm.value.maximum_amount !== null) {
-    if (quickForm.value.maximum_amount < quickForm.value.minimum_amount) {
-      errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
-      missingLabels.push('Ceiling > Floor');
-    }
+  const hasMax = quickForm.value.maximum_amount !== '' && quickForm.value.maximum_amount !== null;
+  if (hasMax && Number(quickForm.value.maximum_amount) < quickForm.value.minimum_amount) {
+    errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
+    missingLabels.push('Ceiling > Floor');
   }
 
   quickFieldErrors.value = errors;
@@ -358,7 +357,7 @@ const handleSaveQuick = () => {
 
   const selectedDocType = documentTypeOptions.find((d) => d.value === quickForm.value.document_type_id);
   const selectedWorkflow = workflowOptions.find((w) => w.value === quickForm.value.workflow_id);
-  const ceiling = quickForm.value.is_unlimited ? null : quickForm.value.maximum_amount;
+  const ceiling = hasMax ? Number(quickForm.value.maximum_amount) : null;
 
   if (editingRouteId.value) {
     const idx = approvalRoutesStore.value.findIndex((r) => r.id === editingRouteId.value);
@@ -416,8 +415,10 @@ const handleExpandFullForm = () => {
       document_type_id: quickForm.value.document_type_id || undefined,
       workflow_id: quickForm.value.workflow_id || undefined,
       minimum_amount: quickForm.value.minimum_amount !== undefined ? String(quickForm.value.minimum_amount) : undefined,
-      maximum_amount: quickForm.value.maximum_amount !== null ? String(quickForm.value.maximum_amount) : undefined,
-      is_unlimited: quickForm.value.is_unlimited ? '1' : '0',
+      maximum_amount:
+        quickForm.value.maximum_amount !== '' && quickForm.value.maximum_amount !== null
+          ? String(quickForm.value.maximum_amount)
+          : undefined,
       priority: String(quickForm.value.priority)
     }
   });
@@ -438,16 +439,28 @@ const openDetailView = (item: ProcurementApprovalRouteRecord) => {
   activeActionMenuId.value = null;
 };
 
-const handleToggleState = (item: ProcurementApprovalRouteRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
+const handleToggleState = async (item: ProcurementApprovalRouteRecord) => {
+  closeActionMenu();
+  const nextState = item.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Approval Route',
+    entityName: `Approval Route #${item.id} (${item.document_type_id})`
+  });
+  if (!ok) return;
+  item.state = nextState;
   toast.success(
     'Route State Updated',
     `Marked route #${item.id} (${item.document_type_id}) as ${item.state === 'active' ? 'Active' : 'Inactive'}.`
   );
-  closeActionMenu();
 };
 
-const handleDelete = (item: ProcurementApprovalRouteRecord) => {
+const handleDelete = async (item: ProcurementApprovalRouteRecord) => {
+  closeActionMenu();
+  const ok = await confirmDelete({
+    entityType: 'Approval Route',
+    entityName: `Approval Route #${item.id}`
+  });
+  if (!ok) return;
   const idx = approvalRoutesStore.value.findIndex((r) => r.id === item.id);
   if (idx !== -1) {
     approvalRoutesStore.value.splice(idx, 1);
@@ -457,35 +470,57 @@ const handleDelete = (item: ProcurementApprovalRouteRecord) => {
     }
     toast.success('Approval route deleted', `Route #${item.id} has been removed.`);
   }
-  closeActionMenu();
 };
 
 // ─── Bulk Floating Bar Actions ───
-const handleBulkActivate = () => {
+const handleBulkActivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmActivate({
+    entityType: count === 1 ? 'Approval Route' : 'Approval Routes',
+    entityName: count === 1 ? `Approval Route #${selectedRowIds.value[0]}` : `${count} selected approval routes`,
+    count
+  });
+  if (!ok) return;
   approvalRoutesStore.value.forEach((r) => {
     if (selectedRowIds.value.includes(r.id)) {
       r.state = 'active';
     }
   });
-  toast.success('Bulk Update', `Activated ${selectedRowIds.value.length} approval routes.`);
+  toast.success('Bulk Update', `Activated ${count} approval routes.`);
   selectedRowIds.value = [];
 };
 
-const handleBulkDeactivate = () => {
+const handleBulkDeactivate = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmDeactivate({
+    entityType: count === 1 ? 'Approval Route' : 'Approval Routes',
+    entityName: count === 1 ? `Approval Route #${selectedRowIds.value[0]}` : `${count} selected approval routes`,
+    count
+  });
+  if (!ok) return;
   approvalRoutesStore.value.forEach((r) => {
     if (selectedRowIds.value.includes(r.id)) {
       r.state = 'inactive';
     }
   });
-  toast.success('Bulk Update', `Deactivated ${selectedRowIds.value.length} approval routes.`);
+  toast.success('Bulk Update', `Deactivated ${count} approval routes.`);
   selectedRowIds.value = [];
 };
 
-const handleBulkDelete = () => {
+const handleBulkDelete = async () => {
+  const count = selectedRowIds.value.length;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Approval Route' : 'Approval Routes',
+    entityName: count === 1 ? `Approval Route #${selectedRowIds.value[0]}` : `${count} selected approval routes`,
+    count
+  });
+  if (!ok) return;
   approvalRoutesStore.value = approvalRoutesStore.value.filter(
     (r) => !selectedRowIds.value.includes(r.id)
   );
-  toast.success('Bulk Delete', `Deleted ${selectedRowIds.value.length} approval routes.`);
+  toast.success('Bulk Delete', `Deleted ${count} approval routes.`);
   selectedRowIds.value = [];
 };
 
@@ -619,24 +654,6 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
           </div>
         </div>
       </div>
-
-      <!-- Collapsible Operational Rationale & Policy Notes Card -->
-      <div class="clean-card accordion-card">
-        <div
-          class="card-accordion-header"
-          :class="{ 'is-collapsed': !isDetailNotesOpen }"
-          @click="isDetailNotesOpen = !isDetailNotesOpen"
-        >
-          <span>Policy Notes & Operational Rationale</span>
-          <ChevronDown v-if="isDetailNotesOpen" :size="16" class="header-chevron" />
-          <ChevronRight v-else :size="16" class="header-chevron" />
-        </div>
-        <div v-show="isDetailNotesOpen" class="card-accordion-body">
-          <p class="detail-description">
-            {{ inspectingRoute.notes || 'No specific routing rationale documented for this approval route.' }}
-          </p>
-        </div>
-      </div>
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -680,7 +697,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
         title="Approval Routes"
         subtitle="Dynamic matrix governing workflow resolution based on document type, monetary thresholds, procurement category, buying desk, and legal entity."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search routes, workflows, notes..."
+        searchPlaceholder="Search route..."
         :showSearch="true"
         :showFilter="true"
         :showFullscreen="true"
@@ -773,7 +790,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                     <span class="sr-only">Select all routes on this page</span>
                   </FormCheckbox>
                   <span>Document Type</span>
-                  <ArrowUpDown v-if="currentSort === 'document_type'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'document_type'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -784,7 +801,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               >
                 <div class="th-content">
                   <span>Approval Workflow</span>
-                  <ArrowUpDown v-if="currentSort === 'workflow'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'workflow'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -795,7 +812,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               >
                 <div class="th-content">
                   <span>Floor Amount</span>
-                  <ArrowUpDown v-if="currentSort === 'floor_amount'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'floor_amount'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -806,7 +823,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               >
                 <div class="th-content">
                   <span>Ceiling Amount</span>
-                  <ArrowUpDown v-if="currentSort === 'ceiling_amount'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'ceiling_amount'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -817,7 +834,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               >
                 <div class="th-content">
                   <span>Priority</span>
-                  <ArrowUpDown v-if="currentSort === 'priority'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'priority'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -836,7 +853,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               >
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -914,9 +931,15 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                     Global Scope (All)
                   </span>
                   <template v-else>
-                    <span v-if="item.category_name" class="scope-pill">Cat: {{ item.category_name }}</span>
-                    <span v-if="item.method_name" class="scope-pill">Method: {{ item.method_name }}</span>
-                    <span v-if="item.unit_name" class="scope-pill">Desk: {{ item.unit_name }}</span>
+                    <BaseBadge v-if="item.category_name" size="sm" color="blue">
+                      Cat: {{ item.category_name }}
+                    </BaseBadge>
+                    <BaseBadge v-if="item.method_name" size="sm" color="indigo">
+                      Method: {{ item.method_name }}
+                    </BaseBadge>
+                    <BaseBadge v-if="item.unit_name" size="sm" color="purple">
+                      Desk: {{ item.unit_name }}
+                    </BaseBadge>
                   </template>
                 </div>
               </td>
@@ -1054,28 +1077,22 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
           />
         </div>
 
-        <FormInput
-          v-model="quickForm.effective_from"
-          type="date"
-          label="Effective From"
-          required
-        />
-
-        <FormCheckboxCard
-          v-model="quickForm.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="No upper limit above the minimum floor amount."
-        >
+        <div class="modal-form-row">
           <FormInput
-            v-model.number="quickForm.maximum_amount"
+            v-model="quickForm.maximum_amount"
             type="number"
             label="Maximum Ceiling Amount (ETB)"
+            :min="0"
             :error="quickFieldErrors.maximum_amount"
-            placeholder="Enter Ceiling"
+          />
+
+          <FormInput
+            v-model="quickForm.effective_from"
+            type="date"
+            label="Effective From"
             required
           />
-        </FormCheckboxCard>
+        </div>
       </div>
     </QuickCreateModal>
 
@@ -1083,19 +1100,20 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
     <!-- BULK ACTIONS FLOATING BAR (Rule 17)                            -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <TableFloatingBar
-      v-model:selectedCount="selectedRowIds.length"
+      :show="selectedRowIds.length > 0"
+      :selected-count="selectedRowIds.length"
+      :total-count="filteredRoutes.length"
+      :show-change-status="false"
+      :show-activate="true"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      @selectAll="() => (selectedRowIds = filteredRoutes.map((r) => r.id))"
+      @activate="handleBulkActivate"
+      @deactivate="handleBulkDeactivate"
+      @delete="handleBulkDelete"
       @clear="() => (selectedRowIds = [])"
-    >
-      <AppButton variant="secondary-gray" size="sm" @click="handleBulkActivate">
-        Activate Selected
-      </AppButton>
-      <AppButton variant="secondary-gray" size="sm" @click="handleBulkDeactivate">
-        Deactivate Selected
-      </AppButton>
-      <AppButton variant="danger" size="sm" @click="handleBulkDelete">
-        Delete Selected
-      </AppButton>
-    </TableFloatingBar>
+    />
   </div>
 </template>
 
@@ -1135,8 +1153,8 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ERP Table Standards */
@@ -1148,15 +1166,15 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .erp-table thead tr {
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table th {
   padding: 12px 16px;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0.02em;
   user-select: none;
 }
@@ -1166,7 +1184,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .erp-table th.sortable:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-content {
@@ -1180,25 +1198,25 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .sort-icon {
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .active-sort {
-  color: #0b529c;
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .erp-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table td {
@@ -1225,18 +1243,18 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 .table-name-primary {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
-  font-family: monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .table-workflow-text {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   max-width: 280px;
@@ -1246,13 +1264,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 .td-amount-bold {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1266,17 +1284,17 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 .scope-text-global {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-style: italic;
 }
 
 .scope-pill {
   font-size: 11px;
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -1297,7 +1315,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1305,8 +1323,8 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-menu {
@@ -1314,8 +1332,8 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
   z-index: 100;
@@ -1333,35 +1351,35 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   border: none;
   text-align: left;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
 
 .dropdown-menu-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .dropdown-menu-item.text-danger {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-menu-item.text-danger:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .menu-item-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dropdown-menu-item.text-danger .menu-item-icon {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -1380,19 +1398,19 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .empty-state-icon {
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-state-title {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   margin: 0;
 }
 
 .empty-state-subtext {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1424,8 +1442,8 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .detail-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -1442,14 +1460,14 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .detail-title {
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .detail-code {
   font-size: 12px;
-  color: #737373;
-  font-family: monospace;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .detail-badges {
@@ -1460,7 +1478,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 .detail-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   width: 100%;
 }
 
@@ -1479,12 +1497,12 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .detail-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
   font-size: 14px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-value.text-bold {
@@ -1493,8 +1511,8 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 /* Accordion Description Card */
 .clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1507,11 +1525,11 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -1520,23 +1538,23 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .detail-description {
   font-size: 14px;
   line-height: 1.6;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 </style>

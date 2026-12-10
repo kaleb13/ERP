@@ -403,8 +403,8 @@ const handleClick = (event: MouseEvent) => {
 }
 
 .qmt-nav-item--mega:hover {
-  background-color: #ffffff;
-  border-color: #d1d5db;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* ─── VARIANT: HORIZONTAL (Top bar horizontal nav: 36px height) ─── */
@@ -501,7 +501,7 @@ const handleClick = (event: MouseEvent) => {
 }
 
 .qmt-nav-item__chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   transition: transform 0.2s ease, color 0.15s ease;
 }
 
@@ -529,23 +529,23 @@ const handleClick = (event: MouseEvent) => {
 }
 
 .qmt-nav-item__badge--success {
-  background-color: var(--primitive-color-emerald-100, #d0fae5);
-  color: var(--primitive-color-emerald-700, #007a55);
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .qmt-nav-item__badge--warning {
-  background-color: var(--primitive-color-amber-100, #fef3c6);
-  color: var(--primitive-color-amber-700, #bb4d00);
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .qmt-nav-item__badge--error {
-  background-color: var(--primitive-color-red-100, #ffe2e2);
-  color: var(--primitive-color-red-700, #c10007);
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .qmt-nav-item__badge--gray {
-  background-color: var(--primitive-color-neutral-200, #e5e5e5);
-  color: var(--primitive-color-neutral-700, #404040);
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── COLOR SURFACES & STATES (Surface=Light) ─── */
@@ -599,7 +599,7 @@ const handleClick = (event: MouseEvent) => {
 
 .qmt-nav-item--light.qmt-nav-item--active-brand.is-active .qmt-nav-item__icon,
 .qmt-nav-item--light.qmt-nav-item--active-brand.is-active .qmt-nav-item__chevron {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── COLOR SURFACES & STATES (Surface=Brand: Blue Background) ─── */

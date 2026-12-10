@@ -31,6 +31,7 @@ import ShiftAssignmentsView from '../views/hr/ShiftAssignmentsView.vue';
 import ShiftAssignmentCreate from '../views/hr/ShiftAssignmentCreate.vue';
 import ShiftAssignPlanner from '../views/hr/ShiftAssignPlanner.vue';
 import AttendanceView from '../views/hr/AttendanceView.vue';
+import AttendanceDayDetail from '../views/hr/AttendanceDayDetail.vue';
 import MyAttendanceView from '../views/hr/MyAttendanceView.vue';
 import BiometricDevicesView from '../views/hr/BiometricDevicesView.vue';
 import DeviceCreate from '../views/hr/DeviceCreate.vue';
@@ -68,8 +69,6 @@ import ExitClearanceView from '../views/hr/ExitClearanceView.vue';
 import FinalSettlementsView from '../views/hr/FinalSettlementsView.vue';
 import EmployeeLettersView from '../views/hr/EmployeeLettersView.vue';
 import LetterTemplatesView from '../views/hr/LetterTemplatesView.vue';
-import AnnouncementsView from '../views/hr/AnnouncementsView.vue';
-import AnnouncementCreate from '../views/hr/AnnouncementCreate.vue';
 import HRServiceRequestsView from '../views/hr/HRServiceRequestsView.vue';
 import HRServiceRequestCreate from '../views/hr/HRServiceRequestCreate.vue';
 import HRServiceAgreementsView from '../views/hr/HRServiceAgreementsView.vue';
@@ -102,7 +101,90 @@ import SupplierRegistrationDetail from '../views/procurement/SupplierRegistratio
 import SuppliersView from '../views/procurement/SuppliersView.vue';
 import SupplierDetail from '../views/procurement/SupplierDetail.vue';
 import SupplierPerformanceSetupView from '../views/procurement/SupplierPerformanceSetupView.vue';
-import ProcurementPlanItemCreate from '../views/procurement/ProcurementPlanItemCreate.vue';
+import SupplierPerformanceCriteriaSetCreate from '../views/procurement/SupplierPerformanceCriteriaSetCreate.vue';
+import SupplierRatingBandSetCreate from '../views/procurement/SupplierRatingBandSetCreate.vue';
+import SupplierScorecardsView from '../views/procurement/SupplierScorecardsView.vue';
+import SupplierScorecardCreate from '../views/procurement/SupplierScorecardCreate.vue';
+import SupplierScorecardDetail from '../views/procurement/SupplierScorecardDetail.vue';
+import SupplierImprovementActionsView from '../views/procurement/SupplierImprovementActionsView.vue';
+import SupplierImprovementActionCreate from '../views/procurement/SupplierImprovementActionCreate.vue';
+import SupplierImprovementActionDetail from '../views/procurement/SupplierImprovementActionDetail.vue';
+import PurchaseRequisitionsView from '../views/procurement/PurchaseRequisitionsView.vue';
+import PurchaseRequisitionCreate from '../views/procurement/PurchaseRequisitionCreate.vue';
+import PurchaseRequisitionDetail from '../views/procurement/PurchaseRequisitionDetail.vue';
+import DemandConsolidationsView from '../views/procurement/DemandConsolidationsView.vue';
+import DemandConsolidationCreate from '../views/procurement/DemandConsolidationCreate.vue';
+import DemandConsolidationDetail from '../views/procurement/DemandConsolidationDetail.vue';
+import ProcurementPolicyExceptionsView from '../views/procurement/ProcurementPolicyExceptionsView.vue';
+import ProcurementPolicyExceptionCreate from '../views/procurement/ProcurementPolicyExceptionCreate.vue';
+import ProcurementPolicyExceptionDetail from '../views/procurement/ProcurementPolicyExceptionDetail.vue';
+import PmsBlankView from '../views/pms/PmsBlankView.vue';
+import RfqsView from '../views/procurement/RfqsView.vue';
+import RfqCreate from '../views/procurement/RfqCreate.vue';
+import RfqDetail from '../views/procurement/RfqDetail.vue';
+import SupplierQuotationsView from '../views/procurement/SupplierQuotationsView.vue';
+import SupplierQuotationCreate from '../views/procurement/SupplierQuotationCreate.vue';
+import SupplierQuotationDetail from '../views/procurement/SupplierQuotationDetail.vue';
+import AwardRecommendationsView from '../views/procurement/AwardRecommendationsView.vue';
+import AwardRecommendationCreate from '../views/procurement/AwardRecommendationCreate.vue';
+import AwardRecommendationDetail from '../views/procurement/AwardRecommendationDetail.vue';
+import EvaluationCriteriaView from '../views/procurement/EvaluationCriteriaView.vue';
+import EvaluationCriterionCreate from '../views/procurement/EvaluationCriterionCreate.vue';
+import SupplierPortalView from '../views/procurement/SupplierPortalView.vue';
+import SupplierPortalTenderDetail from '../views/procurement/SupplierPortalTenderDetail.vue';
+import SupplierPortalWorkspaceView from '../views/procurement/SupplierPortalWorkspaceView.vue';
+import SupplierPortalDeliveryNoticeCreate from '../views/procurement/SupplierPortalDeliveryNoticeCreate.vue';
+import SupplierPortalPriceListCreate from '../views/procurement/SupplierPortalPriceListCreate.vue';
+import ProcurementPeriodLocksView from '../views/procurement/ProcurementPeriodLocksView.vue';
+import ProcurementPeriodLockCreate from '../views/procurement/ProcurementPeriodLockCreate.vue';
+import ProcurementPeriodLockDetail from '../views/procurement/ProcurementPeriodLockDetail.vue';
+import PurchaseOrdersView from '../views/procurement/PurchaseOrdersView.vue';
+import PurchaseOrderCreate from '../views/procurement/PurchaseOrderCreate.vue';
+import PurchaseOrderDetail from '../views/procurement/PurchaseOrderDetail.vue';
+import FrameworkAgreementsView from '../views/procurement/FrameworkAgreementsView.vue';
+import FrameworkAgreementCreate from '../views/procurement/FrameworkAgreementCreate.vue';
+import FrameworkAgreementDetail from '../views/procurement/FrameworkAgreementDetail.vue';
+import DeliveryNoticesView from '../views/procurement/DeliveryNoticesView.vue';
+import DeliveryNoticeCreate from '../views/procurement/DeliveryNoticeCreate.vue';
+import DeliveryNoticeDetail from '../views/procurement/DeliveryNoticeDetail.vue';
+import GoodsReceiptsView from '../views/procurement/GoodsReceiptsView.vue';
+import GoodsReceiptCreate from '../views/procurement/GoodsReceiptCreate.vue';
+import GoodsReceiptDetail from '../views/procurement/GoodsReceiptDetail.vue';
+import GoodsInspectionsView from '../views/procurement/GoodsInspectionsView.vue';
+import GoodsInspectionCreate from '../views/procurement/GoodsInspectionCreate.vue';
+import GoodsInspectionDetail from '../views/procurement/GoodsInspectionDetail.vue';
+import InspectionChecklistCreate from '../views/procurement/InspectionChecklistCreate.vue';
+import ServiceAcceptancesView from '../views/procurement/ServiceAcceptancesView.vue';
+import ServiceAcceptanceCreate from '../views/procurement/ServiceAcceptanceCreate.vue';
+import ServiceAcceptanceDetail from '../views/procurement/ServiceAcceptanceDetail.vue';
+import SupplierReturnsView from '../views/procurement/SupplierReturnsView.vue';
+import SupplierReturnCreate from '../views/procurement/SupplierReturnCreate.vue';
+import SupplierReturnDetail from '../views/procurement/SupplierReturnDetail.vue';
+import ProcurementContractsView from '../views/procurement/ProcurementContractsView.vue';
+import ProcurementContractCreate from '../views/procurement/ProcurementContractCreate.vue';
+import ProcurementContractDetail from '../views/procurement/ProcurementContractDetail.vue';
+import ProcurementClauseCreate from '../views/procurement/ProcurementClauseCreate.vue';
+import SupplierGuaranteesView from '../views/procurement/SupplierGuaranteesView.vue';
+import SupplierGuaranteeCreate from '../views/procurement/SupplierGuaranteeCreate.vue';
+import SupplierGuaranteeDetail from '../views/procurement/SupplierGuaranteeDetail.vue';
+import SupplierClaimsView from '../views/procurement/SupplierClaimsView.vue';
+import SupplierClaimCreate from '../views/procurement/SupplierClaimCreate.vue';
+import SupplierClaimDetail from '../views/procurement/SupplierClaimDetail.vue';
+import ImportShipmentsView from '../views/procurement/ImportShipmentsView.vue';
+import ImportShipmentCreate from '../views/procurement/ImportShipmentCreate.vue';
+import ImportShipmentDetail from '../views/procurement/ImportShipmentDetail.vue';
+import SupplierInvoicesView from '../views/procurement/SupplierInvoicesView.vue';
+import SupplierInvoiceCreate from '../views/procurement/SupplierInvoiceCreate.vue';
+import SupplierInvoiceDetail from '../views/procurement/SupplierInvoiceDetail.vue';
+import InvoiceMatchesView from '../views/procurement/InvoiceMatchesView.vue';
+import InvoiceMatchDetail from '../views/procurement/InvoiceMatchDetail.vue';
+import ApHandoversView from '../views/procurement/ApHandoversView.vue';
+import ApHandoverDetail from '../views/procurement/ApHandoverDetail.vue';
+import EntityTypesView from '../views/company-setup/EntityTypesView.vue';
+import EntitiesView from '../views/company-setup/EntitiesView.vue';
+import EntityCreate from '../views/company-setup/EntityCreate.vue';
+import EntityDetail from '../views/company-setup/EntityDetail.vue';
+import { activePortalSupplierId } from '../views/procurement/supplierPortalData';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -133,6 +215,35 @@ const router = createRouter({
     {
       path: '/stock-ledger',
       redirect: '/inventory/stock-summary'
+    },
+    {
+      path: '/company-setup',
+      redirect: '/company-setup/entities'
+    },
+    {
+      path: '/company-setup/entity-types',
+      name: 'companySetupEntityTypes',
+      component: EntityTypesView
+    },
+    {
+      path: '/company-setup/entities',
+      name: 'companySetupEntities',
+      component: EntitiesView
+    },
+    {
+      path: '/company-setup/entities/create',
+      name: 'companySetupEntityCreate',
+      component: EntityCreate
+    },
+    {
+      path: '/company-setup/entities/:id',
+      name: 'companySetupEntityDetail',
+      component: EntityDetail
+    },
+    {
+      path: '/company-setup/entities/:id/edit',
+      name: 'companySetupEntityEdit',
+      component: EntityCreate
     },
     {
       path: '/procurement',
@@ -436,6 +547,11 @@ const router = createRouter({
       component: AttendanceView
     },
     {
+      path: '/hr/attendance/:id',
+      name: 'hrAttendanceDayDetail',
+      component: AttendanceDayDetail
+    },
+    {
       path: '/hr/attendance-devices',
       redirect: '/hr/attendance'
     },
@@ -512,21 +628,6 @@ const router = createRouter({
       path: '/hr/letter-templates',
       name: 'hrLetterTemplates',
       component: LetterTemplatesView
-    },
-    {
-      path: '/hr/announcements',
-      name: 'hrAnnouncements',
-      component: AnnouncementsView
-    },
-    {
-      path: '/hr/announcements/create',
-      name: 'hrAnnouncementCreate',
-      component: AnnouncementCreate
-    },
-    {
-      path: '/hr/announcements/:id/edit',
-      name: 'hrAnnouncementEdit',
-      component: AnnouncementCreate
     },
     {
       path: '/hr/service-requests',
@@ -714,11 +815,6 @@ const router = createRouter({
       component: ProcurementPlanCreate
     },
     {
-      path: '/procurement/plans/items/create',
-      name: 'procurementPlanItemCreate',
-      component: ProcurementPlanItemCreate
-    },
-    {
       path: '/procurement/plans/:id',
       name: 'procurementPlanDetail',
       component: ProcurementPlanDetail
@@ -759,9 +855,620 @@ const router = createRouter({
       component: SupplierDetail
     },
     {
+      path: '/procurement/suppliers/:id/update',
+      name: 'supplierUpdate',
+      component: SupplierRegistrationCreate
+    },
+    {
       path: '/procurement/performance-setup',
       name: 'supplierPerformanceSetup',
       component: SupplierPerformanceSetupView
+    },
+    {
+      path: '/procurement/performance-setup/criteria/create',
+      name: 'supplierPerformanceCriteriaSetCreate',
+      component: SupplierPerformanceCriteriaSetCreate
+    },
+    {
+      path: '/procurement/performance-setup/criteria/edit',
+      name: 'supplierPerformanceCriteriaSetEdit',
+      component: SupplierPerformanceCriteriaSetCreate
+    },
+    {
+      path: '/procurement/performance-setup/bands/create',
+      name: 'supplierRatingBandSetCreate',
+      component: SupplierRatingBandSetCreate
+    },
+    {
+      path: '/procurement/performance-setup/bands/edit',
+      name: 'supplierRatingBandSetEdit',
+      component: SupplierRatingBandSetCreate
+    },
+    {
+      path: '/procurement/scorecards',
+      name: 'supplierScorecards',
+      component: SupplierScorecardsView
+    },
+    {
+      path: '/procurement/scorecards/create',
+      name: 'supplierScorecardCreate',
+      component: SupplierScorecardCreate
+    },
+    {
+      path: '/procurement/scorecards/:id',
+      name: 'supplierScorecardDetail',
+      component: SupplierScorecardDetail
+    },
+    {
+      path: '/procurement/scorecards/:id/edit',
+      name: 'supplierScorecardEdit',
+      component: SupplierScorecardCreate
+    },
+    {
+      path: '/procurement/improvement-actions',
+      name: 'supplierImprovementActions',
+      component: SupplierImprovementActionsView
+    },
+    {
+      path: '/procurement/improvement-actions/create',
+      name: 'supplierImprovementActionCreate',
+      component: SupplierImprovementActionCreate
+    },
+    {
+      path: '/procurement/improvement-actions/:id',
+      name: 'supplierImprovementActionDetail',
+      component: SupplierImprovementActionDetail
+    },
+    {
+      path: '/procurement/improvement-actions/:id/edit',
+      name: 'supplierImprovementActionEdit',
+      component: SupplierImprovementActionCreate
+    },
+    {
+      path: '/procurement/requisitions',
+      name: 'purchaseRequisitions',
+      component: PurchaseRequisitionsView
+    },
+    {
+      path: '/procurement/requisitions/create',
+      name: 'purchaseRequisitionCreate',
+      component: PurchaseRequisitionCreate
+    },
+    {
+      path: '/procurement/requisitions/:id',
+      name: 'purchaseRequisitionDetail',
+      component: PurchaseRequisitionDetail
+    },
+    {
+      path: '/procurement/requisitions/:id/edit',
+      name: 'purchaseRequisitionEdit',
+      component: PurchaseRequisitionCreate
+    },
+    {
+      path: '/procurement/demand-consolidation',
+      name: 'demandConsolidation',
+      component: DemandConsolidationsView
+    },
+    {
+      path: '/procurement/demand-consolidation/create',
+      name: 'demandConsolidationCreate',
+      component: DemandConsolidationCreate
+    },
+    {
+      path: '/procurement/demand-consolidation/:id',
+      name: 'demandConsolidationDetail',
+      component: DemandConsolidationDetail
+    },
+    {
+      path: '/procurement/demand-consolidation/:id/edit',
+      name: 'demandConsolidationEdit',
+      component: DemandConsolidationCreate
+    },
+    {
+      path: '/procurement/policy-exceptions',
+      name: 'procurementPolicyExceptions',
+      component: ProcurementPolicyExceptionsView
+    },
+    {
+      path: '/procurement/policy-exceptions/create',
+      name: 'procurementPolicyExceptionCreate',
+      component: ProcurementPolicyExceptionCreate
+    },
+    {
+      path: '/procurement/policy-exceptions/:id',
+      name: 'procurementPolicyExceptionDetail',
+      component: ProcurementPolicyExceptionDetail
+    },
+    {
+      path: '/procurement/policy-exceptions/:id/edit',
+      name: 'procurementPolicyExceptionEdit',
+      component: ProcurementPolicyExceptionCreate
+    },
+    {
+      path: '/procurement/rfqs',
+      name: 'procurementRfqs',
+      component: RfqsView
+    },
+    {
+      path: '/procurement/rfqs/create',
+      name: 'procurementRfqCreate',
+      component: RfqCreate
+    },
+    {
+      path: '/procurement/rfqs/:id',
+      name: 'procurementRfqDetail',
+      component: RfqDetail
+    },
+    {
+      path: '/procurement/rfqs/:id/edit',
+      name: 'procurementRfqEdit',
+      component: RfqCreate
+    },
+    {
+      path: '/procurement/quotations',
+      name: 'procurementQuotations',
+      component: SupplierQuotationsView
+    },
+    {
+      path: '/procurement/quotations/create',
+      name: 'procurementQuotationCreate',
+      component: SupplierQuotationCreate
+    },
+    {
+      path: '/procurement/quotations/:id',
+      name: 'procurementQuotationDetail',
+      component: SupplierQuotationDetail
+    },
+    {
+      path: '/procurement/quotations/:id/edit',
+      name: 'procurementQuotationEdit',
+      component: SupplierQuotationCreate
+    },
+    {
+      path: '/procurement/awards',
+      name: 'procurementAwards',
+      component: AwardRecommendationsView
+    },
+    {
+      path: '/procurement/awards/create',
+      name: 'procurementAwardCreate',
+      component: AwardRecommendationCreate
+    },
+    {
+      path: '/procurement/awards/:id',
+      name: 'procurementAwardDetail',
+      component: AwardRecommendationDetail
+    },
+    {
+      path: '/procurement/awards/:id/edit',
+      name: 'procurementAwardEdit',
+      component: AwardRecommendationCreate
+    },
+    {
+      path: '/procurement/evaluation-criteria',
+      name: 'procurementEvaluationCriteria',
+      component: EvaluationCriteriaView
+    },
+    {
+      path: '/procurement/evaluation-criteria/create',
+      name: 'procurementEvaluationCriterionCreate',
+      component: EvaluationCriterionCreate
+    },
+    {
+      path: '/procurement/evaluation-criteria/:id/edit',
+      name: 'procurementEvaluationCriterionEdit',
+      component: EvaluationCriterionCreate
+    },
+    {
+      path: '/procurement/supplier-portal',
+      name: 'supplierPortal',
+      component: SupplierPortalView
+    },
+    {
+      path: '/procurement/supplier-portal/tenders/:id',
+      redirect: (to) =>
+        `/procurement/supplier-portal/${activePortalSupplierId.value}/tenders/${to.params.id}`
+    },
+    {
+      path: '/procurement/supplier-portal/:supplierId',
+      name: 'supplierPortalWorkspace',
+      component: SupplierPortalWorkspaceView
+    },
+    {
+      path: '/procurement/supplier-portal/:supplierId/delivery-notices/create',
+      name: 'supplierPortalDeliveryNoticeCreate',
+      component: SupplierPortalDeliveryNoticeCreate
+    },
+    {
+      path: '/procurement/supplier-portal/:supplierId/price-lists/create',
+      name: 'supplierPortalPriceListCreate',
+      component: SupplierPortalPriceListCreate
+    },
+    {
+      path: '/procurement/supplier-portal/:supplierId/tenders/:id',
+      name: 'supplierPortalTenderDetail',
+      component: SupplierPortalTenderDetail
+    },
+    // Section #6: Purchasing & Commitments (PRMS01-06)
+    {
+      path: '/procurement/orders',
+      name: 'procurementOrders',
+      component: PurchaseOrdersView
+    },
+    {
+      path: '/procurement/orders/create',
+      name: 'purchaseOrderCreate',
+      component: PurchaseOrderCreate
+    },
+    {
+      path: '/procurement/orders/:id',
+      name: 'purchaseOrderDetail',
+      component: PurchaseOrderDetail
+    },
+    {
+      path: '/procurement/orders/:id/edit',
+      name: 'purchaseOrderEdit',
+      component: PurchaseOrderCreate
+    },
+    {
+      path: '/procurement/purchase-orders/:rest(.*)*',
+      redirect: (to) => {
+        const rest = Array.isArray(to.params.rest) ? to.params.rest.join('/') : to.params.rest || '';
+        return { path: rest ? `/procurement/orders/${rest}` : '/procurement/orders', query: to.query };
+      }
+    },
+    {
+      path: '/procurement/agreements',
+      name: 'procurementAgreements',
+      component: FrameworkAgreementsView
+    },
+    {
+      path: '/procurement/agreements/create',
+      name: 'frameworkAgreementCreate',
+      component: FrameworkAgreementCreate
+    },
+    {
+      path: '/procurement/agreements/:id',
+      name: 'frameworkAgreementDetail',
+      component: FrameworkAgreementDetail
+    },
+    {
+      path: '/procurement/agreements/:id/edit',
+      name: 'frameworkAgreementEdit',
+      component: FrameworkAgreementCreate
+    },
+    {
+      path: '/procurement/framework-agreements/:rest(.*)*',
+      redirect: (to) => {
+        const rest = Array.isArray(to.params.rest) ? to.params.rest.join('/') : to.params.rest || '';
+        return { path: rest ? `/procurement/agreements/${rest}` : '/procurement/agreements', query: to.query };
+      }
+    },
+    // Section #7: Receiving, Inspection & Acceptance (PRMS01-07)
+    {
+      path: '/procurement/delivery-notices',
+      name: 'procurementDeliveryNotices',
+      component: DeliveryNoticesView
+    },
+    {
+      path: '/procurement/delivery-notices/create',
+      name: 'deliveryNoticeCreate',
+      component: DeliveryNoticeCreate
+    },
+    {
+      path: '/procurement/delivery-notices/:id',
+      name: 'deliveryNoticeDetail',
+      component: DeliveryNoticeDetail
+    },
+    {
+      path: '/procurement/delivery-notices/:id/edit',
+      name: 'deliveryNoticeEdit',
+      component: DeliveryNoticeCreate
+    },
+    {
+      path: '/procurement/receipts',
+      name: 'procurementGoodsReceipts',
+      component: GoodsReceiptsView
+    },
+    {
+      path: '/procurement/receipts/create',
+      name: 'goodsReceiptCreate',
+      component: GoodsReceiptCreate
+    },
+    {
+      path: '/procurement/receipts/:id',
+      name: 'goodsReceiptDetail',
+      component: GoodsReceiptDetail
+    },
+    {
+      path: '/procurement/receipts/:id/edit',
+      name: 'goodsReceiptEdit',
+      component: GoodsReceiptCreate
+    },
+    {
+      path: '/procurement/goods-receipts/:rest(.*)*',
+      redirect: (to) => {
+        const rest = Array.isArray(to.params.rest) ? to.params.rest.join('/') : to.params.rest || '';
+        return { path: rest ? `/procurement/receipts/${rest}` : '/procurement/receipts', query: to.query };
+      }
+    },
+    {
+      path: '/procurement/inspections',
+      name: 'procurementQualityInspections',
+      component: GoodsInspectionsView
+    },
+    {
+      path: '/procurement/inspections/create',
+      name: 'goodsInspectionCreate',
+      component: GoodsInspectionCreate
+    },
+    {
+      path: '/procurement/inspections/:id',
+      name: 'goodsInspectionDetail',
+      component: GoodsInspectionDetail
+    },
+    {
+      path: '/procurement/inspections/:id/edit',
+      name: 'goodsInspectionEdit',
+      component: GoodsInspectionCreate
+    },
+    {
+      path: '/procurement/inspection-checklists/create',
+      name: 'inspectionChecklistCreate',
+      component: InspectionChecklistCreate
+    },
+    {
+      path: '/procurement/inspection-checklists/:id/edit',
+      name: 'inspectionChecklistEdit',
+      component: InspectionChecklistCreate
+    },
+    {
+      path: '/procurement/service-acceptances',
+      name: 'procurementServiceAcceptances',
+      component: ServiceAcceptancesView
+    },
+    {
+      path: '/procurement/service-acceptances/create',
+      name: 'serviceAcceptanceCreate',
+      component: ServiceAcceptanceCreate
+    },
+    {
+      path: '/procurement/service-acceptances/:id',
+      name: 'serviceAcceptanceDetail',
+      component: ServiceAcceptanceDetail
+    },
+    {
+      path: '/procurement/service-acceptances/:id/edit',
+      name: 'serviceAcceptanceEdit',
+      component: ServiceAcceptanceCreate
+    },
+    {
+      path: '/procurement/returns',
+      name: 'procurementSupplierReturns',
+      component: SupplierReturnsView
+    },
+    {
+      path: '/procurement/returns/create',
+      name: 'supplierReturnCreate',
+      component: SupplierReturnCreate
+    },
+    {
+      path: '/procurement/returns/:id',
+      name: 'supplierReturnDetail',
+      component: SupplierReturnDetail
+    },
+    {
+      path: '/procurement/returns/:id/edit',
+      name: 'supplierReturnEdit',
+      component: SupplierReturnCreate
+    },
+    {
+      path: '/procurement/supplier-returns/:rest(.*)*',
+      redirect: (to) => {
+        const rest = Array.isArray(to.params.rest) ? to.params.rest.join('/') : to.params.rest || '';
+        return { path: rest ? `/procurement/returns/${rest}` : '/procurement/returns', query: to.query };
+      }
+    },
+    // Section #9: Contracts, Guarantees & Claims (PRMS01-09)
+    {
+      path: '/procurement/contracts',
+      name: 'procurementContracts',
+      component: ProcurementContractsView
+    },
+    {
+      path: '/procurement/contracts/create',
+      name: 'procurementContractCreate',
+      component: ProcurementContractCreate
+    },
+    {
+      path: '/procurement/contracts/:id',
+      name: 'procurementContractDetail',
+      component: ProcurementContractDetail
+    },
+    {
+      path: '/procurement/contracts/:id/edit',
+      name: 'procurementContractEdit',
+      component: ProcurementContractCreate
+    },
+    {
+      path: '/procurement/clauses/create',
+      name: 'procurementClauseCreate',
+      component: ProcurementClauseCreate
+    },
+    {
+      path: '/procurement/clauses/:id/edit',
+      name: 'procurementClauseEdit',
+      component: ProcurementClauseCreate
+    },
+    {
+      path: '/procurement/guarantees',
+      name: 'procurementSupplierGuarantees',
+      component: SupplierGuaranteesView
+    },
+    {
+      path: '/procurement/guarantees/create',
+      name: 'supplierGuaranteeCreate',
+      component: SupplierGuaranteeCreate
+    },
+    {
+      path: '/procurement/guarantees/:id',
+      name: 'supplierGuaranteeDetail',
+      component: SupplierGuaranteeDetail
+    },
+    {
+      path: '/procurement/guarantees/:id/edit',
+      name: 'supplierGuaranteeEdit',
+      component: SupplierGuaranteeCreate
+    },
+    {
+      path: '/procurement/claims',
+      name: 'procurementSupplierClaims',
+      component: SupplierClaimsView
+    },
+    {
+      path: '/procurement/claims/create',
+      name: 'supplierClaimCreate',
+      component: SupplierClaimCreate
+    },
+    {
+      path: '/procurement/claims/:id',
+      name: 'supplierClaimDetail',
+      component: SupplierClaimDetail
+    },
+    {
+      path: '/procurement/claims/:id/edit',
+      name: 'supplierClaimEdit',
+      component: SupplierClaimCreate
+    },
+    // Section #10: Import Procurement & Landed Cost (PRMS01-11)
+    {
+      path: '/procurement/import-shipments',
+      name: 'procurementImportShipments',
+      component: ImportShipmentsView
+    },
+    {
+      path: '/procurement/import-shipments/create',
+      name: 'importShipmentCreate',
+      component: ImportShipmentCreate
+    },
+    {
+      path: '/procurement/import-shipments/:id',
+      name: 'importShipmentDetail',
+      component: ImportShipmentDetail
+    },
+    {
+      path: '/procurement/import-shipments/:id/edit',
+      name: 'importShipmentEdit',
+      component: ImportShipmentCreate
+    },
+    // Section #8: Supplier Invoices, 3-Way Matching & AP Handover (PRMS01-08)
+    {
+      path: '/procurement/invoices',
+      name: 'procurementSupplierInvoices',
+      component: SupplierInvoicesView
+    },
+    {
+      path: '/procurement/invoices/create',
+      name: 'supplierInvoiceCreate',
+      component: SupplierInvoiceCreate
+    },
+    {
+      path: '/procurement/invoices/:id',
+      name: 'supplierInvoiceDetail',
+      component: SupplierInvoiceDetail
+    },
+    {
+      path: '/procurement/invoices/:id/edit',
+      name: 'supplierInvoiceEdit',
+      component: SupplierInvoiceCreate
+    },
+    {
+      path: '/procurement/invoice-matches',
+      name: 'procurementInvoiceMatches',
+      component: InvoiceMatchesView
+    },
+    {
+      path: '/procurement/invoice-matches/:id',
+      name: 'invoiceMatchDetail',
+      component: InvoiceMatchDetail
+    },
+    {
+      path: '/procurement/ap-handovers',
+      name: 'procurementApHandovers',
+      component: ApHandoversView
+    },
+    {
+      path: '/procurement/ap-handovers/:id',
+      name: 'apHandoverDetail',
+      component: ApHandoverDetail
+    },
+    // Section #12: Procurement Period Control (PRMS01-14)
+    {
+      path: '/procurement/period-locks',
+      name: 'procurementPeriodLocks',
+      component: ProcurementPeriodLocksView
+    },
+    {
+      path: '/procurement/period-locks/create',
+      name: 'procurementPeriodLockCreate',
+      component: ProcurementPeriodLockCreate
+    },
+    {
+      path: '/procurement/period-locks/:id',
+      name: 'procurementPeriodLockDetail',
+      component: ProcurementPeriodLockDetail
+    },
+    {
+      path: '/procurement/period-locks/:id/edit',
+      name: 'procurementPeriodLockEdit',
+      component: ProcurementPeriodLockCreate
+    },
+    // Legacy /portal/* redirects -> multi-supplier Procurement Supplier Portal
+    {
+      path: '/portal',
+      redirect: '/procurement/supplier-portal'
+    },
+    {
+      path: '/portal/accounts',
+      redirect: '/procurement/supplier-portal'
+    },
+    {
+      path: '/portal/profile',
+      redirect: () => `/procurement/supplier-portal/${activePortalSupplierId.value}?tab=verification`
+    },
+    {
+      path: '/portal/price-lists',
+      redirect: () => `/procurement/supplier-portal/${activePortalSupplierId.value}?tab=price_lists`
+    },
+    {
+      path: '/portal/delivery-notices',
+      redirect: () =>
+        `/procurement/supplier-portal/${activePortalSupplierId.value}?tab=orders&sub=delivery_notices`
+    },
+    {
+      path: '/portal/returns',
+      redirect: () =>
+        `/procurement/supplier-portal/${activePortalSupplierId.value}?tab=orders&sub=returns`
+    },
+    {
+      path: '/portal/tenders',
+      redirect: () => `/procurement/supplier-portal/${activePortalSupplierId.value}?tab=sourcing`
+    },
+    {
+      path: '/portal/tenders/:id',
+      redirect: (to) =>
+        `/procurement/supplier-portal/${activePortalSupplierId.value}/tenders/${to.params.id}`
+    },
+
+    // ── PMS Module ──
+    {
+      path: '/pms',
+      name: 'pmsHome',
+      component: PmsBlankView
+    },
+    {
+      path: '/pms/:pathMatch(.*)*',
+      redirect: '/pms'
     }
   ]
 });

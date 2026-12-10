@@ -13,7 +13,7 @@
   - DO NOT place complex interactive elements (buttons, inputs) inside tooltips (use popover or modal instead).
 -->
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, nextTick, onBeforeUnmount } from 'vue';
 
 interface Props {
   /** Tooltip main text */
@@ -40,14 +40,67 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false
 });
 
+const triggerRef = ref<HTMLElement | null>(null);
+const bubbleRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
+const bubbleStyle = ref<Record<string, string>>({});
+const arrowStyle = ref<Record<string, string>>({});
 let timer: ReturnType<typeof setTimeout> | null = null;
+
+const updatePosition = () => {
+  if (!triggerRef.value || !bubbleRef.value) return;
+  const triggerRect = triggerRef.value.getBoundingClientRect();
+  const bubbleRect = bubbleRef.value.getBoundingClientRect();
+  const gap = 8;
+  const pad = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  let top = 0;
+  let left = 0;
+  const targetCenterX = triggerRect.left + triggerRect.width / 2;
+  const targetCenterY = triggerRect.top + triggerRect.height / 2;
+
+  if (props.placement === 'top') {
+    top = triggerRect.top - bubbleRect.height - gap;
+    left = targetCenterX - bubbleRect.width / 2;
+  } else if (props.placement === 'bottom') {
+    top = triggerRect.bottom + gap;
+    left = targetCenterX - bubbleRect.width / 2;
+  } else if (props.placement === 'left') {
+    top = targetCenterY - bubbleRect.height / 2;
+    left = triggerRect.left - bubbleRect.width - gap;
+  } else {
+    top = targetCenterY - bubbleRect.height / 2;
+    left = triggerRect.right + gap;
+  }
+
+  // Clamp within viewport so tooltips are never clipped at edges
+  const clampedLeft = Math.max(pad, Math.min(vw - bubbleRect.width - pad, left));
+  const clampedTop = Math.max(pad, Math.min(vh - bubbleRect.height - pad, top));
+
+  bubbleStyle.value = {
+    position: 'fixed',
+    top: `${Math.round(clampedTop)}px`,
+    left: `${Math.round(clampedLeft)}px`,
+    zIndex: '10000'
+  };
+
+  if (props.placement === 'top' || props.placement === 'bottom') {
+    const arrowX = Math.max(12, Math.min(bubbleRect.width - 12, targetCenterX - clampedLeft));
+    arrowStyle.value = { left: `${Math.round(arrowX)}px`, transform: 'translateX(-50%)' };
+  } else {
+    const arrowY = Math.max(10, Math.min(bubbleRect.height - 10, targetCenterY - clampedTop));
+    arrowStyle.value = { top: `${Math.round(arrowY)}px`, transform: 'translateY(-50%)' };
+  }
+};
 
 const showTooltip = () => {
   if (props.disabled) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     isVisible.value = true;
+    nextTick(() => updatePosition());
   }, props.delay);
 };
 
@@ -55,10 +108,15 @@ const hideTooltip = () => {
   if (timer) clearTimeout(timer);
   isVisible.value = false;
 };
+
+onBeforeUnmount(() => {
+  if (timer) clearTimeout(timer);
+});
 </script>
 
 <template>
   <div 
+    ref="triggerRef"
     class="qmt-tooltip-target-wrapper" 
     @mouseenter="showTooltip" 
     @mouseleave="hideTooltip"
@@ -68,29 +126,33 @@ const hideTooltip = () => {
     <!-- Trigger Element Slot -->
     <slot />
 
-    <!-- Tooltip Floating Bubble (Figma Node 3345:33407) -->
-    <Transition name="qmt-tooltip-fade">
-      <div 
-        v-if="isVisible && !disabled && (text || supportingText || $slots.content)"
-        :class="[
-          'qmt-tooltip-bubble',
-          `qmt-tooltip-bubble--${theme}`,
-          `qmt-tooltip-bubble--${placement}`,
-          { 'qmt-tooltip-bubble--has-arrow': arrow }
-        ]"
-        role="tooltip"
-      >
-        <div class="qmt-tooltip-content">
-          <slot name="content">
-            <span v-if="text" class="qmt-tooltip-text">{{ text }}</span>
-            <p v-if="supportingText" class="qmt-tooltip-supporting">{{ supportingText }}</p>
-          </slot>
-        </div>
+    <!-- Teleported Viewport-Safe Floating Bubble (Never Clipped by Overflow Hidden) -->
+    <Teleport to="body">
+      <Transition name="qmt-tooltip-fade">
+        <div 
+          v-if="isVisible && !disabled && (text || supportingText || $slots.content)"
+          ref="bubbleRef"
+          :class="[
+            'qmt-tooltip-bubble',
+            `qmt-tooltip-bubble--${theme}`,
+            `qmt-tooltip-bubble--${placement}`,
+            { 'qmt-tooltip-bubble--has-arrow': arrow }
+          ]"
+          :style="bubbleStyle"
+          role="tooltip"
+        >
+          <div class="qmt-tooltip-content">
+            <slot name="content">
+              <span v-if="text" class="qmt-tooltip-text">{{ text }}</span>
+              <p v-if="supportingText" class="qmt-tooltip-supporting">{{ supportingText }}</p>
+            </slot>
+          </div>
 
-        <!-- Arrow element -->
-        <div v-if="arrow" class="qmt-tooltip-arrow" />
-      </div>
-    </Transition>
+          <!-- Arrow element -->
+          <div v-if="arrow" class="qmt-tooltip-arrow" :style="arrowStyle" />
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -102,8 +164,8 @@ const hideTooltip = () => {
 }
 
 .qmt-tooltip-bubble {
-  position: absolute;
-  z-index: 9999;
+  position: fixed;
+  z-index: 10000;
   border-radius: var(--qmt-tooltip-radius, 8px);
   padding: var(--qmt-tooltip-padding-y, 8px) var(--qmt-tooltip-padding-x, 12px);
   box-shadow: 0px 12px 16px -4px rgba(10, 13, 18, 0.08), 0px 4px 6px -2px rgba(10, 13, 18, 0.03);
@@ -112,35 +174,6 @@ const hideTooltip = () => {
   box-sizing: border-box;
   max-width: 280px;
   width: max-content;
-}
-
-/* Placements */
-.qmt-tooltip-bubble--top {
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 8px;
-}
-
-.qmt-tooltip-bubble--bottom {
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 8px;
-}
-
-.qmt-tooltip-bubble--left {
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-right: 8px;
-}
-
-.qmt-tooltip-bubble--right {
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-left: 8px;
 }
 
 /* Themes (Figma 3345:33407 Theme=Dark vs Theme=Light) */
@@ -202,7 +235,7 @@ const hideTooltip = () => {
 }
 
 .qmt-tooltip-bubble--light.qmt-tooltip-bubble--top .qmt-tooltip-arrow {
-  border-color: #ffffff transparent transparent transparent;
+  border-color: var(--alias-color-background-surface-elevated, #ffffff) transparent transparent transparent;
 }
 
 .qmt-tooltip-bubble--bottom .qmt-tooltip-arrow {
@@ -214,7 +247,7 @@ const hideTooltip = () => {
 }
 
 .qmt-tooltip-bubble--light.qmt-tooltip-bubble--bottom .qmt-tooltip-arrow {
-  border-color: transparent transparent #ffffff transparent;
+  border-color: transparent transparent var(--alias-color-background-surface-elevated, #ffffff) transparent;
 }
 
 .qmt-tooltip-bubble--left .qmt-tooltip-arrow {
@@ -226,7 +259,7 @@ const hideTooltip = () => {
 }
 
 .qmt-tooltip-bubble--light.qmt-tooltip-bubble--left .qmt-tooltip-arrow {
-  border-color: transparent transparent transparent #ffffff;
+  border-color: transparent transparent transparent var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .qmt-tooltip-bubble--right .qmt-tooltip-arrow {
@@ -238,7 +271,7 @@ const hideTooltip = () => {
 }
 
 .qmt-tooltip-bubble--light.qmt-tooltip-bubble--right .qmt-tooltip-arrow {
-  border-color: transparent #ffffff transparent transparent;
+  border-color: transparent var(--alias-color-background-surface-elevated, #ffffff) transparent transparent;
 }
 
 /* Transition Animations */
@@ -255,11 +288,11 @@ const hideTooltip = () => {
 
 .qmt-tooltip-bubble--top.qmt-tooltip-fade-enter-from,
 .qmt-tooltip-bubble--top.qmt-tooltip-fade-leave-to {
-  transform: translate(-50%, 4px);
+  transform: translateY(4px);
 }
 
 .qmt-tooltip-bubble--bottom.qmt-tooltip-fade-enter-from,
 .qmt-tooltip-bubble--bottom.qmt-tooltip-fade-leave-to {
-  transform: translate(-50%, -4px);
+  transform: translateY(-4px);
 }
 </style>

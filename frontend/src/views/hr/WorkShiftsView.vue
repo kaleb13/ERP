@@ -679,7 +679,7 @@ const handleBatchDelete = () => {
 <style scoped>
 .work-shifts-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -697,7 +697,7 @@ const handleBatchDelete = () => {
 
 .view-mode-toggle {
   display: flex;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px;
   border-radius: 8px;
 }
@@ -709,7 +709,7 @@ const handleBatchDelete = () => {
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border: none;
   background: transparent;
   cursor: pointer;
@@ -717,8 +717,8 @@ const handleBatchDelete = () => {
 }
 
 .btn-toggle-view.active {
-  background: #ffffff;
-  color: #0B529C;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
@@ -728,7 +728,7 @@ const handleBatchDelete = () => {
   gap: 0.5rem;
   height: 38px;
   padding: 0 1rem;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -739,12 +739,12 @@ const handleBatchDelete = () => {
 }
 
 .btn-create-shift:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .table-subnav {
   padding: 0 1.25rem 0.5rem 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* ERP Table Layout */
@@ -762,11 +762,11 @@ const handleBatchDelete = () => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -774,16 +774,16 @@ const handleBatchDelete = () => {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .th-checkbox, .td-checkbox {
@@ -795,7 +795,7 @@ const handleBatchDelete = () => {
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
   accent-color: #0B529C;
   cursor: pointer;
 }
@@ -809,22 +809,22 @@ const handleBatchDelete = () => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 1px;
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .plain-cell-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .window-cell {
@@ -838,8 +838,8 @@ const handleBatchDelete = () => {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background-color: #ede9fe;
-  color: #6d28d9;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
+  color: var(--alias-color-text-accent-primary-default, #8200db);
 }
 
 .duration-cell {
@@ -850,13 +850,13 @@ const handleBatchDelete = () => {
 
 .break-subtext {
   font-size: 11.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .night-cell-text {
   font-size: 12.5px;
   font-weight: 500;
-  color: #4f46e5;
+  color: var(--alias-color-text-accent-indigo, #432dd7);
 }
 
 /* Actions Menu */
@@ -879,14 +879,14 @@ const handleBatchDelete = () => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown {
@@ -894,8 +894,8 @@ const handleBatchDelete = () => {
   top: 100%;
   right: 0;
   width: 150px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -909,7 +909,7 @@ const handleBatchDelete = () => {
   width: 100%;
   padding: 7px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -918,12 +918,12 @@ const handleBatchDelete = () => {
 }
 
 .action-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-divider {
   height: 1px;
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
@@ -936,8 +936,8 @@ const handleBatchDelete = () => {
 }
 
 .shift-card-item {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -947,7 +947,7 @@ const handleBatchDelete = () => {
 }
 
 .shift-card-item:hover {
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
@@ -961,13 +961,13 @@ const handleBatchDelete = () => {
 .shift-card-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .shift-card-code {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
@@ -975,8 +975,8 @@ const handleBatchDelete = () => {
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  background: #f1f5f9;
-  color: #737373;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
 }
 
@@ -1024,7 +1024,7 @@ const handleBatchDelete = () => {
 .window-range {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .overnight-tag {
@@ -1032,21 +1032,21 @@ const handleBatchDelete = () => {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
-  background-color: #ede9fe;
-  color: #6d28d9;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
+  color: var(--alias-color-text-accent-primary-default, #8200db);
 }
 
 .metric-row {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .metric-row.highlight {
   font-weight: 600;
-  color: #0B529C;
-  border-top: 1px dashed #e2e8f0;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  border-top: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   padding-top: 4px;
   margin-top: 2px;
 }
@@ -1056,7 +1056,7 @@ const handleBatchDelete = () => {
   align-items: center;
   gap: 0.5rem;
   padding-top: 0.75rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
 }
 
@@ -1064,26 +1064,26 @@ const handleBatchDelete = () => {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 11px;
 }
 
 .grace-lbl {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .grace-val {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .night-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #ede9fe;
+  background: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #5b21b6;
   padding: 3px 8px;
   border-radius: 6px;

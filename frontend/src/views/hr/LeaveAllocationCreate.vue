@@ -426,7 +426,7 @@ const handleSubmit = () => {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -478,7 +478,7 @@ const handleSubmit = () => {
 }
 
 .clean-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
@@ -523,7 +523,7 @@ const handleSubmit = () => {
 
 .form-label.required::after {
   content: ' *';
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .policy-binding-section {
@@ -557,7 +557,7 @@ const handleSubmit = () => {
 .quota-total-value {
   font-size: 15px;
   font-weight: 600;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 42px;
 }
 

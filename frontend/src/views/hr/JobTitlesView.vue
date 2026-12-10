@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Search, Filter, ArrowUpDown,
+  Plus, Search, Filter, ArrowDown, ArrowUp,
   MoreVertical, Trash2, Check, CheckCircle2,
   Briefcase, UserCheck, DollarSign, Calculator,
   Truck, Building2, ShieldCheck, Award
@@ -68,7 +68,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'entity', label: 'Owning Entity', visible: true, sortable: true },
   { key: 'status', label: 'Status', visible: true, sortable: true },
   { key: 'positions_count', label: 'Active Positions', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -432,7 +432,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Job Title / Role</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -442,14 +442,14 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('status')" class="col-status sortable" @click="currentSort = 'status'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown v-if="currentSort === 'status'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'status'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
               <th v-if="isColumnVisible('positions_count')" class="col-count">Active Positions</th>
               <th v-if="isColumnVisible('state')" class="col-state sortable" @click="currentSort = 'state'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
               <th v-if="isColumnVisible('actions')" class="col-actions">Actions</th>
@@ -625,7 +625,7 @@ onUnmounted(() => {
 <style scoped>
 .job-titles-page {
   padding: 0;
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -635,9 +635,9 @@ onUnmounted(() => {
 }
 
 .directory-view-wrapper {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
@@ -649,7 +649,7 @@ onUnmounted(() => {
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -660,7 +660,7 @@ onUnmounted(() => {
 }
 
 .btn-primary-create:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Filter Grid in Popover */
@@ -681,11 +681,11 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -701,21 +701,21 @@ onUnmounted(() => {
 }
 
 .sort-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .erp-row {
   height: 48px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.12s ease;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-row.row-selected {
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .erp-table td {
@@ -753,17 +753,17 @@ onUnmounted(() => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040; /* Secondary Color for primary entity name */
+  color: var(--alias-color-text-secondary, #404040); /* Secondary Color for primary entity name */
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373; /* Tertiary color for code subtext */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for code subtext */
 }
 
 /* Tertiary text color for all subsequent columns */
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -787,14 +787,14 @@ onUnmounted(() => {
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-popup-menu {
@@ -803,8 +803,8 @@ onUnmounted(() => {
   top: 100%;
   margin-top: 4px;
   min-width: 180px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px 0;
@@ -821,19 +821,19 @@ onUnmounted(() => {
   border: none;
   background: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.1s ease;
 }
 
 .menu-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .menu-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
@@ -853,12 +853,12 @@ onUnmounted(() => {
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Quick Create Form Content */
@@ -885,7 +885,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background-color: #f0f7ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid #dbeafe;
   display: flex;
   align-items: center;
@@ -894,7 +894,7 @@ onUnmounted(() => {
 }
 
 .role-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 @keyframes fadeIn {

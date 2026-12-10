@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
@@ -61,6 +61,14 @@ const form = ref<{
 
 const fieldErrors = ref<Record<string, string>>({});
 
+watch(
+  form,
+  () => {
+    if (isSaved.value) isSaved.value = false;
+  },
+  { deep: true }
+);
+
 onMounted(() => {
   if (editingId.value) {
     const existing = receiptToleranceRulesStore.value.find((r) => r.id === editingId.value);
@@ -83,7 +91,9 @@ onMounted(() => {
       if (existing.procurement_category_id || existing.supplier_id || existing.product_id) {
         isScopeOpen.value = true;
       }
-      isSaved.value = true;
+      nextTick(() => {
+        isSaved.value = true;
+      });
     } else {
       toast.error('Tolerance rule not found.');
       router.push('/procurement/tolerances?tab=receipt');
@@ -93,7 +103,7 @@ onMounted(() => {
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   const base: BreadcrumbItem = {
-    label: 'Receipt & Matching Rule',
+    label: 'Receipt & Matching Rules',
     to: '/procurement/tolerances?tab=receipt'
   };
   if (editingId.value) {
@@ -123,29 +133,31 @@ const clearForm = () => {
   toast.info('Form cleared.');
 };
 
+const isValidNonNegative = (val: unknown): boolean => {
+  if (val === '' || val === null || val === undefined) return false;
+  const num = Number(val);
+  return !Number.isNaN(num) && num >= 0;
+};
+
 const validate = (): boolean => {
   const errors: Record<string, string> = {};
   const missing: string[] = [];
 
-  if (form.value.over_receipt_percent < 0) {
-    errors.over_receipt_percent = 'Over-receipt % cannot be negative.';
+  if (!isValidNonNegative(form.value.over_receipt_percent)) {
+    errors.over_receipt_percent = 'Enter a valid non-negative over-receipt %.';
     missing.push('Valid Over-Receipt %');
   }
-  if (form.value.under_receipt_percent < 0) {
-    errors.under_receipt_percent = 'Under-receipt % cannot be negative.';
+  if (!isValidNonNegative(form.value.under_receipt_percent)) {
+    errors.under_receipt_percent = 'Enter a valid non-negative under-receipt %.';
     missing.push('Valid Under-Receipt %');
   }
-  if (form.value.early_delivery_days < 0) {
-    errors.early_delivery_days = 'Early delivery days cannot be negative.';
+  if (!isValidNonNegative(form.value.early_delivery_days)) {
+    errors.early_delivery_days = 'Enter valid non-negative early delivery days.';
     missing.push('Valid Early Days');
   }
-  if (form.value.late_delivery_days < 0) {
-    errors.late_delivery_days = 'Late delivery days cannot be negative.';
+  if (!isValidNonNegative(form.value.late_delivery_days)) {
+    errors.late_delivery_days = 'Enter valid non-negative late delivery days.';
     missing.push('Valid Late Days');
-  }
-  if (!form.value.priority || form.value.priority < 1) {
-    errors.priority = 'Priority must be at least 1.';
-    missing.push('Priority');
   }
   if (!form.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
@@ -242,7 +254,7 @@ const handleSave = () => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="!isSaved" />
         </template>
       </AppBreadcrumb>
 
@@ -260,81 +272,7 @@ const handleSave = () => {
 
     <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles/Descriptions) ═══ -->
     <div class="clean-card form-card-body">
-      <!-- Group 1: Quantity Over-Receipt & Under-Receipt Limits and Actions -->
-      <div class="form-grid-2">
-        <FormInput
-          v-model.number="form.over_receipt_percent"
-          type="number"
-          label="Over-Receipt Allowed (%)"
-          placeholder="0.00"
-          :error="fieldErrors.over_receipt_percent"
-          required
-        />
-
-        <FormSelect
-          v-model="form.over_action_lookup_value_id"
-          label="Over-Receipt Action"
-          :options="actionOptions"
-          placeholder="Select Action"
-          required
-        />
-      </div>
-
-      <div class="form-grid-2">
-        <FormInput
-          v-model.number="form.under_receipt_percent"
-          type="number"
-          label="Under-Receipt Shortfall (%)"
-          placeholder="0.00"
-          :error="fieldErrors.under_receipt_percent"
-          required
-        />
-
-        <FormSelect
-          v-model="form.under_action_lookup_value_id"
-          label="Under-Receipt Action"
-          :options="actionOptions"
-          placeholder="Select Action"
-          required
-        />
-      </div>
-
-      <div class="card-row-divider"></div>
-
-      <!-- Group 2: Schedule Grace Windows & Resolution Precedence -->
-      <div class="form-grid-3">
-        <FormInput
-          v-model.number="form.early_delivery_days"
-          type="number"
-          label="Early Delivery Allowed (Days)"
-          placeholder="0"
-          :error="fieldErrors.early_delivery_days"
-          required
-        />
-
-        <FormInput
-          v-model.number="form.late_delivery_days"
-          type="number"
-          label="Late Delivery Grace (Days)"
-          placeholder="0"
-          :error="fieldErrors.late_delivery_days"
-          required
-        />
-
-        <FormInput
-          v-model.number="form.priority"
-          type="number"
-          label="Resolution Priority"
-          placeholder="10"
-          :error="fieldErrors.priority"
-          helper-text="Lowest integer wins on a tie (e.g. 1 overrides 10)"
-          required
-        />
-      </div>
-
-      <div class="card-row-divider"></div>
-
-      <!-- Group 3: Owning Entity & Validity Window -->
+      <!-- Group 1: Owning Entity & Validity Window -->
       <div class="form-grid-3">
         <FormSelect
           v-model="form.entity_id"
@@ -359,6 +297,78 @@ const handleSave = () => {
           placeholder="Indefinite"
           :error="fieldErrors.effective_to"
           helper-text="Leave blank if in force indefinitely"
+        />
+      </div>
+
+      <div class="card-row-divider"></div>
+
+      <!-- Group 2: Quantity Over-Receipt & Under-Receipt Limits and Actions -->
+      <div class="form-grid-2">
+        <FormInput
+          v-model.number="form.over_receipt_percent"
+          type="number"
+          :min="0"
+          :step="0.01"
+          label="Over-Receipt Allowed (%)"
+          placeholder="0.00"
+          :error="fieldErrors.over_receipt_percent"
+          required
+        />
+
+        <FormSelect
+          v-model="form.over_action_lookup_value_id"
+          label="Over-Receipt Action"
+          :options="actionOptions"
+          placeholder="Select Action"
+          required
+        />
+      </div>
+
+      <div class="form-grid-2">
+        <FormInput
+          v-model.number="form.under_receipt_percent"
+          type="number"
+          :min="0"
+          :step="0.01"
+          label="Under-Receipt Shortfall (%)"
+          placeholder="0.00"
+          :error="fieldErrors.under_receipt_percent"
+          required
+        />
+
+        <FormSelect
+          v-model="form.under_action_lookup_value_id"
+          label="Under-Receipt Action"
+          :options="actionOptions"
+          placeholder="Select Action"
+          required
+        />
+      </div>
+
+      <div class="card-row-divider"></div>
+
+      <!-- Group 3: Schedule Grace Windows -->
+      <div class="form-grid-2">
+        <FormInput
+          v-model.number="form.early_delivery_days"
+          type="number"
+          :min="0"
+          :step="1"
+          label="Early Delivery Allowed (Days)"
+          placeholder="0"
+          :error="fieldErrors.early_delivery_days"
+          required
+        />
+
+        <FormInput
+          v-model.number="form.late_delivery_days"
+          type="number"
+          :min="0"
+          :step="1"
+          label="Late Delivery Grace (Days)"
+          placeholder="0"
+          :error="fieldErrors.late_delivery_days"
+          required
         />
       </div>
     </div>
@@ -430,8 +440,8 @@ const handleSave = () => {
 
 /* White Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -444,7 +454,7 @@ const handleSave = () => {
 
 .card-row-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 4px 0;
 }
 
@@ -464,8 +474,8 @@ const handleSave = () => {
 
 /* Dedicated Collapsible Card */
 .clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -478,11 +488,11 @@ const handleSave = () => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -491,23 +501,23 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 @media (max-width: 960px) {

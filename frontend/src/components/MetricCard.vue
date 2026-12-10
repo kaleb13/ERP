@@ -128,7 +128,7 @@ defineEmits<{
 }
 
 .metric-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
@@ -136,14 +136,14 @@ defineEmits<{
 .metric-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.2;
 }
 
 .btn-more-options {
   background: none;
   border: none;
-  color: #a3a3a3;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 2.5px;
   border-radius: 4px;
@@ -154,8 +154,8 @@ defineEmits<{
 }
 
 .btn-more-options:hover {
-  color: #404040;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* CENTER / MAIN TEXT: #404040 and semi-bold weight */
@@ -167,7 +167,7 @@ defineEmits<{
 .metric-value {
   font-size: 24px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -187,7 +187,7 @@ defineEmits<{
 .metric-subtext {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.2;
 }
 
@@ -204,17 +204,17 @@ defineEmits<{
 }
 
 .trend-up {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .trend-down {
-  background-color: #fee2e2;
-  color: #b91c1c;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .trend-neutral {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

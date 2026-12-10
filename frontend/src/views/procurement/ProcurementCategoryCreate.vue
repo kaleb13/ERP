@@ -78,6 +78,39 @@ const parentCategoryOptions = computed(() => {
     }));
 });
 
+const isHydrating = ref(true);
+
+const isReceiptModeLocked = computed(
+  () => form.value.class_code === 'goods' || form.value.class_code === 'service'
+);
+const isItemCategoryDisabled = computed(() => form.value.class_code === 'service');
+const isInspectionDisabled = computed(() => form.value.receipt_mode === 'service_acceptance');
+
+watch(
+  () => form.value.class_code,
+  (cls) => {
+    if (isHydrating.value || !cls) return;
+    if (cls === 'goods' || cls === 'capital_asset' || cls === 'non_stock') {
+      form.value.receipt_mode = 'goods_receipt';
+    } else if (cls === 'service' || cls === 'project') {
+      form.value.receipt_mode = 'service_acceptance';
+    }
+    if (cls === 'service') {
+      form.value.item_category_id = '';
+    }
+  }
+);
+
+watch(
+  () => form.value.receipt_mode,
+  (mode) => {
+    if (isHydrating.value) return;
+    if (mode === 'service_acceptance') {
+      form.value.requires_inspection = false;
+    }
+  }
+);
+
 watch(
   form,
   () => {
@@ -111,6 +144,7 @@ onMounted(() => {
       }
       isSaved.value = true;
     }
+    isHydrating.value = false;
     return;
   }
 
@@ -123,6 +157,7 @@ onMounted(() => {
   if (route.query.requires_inspection === '1') form.value.requires_inspection = true;
   if (route.query.requires_contract === '1') form.value.requires_contract = true;
   if (route.query.requires_budget_line === '1') form.value.requires_budget_line = true;
+  isHydrating.value = false;
 });
 
 const clearForm = () => {
@@ -260,6 +295,13 @@ const handleSave = () => {
         />
 
         <FormSelect
+          v-model="form.entity_id"
+          label="Owning Entity"
+          :options="entityOptions"
+          placeholder="Select Entity"
+        />
+
+        <FormSelect
           v-model="form.class_code"
           label="Spend Class"
           :options="spendClassOptions"
@@ -267,18 +309,19 @@ const handleSave = () => {
           :error="fieldErrors.class_code"
           required
         />
+      </div>
 
+      <div class="form-grid-3">
         <FormSelect
           v-model="form.receipt_mode"
           label="Receipt Mode"
           :options="receiptModeOptions"
           placeholder="Select Mode"
+          :disabled="isReceiptModeLocked"
           :error="fieldErrors.receipt_mode"
           required
         />
-      </div>
 
-      <div class="form-grid-3">
         <FormSelect
           v-model="form.parent_id"
           label="Parent Category"
@@ -287,17 +330,11 @@ const handleSave = () => {
         />
 
         <FormSelect
-          v-model="form.entity_id"
-          label="Owning Entity"
-          :options="entityOptions"
-          placeholder="Select Entity"
-        />
-
-        <FormSelect
           v-model="form.item_category_id"
           label="Inventory Item Category"
           :options="itemCategoryOptions"
           placeholder="Select Item Category"
+          :disabled="isItemCategoryDisabled"
         />
       </div>
 
@@ -307,6 +344,7 @@ const handleSave = () => {
           v-model="form.requires_inspection"
           label="Requires Quality Inspection"
           description="Receipts in this category must pass Goods Inspection before inventory posting."
+          :disabled="isInspectionDisabled"
         />
         <FormCheckbox
           v-model="form.requires_contract"
@@ -336,7 +374,6 @@ const handleSave = () => {
       <div v-show="isDescriptionOpen" class="card-accordion-body">
         <FormRichText
           v-model="form.description"
-          placeholder="Enter category description, operational scope, or procurement classification notes..."
           :max-length="5000"
         />
       </div>
@@ -374,8 +411,8 @@ const handleSave = () => {
 
 /* Master Card */
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -414,11 +451,11 @@ const handleSave = () => {
   padding: 16px 24px;
   cursor: pointer;
   user-select: none;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
-  border-bottom: 1px solid #e5e5e5;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
   overflow: hidden;
   border-radius: 12px 12px 0 0;
@@ -430,17 +467,17 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 0 0 12px 12px;
 }
 

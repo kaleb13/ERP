@@ -339,7 +339,7 @@ const saveRecord = (status: SeparationStatus) => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -374,9 +374,9 @@ const saveRecord = (status: SeparationStatus) => {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #737373;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -384,17 +384,17 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .btn-icon-more:hover {
-  color: #0b529c;
-  border-color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .draft-dropdown-menu {
   position: absolute;
   top: 44px;
   left: 0;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
   z-index: 100;
@@ -408,23 +408,23 @@ const saveRecord = (status: SeparationStatus) => {
   border: none;
   font-size: 13px;
   text-align: left;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .btn-secondary-clear {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -432,14 +432,14 @@ const saveRecord = (status: SeparationStatus) => {
 
 .btn-secondary-clear:hover {
   border-color: #ef4444;
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .btn-primary-save {
   height: 38px;
   padding: 0 22px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -458,9 +458,9 @@ const saveRecord = (status: SeparationStatus) => {
 
 /* ─── Master Form Card (AGENTS.md Rule 15) ─── */
 .master-form-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 24px 28px;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
 }
@@ -482,13 +482,13 @@ const saveRecord = (status: SeparationStatus) => {
 .riser-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .riser-line {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   width: 100%;
 }
 
@@ -514,7 +514,7 @@ const saveRecord = (status: SeparationStatus) => {
 .compact-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .calendar-input-wrapper {
@@ -527,7 +527,7 @@ const saveRecord = (status: SeparationStatus) => {
 .cal-left-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -536,14 +536,14 @@ const saveRecord = (status: SeparationStatus) => {
   height: 38px;
   padding: 0 42px 0 34px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .cal-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   outline: none;
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
@@ -562,8 +562,8 @@ const saveRecord = (status: SeparationStatus) => {
   position: absolute;
   right: 8px;
   padding: 2px 6px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 10.5px;
   font-weight: 600;
   border-radius: 4px;
@@ -572,10 +572,10 @@ const saveRecord = (status: SeparationStatus) => {
 
 /* ─── Rich Text Editor (AGENTS.md Rule 18 & 25) ─── */
 .rich-editor-container {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .rich-editor-toolbar {
@@ -583,16 +583,16 @@ const saveRecord = (status: SeparationStatus) => {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .toolbar-pill {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   padding: 2px 8px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -600,36 +600,36 @@ const saveRecord = (status: SeparationStatus) => {
 .toolbar-separator {
   width: 1px;
   height: 16px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
   margin: 0 4px;
 }
 
 .btn-tool-icon {
   background: none;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   padding: 4px;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .btn-tool-icon:hover {
-  background-color: #e5e5e5;
-  color: #404040;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .rich-editor-content {
   min-height: 120px;
   padding: 12px 14px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   line-height: 1.5;
 }
 
 .rich-editor-content:empty:before {
   content: 'Type explanation or notes...';
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .rich-editor-footer {
@@ -637,13 +637,13 @@ const saveRecord = (status: SeparationStatus) => {
   justify-content: space-between;
   align-items: center;
   padding: 6px 12px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .char-counter {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .resize-handle {

@@ -396,7 +396,7 @@ const handleSave = () => {
 <style scoped>
 /* ─── Page Canvas ─── */
 .shift-pattern-create-view {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   padding: 0 0 40px 0;
   display: flex;
@@ -432,10 +432,10 @@ const handleSave = () => {
   gap: 8px;
   height: 44px;
   padding: 0 16px;
-  background-color: #FFFFFF;
-  border: 1px solid #D4D4D4;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -445,8 +445,8 @@ const handleSave = () => {
 }
 
 .btn-clear-form:hover {
-  background-color: #F5F5F5;
-  border-color: #A3A3A3;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #a3a3a3);
 }
 
 /* Save Button (Figma Node 6328:114193) */
@@ -456,8 +456,8 @@ const handleSave = () => {
   justify-content: center;
   height: 44px;
   padding: 0 24px;
-  background-color: #0B529C;
-  border: 1px solid #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #FFFFFF;
   font-size: 14px;
@@ -469,7 +469,7 @@ const handleSave = () => {
 }
 
 .btn-save-primary:hover:not(:disabled) {
-  background-color: #09427D;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-save-primary:disabled {
@@ -486,8 +486,8 @@ const handleSave = () => {
 
 /* ─── Timetable Summary Card (Figma Node 6328:114197 "personal details") ─── */
 .timetable-summary-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -507,7 +507,7 @@ const handleSave = () => {
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -515,7 +515,7 @@ const handleSave = () => {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -529,7 +529,7 @@ const handleSave = () => {
 }
 
 .strip-info-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
@@ -543,33 +543,33 @@ const handleSave = () => {
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .stat-meta-label {
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .stat-vertical-divider {
   width: 1px;
   height: 20px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   flex-shrink: 0;
 }
 
 .stat-pill-item.brand-item .stat-bold-val,
 .stat-pill-item.brand-item .stat-meta-label,
 .text-brand {
-  color: #0B529C !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
 }
 
 /* ─── Slots Section Card (Figma Node 6328:114226 "Section") ─── */
 .slots-section-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   width: 100%;
@@ -596,8 +596,8 @@ const handleSave = () => {
 
 /* ─── Slot Day Card (Figma Node 6328:114228 Working Day vs 6328:114249 Rest Day) ─── */
 .slot-day-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 16px;
   display: flex;
@@ -609,15 +609,15 @@ const handleSave = () => {
 
 /* Rest Day Card Styling (Dashed Border + #FAFAFA Background) */
 .slot-day-card.is-rest-day {
-  background-color: #FAFAFA;
-  border: 1px dashed #E5E5E5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .slot-card-top-title {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -630,8 +630,8 @@ const handleSave = () => {
 .slot-select-box {
   width: 100%;
   height: 44px;
-  background-color: #FFFFFF;
-  border: 1px solid #D4D4D4;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   display: flex;
@@ -643,21 +643,21 @@ const handleSave = () => {
 }
 
 .slot-select-box:hover {
-  border-color: #A3A3A3;
+  border-color: var(--alias-color-border-primary, #a3a3a3);
 }
 
 .slot-select-value {
   font-size: 16px;
   line-height: 24px;
   font-weight: 400;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .slot-select-value.is-placeholder {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .slot-select-tail {
@@ -667,7 +667,7 @@ const handleSave = () => {
 }
 
 .chevron-tail-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .native-select-overlay {
@@ -684,7 +684,7 @@ const handleSave = () => {
 .slot-card-helper {
   font-size: 12px;
   line-height: 18px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .link-make-rest {
@@ -692,7 +692,7 @@ const handleSave = () => {
   border: none;
   background: transparent;
   padding: 0;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -701,7 +701,7 @@ const handleSave = () => {
 }
 
 .link-make-rest:hover {
-  color: #C10007;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 /* ─── Config Blueprint Tab ─── */
@@ -710,8 +710,8 @@ const handleSave = () => {
 }
 
 .config-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   width: 100%;
@@ -729,13 +729,13 @@ const handleSave = () => {
   font-size: 18px;
   font-weight: 600;
   line-height: 26px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .config-subtitle {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 

@@ -13,8 +13,11 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/hr/DynamicInfoFieldsCard.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import {
   letterTemplatesData,
   LETTER_TYPE_MAP,
@@ -40,6 +43,53 @@ const breadcrumbItems = [
 const searchQuery = ref('');
 const selectedTypeFilter = ref<string>('all');
 const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const selectedTemplateIds = ref<number[]>([]);
+const isAllTemplatesSelected = computed(
+  () =>
+    paginatedTemplates.value.length > 0 &&
+    paginatedTemplates.value.every((t) => selectedTemplateIds.value.includes(t.id))
+);
+const isPartiallyTemplatesSelected = computed(() => {
+  const n = paginatedTemplates.value.filter((t) => selectedTemplateIds.value.includes(t.id)).length;
+  return n > 0 && n < paginatedTemplates.value.length;
+});
+const toggleSelectAllTemplates = (checked: boolean) => {
+  const pageIds = paginatedTemplates.value.map((t) => t.id);
+  if (checked) {
+    selectedTemplateIds.value = Array.from(new Set([...selectedTemplateIds.value, ...pageIds]));
+  } else {
+    selectedTemplateIds.value = selectedTemplateIds.value.filter((id) => !pageIds.includes(id));
+  }
+};
+const toggleSelectTemplate = (id: number, checked: boolean) => {
+  if (checked) {
+    if (!selectedTemplateIds.value.includes(id)) selectedTemplateIds.value.push(id);
+  } else {
+    selectedTemplateIds.value = selectedTemplateIds.value.filter((x) => x !== id);
+  }
+};
+const handleBulkDuplicateTemplates = () => {
+  const count = selectedTemplateIds.value.length;
+  selectedTemplateIds.value.forEach((id) => duplicateLetterTemplate(id));
+  toast.success(`Duplicated ${count} letter template${count === 1 ? '' : 's'}.`);
+  selectedTemplateIds.value = [];
+};
+const handleBulkDeleteTemplates = async () => {
+  const count = selectedTemplateIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? letterTemplatesData.value.find((t) => t.id === selectedTemplateIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Letter Template' : 'Letter Templates',
+    entityName: single ? `${single.name} (${single.code})` : `${count} selected letter templates`,
+    count
+  });
+  if (!ok) return;
+  selectedTemplateIds.value.forEach((id) => deleteLetterTemplate(id));
+  toast.success(`Deleted ${count} letter template${count === 1 ? '' : 's'}.`);
+  selectedTemplateIds.value = [];
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -113,39 +163,19 @@ const typeOptions: { value: LetterType; label: string }[] = [
   { value: 'termination', label: 'Termination Notice' }
 ];
 
-// Fetch Information's Tokens State
-type TokenCategory = 'Employee' | 'Position & Org' | 'Compensation' | 'Dates' | 'Recipient';
-const activeTokenCategory = ref<TokenCategory>('Position & Org');
-
-const tokenCategories: TokenCategory[] = [
-  'Employee',
-  'Position & Org',
-  'Compensation',
-  'Dates',
-  'Recipient'
-];
-
-// Currently selected fetch information tokens
+// Currently selected fetch information tokens (DynamicInfoFieldsCard)
 const selectedFetchTokens = ref<string[]>([
   '{{employee_name}}',
-  '{{position}}',
+  '{{job_position}}',
   '{{department}}'
 ]);
 
-const tokensByCategory = computed(() => {
-  return AVAILABLE_MERGE_TOKENS.filter(t => t.category === activeTokenCategory.value);
-});
-
-const isTokenSelected = (token: string) => {
-  return selectedFetchTokens.value.includes(token);
-};
-
-const toggleFetchToken = (token: string) => {
-  const idx = selectedFetchTokens.value.indexOf(token);
-  if (idx >= 0) {
+const handleToggleDynamicField = (field: DynamicInfoField, checked: boolean) => {
+  const idx = selectedFetchTokens.value.indexOf(field.token);
+  if (checked && idx === -1) {
+    selectedFetchTokens.value.push(field.token);
+  } else if (!checked && idx >= 0) {
     selectedFetchTokens.value.splice(idx, 1);
-  } else {
-    selectedFetchTokens.value.push(token);
   }
 };
 
@@ -168,22 +198,36 @@ const handleOpenCreateDrawer = () => {
     body: 'In recognition of your outstanding performance, leadership, and dedicated service, Executive Management is pleased to confirm your promotion.',
     description: 'Corporate promotion letter template for grade advancement and salary revision.'
   };
-  selectedFetchTokens.value = ['{{employee_name}}', '{{position}}', '{{department}}'];
+  selectedFetchTokens.value = ['{{employee_name}}', '{{job_position}}', '{{department}}'];
   isCreateDrawerOpen.value = true;
 };
 
 // Computed fact sheet columns for preview
 const previewFactColumns = computed(() => {
   const map: Record<string, { label: string; sample: string }> = {
-    '{{employee_name}}': { label: 'Full Name', sample: 'Employee name' },
-    '{{position}}': { label: 'Job Position', sample: 'Employee Position' },
-    '{{department}}': { label: 'Department Unit', sample: 'Employee Dept.' },
+    '{{employee_name}}': { label: 'Full Name', sample: 'Almaz Kebede' },
+    '{{employee_id}}': { label: 'Employee ID', sample: 'EMP-00124' },
+    '{{employment_type}}': { label: 'Employment Type', sample: 'Permanent' },
+    '{{tin}}': { label: 'TIN / Tax ID', sample: '0048291750' },
+    '{{job_position}}': { label: 'Job Position', sample: 'Senior Accountant' },
+    '{{position}}': { label: 'Job Position', sample: 'Senior Accountant' },
+    '{{department}}': { label: 'Department / Unit', sample: 'Finance Division' },
     '{{job_grade}}': { label: 'Job Grade', sample: 'Grade IX' },
-    '{{basic_salary}}': { label: 'Revised Salary', sample: 'ETB 32,000' },
+    '{{work_location}}': { label: 'Work Location', sample: 'Addis Ababa HQ' },
+    '{{basic_salary}}': { label: 'Basic Salary', sample: 'ETB 32,000' },
+    '{{currency}}': { label: 'Currency', sample: 'ETB' },
+    '{{allowances_total}}': { label: 'Allowances Total', sample: 'ETB 4,500' },
+    '{{gross_pay}}': { label: 'Gross Monthly Pay', sample: 'ETB 36,500' },
     '{{monthly_allowance}}': { label: 'Allowances', sample: 'ETB 4,500' },
     '{{effective_date}}': { label: 'Effective Date', sample: 'Jul 25, 2027' },
     '{{hire_date}}': { label: 'Hire Date', sample: 'Jan 15, 2023' },
+    '{{issue_date}}': { label: 'Issue Date', sample: 'Jul 10, 2027' },
+    '{{last_working_day}}': { label: 'Last Working Day', sample: 'Jul 20, 2027' },
     '{{last_working_date}}': { label: 'Last Working Date', sample: 'Jul 20, 2027' },
+    '{{recipient_name}}': { label: 'Addressee Name', sample: 'HR Department' },
+    '{{recipient_org}}': { label: 'Recipient Org', sample: 'Zemen Bank' },
+    '{{recipient_address}}': { label: 'Recipient Address', sample: 'Bole, Addis Ababa' },
+    '{{signatory_title}}': { label: 'Signatory Title', sample: 'Director of HR' },
     '{{addressed_organization}}': { label: 'Addressed Org', sample: 'Zemen Bank' }
   };
 
@@ -264,7 +308,11 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
             <thead>
               <tr>
                 <th v-if="isColVisible('select')" class="th-check">
-                  <input type="checkbox" class="table-checkbox" />
+                  <FormCheckbox
+                    :model-value="isAllTemplatesSelected"
+                    :indeterminate="isPartiallyTemplatesSelected"
+                    @update:model-value="(v) => toggleSelectAllTemplates(Boolean(v))"
+                  />
                 </th>
                 <th v-if="isColVisible('name')" class="th-name">Name</th>
                 <th v-if="isColVisible('template_type')">Template Type</th>
@@ -283,7 +331,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
               >
                 <!-- Checkbox -->
                 <td v-if="isColVisible('select')" class="td-check" @click.stop>
-                  <input type="checkbox" class="table-checkbox" />
+                  <FormCheckbox
+                    :model-value="selectedTemplateIds.includes(tmpl.id)"
+                    @update:model-value="(v) => toggleSelectTemplate(tmpl.id, Boolean(v))"
+                  />
                 </td>
 
                 <!-- Name Column (Title on top, code on bottom) -->
@@ -424,50 +475,11 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
                   description="When active, outgoing letters generated from this template require authorized hr sign-off before official corporate sealing."
                 />
 
-                <!-- Fetch Information's Card (Figma 7454:138747) -->
-                <div class="fetch-info-card">
-                  <div class="fetch-info-header">
-                    <span class="fetch-info-title">Fetch Information's</span>
-                    <span class="fetch-info-count-pill">
-                      <Tag :size="12" />
-                      <span>{{ selectedFetchTokens.length }} Selected</span>
-                    </span>
-                  </div>
-
-                  <p class="fetch-info-desc">
-                    Click the information fields to insert them into the template body. The selected information will be visible in letters created using this template.
-                  </p>
-
-                  <!-- Category Pills -->
-                  <div class="fetch-category-pills">
-                    <button
-                      v-for="cat in tokenCategories"
-                      :key="cat"
-                      class="category-pill-btn"
-                      :class="{ active: activeTokenCategory === cat }"
-                      @click="activeTokenCategory = cat"
-                    >
-                      {{ cat }}
-                    </button>
-                  </div>
-
-                  <!-- Active Category Token Checkboxes -->
-                  <div class="fetch-tokens-grid">
-                    <label
-                      v-for="t in tokensByCategory"
-                      :key="t.token"
-                      class="token-checkbox-label"
-                    >
-                      <input
-                        type="checkbox"
-                        :checked="isTokenSelected(t.token)"
-                        class="token-checkbox"
-                        @change="toggleFetchToken(t.token)"
-                      />
-                      <span class="token-label-text">{{ t.label }}</span>
-                    </label>
-                  </div>
-                </div>
+                <!-- Dynamic Information Data Fields Picker (Figma 7528:133271) -->
+                <DynamicInfoFieldsCard
+                  :selected-tokens="selectedFetchTokens"
+                  @toggle-field="handleToggleDynamicField"
+                />
 
                 <!-- Letter Body (Figma Node 8779:68714 Rich Text Component) -->
                 <FormRichText
@@ -657,6 +669,19 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
         </div>
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedTemplateIds.length > 0"
+      :selected-count="selectedTemplateIds.length"
+      :total-count="filteredTemplates.length"
+      :show-change-status="false"
+      :show-edit="false"
+      :show-more="false"
+      @selectAll="() => (selectedTemplateIds = filteredTemplates.map((t) => t.id))"
+      @duplicate="handleBulkDuplicateTemplates"
+      @delete="handleBulkDeleteTemplates"
+      @clear="selectedTemplateIds = []"
+    />
   </div>
 </template>
 
@@ -689,15 +714,15 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   height: 38px;
   padding: 0 12px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .search-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -710,10 +735,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .btn-secondary-toolbar {
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -724,16 +749,16 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-secondary-toolbar:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-icon-toolbar {
   width: 36px;
   height: 36px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #737373;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -741,14 +766,14 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-icon-toolbar:hover {
-  background-color: #fafafa;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-primary-blue {
   height: 36px;
   padding: 0 16px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -781,9 +806,9 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
 }
 
@@ -791,12 +816,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   height: 52px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .table-row-hover:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   cursor: pointer;
 }
 
@@ -818,18 +843,18 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .table-name-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
   font-size: 13.5px;
 }
 
 .table-code-subtext {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
 }
 
 .cell-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -839,7 +864,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -847,8 +872,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Pagination Bar (Figma 7454:138158) */
@@ -857,9 +882,9 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pagination-left {
@@ -877,10 +902,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .per-page-select {
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   outline: none;
 }
@@ -894,10 +919,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .btn-pag-nav {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   cursor: pointer;
 }
@@ -910,10 +935,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .btn-pag-num {
   width: 30px;
   height: 30px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   cursor: pointer;
   display: flex;
@@ -922,8 +947,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-pag-num.active {
-  background-color: #0b529c;
-  border-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-weight: 600;
 }
@@ -951,7 +976,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   width: 100%;
   height: 88vh;
   max-height: 92vh;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.2);
@@ -964,15 +989,15 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .drawer-drag-pill {
   width: 44px;
   height: 4px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
   border-radius: 9999px;
   margin: 8px auto 0 auto;
 }
 
 .drawer-header {
   padding: 14px 28px 16px 28px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -986,13 +1011,13 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .drawer-title {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .drawer-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
@@ -1004,7 +1029,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .drawer-segmented-pills {
   display: flex;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 3px;
   border-radius: 9999px;
   gap: 2px;
@@ -1016,15 +1041,15 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .seg-pill-btn.active {
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   font-weight: 600;
 }
@@ -1034,7 +1059,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   height: 32px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1043,8 +1068,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-close-header:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Split Body */
@@ -1057,7 +1082,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .drawer-split-body.mode-split .drawer-form-pane {
   width: 48%;
-  border-right: 1px solid #f1f5f9;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .drawer-split-body.mode-split .drawer-preview-pane {
@@ -1086,7 +1111,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .drawer-form-pane {
   overflow-y: auto;
   padding: 24px 28px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .pane-scroll-inner {
@@ -1097,8 +1122,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .figma-form-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 18px;
   display: flex;
@@ -1121,32 +1146,32 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .figma-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .figma-textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   font-family: inherit;
   resize: vertical;
 }
 
 .figma-textarea:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
 /* Fetch Information Card (Figma 7454:138747) */
 .fetch-info-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 14px 16px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1161,15 +1186,15 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .fetch-info-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .fetch-info-count-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 11.5px;
@@ -1178,7 +1203,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .fetch-info-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
 }
@@ -1191,20 +1216,20 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .category-pill-btn {
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .category-pill-btn.active {
-  background-color: #0b529c;
-  border-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
 }
 
@@ -1213,7 +1238,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .token-checkbox-label {
@@ -1221,7 +1246,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
 }
@@ -1234,10 +1259,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 /* Accordion Card */
 .figma-accordion-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .accordion-header {
@@ -1247,35 +1272,35 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   align-items: center;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.15s ease;
 }
 
 .accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .accordion-title {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .accordion-chevron {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .accordion-body {
   padding: 16px 18px 20px 18px;
-  border-top: 1px solid #f1f5f9;
-  background-color: #ffffff;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 /* Right Preview Pane (Figma 7454:138747) */
 .drawer-preview-pane {
   overflow-y: auto;
   padding: 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -1293,8 +1318,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11.5px;
   font-weight: 600;
   padding: 4px 10px;
@@ -1310,8 +1335,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .figma-document-sheet {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 36px 40px;
   min-height: 520px;
@@ -1343,20 +1368,20 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .brand-company-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .brand-company-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .doc-meta-block {
   text-align: right;
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
 }
 
@@ -1366,7 +1391,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 /* Fact Sheet Table */
 .figma-fact-sheet-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 24px;
@@ -1378,30 +1403,30 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .figma-fact-table th {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 10px 14px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .figma-fact-table td {
   padding: 12px 14px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .fact-bold-val {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .figma-letter-body-block {
   font-size: 13px;
   line-height: 1.7;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 24px;
 }
 
@@ -1413,20 +1438,20 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   position: absolute;
   bottom: 20px;
   right: 24px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Drawer Footer */
 .drawer-footer {
   height: 64px;
-  background-color: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 0 28px;
   display: flex;
   justify-content: space-between;
@@ -1436,10 +1461,10 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .btn-footer-close {
   height: 36px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -1450,13 +1475,13 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-footer-close:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-footer-save {
   height: 36px;
   padding: 0 24px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1482,7 +1507,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .document-modal-content {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 780px;
   max-width: 95vw;
@@ -1495,7 +1520,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .doc-modal-header {
   padding: 16px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1508,8 +1533,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .doc-code-pill {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 11.5px;
@@ -1519,7 +1544,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .doc-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -1528,7 +1553,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   height: 32px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1537,8 +1562,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-close-header:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .document-paper-container {

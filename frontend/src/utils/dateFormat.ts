@@ -43,3 +43,14 @@ export function formatDisplayDateRange(
   const end = to ? formatDisplayDate(to) : openLabel;
   return `${start} → ${end}`;
 }
+
+/**
+ * Returns the local calendar date as an ISO string (YYYY-MM-DD) for native date inputs & timestamps.
+ */
+export function todayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}

@@ -268,7 +268,7 @@ const handleSave = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -293,12 +293,12 @@ const handleSave = () => {
 /* Status Pill */
 
 .pill-not-saved {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 .pill-saved {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Buttons (Rule 6: 8px to 10px rounded rectangle, NEVER pills) */
@@ -306,7 +306,7 @@ const handleSave = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -318,16 +318,16 @@ const handleSave = () => {
   transition: background-color 0.15s ease;
 }
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-secondary-action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #ffffff;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   height: 38px;
   padding: 0 14px;
@@ -336,7 +336,7 @@ const handleSave = () => {
   cursor: pointer;
 }
 .btn-secondary-action:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Main Form */
@@ -347,8 +347,8 @@ const handleSave = () => {
 }
 
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 20px 24px;
 }
@@ -359,12 +359,12 @@ const handleSave = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
 
@@ -387,23 +387,23 @@ const handleSave = () => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 .form-label.required::after {
   content: ' *';
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .flags-section {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-top: 18px;
   margin-top: 10px;
 }
 .flags-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 14px;
 }
 .flags-stack {

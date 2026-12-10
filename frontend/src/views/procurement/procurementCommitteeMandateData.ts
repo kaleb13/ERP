@@ -44,12 +44,12 @@ export const committeePurposeOptions: {
   badgeColor: BadgeColor;
 }[] = [
   { value: 'bid_opening', label: 'Bid Opening', badgeColor: 'primary' },
-  { value: 'technical_evaluation', label: 'Technical Evaluation', badgeColor: 'indigo' },
-  { value: 'financial_evaluation', label: 'Financial Evaluation', badgeColor: 'blue' },
-  { value: 'combined_evaluation', label: 'Combined Evaluation', badgeColor: 'purple' },
+  { value: 'technical_evaluation', label: 'Technical', badgeColor: 'indigo' },
+  { value: 'financial_evaluation', label: 'Financial', badgeColor: 'blue' },
+  { value: 'combined_evaluation', label: 'Combined', badgeColor: 'purple' },
   { value: 'award_review', label: 'Award Review', badgeColor: 'warning' },
   { value: 'inspection', label: 'Inspection', badgeColor: 'blue' },
-  { value: 'contract_negotiation', label: 'Contract Negotiation', badgeColor: 'indigo' }
+  { value: 'contract_negotiation', label: 'Negotiation', badgeColor: 'indigo' }
 ];
 
 export const getPurposeLabel = (purpose: ProcurementCommitteePurpose): string => {
@@ -105,17 +105,17 @@ export const coreCommitteeOptions: CoreCommitteeOption[] = [
   },
   {
     value: '35',
-    label: 'Financial Evaluation Board (COM-FIN-035)',
+    label: 'Financial Board (COM-FIN-035)',
     code: 'COM-FIN-035',
-    name: 'Financial Evaluation Board',
+    name: 'Financial Board',
     chair: 'Bereket Alemu',
     memberCount: 4
   },
   {
     value: '36',
-    label: 'Contract Negotiation Committee (COM-CNT-036)',
+    label: 'Negotiation Panel (COM-CNT-036)',
     code: 'COM-CNT-036',
-    name: 'Contract Negotiation Committee',
+    name: 'Negotiation Panel',
     chair: 'Mekdes Tadesse',
     memberCount: 5
   }
@@ -136,9 +136,9 @@ export const categoryScopeOptions = [
 
 // ─── Procurement Unit Scope Options (FK ProcurementUnit) ───
 export const unitScopeOptions = [
-  { value: '1', label: 'Central Procurement Unit' },
-  { value: '2', label: 'Branch Buying Desk' },
-  { value: '3', label: 'Le Spa Buying Desk' }
+  { value: '1', label: 'Central Unit' },
+  { value: '2', label: 'Branch Desk' },
+  { value: '3', label: 'Le Spa Desk' }
 ];
 
 // ─── Legal Entity Options (XFK Entity) ───
@@ -163,12 +163,12 @@ export const formatAmountBand = (
       maximumFractionDigits: 2
     }).format(val);
 
-  if (min === null && max === null) return 'All Values';
+  if (min === null && max === null) return 'Any Value';
   if (min !== null && max === null) {
-    return min === 0 ? `${currency} 0 – Unlimited` : `${currency} ${fmt(min)}+`;
+    return min === 0 ? 'Any Value' : `${currency} ${fmt(min)}+`;
   }
   if (min === null && max !== null) {
-    return `Up to ${currency} ${fmt(max)}`;
+    return `≤ ${currency} ${fmt(max)}`;
   }
   return `${currency} ${fmt(min!)} – ${fmt(max!)}`;
 };
@@ -177,7 +177,7 @@ import { formatDisplayDate } from '../../utils/dateFormat';
 
 export const formatEffectivePeriod = (from: string, to: string | null): string => {
   const start = formatDisplayDate(from);
-  return to ? `${start} → ${formatDisplayDate(to)}` : `${start} → Open-ended`;
+  return to ? `${start} – ${formatDisplayDate(to)}` : `${start} – Open`;
 };
 
 // ─── Initial Seed Data (procurement-v4.sql Lines 536–543) ───
@@ -241,7 +241,7 @@ export const initialCommitteeMandates: ProcurementCommitteeMandateRecord[] = [
     maximum_amount: null,
     currency_code: 'ETB',
     procurement_unit_id: 2,
-    unit_name: 'Branch Buying Desk',
+    unit_name: 'Branch Desk',
     procurement_category_id: 11,
     category_name: 'Perishables',
     effective_from: '2026-07-01',
@@ -278,7 +278,7 @@ export const initialCommitteeMandates: ProcurementCommitteeMandateRecord[] = [
     uuid: 'pcm-0005-financial-eval',
     committee_id: 35,
     committee_code: 'COM-FIN-035',
-    committee_name: 'Financial Evaluation Board',
+    committee_name: 'Financial Board',
     committee_chair: 'Bereket Alemu',
     committee_member_count: 4,
     purpose: 'financial_evaluation',
@@ -287,7 +287,7 @@ export const initialCommitteeMandates: ProcurementCommitteeMandateRecord[] = [
     maximum_amount: 500000,
     currency_code: 'ETB',
     procurement_unit_id: 1,
-    unit_name: 'Central Procurement Unit',
+    unit_name: 'Central Unit',
     procurement_category_id: null,
     effective_from: '2026-07-01',
     effective_to: null,
@@ -301,7 +301,7 @@ export const initialCommitteeMandates: ProcurementCommitteeMandateRecord[] = [
     uuid: 'pcm-0006-contract-negotiation',
     committee_id: 36,
     committee_code: 'COM-CNT-036',
-    committee_name: 'Contract Negotiation Committee',
+    committee_name: 'Negotiation Panel',
     committee_chair: 'Mekdes Tadesse',
     committee_member_count: 5,
     purpose: 'contract_negotiation',

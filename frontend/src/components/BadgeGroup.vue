@@ -156,9 +156,9 @@ const handleClick = (e: MouseEvent) => {
   box-sizing: border-box;
   text-decoration: none;
   font-family: inherit;
-  border: 1px solid #E5E5E5;
-  background-color: #FAFAFA;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
   transition: all 0.15s ease-in-out;
   cursor: default;
   user-select: none;
@@ -220,7 +220,7 @@ const handleClick = (e: MouseEvent) => {
 /* ─── Color Themes: Pill Color (Type = 'pill-color') ─── */
 /* Figma Node 5221:28673: Inner pill is solid #FFFFFF with 1px semantic colored outline matching outer border (no drop shadow) */
 .qmt-badge-group--type-pill-color :deep(.qmt-badge-group__inner-badge) {
-  background-color: #FFFFFF !important;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff) !important;
   box-shadow: none;
   border-width: 1px !important;
   border-style: solid !important;
@@ -229,129 +229,129 @@ const handleClick = (e: MouseEvent) => {
 
 /* Gray (5221:3560) */
 .qmt-badge-group--color-gray {
-  background-color: #FAFAFA;
-  border-color: #E5E5E5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 .qmt-badge-group--color-gray.is-interactive:hover {
-  background-color: #F5F5F5;
-  border-color: #D4D4D4;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 .qmt-badge-group--color-gray .qmt-badge-group__message {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .qmt-badge-group--color-gray .qmt-badge-group__arrow {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-gray :deep(.qmt-badge-group__inner-badge) {
-  color: #404040 !important;
-  border-color: #E5E5E5 !important;
+  color: var(--alias-color-text-secondary, #404040) !important;
+  border-color: var(--alias-color-border-subtle, #e5e5e5) !important;
 }
 
 /* Primary / Brand Blue (5221:3580) */
 .qmt-badge-group--color-primary,
 .qmt-badge-group--color-brand {
-  background-color: #F1F7FE;
-  border-color: #BDDBFA;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
 }
 .qmt-badge-group--color-primary.is-interactive:hover,
 .qmt-badge-group--color-brand.is-interactive:hover {
-  background-color: #E1EEFD;
-  border-color: #83BFF6;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  border-color: var(--alias-color-border-brand, #83bff6);
 }
 .qmt-badge-group--color-primary .qmt-badge-group__message,
 .qmt-badge-group--color-brand .qmt-badge-group__message {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-badge-group--color-primary .qmt-badge-group__arrow,
 .qmt-badge-group--color-brand .qmt-badge-group__arrow {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-primary :deep(.qmt-badge-group__inner-badge),
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-brand :deep(.qmt-badge-group__inner-badge) {
-  color: #0B529C !important;
-  border-color: #BDDBFA !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa) !important;
 }
 
 /* Success Green (5221:3640) */
 .qmt-badge-group--color-success {
-  background-color: #ECFDF5;
-  border-color: #5EE9B5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 .qmt-badge-group--color-success.is-interactive:hover {
-  background-color: #D1FAE5;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
   border-color: #00BC7D;
 }
 .qmt-badge-group--color-success .qmt-badge-group__message {
-  color: #007A55;
+  color: var(--alias-color-text-success, #007a55);
 }
 .qmt-badge-group--color-success .qmt-badge-group__arrow {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-success :deep(.qmt-badge-group__inner-badge) {
-  color: #007A55 !important;
-  border-color: #5EE9B5 !important;
+  color: var(--alias-color-text-success, #007a55) !important;
+  border-color: var(--alias-color-border-success, #5ee9b5) !important;
 }
 
 /* Warning Amber (5221:3620) */
 .qmt-badge-group--color-warning {
-  background-color: #FFFBEB;
-  border-color: #FFD230;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 .qmt-badge-group--color-warning.is-interactive:hover {
-  background-color: #FEF3C7;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   border-color: #F0B100;
 }
 .qmt-badge-group--color-warning .qmt-badge-group__message {
-  color: #BB4D00;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 .qmt-badge-group--color-warning .qmt-badge-group__arrow {
-  color: #BB4D00;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-warning :deep(.qmt-badge-group__inner-badge) {
-  color: #BB4D00 !important;
-  border-color: #FFD230 !important;
+  color: var(--alias-color-text-warning, #bb4d00) !important;
+  border-color: var(--alias-color-border-warning, #ffd230) !important;
 }
 
 /* Error Red (5221:3600) */
 .qmt-badge-group--color-error {
-  background-color: #FEF2F2;
-  border-color: #FFA2A2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 .qmt-badge-group--color-error.is-interactive:hover {
-  background-color: #FEE2E2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
   border-color: #FB2C36;
 }
 .qmt-badge-group--color-error .qmt-badge-group__message {
-  color: #C10007;
+  color: var(--alias-color-text-error, #c10007);
 }
 .qmt-badge-group--color-error .qmt-badge-group__arrow {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 .qmt-badge-group--type-pill-color.qmt-badge-group--color-error :deep(.qmt-badge-group__inner-badge) {
-  color: #C10007 !important;
-  border-color: #FFA2A2 !important;
+  color: var(--alias-color-text-error, #c10007) !important;
+  border-color: var(--alias-color-border-error, #ffa2a2) !important;
 }
 
 /* ─── Modern Variant (Figma 5221:3660 - 5221:3794, 5221:28413) ─── */
 .qmt-badge-group--type-modern {
-  background-color: #FFFFFF;
-  border-color: #D4D4D4;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
 }
 .qmt-badge-group--type-modern.is-interactive:hover {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #BFBFBF;
 }
 .qmt-badge-group--type-modern .qmt-badge-group__message {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .qmt-badge-group--type-modern .qmt-badge-group__arrow {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .qmt-badge-group--type-modern :deep(.qmt-badge-group__inner-badge) {
-  background-color: #FFFFFF !important;
-  border: 1px solid #D4D4D4 !important;
-  color: #404040 !important;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff) !important;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4) !important;
+  color: var(--alias-color-text-secondary, #404040) !important;
   border-radius: 9999px !important;
 }
 </style>

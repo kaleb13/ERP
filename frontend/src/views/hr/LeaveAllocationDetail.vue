@@ -1155,7 +1155,7 @@ const formatDate = (val?: string | null) => {
 
 /* ─── Standard Dossier Card (Figma: rounded-16px, border #e5e5e5, white) ─── */
 .dossier-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
@@ -1187,7 +1187,7 @@ const formatDate = (val?: string | null) => {
   width: 76px;
   height: 76px;
   border-radius: 9999px;
-  border: 2.26px solid #ffffff;
+  border: 2.26px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 6.78px 9.04px -2.26px rgba(10, 13, 18, 0.08), 0 2.26px 3.39px -1.13px rgba(10, 13, 18, 0.03);
   overflow: hidden;
   flex-shrink: 0;
@@ -1324,7 +1324,7 @@ const formatDate = (val?: string | null) => {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  background-color: #faf5ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   border: 1px solid #e9d5ff;
   border-radius: 16px;
   padding: 16px 20px;
@@ -1334,7 +1334,7 @@ const formatDate = (val?: string | null) => {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background-color: #f3e8ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1388,8 +1388,8 @@ const formatDate = (val?: string | null) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: #fafafa;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 10px 16px;
   font-size: 13px;
@@ -1438,8 +1438,8 @@ const formatDate = (val?: string | null) => {
 }
 
 .kpi-card {
-  background-color: #ffffff;
-  border: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 12px 16px;
   display: flex;
@@ -1469,12 +1469,12 @@ const formatDate = (val?: string | null) => {
 }
 
 .kpi-card-brand {
-  background-color: #f1f7fe;
-  border-color: #83bff6;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand, #83bff6);
 }
 
 .kpi-value-brand {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ─── 3. Sub-Table Styling (Figma Node 7009:114645 Clean Standard) ─── */
@@ -1482,7 +1482,7 @@ const formatDate = (val?: string | null) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .schedule-table {
@@ -1497,7 +1497,7 @@ const formatDate = (val?: string | null) => {
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #374151;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   line-height: 18px;
 }
@@ -1505,7 +1505,7 @@ const formatDate = (val?: string | null) => {
 .schedule-table td {
   height: 52px;
   padding: 0 20px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 14px;
   line-height: 20px;
 }
@@ -1535,7 +1535,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .table-row-clickable:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .doc-code-link {
@@ -1567,7 +1567,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .btn-icon-link:hover {
-  background-color: #eff6ff;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 .empty-table-cell {
@@ -1656,7 +1656,7 @@ const formatDate = (val?: string | null) => {
 
 /* ─── Right Column: Approval Timeline Rail (360px / Collapsed 68px) ─── */
 .rail-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
@@ -1677,8 +1677,8 @@ const formatDate = (val?: string | null) => {
 .btn-sidebar-collapsed {
   width: 36px;
   height: 36px;
-  background-color: #ffffff;
-  border: 1px solid #d5d7da;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
   display: flex;
@@ -1686,12 +1686,12 @@ const formatDate = (val?: string | null) => {
   justify-content: center;
   padding: 8px;
   cursor: pointer;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   transition: all 0.15s ease;
 }
 
 .btn-sidebar-collapsed:hover {
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #d0d5dd;
   color: #1f242f;
 }
@@ -1705,8 +1705,8 @@ const formatDate = (val?: string | null) => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: #ffffff;
-  border: 1px solid #d5d7da;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   padding: 8px 14px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
@@ -1714,19 +1714,19 @@ const formatDate = (val?: string | null) => {
   font-weight: 600;
   font-size: 14px;
   line-height: 20px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-focus:hover {
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #d0d5dd;
   color: #1f242f;
 }
 
 .btn-focus-icon {
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1811,8 +1811,8 @@ const formatDate = (val?: string | null) => {
 .remark-textarea {
   width: 100%;
   padding: 10px 14px;
-  background-color: #ffffff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   font-size: 14px;
@@ -1824,7 +1824,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .remark-textarea:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .approver-action-buttons {
@@ -1835,8 +1835,8 @@ const formatDate = (val?: string | null) => {
 
 /* Certified Sign-off Card (Approved State) */
 .certified-signoff-card {
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -1854,7 +1854,7 @@ const formatDate = (val?: string | null) => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid #86efac;
   display: flex;
   align-items: center;
@@ -1863,7 +1863,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .seal-icon {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-titles {
@@ -1874,19 +1874,19 @@ const formatDate = (val?: string | null) => {
 .seal-heading {
   font-size: 13px;
   font-weight: 600;
-  color: #065f46;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
   font-size: 11px;
-  color: #047857;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .signatory-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid #dcfce7;
   border-radius: 8px;
   padding: 8px 12px;
@@ -1907,16 +1907,16 @@ const formatDate = (val?: string | null) => {
 .signatory-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .approval-quote-box {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-left: 3px solid #059669;
   border-radius: 0 6px 6px 0;
   padding: 8px 12px;
@@ -1925,7 +1925,7 @@ const formatDate = (val?: string | null) => {
 .approval-quote-text {
   font-size: 12px;
   line-height: 18px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   font-style: italic;
 }
@@ -1938,8 +1938,8 @@ const formatDate = (val?: string | null) => {
 
 /* Consumed State */
 .consumed-audit-box {
-  background-color: #f5f5f5;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 12px 16px;
   display: flex;
@@ -2037,11 +2037,11 @@ const formatDate = (val?: string | null) => {
 .step-line-3 { top: 198px; height: 30px; }
 
 .step-line-solid-blue {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .step-line-solid-gray {
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .step-line-gradient-blue-to-orange {
@@ -2104,7 +2104,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .text-muted {
-  color: #a1a1a1 !important;
+  color: var(--alias-color-text-tertiary, #a1a1a1) !important;
 }
 
 /* ─── Reschedule Modal ─── */
@@ -2121,7 +2121,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .reschedule-modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 16px;
   width: 100%;
   max-width: 580px;
@@ -2161,7 +2161,7 @@ const formatDate = (val?: string | null) => {
 .modal-close-btn {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2171,8 +2171,8 @@ const formatDate = (val?: string | null) => {
 }
 
 .modal-close-btn:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-body {
@@ -2186,7 +2186,7 @@ const formatDate = (val?: string | null) => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background-color: #f0f9ff;
+  background-color: var(--alias-color-background-info-surface, #f0f9ff);
   border: 1px solid #b9e6fe;
   border-radius: 12px;
   padding: 12px 14px;
@@ -2220,7 +2220,7 @@ const formatDate = (val?: string | null) => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 12px;
-  border-bottom: 0.5px solid #f5f5f5;
+  border-bottom: 0.5px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .print-setting-toggle-title {
@@ -2228,7 +2228,7 @@ const formatDate = (val?: string | null) => {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-sheet-meta-card {
@@ -2236,8 +2236,8 @@ const formatDate = (val?: string | null) => {
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   padding: 16px 20px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -2249,13 +2249,13 @@ const formatDate = (val?: string | null) => {
 
 .print-meta-lbl {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .print-meta-val {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-sheet-section {
@@ -2267,7 +2267,7 @@ const formatDate = (val?: string | null) => {
 .print-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -2275,8 +2275,8 @@ const formatDate = (val?: string | null) => {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
-  background: #fafafa;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 18px;
 }
@@ -2289,39 +2289,39 @@ const formatDate = (val?: string | null) => {
 
 .cell-lbl {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-val {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .print-audit-table th {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   padding: 10px 14px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table td {
   padding: 10px 14px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-row-highlight {
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .text-right {
@@ -2329,11 +2329,11 @@ const formatDate = (val?: string | null) => {
 }
 
 .text-brand {
-  color: #0b529c !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
 }
 
 .text-success {
-  color: #009966 !important;
+  color: var(--alias-color-icon-success, #009966) !important;
 }
 
 .print-endorsement-footer {
@@ -2342,7 +2342,7 @@ const formatDate = (val?: string | null) => {
   align-items: flex-end;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .official-seal-wrapper {
@@ -2379,11 +2379,11 @@ const formatDate = (val?: string | null) => {
 .sig-role {
   font-size: 11px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
   font-size: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

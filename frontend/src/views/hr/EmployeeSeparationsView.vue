@@ -17,6 +17,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import TerminationNoticeModal, { type TerminationNoticePayload } from '../../components/hr/TerminationNoticeModal.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import {
@@ -269,6 +270,30 @@ if (typeof window !== 'undefined') {
 const handleInspectDetails = (id: number) => {
   activeActionMenuId.value = null;
   router.push(`/hr/separations/${id}`);
+};
+
+// ─── Termination Notice Information Countdown Modal (Figma 7303:177102) ───
+const isNoticeModalOpen = ref(false);
+const activeNoticePayload = ref<TerminationNoticePayload | null>(null);
+
+const openTerminationNoticeModal = (item: EmployeeSeparationRecord) => {
+  activeActionMenuId.value = null;
+  activeNoticePayload.value = {
+    caseId: item.id,
+    caseNumber: item.code,
+    employeeName: item.employee_name,
+    noticeStartDate: item.notice_date,
+    noticeEndDate: item.last_working_date,
+    terminationGround: SEPARATION_TYPE_MAP[item.separation_type] || item.separation_type
+  };
+  isNoticeModalOpen.value = true;
+};
+
+const handleNoticeViewCase = (notice: TerminationNoticePayload) => {
+  isNoticeModalOpen.value = false;
+  if (notice.caseId) {
+    router.push(`/hr/separations/${notice.caseId}`);
+  }
 };
 
 const handleApproveRow = (item: EmployeeSeparationRecord) => {
@@ -547,6 +572,10 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                       <Eye :size="13" />
                       <span>View Details</span>
                     </button>
+                    <button type="button" class="popup-item" @click="openTerminationNoticeModal(item)">
+                      <Clock :size="13" />
+                      <span>Termination Notice Info</span>
+                    </button>
                     <button 
                       v-if="item.separation_state === 'pending'"
                       type="button" 
@@ -600,6 +629,13 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
       @delete="handleBatchDelete"
       @close="selectedRowIds = []"
       @clear="selectedRowIds = []"
+    />
+
+    <!-- Termination Notice Information Countdown Modal (Figma 7303:177102) -->
+    <TerminationNoticeModal
+      v-model="isNoticeModalOpen"
+      :notice="activeNoticePayload"
+      @view-case="handleNoticeViewCase"
     />
 
     <!-- QuickCreateModal (AGENTS.md Rule 4 & 20 & 24) -->
@@ -752,7 +788,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -782,21 +818,21 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   border-radius: 8px;
   font-size: 12px;
   font-weight: 500;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .role-pill-btn.is-active {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .role-icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .metrics-grid {
@@ -816,7 +852,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 38px;
   padding: 0 18px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -839,18 +875,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -860,7 +896,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .clickable-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -889,16 +925,16 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .metric-clickable-wrapper {
@@ -927,26 +963,26 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  color: #0b529c;
-  border-color: #0b529c;
-  background-color: #fafafa;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-popup-menu {
   position: absolute;
   right: 0;
   top: 32px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   padding: 4px;
   z-index: 100;
@@ -965,7 +1001,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   background: none;
   border: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
   cursor: pointer;
@@ -973,30 +1009,30 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .popup-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .popup-item.item-approve {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .popup-item.item-approve:hover {
-  background-color: #ecfdf5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
 }
 
 .popup-item.item-cancel {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .popup-item.item-cancel:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .td-empty {
   text-align: center;
   padding: 36px 0;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Calendar Input Standard (AGENTS.md Rule 17 & 23) ─── */
@@ -1015,7 +1051,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .compact-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .calendar-input-wrapper {
@@ -1028,7 +1064,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .cal-left-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -1037,14 +1073,14 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 38px;
   padding: 0 42px 0 34px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .cal-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   outline: none;
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
@@ -1063,8 +1099,8 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   position: absolute;
   right: 8px;
   padding: 2px 6px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 10.5px;
   font-weight: 600;
   border-radius: 4px;
@@ -1084,7 +1120,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .inspector-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 580px;
   max-width: 90vw;
@@ -1097,14 +1133,14 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .case-code-pill {
   display: inline-block;
   padding: 2px 8px;
-  background-color: #eff6ff;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 11px;
   font-weight: 600;
   border-radius: 4px;
@@ -1114,13 +1150,13 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .inspector-title {
   font-size: 17px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .inspector-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0;
 }
 
@@ -1128,7 +1164,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   background: none;
   border: none;
   font-size: 16px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
 }
 
@@ -1144,7 +1180,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 6px;
   letter-spacing: 0.5px;
 }
@@ -1153,7 +1189,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 10px 14px;
   border-radius: 8px;
 }
@@ -1166,20 +1202,20 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
 .node-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .node-val {
   font-size: 12.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .narrative-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 12px 14px;
   border-radius: 8px;
   margin: 0;
@@ -1193,18 +1229,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .meta-sub {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-right: 6px;
 }
 
 .meta-val {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .inspector-footer {
   padding: 14px 20px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -1214,9 +1250,9 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 36px;
   padding: 0 16px;
   border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   cursor: pointer;
 }
@@ -1227,7 +1263,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 36px;
   padding: 0 18px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -1254,22 +1290,22 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .btn-clearance-badge.is-start {
-  background-color: #e0f2fe;
-  color: #0369a1;
-  border-color: #bae6fd;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
+  border-color: var(--alias-color-border-info, #74d4ff);
 }
 
 .btn-clearance-badge.is-start:hover {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   transform: translateY(-1px);
   box-shadow: 0 2px 5px rgba(11, 82, 156, 0.15);
 }
 
 .btn-clearance-badge.is-active {
-  background-color: #f3e8ff;
-  color: #7c3aed;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   border-color: #e9d5ff;
 }
 
@@ -1281,9 +1317,9 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .btn-clearance-badge.is-cleared {
-  background-color: #ecfdf5;
-  color: #059669;
-  border-color: #a7f3d0;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 
 .btn-clearance-badge.is-cleared:hover {
@@ -1294,6 +1330,6 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
 .clearance-muted-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

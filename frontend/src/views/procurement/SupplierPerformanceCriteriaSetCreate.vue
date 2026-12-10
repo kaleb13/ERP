@@ -1,0 +1,755 @@
+<!--
+  HALETA ERP — SUPPLIER KPI GROUP EDITOR (Atomic 100% Weight Group)
+  Schema: SupplierKpiGroup [DIST][INH] + SupplierKpiGroupLine [LINE] (Designer 1 - Procurement-v4.sql #11).
+  Enforces:
+    - UNIQUE (entity_id, code) on SupplierKpiGroup
+    - UNIQUE (supplier_kpi_group_id, code) on SupplierKpiGroupLine
+    - CHECK (app-level): weights per supplier_kpi_group_id total 100
+-->
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { X, Layers, ListChecks, Building2, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormRichText from '../../components/FormRichText.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useToast } from '../../composables/useToast';
+import { entityOptions } from './purchaseRequisitionData';
+import {
+  supplierKpiGroupsStore,
+  supplierKpiGroupLinesStore,
+  supplierKpiAssignmentsStore,
+  criterionSourceOptions,
+  performanceCategoryOptions,
+  performanceSupplierOptions,
+  type CriterionSource,
+  getKpiGroupById,
+  getKpiGroupLines,
+  getSupplierAssignedKpiGroup,
+  generateKpiGroupCode
+} from './supplierPerformanceData';
+
+const route = useRoute();
+const router = useRouter();
+const { toast } = useToast();
+
+const todayIso = () => new Date().toISOString().split('T')[0];
+
+const isEditMode = computed(() => route.name === 'supplierPerformanceCriteriaSetEdit');
+const editGroupId = computed(() => (route.query.groupId ? Number(route.query.groupId) : null));
+const existingGroup = computed(() => (editGroupId.value ? getKpiGroupById(editGroupId.value) : null));
+
+interface CriterionRowDraft {
+  id: number;
+  existingId: number | null;
+  code: string;
+  name: string;
+  source_lookup_value_id: CriterionSource | '';
+  weight_percent: number;
+  target_value: number | '';
+  floor_value: number | '';
+  display_order: number;
+}
+
+const activeTab = ref<'details' | 'lines' | 'suppliers'>('details');
+const isDescriptionOpen = ref(true);
+
+interface AssignedSupplierDraft {
+  id: number;
+  supplier_id: string;
+  supplier_code: string;
+  previous_group_label: string;
+}
+
+const resolveSupplierPreviousGroup = (supId: string): string => {
+  if (!supId) return '—';
+  const currentAssignedId = supplierKpiAssignmentsStore.value[supId];
+  if (isEditMode.value && existingGroup.value && currentAssignedId === existingGroup.value.id) {
+    return `${existingGroup.value.name} (This Group)`;
+  }
+  const grp = getSupplierAssignedKpiGroup(supId);
+  if (!grp) return 'Entity Default';
+  return currentAssignedId ? `${grp.name} (${grp.code})` : `${grp.name} (Default)`;
+};
+
+const createBlankSupplierRow = (): AssignedSupplierDraft => ({
+  id: Date.now() + Math.floor(Math.random() * 10000),
+  supplier_id: '',
+  supplier_code: '—',
+  previous_group_label: '—'
+});
+
+const buildInitialSupplierRows = (): AssignedSupplierDraft[] => {
+  if (isEditMode.value && existingGroup.value) {
+    const gId = existingGroup.value.id;
+    const assigned = Object.entries(supplierKpiAssignmentsStore.value)
+      .filter(([, assignedId]) => assignedId === gId)
+      .map(([supId], idx) => ({
+        id: Date.now() + idx + 500,
+        supplier_id: supId,
+        supplier_code: supId,
+        previous_group_label: resolveSupplierPreviousGroup(supId)
+      }));
+    if (assigned.length > 0) return assigned;
+  }
+  return [createBlankSupplierRow()];
+};
+
+const scopeForm = ref({
+  name: existingGroup.value?.name ?? '',
+  description: existingGroup.value?.description ?? '',
+  entity_id: existingGroup.value?.entity_id ?? 'ENT-SE',
+  procurement_category_id: existingGroup.value?.procurement_category_id ?? '',
+  effective_from: existingGroup.value?.effective_from ?? todayIso(),
+  effective_to: existingGroup.value?.effective_to ?? '',
+  is_default: existingGroup.value?.is_default ?? false
+});
+
+const createBlankRow = (order = 1): CriterionRowDraft => ({
+  id: Date.now() + Math.floor(Math.random() * 10000),
+  existingId: null,
+  code: '',
+  name: '',
+  source_lookup_value_id: 'manual',
+  weight_percent: 0,
+  target_value: '',
+  floor_value: '',
+  display_order: order
+});
+
+const buildInitialRows = (): CriterionRowDraft[] => {
+  if (isEditMode.value && existingGroup.value) {
+    const lines = getKpiGroupLines(existingGroup.value.id);
+    if (lines.length > 0) {
+      return lines.map((c, idx) => ({
+        id: c.id,
+        existingId: c.id,
+        code: c.code,
+        name: c.name,
+        source_lookup_value_id: c.source_lookup_value_id,
+        weight_percent: c.weight_percent,
+        target_value: c.target_value ?? '',
+        floor_value: c.floor_value ?? '',
+        display_order: c.display_order || idx + 1
+      }));
+    }
+  }
+  return [createBlankRow(1)];
+};
+
+const kpiRows = ref<CriterionRowDraft[]>(buildInitialRows());
+const supplierRows = ref<AssignedSupplierDraft[]>(buildInitialSupplierRows());
+const isSaved = ref(isEditMode.value);
+const errors = ref<Record<string, string>>({});
+
+watch([scopeForm, kpiRows, supplierRows], () => {
+  isSaved.value = false;
+}, { deep: true });
+
+// Keep readonly supplier metadata synced whenever supplier selection changes
+watch(
+  supplierRows,
+  (rows) => {
+    for (const row of rows) {
+      const nextCode = row.supplier_id || '—';
+      const nextGroup = resolveSupplierPreviousGroup(row.supplier_id);
+      if (row.supplier_code !== nextCode) row.supplier_code = nextCode;
+      if (row.previous_group_label !== nextGroup) row.previous_group_label = nextGroup;
+    }
+  },
+  { deep: true }
+);
+
+const validAssignedSupplierIds = computed(() => {
+  const unique = new Set<string>();
+  for (const row of supplierRows.value) {
+    if (row.supplier_id) unique.add(row.supplier_id);
+  }
+  return Array.from(unique);
+});
+
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+  { label: 'Performance Setup', to: '/procurement/performance-setup?tab=criteria' },
+  { label: isEditMode.value ? `Edit ${existingGroup.value?.code ?? 'KPI Group'}` : 'Create KPI Group' }
+]);
+
+const formTabs = computed<BaseTabItem<'details' | 'lines' | 'suppliers'>[]>(() => [
+  { id: 'details', label: 'KPI Group Details', icon: Layers },
+  { id: 'lines', label: 'KPI Lines', icon: ListChecks, count: kpiRows.value.length },
+  { id: 'suppliers', label: 'Assigned Suppliers', icon: Building2, count: validAssignedSupplierIds.value.length }
+]);
+
+const totalWeight = computed(() => {
+  const sum = kpiRows.value.reduce((acc, row) => acc + (Number(row.weight_percent) || 0), 0);
+  return Math.round(sum * 100) / 100;
+});
+
+const isWeightBalanced = computed(() => Math.abs(totalWeight.value - 100) < 0.001);
+
+const weightAlertStatus = computed<'success' | 'warning' | 'error'>(() => {
+  if (isWeightBalanced.value) return 'success';
+  if (totalWeight.value > 100) return 'error';
+  return 'warning';
+});
+
+const weightAlertTitle = computed(() => {
+  if (isWeightBalanced.value) return 'KPI Group Weights Balanced';
+  if (totalWeight.value > 100) return 'Total Weight Exceeds 100%';
+  return 'Group Weights Must Total 100%';
+});
+
+const weightAlertDescription = computed(() => {
+  const diff = Math.round(Math.abs(100 - totalWeight.value) * 100) / 100;
+  if (isWeightBalanced.value) {
+    return `All ${kpiRows.value.length} KPI line(s) in this group total 100%. Any supplier assigned this group will always be evaluated on a valid 100% scorecard.`;
+  }
+  if (totalWeight.value > 100) {
+    return `Reduce weights by ${diff}% across the KPI lines below so this group totals exactly 100%.`;
+  }
+  return `Assign ${diff}% more weight across the KPI lines below before saving this KPI group.`;
+});
+
+const kpiColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'name',
+    label: 'KPI Name',
+    type: 'text',
+    minWidth: '220px'
+  },
+  {
+    key: 'source_lookup_value_id',
+    label: 'Data Source',
+    type: 'select',
+    options: criterionSourceOptions,
+    placeholder: 'Select Source',
+    searchable: true,
+    minWidth: '220px'
+  },
+  {
+    key: 'weight_percent',
+    label: 'Weight (%)',
+    type: 'number',
+    min: 0,
+    max: 100,
+    step: 1,
+    minWidth: '120px'
+  },
+  {
+    key: 'target_value',
+    label: 'Target Value',
+    type: 'number',
+    step: 0.5,
+    minWidth: '120px'
+  }
+]);
+
+const supplierColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'supplier_id',
+    label: 'Supplier',
+    type: 'select',
+    options: performanceSupplierOptions,
+    placeholder: 'Select Supplier',
+    searchable: true,
+    minWidth: '280px'
+  },
+  {
+    key: 'supplier_code',
+    label: 'Supplier Code',
+    type: 'readonly',
+    minWidth: '140px'
+  },
+  {
+    key: 'previous_group_label',
+    label: 'Current KPI Group',
+    type: 'readonly',
+    minWidth: '240px'
+  }
+]);
+
+const createNewRow = () => createBlankRow(kpiRows.value.length + 1);
+const createNewSupplierRow = () => createBlankSupplierRow();
+
+const clearForm = () => {
+  scopeForm.value = {
+    name: '',
+    description: '',
+    entity_id: 'ENT-SE',
+    procurement_category_id: '',
+    effective_from: todayIso(),
+    effective_to: '',
+    is_default: false
+  };
+  kpiRows.value = [createBlankRow(1)];
+  supplierRows.value = [createBlankSupplierRow()];
+  errors.value = {};
+  isSaved.value = false;
+  toast.info('Form cleared.');
+};
+
+const toCode = (name: string, index: number, existingCode?: string) => {
+  if (existingCode && existingCode.trim()) return existingCode.trim();
+  const base = name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 10);
+  return base || `KPI_${index + 1}`;
+};
+
+const handleSave = () => {
+  const e: Record<string, string> = {};
+  if (!scopeForm.value.name.trim()) e.name = 'KPI Group name is required.';
+  if (!scopeForm.value.entity_id) e.entity_id = 'Entity is required.';
+  if (!scopeForm.value.effective_from) e.effective_from = 'Effective From date is required.';
+  if (scopeForm.value.effective_to && scopeForm.value.effective_to < scopeForm.value.effective_from) {
+    e.effective_to = 'Effective To cannot be earlier than Effective From.';
+  }
+  errors.value = e;
+  if (Object.keys(e).length > 0) {
+    activeTab.value = 'details';
+    toast.error('Please fix the highlighted KPI Group fields.');
+    return;
+  }
+
+  if (kpiRows.value.length === 0) {
+    activeTab.value = 'lines';
+    toast.error('Add at least one KPI line before saving.');
+    return;
+  }
+
+  for (let i = 0; i < kpiRows.value.length; i++) {
+    const row = kpiRows.value[i];
+    if (!row.name.trim()) {
+      activeTab.value = 'lines';
+      toast.error(`Row #${i + 1}: KPI Name is required.`);
+      return;
+    }
+    if (!row.source_lookup_value_id) {
+      activeTab.value = 'lines';
+      toast.error(`Row #${i + 1}: Data Source is required.`);
+      return;
+    }
+    if (!Number(row.weight_percent) || Number(row.weight_percent) <= 0) {
+      activeTab.value = 'lines';
+      toast.error(`Row #${i + 1}: Weight (%) must be greater than 0.`);
+      return;
+    }
+  }
+
+  if (!isWeightBalanced.value) {
+    activeTab.value = 'lines';
+    toast.error(`KPI Group weights must total exactly 100% (currently ${totalWeight.value}%).`);
+    return;
+  }
+
+  const targetCat = scopeForm.value.procurement_category_id || null;
+  const targetEntity = scopeForm.value.entity_id;
+  const targetFrom = scopeForm.value.effective_from;
+  const targetTo = scopeForm.value.effective_to || null;
+
+  if (scopeForm.value.is_default) {
+    supplierKpiGroupsStore.value.forEach((g) => {
+      if (g.entity_id === targetEntity) g.is_default = false;
+    });
+  }
+
+  let groupId: number;
+  if (isEditMode.value && existingGroup.value) {
+    groupId = existingGroup.value.id;
+    Object.assign(existingGroup.value, {
+      name: scopeForm.value.name.trim(),
+      description: scopeForm.value.description.trim(),
+      entity_id: targetEntity,
+      procurement_category_id: targetCat,
+      effective_from: targetFrom,
+      effective_to: targetTo,
+      is_default: scopeForm.value.is_default
+    });
+    supplierKpiGroupLinesStore.value = supplierKpiGroupLinesStore.value.filter(
+      (l) => l.supplier_kpi_group_id !== groupId
+    );
+  } else {
+    groupId = Math.max(0, ...supplierKpiGroupsStore.value.map((g) => g.id)) + 1;
+    supplierKpiGroupsStore.value.push({
+      id: groupId,
+      uuid: `skg-${groupId}`,
+      code: generateKpiGroupCode(scopeForm.value.name.trim()),
+      name: scopeForm.value.name.trim(),
+      description: scopeForm.value.description.trim(),
+      is_default: scopeForm.value.is_default,
+      effective_from: targetFrom,
+      effective_to: targetTo,
+      procurement_category_id: targetCat,
+      entity_id: targetEntity,
+      state: 'active'
+    });
+  }
+
+  let nextLineId = Math.max(0, ...supplierKpiGroupLinesStore.value.map((l) => l.id)) + 1;
+  const usedCodes = new Set<string>();
+
+  kpiRows.value.forEach((row, idx) => {
+    let code = toCode(row.name, idx, row.code);
+    if (usedCodes.has(code)) {
+      code = `${code.slice(0, 8)}_${idx + 1}`;
+    }
+    usedCodes.add(code);
+
+    const id = row.existingId ?? nextLineId++;
+    supplierKpiGroupLinesStore.value.push({
+      id,
+      uuid: `skgl-${id}`,
+      supplier_kpi_group_id: groupId,
+      code,
+      name: row.name.trim(),
+      source_lookup_value_id: row.source_lookup_value_id as CriterionSource,
+      weight_percent: Number(row.weight_percent),
+      target_value: row.target_value === '' || row.target_value === null ? null : Number(row.target_value),
+      floor_value: row.floor_value === '' || row.floor_value === null ? null : Number(row.floor_value),
+      display_order: idx + 1,
+      state: 'active'
+    });
+  });
+
+  // Sync Supplier → KPI Group assignments (SupplierQualification.supplier_kpi_group_id)
+  const selectedIds = validAssignedSupplierIds.value;
+  const selectedSet = new Set(selectedIds);
+  for (const [supId, assignedGroupId] of Object.entries(supplierKpiAssignmentsStore.value)) {
+    if (assignedGroupId === groupId && !selectedSet.has(supId)) {
+      delete supplierKpiAssignmentsStore.value[supId];
+    }
+  }
+  selectedIds.forEach((supId) => {
+    supplierKpiAssignmentsStore.value[supId] = groupId;
+  });
+
+  isSaved.value = true;
+  const assignedCount = selectedIds.length;
+  toast.success(
+    isEditMode.value
+      ? `KPI Group updated (${kpiRows.value.length} lines · 100%${assignedCount ? ` · ${assignedCount} supplier${assignedCount === 1 ? '' : 's'} assigned` : ''}).`
+      : `KPI Group created (${kpiRows.value.length} lines · 100%${assignedCount ? ` · ${assignedCount} supplier${assignedCount === 1 ? '' : 's'} assigned` : ''}).`
+  );
+  router.push('/procurement/performance-setup?tab=criteria');
+};
+</script>
+
+<template>
+  <div class="create-page">
+    <!-- Transparent Canvas Top Bar -->
+    <div class="create-header-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <SaveStateBadge :isSaved="isSaved" />
+        </template>
+      </AppBreadcrumb>
+      <div class="header-actions">
+        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
+          <template #icon-left><X :size="14" /></template>
+          Clear Form
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSave">
+          Save
+        </AppButton>
+      </div>
+    </div>
+
+    <div class="tabs-row">
+      <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
+    </div>
+
+    <!-- TAB 1: KPI Group Details + Collapsible Rich Text Description -->
+    <div v-if="activeTab === 'details'" class="form-stack">
+      <!-- Card 1: KPI Group Header (SupplierKpiGroup) -->
+      <div class="form-card">
+        <div class="form-grid-3">
+          <FormInput
+            v-model="scopeForm.name"
+            label="KPI Group Name"
+            placeholder="e.g. Strategic Import KPIs"
+            :error="errors.name"
+            required
+          />
+          <FormSelect
+            v-model="scopeForm.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :error="errors.entity_id"
+            required
+          />
+          <FormSelect
+            v-model="scopeForm.procurement_category_id"
+            label="Recommended Category"
+            placeholder="Select Category"
+            :options="performanceCategoryOptions"
+          />
+          <FormInput
+            v-model="scopeForm.effective_from"
+            type="date"
+            label="Effective From"
+            :error="errors.effective_from"
+            required
+          />
+          <FormInput
+            v-model="scopeForm.effective_to"
+            type="date"
+            label="Effective To"
+            :error="errors.effective_to"
+          />
+        </div>
+
+        <FormCheckbox
+          v-model="scopeForm.is_default"
+          label="Entity Default KPI Group"
+          description="Fallback 100% KPI group automatically applied when a supplier has no explicit KPI group assigned."
+        />
+      </div>
+
+      <!-- Card 2: Collapsible Rich Text Description Section -->
+      <div class="accordion-card">
+        <div
+          class="card-accordion-header"
+          :class="{ 'is-collapsed': !isDescriptionOpen }"
+          @click="isDescriptionOpen = !isDescriptionOpen"
+        >
+          <span class="card-accordion-title">Description</span>
+          <ChevronDown v-if="isDescriptionOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
+        </div>
+        <div v-show="isDescriptionOpen" class="card-accordion-body">
+          <FormRichText
+            v-model="scopeForm.description"
+            placeholder="Describe which suppliers use this KPI group, evaluation guidance, and scoring expectations..."
+            :max-length="5000"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: KPI Lines DynamicSubTable (SupplierKpiGroupLine) -->
+    <div v-else-if="activeTab === 'lines'" class="subtable-card">
+      <BaseAlert
+        type="subtle"
+        :status="weightAlertStatus"
+        :title="weightAlertTitle"
+        :description="weightAlertDescription"
+      >
+        <template #title-badge>
+          <BaseBadge size="sm" :color="weightAlertStatus">
+            {{ totalWeight }}% / 100%
+          </BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <DynamicSubTable
+        v-model="kpiRows"
+        :columns="kpiColumns"
+        entityName="KPI Line"
+        entityNamePlural="KPI Lines"
+        :defaultInitialRow="true"
+        :newRowFactory="createNewRow"
+      >
+        <template #expand-modal="{ row }">
+          <div class="modal-grid-2">
+            <FormInput v-model="row.name" label="KPI Name" required />
+            <FormSelect
+              v-model="row.source_lookup_value_id"
+              label="Data Source"
+              placeholder="Select Source"
+              :options="criterionSourceOptions"
+              searchable
+              required
+            />
+            <FormInput
+              v-model.number="row.weight_percent"
+              type="number"
+              label="Weight (%)"
+              :min="0"
+              :max="100"
+              required
+            />
+            <FormInput
+              v-model="row.target_value"
+              type="number"
+              label="Target Value"
+            />
+            <FormInput
+              v-model="row.floor_value"
+              type="number"
+              label="Floor Value"
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </div>
+
+    <!-- TAB 3: Assigned Suppliers DynamicSubTable (SupplierQualification.supplier_kpi_group_id) -->
+    <div v-else-if="activeTab === 'suppliers'" class="subtable-card">
+      <BaseAlert
+        type="subtle"
+        status="info"
+        title="Suppliers Assigned to This KPI Group"
+        description="Every supplier listed below is tied to this KPI group so their scorecards automatically load its 100%-balanced KPIs. Selecting a supplier currently in another group will reassign it here upon saving."
+      >
+        <template #title-badge>
+          <BaseBadge size="sm" color="blue">
+            {{ validAssignedSupplierIds.length }} {{ validAssignedSupplierIds.length === 1 ? 'Supplier' : 'Suppliers' }}
+          </BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <DynamicSubTable
+        v-model="supplierRows"
+        :columns="supplierColumns"
+        entityName="Supplier"
+        entityNamePlural="Suppliers"
+        :defaultInitialRow="true"
+        :newRowFactory="createNewSupplierRow"
+      >
+        <template #expand-modal="{ row }">
+          <div class="modal-grid-2">
+            <FormSelect
+              v-model="row.supplier_id"
+              label="Supplier"
+              placeholder="Select Supplier"
+              :options="performanceSupplierOptions"
+              searchable
+              required
+            />
+            <FormInput
+              :model-value="row.previous_group_label"
+              label="Current KPI Group"
+              :disabled="true"
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.create-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.create-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tabs-row {
+  display: flex;
+  align-items: center;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.accordion-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 16px 24px;
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  transition: background-color 0.15s ease;
+}
+
+.card-accordion-header.is-collapsed {
+  border-bottom: none;
+}
+
+.card-accordion-header:hover {
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.card-accordion-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.header-chevron {
+  color: var(--alias-color-text-tertiary, #737373);
+  flex-shrink: 0;
+}
+
+.card-accordion-body {
+  padding: 20px 24px 24px;
+}
+
+.subtable-card {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 820px) {
+  .form-grid-3,
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

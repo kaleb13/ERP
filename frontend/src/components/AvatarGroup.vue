@@ -87,7 +87,7 @@ const remainingCount = computed(() => {
 .qmt-avatar-group__item {
   position: relative;
   border-radius: 9999px;
-  box-shadow: 0 0 0 2px #ffffff;
+  box-shadow: 0 0 0 2px var(--alias-color-background-surface-elevated, #ffffff);
   transition: transform 0.15s ease, z-index 0.15s ease;
 }
 
@@ -118,8 +118,8 @@ const remainingCount = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 9999px;
   font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   font-weight: 600;

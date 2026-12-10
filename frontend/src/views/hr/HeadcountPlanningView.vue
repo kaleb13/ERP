@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Edit2, Trash2, X,
-  CheckCircle2, ShieldCheck, ArrowUpDown, User,
+  CheckCircle2, ShieldCheck, ArrowDown, ArrowUp, User,
   MoreVertical, Eye
 } from 'lucide-vue-next';;
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
@@ -451,7 +451,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
             <th v-if="isColumnVisible('unit_name')" class="col-unit sortable" @click="currentSort = 'unit_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
               <div class="th-content">
                 <span>Organization Units</span>
-                <ArrowUpDown v-if="currentSort === 'unit_name'" :size="12" class="sort-icon active-sort" />
+                <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'unit_name'" :size="16" class="sort-icon active-sort" />
               </div>
             </th>
 
@@ -460,7 +460,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
             <th v-if="isColumnVisible('period')" class="col-period sortable" @click="currentSort = 'fiscal_year'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
               <div class="th-content">
                 <span>Fiscal Period</span>
-                <ArrowUpDown v-if="currentSort === 'fiscal_year'" :size="12" class="sort-icon active-sort" />
+                <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'fiscal_year'" :size="16" class="sort-icon active-sort" />
               </div>
             </th>
 
@@ -662,12 +662,12 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .role-switcher-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .role-pill-group {
   display: inline-flex;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px;
   border-radius: 8px;
   gap: 2px;
@@ -681,7 +681,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -689,8 +689,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .role-pill-btn.role-active {
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
@@ -721,7 +721,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -733,7 +733,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .btn-primary-create:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Filter Row */
@@ -742,8 +742,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
 }
 
@@ -756,16 +756,16 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .filter-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .filter-select {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   outline: none;
 }
@@ -782,9 +782,9 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   user-select: none;
 }
 
@@ -799,28 +799,28 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .sort-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .sort-icon.active-sort {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 /* Col Widths */
@@ -870,12 +870,12 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 
 .table-name-primary {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13.5px;
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .period-cell-stack {
@@ -886,12 +886,12 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 
 .period-fy {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .period-dates {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Status Badges (Image 1 & 4) */
@@ -905,23 +905,23 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .badge-status-draft {
-  background-color: #FEF3C7;
-  color: #D97706;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .badge-status-active {
-  background-color: #DCFCE7;
-  color: #16A34A;
+  background-color: var(--alias-color-background-success-subtle, #d0fae5);
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .badge-status-approved {
-  background-color: #DBEAFE;
-  color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .badge-status-closed {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Action Dots & Menu */
@@ -936,7 +936,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -945,8 +945,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .actions-menu-popup {
@@ -954,8 +954,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   min-width: 140px;
@@ -973,7 +973,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   width: 100%;
   padding: 6px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -982,15 +982,15 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .action-menu-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-menu-item.text-danger {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .action-menu-item.text-danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 /* Pagination Bar (Matching Image 1 & 4) */
@@ -999,15 +999,15 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .pagination-info {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pagination-per-page {
@@ -1019,12 +1019,12 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .per-page-select {
   height: 28px;
   padding: 0 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .pagination-controls {
@@ -1037,9 +1037,9 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -1054,23 +1054,23 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   height: 28px;
   padding: 0 6px;
   font-size: 12px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .btn-page-number.page-active {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   font-weight: 500;
 }
 
 .page-ellipsis {
   padding: 0 4px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* Empty State */
@@ -1089,13 +1089,13 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -1112,7 +1112,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 100%;
   max-width: 480px;
@@ -1122,7 +1122,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 
 .modal-header {
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1131,14 +1131,14 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .modal-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .btn-modal-close {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 4px;
 }
@@ -1149,14 +1149,14 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 
 .modal-guidance-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0 0 16px 0;
   line-height: 1.5;
 }
 
 .modal-summary-panel {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px 14px;
   display: flex;
@@ -1172,17 +1172,17 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .line-label {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .line-val {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-footer {
   padding: 12px 20px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1192,11 +1192,11 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .btn-secondary-cancel {
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
@@ -1206,7 +1206,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;

@@ -684,7 +684,7 @@ const formatMovementType = (type: string) => {
 }
 
 .metric-card-interactive.metric-card--active {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 1px #0B529C, 0 2px 8px rgba(11, 82, 156, 0.08);
 }
 
@@ -700,17 +700,17 @@ const formatMovementType = (type: string) => {
   padding: 0 12px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-nav-general:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Filters */
@@ -730,7 +730,7 @@ const formatMovementType = (type: string) => {
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .filter-search-input {
@@ -738,14 +738,14 @@ const formatMovementType = (type: string) => {
   height: 34px;
   padding: 0 12px 0 32px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   outline: none;
 }
 
 .filter-search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Table */
@@ -759,18 +759,18 @@ const formatMovementType = (type: string) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .table-row-hover {
@@ -779,7 +779,7 @@ const formatMovementType = (type: string) => {
 }
 
 .table-row-hover:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -804,16 +804,16 @@ const formatMovementType = (type: string) => {
 
 .emp-name-text {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .emp-code-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373 !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
 }
 
 .movement-type-cell {
@@ -828,9 +828,9 @@ const formatMovementType = (type: string) => {
   gap: 3px;
   font-size: 10px;
   font-weight: 600;
-  background-color: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
+  border: 1px solid var(--alias-color-border-warning, #ffd230);
   padding: 1px 6px;
   border-radius: 4px;
 }
@@ -842,20 +842,20 @@ const formatMovementType = (type: string) => {
 }
 
 .to-placement-text {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12.5px;
 }
 
 .salary-delta-mini {
   font-size: 11px;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
 .workflow-stage-pill {
   font-size: 11.5px;
-  color: #737373;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -887,14 +887,14 @@ const formatMovementType = (type: string) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-popup-menu {
@@ -902,8 +902,8 @@ const formatMovementType = (type: string) => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   min-width: 150px;
@@ -921,7 +921,7 @@ const formatMovementType = (type: string) => {
   width: 100%;
   padding: 8px 12px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -931,19 +931,19 @@ const formatMovementType = (type: string) => {
 }
 
 .popup-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .popup-item.item-approve {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .popup-item.item-reject {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .popup-item.item-effect {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Empty State */
@@ -960,18 +960,18 @@ const formatMovementType = (type: string) => {
 }
 
 .text-tertiary {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Floating Bar Button */

@@ -858,8 +858,8 @@ const getExceptionTypeLabel = (type: string) => {
 .employee-context-card {
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 20px;
   gap: 16px;
@@ -869,7 +869,7 @@ const getExceptionTypeLabel = (type: string) => {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 16px;
   font-weight: 600;
@@ -886,13 +886,13 @@ const getExceptionTypeLabel = (type: string) => {
 .context-name {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
 }
 
 .context-meta {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -904,15 +904,15 @@ const getExceptionTypeLabel = (type: string) => {
   height: 36px;
   padding: 0 12px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
 }
 
 .month-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -937,7 +937,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .metric-active {
-  outline: 2px solid #0B529C;
+  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 10px;
 }
 
@@ -963,9 +963,9 @@ const getExceptionTypeLabel = (type: string) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-tertiary, #737373);
+  background: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
 }
 
@@ -977,43 +977,43 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .td-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .cell-date-main {
   display: block;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   display: block;
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .font-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .ot-text {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
 .text-subtle {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .anomaly-tag {
   font-size: 12px;
-  color: #404040;
-  background: #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-hover, #f5f5f5);
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -1027,15 +1027,15 @@ const getExceptionTypeLabel = (type: string) => {
   padding: 0 10px;
   border-radius: 8px;
   font-size: 12px;
-  color: #d97706;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  color: var(--alias-color-text-warning, #bb4d00);
+  background: var(--alias-color-background-warning-surface, #fffbeb);
+  border: 1px solid var(--alias-color-border-warning, #ffd230);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-exception-link:hover {
-  background: #fef3c7;
+  background: var(--alias-color-background-warning-subtle, #fef3c6);
 }
 
 .btn-action-primary {
@@ -1048,14 +1048,14 @@ const getExceptionTypeLabel = (type: string) => {
   font-size: 12.5px;
   font-weight: 500;
   color: #ffffff;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .btn-action-primary:hover {
-  background: #09427d;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-action-secondary {
@@ -1066,15 +1066,15 @@ const getExceptionTypeLabel = (type: string) => {
   padding: 0 12px;
   border-radius: 8px;
   font-size: 12.5px;
-  color: #404040;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .btn-action-secondary:hover {
-  background: #f1f5f9;
+  background: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* ─── Modal Architecture (Rule 4 Standard) ─── */
@@ -1090,7 +1090,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .modal-dialog {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   width: 100%;
   max-width: 540px;
   border-radius: 12px;
@@ -1110,7 +1110,7 @@ const getExceptionTypeLabel = (type: string) => {
 .modal-title-text {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -1118,13 +1118,13 @@ const getExceptionTypeLabel = (type: string) => {
   background: transparent;
   border: none;
   font-size: 24px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   line-height: 1;
 }
 
 .btn-modal-close:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-body {
@@ -1132,8 +1132,8 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .anomaly-summary-box {
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -1149,11 +1149,11 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .summary-label {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .summary-val {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .time-adjustments-grid {
@@ -1175,15 +1175,15 @@ const getExceptionTypeLabel = (type: string) => {
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .btn-modal-secondary:hover {
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-modal-primary {
@@ -1193,7 +1193,7 @@ const getExceptionTypeLabel = (type: string) => {
   font-size: 13.5px;
   font-weight: 500;
   color: #ffffff;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   cursor: pointer;
   display: inline-flex;
@@ -1202,7 +1202,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .btn-modal-primary:hover {
-  background: #09427d;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Audit Modal Elements ─── */
@@ -1210,7 +1210,7 @@ const getExceptionTypeLabel = (type: string) => {
   display: flex;
   align-items: center;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .audit-block {
@@ -1222,16 +1222,16 @@ const getExceptionTypeLabel = (type: string) => {
 .audit-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .audit-card-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   padding: 10px 14px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--alias-color-background-primary, #fafafa);
   line-height: 1.45;
 }
 </style>

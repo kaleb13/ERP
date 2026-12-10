@@ -439,7 +439,7 @@ const handleBatchDelete = () => {
 }
 
 .metric-card-selected {
-  border-color: #0b529c !important;
+  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
   box-shadow: 0 0 0 1px #0b529c;
 }
 
@@ -457,8 +457,8 @@ const handleBatchDelete = () => {
 
 /* Master Unified Table Card (Matching Image 3) */
 .master-table-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -476,13 +476,13 @@ const handleBatchDelete = () => {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-card-subtitle {
   margin: 0;
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
 
@@ -518,7 +518,7 @@ const handleBatchDelete = () => {
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .search-text-input {
@@ -526,16 +526,16 @@ const handleBatchDelete = () => {
   height: 36px;
   padding: 0 12px 0 32px;
   font-size: 13px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
   transition: border-color 0.15s;
 }
 
 .search-text-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -552,19 +552,19 @@ const handleBatchDelete = () => {
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-toolbar-secondary:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-toolbar-icon {
@@ -573,17 +573,17 @@ const handleBatchDelete = () => {
   justify-content: center;
   width: 36px;
   height: 36px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-toolbar-icon:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-create-primary {
@@ -592,7 +592,7 @@ const handleBatchDelete = () => {
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13.5px;
@@ -622,10 +622,10 @@ const handleBatchDelete = () => {
   padding: 8px 18px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
 }
 
@@ -633,12 +633,12 @@ const handleBatchDelete = () => {
   height: 44px;
   padding: 10px 18px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .table-row-hover:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   cursor: pointer;
 }
 
@@ -680,20 +680,20 @@ const handleBatchDelete = () => {
 .table-emp-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-emp-code {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373 !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
 }
 
 .transition-detail-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .movement-type-cell {
@@ -708,9 +708,9 @@ const handleBatchDelete = () => {
   gap: 3px;
   font-size: 10px;
   font-weight: 600;
-  background-color: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
+  border: 1px solid var(--alias-color-border-warning, #ffd230);
   padding: 1px 6px;
   border-radius: 4px;
 }
@@ -735,22 +735,22 @@ const handleBatchDelete = () => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-popup-menu {
   position: absolute;
   top: 32px;
   right: 0;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   min-width: 140px;
@@ -767,21 +767,21 @@ const handleBatchDelete = () => {
   background: none;
   border: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
   text-align: left;
 }
 
 .popup-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
-.item-approve { color: #059669; }
-.item-approve:hover { background-color: #ecfdf5; }
+.item-approve { color: var(--alias-color-text-success, #007a55); }
+.item-approve:hover { background-color: var(--alias-color-background-success-surface, #ecfdf5); }
 
-.item-reject { color: #dc2626; }
-.item-reject:hover { background-color: #fef2f2; }
+.item-reject { color: var(--alias-color-text-error, #c10007); }
+.item-reject:hover { background-color: var(--alias-color-background-error-surface, #fef2f2); }
 
 /* Empty state */
 .empty-state-cell {
@@ -791,7 +791,7 @@ const handleBatchDelete = () => {
 
 .empty-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Pagination Footer (Matching Image 3) */
@@ -800,9 +800,9 @@ const handleBatchDelete = () => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 @media (max-width: 768px) {
@@ -830,11 +830,11 @@ const handleBatchDelete = () => {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
@@ -851,10 +851,10 @@ const handleBatchDelete = () => {
   height: 32px;
   padding: 0 10px;
   background: transparent;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
@@ -871,18 +871,18 @@ const handleBatchDelete = () => {
   border: none;
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
 .btn-page-number.active {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-weight: 600;
 }
 
 .page-ellipsis {
   padding: 0 4px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 </style>

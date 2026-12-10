@@ -864,7 +864,7 @@ const paginatedTableSwaps = computed(() => {
 <style scoped>
 .shift-swaps-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -876,8 +876,8 @@ const paginatedTableSwaps = computed(() => {
 
 /* ─── UNIFIED TOP SECTION CARD (Figma Node 6328:117889) ─── */
 .swaps-top-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -902,7 +902,7 @@ const paginatedTableSwaps = computed(() => {
 .page-title {
   font-size: 16px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   line-height: 24px;
 }
@@ -910,7 +910,7 @@ const paginatedTableSwaps = computed(() => {
 .page-subtitle {
   font-size: 14px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 20px;
 }
@@ -920,8 +920,8 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: #0B529C;
-  border: 1px solid #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -934,7 +934,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-create-swap:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* 4 Metric Cards in a Row */
@@ -958,8 +958,8 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .metric-card-item {
-  background: #ffffff;
-  border: 1px solid #e9eaeb;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -971,7 +971,7 @@ const paginatedTableSwaps = computed(() => {
 .metric-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0.02em;
   line-height: 18px;
@@ -980,14 +980,14 @@ const paginatedTableSwaps = computed(() => {
 .metric-value {
   font-size: 24px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 32px;
 }
 
 .metric-subtext {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
@@ -1007,8 +1007,8 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .swap-card {
-  background: #ffffff;
-  border: 1px solid #e9eaeb;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(10, 13, 18, 0.1), 0 1px 2px rgba(10, 13, 18, 0.06);
   overflow: hidden;
@@ -1023,7 +1023,7 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .swap-header-left {
@@ -1035,14 +1035,14 @@ const paginatedTableSwaps = computed(() => {
 .swap-card-code {
   font-size: 12px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 18px;
 }
 
 .swap-card-date {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
@@ -1051,8 +1051,8 @@ const paginatedTableSwaps = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #fef3c6;
-  color: #bb4d00;
+  background: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
   padding: 2px 8px;
   border-radius: 16px;
   font-size: 12px;
@@ -1064,8 +1064,8 @@ const paginatedTableSwaps = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #e1eefd;
-  color: #0b529c;
+  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   padding: 2px 8px;
   border-radius: 16px;
   font-size: 12px;
@@ -1080,8 +1080,8 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .banner-prompt-box {
-  background: #e1eefd;
-  border: 1px solid #83bff6;
+  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  border: 1px solid var(--alias-color-border-brand, #83bff6);
   border-radius: 16px;
   padding: 20px;
   display: flex;
@@ -1097,7 +1097,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .banner-info-icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -1111,7 +1111,7 @@ const paginatedTableSwaps = computed(() => {
 .banner-title {
   font-size: 16px;
   font-weight: 600;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 24px;
   margin: 0;
 }
@@ -1119,7 +1119,7 @@ const paginatedTableSwaps = computed(() => {
 .banner-desc {
   font-size: 12px;
   font-weight: 400;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 18px;
   margin: 0;
 }
@@ -1136,8 +1136,8 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: #0b529c;
-  border: 1px solid #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -1148,7 +1148,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-banner-accept:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-banner-reject {
@@ -1156,10 +1156,10 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: #ffffff;
-  border: 1px solid #d5d7da;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -1168,7 +1168,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-banner-reject:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 /* Exchange Row */
@@ -1192,8 +1192,8 @@ const paginatedTableSwaps = computed(() => {
   flex: 1 1 0%;
   width: 100%;
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #d4d4d4;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 16px;
   padding: 16px 20px;
   display: flex;
@@ -1211,10 +1211,10 @@ const paginatedTableSwaps = computed(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1.5px solid #ffffff;
+  border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 4px 6px -1.5px rgba(10, 13, 18, 0.08), 0 1.5px 2px -0.75px rgba(10, 13, 18, 0.03);
-  background: #e1eefd;
-  color: #0b529c;
+  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1224,9 +1224,9 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .party-avatar-circle.open {
-  background: #fafafa;
-  border: 1.5px solid #e5e5e5;
-  color: #737373;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1.5px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .party-meta {
@@ -1238,19 +1238,19 @@ const paginatedTableSwaps = computed(() => {
 .party-title {
   font-size: 14px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .party-subtitle {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
 .party-divider {
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 6px 0;
   display: flex;
   flex-direction: column;
@@ -1259,14 +1259,14 @@ const paginatedTableSwaps = computed(() => {
 .party-shift-label {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .party-shift-val {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
@@ -1274,13 +1274,13 @@ const paginatedTableSwaps = computed(() => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #d5d7da;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
 }
 
@@ -1296,8 +1296,8 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background-color: #0b529c;
-  border: 1px solid #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -1309,7 +1309,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-card-claim:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Reason Container */
@@ -1323,27 +1323,27 @@ const paginatedTableSwaps = computed(() => {
 .reason-label {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
 .reason-input-box {
-  background: #fafafa;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   height: 35px;
   padding: 0 13px;
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
 .reason-status-hint {
   font-size: 12px;
   font-weight: 400;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
@@ -1362,7 +1362,7 @@ const paginatedTableSwaps = computed(() => {
   gap: 8px;
   padding: 8px 14px;
   background-color: #e7000b;
-  border: 1px solid #ffa2a2;
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -1383,7 +1383,7 @@ const paginatedTableSwaps = computed(() => {
   gap: 8px;
   padding: 8px 14px;
   background-color: #009966;
-  border: 1px solid #5ee9b5;
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -1400,8 +1400,8 @@ const paginatedTableSwaps = computed(() => {
 
 /* ─── TABLE VIEW ─── */
 .qmt-table-container {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(10, 13, 18, 0.05);
@@ -1414,24 +1414,24 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .qmt-swaps-table th {
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   font-size: 12px;
   text-align: left;
   padding: 12px 16px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .qmt-swaps-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #f5f5f5;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
 
 .qmt-swaps-table tr:hover td {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .table-user-cell {
@@ -1444,25 +1444,25 @@ const paginatedTableSwaps = computed(() => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: #f5f5f5;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
 }
 
 .table-avatar.open {
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-avatar.counterpart {
-  background-color: #e1eefd;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .table-user-info {
@@ -1474,12 +1474,12 @@ const paginatedTableSwaps = computed(() => {
 .table-user-info .user-name {
   font-weight: 600;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-user-info .user-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .type-pill {
@@ -1488,18 +1488,18 @@ const paginatedTableSwaps = computed(() => {
   border-radius: 4px;
   font-size: 11.5px;
   font-weight: 500;
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .type-pill.is-open {
-  background-color: #e1eefd;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .swap-code-link {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-dropdown-wrapper {
@@ -1516,14 +1516,14 @@ const paginatedTableSwaps = computed(() => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-popup-menu {
@@ -1531,8 +1531,8 @@ const paginatedTableSwaps = computed(() => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   min-width: 150px;
@@ -1550,7 +1550,7 @@ const paginatedTableSwaps = computed(() => {
   width: 100%;
   padding: 8px 12px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -1560,23 +1560,23 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .popup-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .popup-item.item-approve {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .popup-item.item-approve:hover {
-  background-color: #ecfdf5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
 }
 
 .popup-item.item-reject {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .popup-item.item-reject:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .btn-table-claim {
@@ -1585,7 +1585,7 @@ const paginatedTableSwaps = computed(() => {
   gap: 4px;
   padding: 4px 10px;
   border-radius: 6px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   font-size: 12px;
@@ -1595,7 +1595,7 @@ const paginatedTableSwaps = computed(() => {
 
 .table-audit-state {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .create-swap-modal-form {
@@ -1617,22 +1617,22 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .swaps-table-view-card :deep(.erp-table th) {
-  background-color: #FAFAFA;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 600;
   padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .swaps-table-view-card :deep(.erp-table td) {
   padding: 12px 16px;
-  border-bottom: 1px solid #F0F0F0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .swaps-table-view-card :deep(.erp-table tr:hover td) {
-  background-color: #F9FAFB;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 </style>

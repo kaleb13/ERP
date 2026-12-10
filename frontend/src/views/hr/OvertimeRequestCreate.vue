@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, Save, MoreVertical, Clock,
@@ -11,6 +11,7 @@ import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
+import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
 import { 
   createOvertimeRequest, 
@@ -72,6 +73,25 @@ const employeeOptions = [
   { value: 9,  label: 'Almaz Mengistu (EMP-009) — HR Operations Lead • Addis HQ' },
   { value: 31, label: 'Ephrem Tadesse (EMP-031) — Operations Analyst • Bahir Dar Hub' }
 ];
+
+// Submit on Behalf toggle (Figma 8949:92097)
+const CURRENT_USER_EMPLOYEE_ID = 14;
+const submitOnBehalf = ref(false);
+
+watch(submitOnBehalf, (enabled) => {
+  if (!enabled) {
+    form.value.employee_id = CURRENT_USER_EMPLOYEE_ID;
+  }
+});
+
+const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => {
+  const chosen = employeeOptions.find(e => e.value === form.value.employee_id) || employeeOptions[0];
+  const [namePart = 'Abebe Kebede (EMP-014)', rolePart = 'Staff'] = chosen.label.split('—');
+  const name = namePart.split('(')[0].trim();
+  const code = namePart.includes('(') ? namePart.split('(')[1].replace(')', '').trim() : 'EMP-014';
+  const role = rolePart.split('•')[0].trim();
+  return { id: chosen.value, name, code, role };
+});
 
 // Evidence Attendance Day options (FK AttendanceDay nullable)
 const attendanceDayOptions = [
@@ -238,6 +258,15 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </div>
     </div>
 
+    <!-- ═══ SUBMIT ON BEHALF CARD (Figma 8949:92097) ═══ -->
+    <SubmitOnBehalfCard
+      v-model:enabled="submitOnBehalf"
+      :employee-id="form.employee_id"
+      :options="employeeOptions"
+      :employee="behalfEmployeePreview"
+      @update:employee-id="form.employee_id = Number($event)"
+    />
+
     <!-- ═══ MASTER CREATION CARD ═══ -->
     <div class="clean-card">
       <div class="card-header-bar">
@@ -263,17 +292,6 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 
       <!-- Main Form Grid (3 Columns Responsive) -->
       <div class="form-grid-3col">
-        <!-- Employee Selector -->
-        <div class="form-group col-span-2">
-          <label class="form-label required">Employee</label>
-          <FormSelect
-            v-model="form.employee_id"
-            :options="employeeOptions"
-            placeholder="Select"
-            required
-          />
-        </div>
-
         <!-- Work Date -->
         <div class="form-group">
           <label class="form-label required">Work Date</label>
@@ -390,13 +408,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 
 
 .pill-not-saved {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .pill-saved {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* 3-Dots Dropdown */
@@ -408,9 +426,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #737373;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -418,16 +436,16 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .btn-icon-more:hover {
-  background-color: #fafafa;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .dropdown-menu {
   position: absolute;
   top: 44px;
   left: 0;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   min-width: 160px;
@@ -442,7 +460,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   gap: 8px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -451,16 +469,16 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .dropdown-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-secondary-action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 0 14px;
   height: 38px;
   border-radius: 8px;
@@ -470,7 +488,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .btn-secondary-action:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-primary-action {
@@ -489,13 +507,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Card Architecture ─── */
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 24px;
 }
@@ -507,13 +525,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
 }
 
@@ -522,8 +540,8 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: var(--alias-color-background-info-surface, #f0f9ff);
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 24px;
@@ -534,7 +552,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   padding: 6px 14px;
   border-radius: 6px;
@@ -562,7 +580,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 .rate-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0;
 }
 
@@ -604,13 +622,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .form-label.required::after {
   content: " *";
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .duration-display-field {
@@ -619,23 +637,23 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   gap: 8px;
   height: 38px;
   padding: 0 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .duration-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .duration-val {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .duration-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

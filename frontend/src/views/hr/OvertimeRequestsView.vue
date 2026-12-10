@@ -601,7 +601,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Filter Controls Row */
@@ -621,7 +621,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .table-search-input {
@@ -629,16 +629,16 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   height: 38px;
   padding: 0 12px 0 32px;
   font-size: 13.5px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
   transition: all 0.15s ease;
 }
 
 .table-search-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -646,16 +646,16 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
   cursor: pointer;
 }
 
 .filter-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* ERP Table Standards (Rule 8 & Rule 9) */
@@ -669,22 +669,22 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
-  background-color: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 44px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table tr:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   cursor: pointer;
 }
 
@@ -713,8 +713,8 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -730,26 +730,26 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040; /* Rule 9 Secondary Color */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 9 Secondary Color */
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373 !important; /* Rule 9 Tertiary Color for non-name columns */
+  color: var(--alias-color-text-tertiary, #737373) !important; /* Rule 9 Tertiary Color for non-name columns */
 }
 
 .type-title {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .comp-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .th-actions, .td-actions {
@@ -761,9 +761,9 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -772,15 +772,15 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .btn-action-dots:hover {
-  background-color: #fafafa;
-  color: #404040;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .td-empty-state {
   text-align: center;
   padding: 40px !important;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-size: 13px;
 }
 
@@ -798,7 +798,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .details-modal-box {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 100%;
   max-width: 620px;
@@ -810,7 +810,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 
 .modal-header {
   padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -819,13 +819,13 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .modal-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close-modal {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -836,8 +836,8 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .btn-close-modal:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-content-grid {
@@ -862,31 +862,31 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .info-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-val-bold {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
   font-size: 11.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .info-justification {
   font-size: 13px;
-  color: #404040;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 10px 12px;
   margin-top: 4px;
@@ -894,8 +894,8 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .review-box {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: var(--alias-color-background-info-surface, #f0f9ff);
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 8px;
   padding: 14px 16px;
 }
@@ -903,7 +903,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .review-box-title {
   font-size: 12.5px;
   font-weight: 600;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
   margin-bottom: 12px;
 }
 
@@ -922,34 +922,34 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .form-label {
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-input, .modal-select {
   height: 38px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
 
 .modal-input:focus, .modal-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .input-hint {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.35;
 }
 
 .modal-footer-row {
   padding: 14px 20px;
-  border-top: 1px solid #f1f5f9;
-  background: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -960,9 +960,9 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -972,9 +972,9 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
+  background: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -984,7 +984,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .btn-reject:hover {
-  background: #fee2e2;
+  background: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .btn-approve {
@@ -992,7 +992,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   padding: 0 18px;
   border-radius: 8px;
   border: none;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -1003,6 +1003,6 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .btn-approve:hover {
-  background: #09427d;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

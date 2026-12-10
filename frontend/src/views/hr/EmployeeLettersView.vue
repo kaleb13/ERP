@@ -14,8 +14,11 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import AppButton from '../../components/AppButton.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/hr/DynamicInfoFieldsCard.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import logoUrl from '../../assets/Logo.png';
 import {
   employeeLettersData,
@@ -45,6 +48,53 @@ type LetterTabKey = 'all' | 'pending_approval' | 'approved' | 'issued' | 'revoke
 const activeTab = ref<LetterTabKey>('all');
 
 const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const selectedLetterIds = ref<Array<string | number>>([]);
+const isAllLettersSelected = computed(
+  () =>
+    paginatedLetters.value.length > 0 &&
+    paginatedLetters.value.every((l) => selectedLetterIds.value.includes(l.id))
+);
+const isPartiallyLettersSelected = computed(() => {
+  const n = paginatedLetters.value.filter((l) => selectedLetterIds.value.includes(l.id)).length;
+  return n > 0 && n < paginatedLetters.value.length;
+});
+const toggleSelectAllLetters = (checked: boolean) => {
+  const pageIds = paginatedLetters.value.map((l) => l.id);
+  if (checked) {
+    selectedLetterIds.value = Array.from(new Set([...selectedLetterIds.value, ...pageIds]));
+  } else {
+    selectedLetterIds.value = selectedLetterIds.value.filter((id) => !pageIds.includes(id));
+  }
+};
+const toggleSelectLetter = (id: string | number, checked: boolean) => {
+  if (checked) {
+    if (!selectedLetterIds.value.includes(id)) selectedLetterIds.value.push(id);
+  } else {
+    selectedLetterIds.value = selectedLetterIds.value.filter((x) => x !== id);
+  }
+};
+const handleBulkDeleteLetters = async () => {
+  const count = selectedLetterIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? employeeLettersData.value.find((l) => l.id === selectedLetterIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Employee Letter' : 'Employee Letters',
+    entityName: single ? `${single.code} — ${single.employee_name}` : `${count} selected employee letters`,
+    count
+  });
+  if (!ok) return;
+  const idSet = new Set(selectedLetterIds.value);
+  employeeLettersData.value = employeeLettersData.value.filter((l) => !idSet.has(l.id));
+  toast.success(`Deleted ${count} employee letter${count === 1 ? '' : 's'}.`);
+  selectedLetterIds.value = [];
+};
+const handleBulkExportLetters = () => {
+  const count = selectedLetterIds.value.length;
+  toast.success(`Exported ${count} employee letter${count === 1 ? '' : 's'}.`);
+  selectedLetterIds.value = [];
+};
 const searchQuery = ref('');
 const selectedTypeFilter = ref<string>('all');
 
@@ -163,6 +213,20 @@ const handleToggleColumn = (key: string) => {
 // ─── Structured Letter Creation Bottom Drawer State ───
 const isCreateDrawerOpen = ref(false);
 const drawerActiveMode = ref<'split' | 'editor' | 'preview'>('split');
+const selectedLetterDynamicTokens = ref<string[]>([
+  '{{employee_name}}',
+  '{{job_position}}',
+  '{{department}}'
+]);
+
+const handleToggleLetterDynamicField = (field: DynamicInfoField, checked: boolean) => {
+  const idx = selectedLetterDynamicTokens.value.indexOf(field.token);
+  if (checked && idx === -1) {
+    selectedLetterDynamicTokens.value.push(field.token);
+  } else if (!checked && idx >= 0) {
+    selectedLetterDynamicTokens.value.splice(idx, 1);
+  }
+};
 const isDynamicFieldsOpen = ref(true);
 const isPurposeOpen = ref(false);
 
@@ -563,7 +627,11 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
             <thead>
               <tr>
                 <th v-if="isColVisible('select')" class="th-check">
-                  <input type="checkbox" class="table-checkbox" />
+                  <FormCheckbox
+                    :model-value="isAllLettersSelected"
+                    :indeterminate="isPartiallyLettersSelected"
+                    @update:model-value="(v) => toggleSelectAllLetters(Boolean(v))"
+                  />
                 </th>
                 <th v-if="isColVisible('employee')" class="th-name">Name</th>
                 <th v-if="isColVisible('letter_template')">Letter Template</th>
@@ -583,7 +651,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
               >
                 <!-- Checkbox -->
                 <td v-if="isColVisible('select')" class="td-check" @click.stop>
-                  <input type="checkbox" class="table-checkbox" />
+                  <FormCheckbox
+                    :model-value="selectedLetterIds.includes(letter.id)"
+                    @update:model-value="(v) => toggleSelectLetter(letter.id, Boolean(v))"
+                  />
                 </td>
 
                 <!-- Primary Identity: Avatar + Name + Subtext (Figma 7454:138268) -->
@@ -892,6 +963,13 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
                   </div>
                 </div>
               </div>
+
+              <!-- Card 2B: Fetch Information Dynamic Fields Picker (Figma 7528:133271) -->
+              <DynamicInfoFieldsCard
+                :selected-tokens="selectedLetterDynamicTokens"
+                :initially-open="false"
+                @toggle-field="handleToggleLetterDynamicField"
+              />
 
               <!-- Card 3: Accordion for Letter Purpose (Figma 7454:138647) -->
               <div class="figma-accordion-card">
@@ -1291,6 +1369,20 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
         </div>
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedLetterIds.length > 0"
+      :selected-count="selectedLetterIds.length"
+      :total-count="filteredLetters.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedLetterIds = filteredLetters.map((l) => l.id))"
+      @delete="handleBulkDeleteLetters"
+      @export="handleBulkExportLetters"
+      @clear="selectedLetterIds = []"
+    />
   </div>
 </template>
 
@@ -1352,15 +1444,15 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   height: 38px;
   padding: 0 12px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .search-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1373,10 +1465,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .btn-secondary-toolbar {
   height: 36px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -1387,16 +1479,16 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-secondary-toolbar:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-icon-toolbar {
   width: 36px;
   height: 36px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #737373;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1404,8 +1496,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-icon-toolbar:hover {
-  background-color: #fafafa;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Table Styles Standard */
@@ -1424,9 +1516,9 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
 }
 
@@ -1434,12 +1526,12 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   height: 52px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .table-row-hover:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   cursor: pointer;
 }
 
@@ -1475,18 +1567,18 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .table-name-primary {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
   font-size: 13.5px;
 }
 
 .table-code-subtext {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
 }
 
 .cell-plain-text {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1496,7 +1588,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1504,8 +1596,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Pagination Bar (Figma 7454:138268) */
@@ -1514,9 +1606,9 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pagination-left {
@@ -1534,10 +1626,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .per-page-select {
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   outline: none;
 }
@@ -1551,10 +1643,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .btn-pag-nav {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   cursor: pointer;
 }
@@ -1567,10 +1659,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .btn-pag-num {
   width: 30px;
   height: 30px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   cursor: pointer;
   display: flex;
@@ -1579,8 +1671,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-pag-num.active {
-  background-color: #0b529c;
-  border-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-weight: 600;
 }
@@ -1608,7 +1700,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   width: 100%;
   height: 88vh;
   max-height: 92vh;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.2);
@@ -1621,15 +1713,15 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .drawer-drag-pill {
   width: 44px;
   height: 4px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
   border-radius: 9999px;
   margin: 8px auto 0 auto;
 }
 
 .drawer-header {
   padding: 14px 28px 16px 28px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1643,13 +1735,13 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .drawer-title {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .drawer-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
@@ -1662,10 +1754,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .btn-outline-action {
   height: 34px;
   padding: 0 14px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12.5px;
   font-weight: 500;
   display: flex;
@@ -1676,12 +1768,12 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-outline-action:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .drawer-segmented-pills {
   display: flex;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 3px;
   border-radius: 9999px;
   gap: 2px;
@@ -1693,15 +1785,15 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .seg-pill-btn.active {
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   font-weight: 600;
 }
@@ -1711,7 +1803,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   height: 32px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1720,8 +1812,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-close-header:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Split Body */
@@ -1734,7 +1826,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 .drawer-split-body.mode-split .drawer-form-pane {
   width: 48%;
-  border-right: 1px solid #f1f5f9;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .drawer-split-body.mode-split .drawer-preview-pane {
@@ -1763,7 +1855,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .drawer-form-pane {
   overflow-y: auto;
   padding: 24px 28px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .pane-scroll-inner {
@@ -1774,8 +1866,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-form-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 18px;
   display: flex;
@@ -1788,8 +1880,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
@@ -1814,7 +1906,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .emp-preview-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .emp-preview-tagline {
@@ -1822,12 +1914,12 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .emp-role-pill {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 1px 8px;
   border-radius: 9999px;
   font-size: 11px;
@@ -1835,10 +1927,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-accordion-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .accordion-header {
@@ -1848,28 +1940,28 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   align-items: center;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.15s ease;
 }
 
 .accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .accordion-title {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .accordion-chevron {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .accordion-body {
   padding: 16px 18px 20px 18px;
-  border-top: 1px solid #f1f5f9;
-  background-color: #ffffff;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .dynamic-form-rows {
@@ -1907,7 +1999,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .figma-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .date-input-with-badge {
@@ -1920,15 +2012,15 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   width: 100%;
   height: 38px;
   padding: 0 44px 0 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
 
 .figma-date-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1937,8 +2029,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   right: 10px;
   font-size: 11px;
   font-weight: 600;
-  color: #737373;
-  background-color: #f5f5f5;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -1948,28 +2040,28 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   flex-direction: column;
   justify-content: center;
   padding: 8px 14px;
-  background-color: #f0f7ff;
-  border: 1px dashed #93c5fd;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px dashed var(--alias-color-border-brand, #83bff6);
   border-radius: 8px;
 }
 
 .stat-title {
   font-size: 11px;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .stat-number {
   font-size: 13.5px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Right Preview Pane (Figma 7454:138647) */
 .drawer-preview-pane {
   overflow-y: auto;
   padding: 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -1987,8 +2079,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11.5px;
   font-weight: 600;
   padding: 4px 10px;
@@ -2004,8 +2096,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-document-sheet {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 36px 40px;
   min-height: 520px;
@@ -2044,20 +2136,20 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .brand-company-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .brand-company-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .doc-meta-block {
   text-align: right;
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
 }
 
@@ -2067,7 +2159,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 /* Fact Sheet Table (Figma 7454:138647) */
 .figma-fact-sheet-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 24px;
@@ -2079,34 +2171,34 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-fact-table th {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 10px 14px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .figma-fact-table td {
   padding: 12px 14px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .fact-bold-val {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .fact-val {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .figma-letter-body-block {
   font-size: 13px;
   line-height: 1.7;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 24px;
 }
 
@@ -2115,7 +2207,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-purpose-section {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-top: 18px;
   margin-top: 12px;
 }
@@ -2123,14 +2215,14 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .purpose-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 8px 0;
 }
 
 .purpose-body-text {
   font-size: 12.5px;
   line-height: 1.6;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -2138,20 +2230,20 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   position: absolute;
   bottom: 20px;
   right: 24px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
   font-size: 11.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Drawer Footer */
 .drawer-footer {
   height: 64px;
-  background-color: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 0 28px;
   display: flex;
   justify-content: space-between;
@@ -2161,10 +2253,10 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .btn-footer-close {
   height: 36px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -2175,13 +2267,13 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-footer-close:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-footer-save {
   height: 36px;
   padding: 0 24px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -2213,19 +2305,19 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .toggle-switch-label {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-toggles-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 14px 16px;
   margin-top: 12px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .card-main-toggle {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-bottom: 12px;
 }
 
@@ -2242,7 +2334,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 .sub-label {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* iOS Toggle Switch Standard */
@@ -2263,7 +2355,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
   transition: 0.25s;
   border-radius: 9999px;
 }
@@ -2275,14 +2367,14 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   width: 16px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: 0.25s;
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 input:checked + .slider {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 input:checked + .slider:before {
@@ -2298,10 +2390,10 @@ input:checked + .slider:before {
 .btn-footer-pdf {
   height: 36px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -2311,13 +2403,13 @@ input:checked + .slider:before {
 }
 
 .btn-footer-pdf:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-footer-print {
   height: 36px;
   padding: 0 18px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   color: #ffffff;
@@ -2345,7 +2437,7 @@ input:checked + .slider:before {
 }
 
 .document-modal-content {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 780px;
   max-width: 95vw;
@@ -2358,7 +2450,7 @@ input:checked + .slider:before {
 
 .doc-modal-header {
   padding: 16px 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2371,8 +2463,8 @@ input:checked + .slider:before {
 }
 
 .doc-code-pill {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 11.5px;
@@ -2382,7 +2474,7 @@ input:checked + .slider:before {
 .doc-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 

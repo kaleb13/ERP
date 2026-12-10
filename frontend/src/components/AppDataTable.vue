@@ -13,9 +13,14 @@
   - DO NOT use inside modal dialogs or narrow sidebars.
 -->
 <script setup lang="ts">
-import BaseTable, { type ColumnDef, type SortOption } from './BaseTable.vue';
+import BaseTable, {
+  type ColumnDef,
+  type SortOption,
+  type TableCellDensity,
+  type TableHeaderColor
+} from './BaseTable.vue';
 
-export type { ColumnDef, SortOption };
+export type { ColumnDef, SortOption, TableCellDensity, TableHeaderColor };
 
 interface Props {
   title?: string;
@@ -32,6 +37,8 @@ interface Props {
   showColumns?: boolean;
   columns?: ColumnDef[];
   showFullscreen?: boolean;
+  cellDensity?: TableCellDensity;
+  headerColor?: TableHeaderColor;
   totalEntries?: number;
   currentPage?: number;
   perPage?: number;
@@ -54,6 +61,8 @@ const props = withDefaults(defineProps<Props>(), {
   showColumns: true,
   columns: () => [],
   showFullscreen: true,
+  cellDensity: 'compact',
+  headerColor: 'gray',
   totalEntries: 0,
   currentPage: 1,
   perPage: 10,
@@ -88,6 +97,8 @@ const emit = defineEmits<{
     :showColumns="props.showColumns"
     :columns="props.columns"
     :showFullscreen="props.showFullscreen"
+    :cellDensity="props.cellDensity"
+    :headerColor="props.headerColor"
     :totalEntries="props.totalEntries"
     :currentPage="props.currentPage"
     :perPage="props.perPage"

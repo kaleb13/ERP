@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   FolderTree, Plus, Search, Filter,
-  ArrowUpDown, MoreVertical, Edit2, Eye,
+  ArrowDown, ArrowUp, MoreVertical, Edit2, Eye,
   CheckCircle2, AlertCircle, ChevronLeft, User,
   Clock, Users, UserPlus
 } from 'lucide-vue-next';;
@@ -769,7 +769,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Name</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -782,7 +782,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('state')" class="col-status sortable" @click="currentSort = 'state'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -791,7 +791,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('order')" class="col-order sortable" @click="currentSort = 'order'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Display Order</span>
-                  <ArrowUpDown v-if="currentSort === 'order'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'order'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1263,7 +1263,7 @@ onUnmounted(() => {
 <style scoped>
 .org-units-page {
   padding: 0;
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
 }
 
@@ -1284,8 +1284,8 @@ onUnmounted(() => {
   min-width: 16px;
   min-height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #d1d5db;
-  background-color: #ffffff;
+  border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   cursor: pointer;
   display: inline-grid;
   place-content: center;
@@ -1298,11 +1298,11 @@ onUnmounted(() => {
 }
 .custom-checkbox:hover:not(:checked) {
   border-color: #9ca3af;
-  background-color: #f9fafb;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 .custom-checkbox:checked {
-  background-color: #0B529C;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3e%3cpolyline points='3.5 8.5 6.5 11.5 12.5 5.5'/%3e%3c/svg%3e");
   background-position: center;
   background-repeat: no-repeat;
@@ -1318,12 +1318,12 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 6px 14px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -1331,17 +1331,17 @@ onUnmounted(() => {
   height: 38px;
   padding: 6px 14px;
   font-size: 13px;
-  color: #737373; /* Tertiary color for all subsequent columns */
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for all subsequent columns */
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .erp-row:hover td {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected td {
-  background-color: #eff6ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .col-checkbox {
@@ -1350,7 +1350,7 @@ onUnmounted(() => {
 }
 
 .col-name {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .name-cell-stack {
@@ -1362,13 +1362,13 @@ onUnmounted(() => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040; /* Secondary color for the primary identity */
+  color: var(--alias-color-text-secondary, #404040); /* Secondary color for the primary identity */
   line-height: 1.25;
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373; /* Tertiary color for metadata */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for metadata */
   line-height: 1.2;
 }
 
@@ -1377,7 +1377,7 @@ onUnmounted(() => {
   user-select: none;
 }
 .sortable:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 .th-content {
   display: inline-flex;
@@ -1385,12 +1385,12 @@ onUnmounted(() => {
   gap: 5px;
 }
 .sort-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* Badges & Cells */
 .parent-text {
-  color: #737373; /* Tertiary color */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color */
 }
 
 .type-pill {
@@ -1399,18 +1399,18 @@ onUnmounted(() => {
   border-radius: 12px;
   font-size: 11.5px;
   font-weight: 500;
-  background-color: #eff6ff;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-info, #0069a8);
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
 }
 
 .struct-tag {
   font-size: 11.5px;
   padding: 1.5px 6px;
   border-radius: 4px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
-  color: #737373; /* Tertiary color */
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color */
 }
 
 .head-profile-cell {
@@ -1430,11 +1430,11 @@ onUnmounted(() => {
 }
 .head-name {
   font-size: 12.5px;
-  color: #737373; /* Tertiary color */
+  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color */
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -1442,8 +1442,8 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 7px;
   border-radius: 4px;
-  background-color: #f5f5f5;
-  color: #94a3b8;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-weight: 500;
 }
 
@@ -1453,12 +1453,12 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 .vis-shown {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 .vis-hidden {
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Actions */
@@ -1468,7 +1468,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -1487,12 +1487,12 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 .btn-action-dots:hover {
-  background: #f1f5f9;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-cell-wrapper {
@@ -1505,8 +1505,8 @@ onUnmounted(() => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   padding: 4px;
@@ -1523,14 +1523,14 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
 }
 .action-menu-item:hover {
-  background-color: #fafafa;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .filter-grid {
@@ -1538,18 +1538,18 @@ onUnmounted(() => {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   padding: 10px 14px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .empty-state-cell {
   padding: 28px 16px;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .empty-icon {
   margin: 0 auto 6px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1568,7 +1568,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   color: #ffffff;
@@ -1586,22 +1586,22 @@ onUnmounted(() => {
   gap: 5px;
   height: 28px;
   padding: 0 10px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
 .btn-secondary-action:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .unit-master-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 20px;
   display: flex;
@@ -1626,9 +1626,9 @@ onUnmounted(() => {
 .unit-code-tag {
   font-size: 12px;
   font-weight: 600;
-  color: #0B529C;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -1636,13 +1636,13 @@ onUnmounted(() => {
 .unit-title {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .unit-desc {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   max-width: 650px;
   margin: 0;
   line-height: 1.4;
@@ -1657,8 +1657,8 @@ onUnmounted(() => {
 }
 
 .incumbent-card {
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px 16px;
   min-width: 220px;
@@ -1670,7 +1670,7 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .incumbent-profile {
   display: flex;
@@ -1690,11 +1690,11 @@ onUnmounted(() => {
 .incumbent-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .incumbent-role {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .unassigned-card {
@@ -1703,8 +1703,8 @@ onUnmounted(() => {
 
 .btn-appoint-inline {
   background: transparent;
-  border: 1px solid #0B529C;
-  color: #0B529C;
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 11.5px;
   font-weight: 500;
   padding: 3px 8px;
@@ -1712,15 +1712,15 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .btn-appoint-inline:hover {
-  background: #eff6ff;
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 /* ═══════════════════════════════════════════════════════════
    CHILD SUB-TABLE STYLING (AGENTS.MD SECTION 11)
    ═══════════════════════════════════════════════════════════ */
 .child-subtable-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 20px;
 }
@@ -1734,23 +1734,23 @@ onUnmounted(() => {
 .subtable-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .subtable-subtitle {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0;
 }
 
 .subtable-container {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .child-erp-table th {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 11.5px;
 }
 
@@ -1762,8 +1762,8 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 7px;
   border-radius: 4px;
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
   font-size: 11px;
   font-weight: 600;
 }

@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Table, Network, Plus, Search,
-  Filter, ArrowUpDown, MoreVertical, Edit2,
+  Filter, ArrowDown, ArrowUp, MoreVertical, Edit2,
   Trash2, Copy, Calendar, CheckCircle2,
   FolderTree, ZoomIn, ZoomOut, RotateCcw,
   PanelLeft, List
@@ -351,7 +351,7 @@ const tableColumns = ref<ColumnDef[]>([
   { key: 'effective_from', label: 'Effective From', visible: true, sortable: true },
   { key: 'effective_to', label: 'Effective Until', visible: true, sortable: true },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false }
 ]);
 
@@ -934,7 +934,7 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Name</span>
-                  <ArrowUpDown v-if="currentSort === 'name'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -943,28 +943,28 @@ onUnmounted(() => {
               <th v-if="isColumnVisible('effective_from')" class="col-period sortable" @click="currentSort = 'effective_from'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Effective From</span>
-                  <ArrowUpDown v-if="currentSort === 'effective_from'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'effective_from'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
               <th v-if="isColumnVisible('effective_to')" class="col-period sortable" @click="currentSort = 'effective_to'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Effective Until</span>
-                  <ArrowUpDown v-if="currentSort === 'effective_to'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'effective_to'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
               <th v-if="isColumnVisible('status')" class="col-status sortable" @click="currentSort = 'status'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>Status</span>
-                  <ArrowUpDown v-if="currentSort === 'status'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'status'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
               <th v-if="isColumnVisible('state')" class="col-state sortable" @click="currentSort = 'state'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
                   <span>State</span>
-                  <ArrowUpDown v-if="currentSort === 'state'" :size="12" class="sort-icon active-sort" />
+                  <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'state'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>
 
@@ -1688,7 +1688,7 @@ onUnmounted(() => {
 <style scoped>
 .org-structures-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
@@ -1701,8 +1701,8 @@ onUnmounted(() => {
 
 /* ─── Master Header Card (Figma Node 5520:79074) ─── */
 .master-header-card {
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -1727,14 +1727,14 @@ onUnmounted(() => {
 .header-main-title {
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   line-height: 1.3;
 }
 
 .header-subtitle {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin: 0;
 }
@@ -1744,8 +1744,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: #0B529C;
-  border: 1px solid #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
   font-size: 14px;
@@ -1758,7 +1758,7 @@ onUnmounted(() => {
 }
 
 .btn-primary-create-struct:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .header-tabs-row {
@@ -1778,7 +1778,7 @@ onUnmounted(() => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 12px;
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-radius: 8px;
   margin-bottom: 8px;
 }
@@ -1789,26 +1789,26 @@ onUnmounted(() => {
 }
 
 .erp-table th {
-  background-color: #FAFAFA;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   padding: 8px 16px;
   text-align: left;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   height: 34px;
 }
 
 .erp-table td {
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #E5E5E5;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   height: 38px;
 }
 
 .erp-row:hover td {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .name-cell-stack {
@@ -1818,16 +1818,16 @@ onUnmounted(() => {
 
 .table-name-primary {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-action-dots {
@@ -1836,7 +1836,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1844,8 +1844,8 @@ onUnmounted(() => {
 }
 
 .btn-action-dots:hover {
-  background-color: #FAFAFA;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-cell-wrapper {
@@ -1864,8 +1864,8 @@ onUnmounted(() => {
 .tree-left-card {
   width: 360px;
   min-width: 360px;
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 16px;
   display: flex;
@@ -1888,7 +1888,7 @@ onUnmounted(() => {
 .icon-search {
   position: absolute;
   left: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
@@ -1896,16 +1896,16 @@ onUnmounted(() => {
   width: 100%;
   height: 38px;
   padding: 0 12px 0 32px;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
 }
 
 .search-text-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .btn-filter-toggle {
@@ -1914,17 +1914,17 @@ onUnmounted(() => {
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .btn-filter-toggle:hover {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .structures-vertical-stack {
@@ -1935,8 +1935,8 @@ onUnmounted(() => {
 }
 
 .tree-structure-item-card {
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 14px 16px 12px;
   display: flex;
@@ -1948,18 +1948,18 @@ onUnmounted(() => {
 }
 
 .tree-structure-item-card:hover {
-  border-color: #d4d4d4;
-  background-color: #FAFAFA;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .tree-structure-item-card.item-selected {
-  border: 1.5px solid #0B529C;
-  background-color: #ffffff;
+  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   box-shadow: 0 1px 4px rgba(11, 82, 156, 0.08);
 }
 
 .tree-structure-item-card.item-selected .structure-card-title {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
@@ -1978,12 +1978,12 @@ onUnmounted(() => {
 .structure-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .structure-card-branch-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-card-dots,
@@ -1993,7 +1993,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2002,8 +2002,8 @@ onUnmounted(() => {
 
 .btn-card-dots:hover,
 .btn-node-dots:hover {
-  background-color: #FAFAFA;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── 3-Dot Floating Popover Menus ─── */
@@ -2015,8 +2015,8 @@ onUnmounted(() => {
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
   min-width: 155px;
@@ -2037,37 +2037,37 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.12s ease;
 }
 
 .popover-menu-item:hover {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .popover-menu-item.item-delete {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .popover-menu-item.item-delete:hover {
-  background-color: #FEF3F2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .popover-menu-item.item-publish {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .popover-menu-item.item-publish:hover {
-  background-color: #EBFDF2;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
 }
 
 /* ─── Right Card: Tree Studio (Figma Node 5520:79113) ─── */
 .tree-right-card {
   flex: 1;
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -2077,7 +2077,7 @@ onUnmounted(() => {
 
 .right-card-header-bar {
   padding: 16px 24px;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2098,12 +2098,12 @@ onUnmounted(() => {
 .active-struct-name {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .active-struct-subtext {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -2119,9 +2119,9 @@ onUnmounted(() => {
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  background-color: #ffffff;
-  color: #404040;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -2130,8 +2130,8 @@ onUnmounted(() => {
 }
 
 .btn-header-action:hover {
-  background-color: #FAFAFA;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-secondary-create-units {
@@ -2140,9 +2140,9 @@ onUnmounted(() => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #ffffff;
-  color: #404040;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
@@ -2151,8 +2151,8 @@ onUnmounted(() => {
 }
 
 .btn-secondary-create-units:hover {
-  background-color: #FAFAFA;
-  border-color: #d4d4d4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* ─── Floating Zoom Bar (Figma Node 5520:79204) ─── */
@@ -2162,8 +2162,8 @@ onUnmounted(() => {
   right: 20px;
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   padding: 3px 6px;
@@ -2177,7 +2177,7 @@ onUnmounted(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2185,14 +2185,14 @@ onUnmounted(() => {
 }
 
 .zoom-btn:hover {
-  background-color: #FAFAFA;
-  color: #404040;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .zoom-level-text {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   min-width: 40px;
   text-align: center;
 }
@@ -2200,7 +2200,7 @@ onUnmounted(() => {
 .zoom-divider {
   width: 1px;
   height: 16px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 /* ─── Diagram Viewport ─── */
@@ -2209,7 +2209,7 @@ onUnmounted(() => {
   position: relative;
   overflow: auto;
   padding: 40px 24px 60px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   justify-content: center;
 }
@@ -2235,8 +2235,8 @@ onUnmounted(() => {
 /* ─── Individual Org Node Card (Figma Node 5520:79115) ─── */
 .org-unit-node-card {
   width: 280px;
-  background-color: #ffffff;
-  border: 1px solid #E5E5E5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -2247,12 +2247,12 @@ onUnmounted(() => {
 }
 
 .org-unit-node-card:hover {
-  border-color: #d4d4d4;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .org-unit-node-card.node-active {
-  border: 1.5px solid #0B529C;
+  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.1);
 }
 
@@ -2265,18 +2265,18 @@ onUnmounted(() => {
 .node-unit-name {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .node-unit-type-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
 .node-card-divider {
   height: 1px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 10px 0 12px;
   width: 100%;
 }
@@ -2304,25 +2304,25 @@ onUnmounted(() => {
 .node-profile-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .node-profile-title {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Connecting Tree Lines ─── */
 .connector-stem-vertical {
   width: 2px;
   height: 32px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 .connector-stem-vertical-sm {
   width: 2px;
   height: 24px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 .tree-children-branches-row {
@@ -2339,7 +2339,7 @@ onUnmounted(() => {
   left: 140px;
   right: 140px;
   height: 2px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 .tree-branch-column {
@@ -2356,7 +2356,7 @@ onUnmounted(() => {
   left: 50%;
   width: 2px;
   height: 24px;
-  background-color: #E5E5E5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   transform: translateX(-50%);
 }
 
@@ -2383,11 +2383,11 @@ onUnmounted(() => {
 .gc-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .required-star {
-  color: #E7000B;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .gc-date-input-wrap {
@@ -2399,7 +2399,7 @@ onUnmounted(() => {
 .gc-cal-icon {
   position: absolute;
   left: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
 }
 
@@ -2407,23 +2407,23 @@ onUnmounted(() => {
   width: 100%;
   height: 38px;
   padding: 0 42px 0 32px;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
 
 .gc-date-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
 .gc-pill-tag {
   position: absolute;
   right: 8px;
-  background-color: #FAFAFA;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 6px;

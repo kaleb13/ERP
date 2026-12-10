@@ -332,7 +332,7 @@ const handleSave = () => {
 <style scoped>
 .shift-create-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -362,19 +362,19 @@ const handleSave = () => {
   gap: 0.5rem;
   height: 38px;
   padding: 0 1rem;
-  background-color: #ffffff;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13.5px;
   font-weight: 500;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-secondary-action:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-primary-action {
@@ -383,7 +383,7 @@ const handleSave = () => {
   gap: 0.5rem;
   height: 38px;
   padding: 0 1.25rem;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -394,7 +394,7 @@ const handleSave = () => {
 }
 
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-primary-action:disabled {
@@ -413,8 +413,8 @@ const handleSave = () => {
 }
 
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 1.75rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -427,13 +427,13 @@ const handleSave = () => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .section-desc {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -451,8 +451,8 @@ const handleSave = () => {
 }
 
 .timing-strip-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 1.25rem;
 }
@@ -466,7 +466,7 @@ const handleSave = () => {
 .strip-title {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -475,11 +475,11 @@ const handleSave = () => {
   align-items: center;
   gap: 0.5rem;
   font-size: 12.5px;
-  color: #737373;
-  background: #ffffff;
+  color: var(--alias-color-text-tertiary, #737373);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 4px 10px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .divider {
@@ -500,8 +500,8 @@ const handleSave = () => {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  background: #f0f7ff;
-  border: 1px solid #bae6fd;
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 8px;
   padding: 1rem;
 }
@@ -509,13 +509,13 @@ const handleSave = () => {
 .callout-title {
   font-size: 13px;
   font-weight: 600;
-  color: #0369a1;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 2px 0;
 }
 
 .callout-desc {
   font-size: 12px;
-  color: #0284c7;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0;
   line-height: 1.45;
 }

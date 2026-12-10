@@ -12,13 +12,13 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { X, ChevronDown, ChevronRight, MoreVertical, FileText } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
 
@@ -39,7 +39,18 @@ const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : (route.params.id ? Number(route.params.id) : null)));
 const isSaved = ref(false);
+const isDraft = ref(false);
 const isNotesOpen = ref(true);
+
+const toDateTimeLocal = (value: string, fallbackTime = '08:00'): string => {
+  if (!value) return '';
+  if (value.includes('T')) return value.slice(0, 16);
+  if (value.includes(' ')) return value.replace(' ', 'T').slice(0, 16);
+  return `${value}T${fallbackTime}`;
+};
+
+const defaultStartDateTime = () => `${new Date().toISOString().split('T')[0]}T08:00`;
+const defaultEndDateTime = () => `${new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]}T18:00`;
 
 const fieldErrors = ref<{
   delegator_user_id?: string;
@@ -55,11 +66,10 @@ const form = ref({
   delegate_user_id: '',
   type_lookup_value_id: 'planned_leave' as DelegationType,
   document_type_id: '',
-  valid_from: new Date().toISOString().split('T')[0],
-  valid_to: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
-  is_unlimited: true,
-  maximum_amount: null as number | null,
-  delegation_status_lookup_value_id: 'active' as DelegationStatus,
+  valid_from: defaultStartDateTime(),
+  valid_to: defaultEndDateTime(),
+  maximum_amount: '' as number | '',
+  delegation_status_lookup_value_id: 'pending_approval' as DelegationStatus,
   document_number: '',
   note: ''
 });
@@ -85,23 +95,9 @@ watch(
     if (form.value.valid_from) fieldErrors.value.valid_from = undefined;
     if (form.value.valid_to) fieldErrors.value.valid_to = undefined;
     if (form.value.type_lookup_value_id) fieldErrors.value.type_lookup_value_id = undefined;
-    if (form.value.is_unlimited || (form.value.maximum_amount !== null && form.value.maximum_amount >= 0)) {
-      fieldErrors.value.maximum_amount = undefined;
-    }
+    fieldErrors.value.maximum_amount = undefined;
   },
   { deep: true }
-);
-
-watch(
-  () => form.value.is_unlimited,
-  (val) => {
-    if (val) {
-      form.value.maximum_amount = null;
-      fieldErrors.value.maximum_amount = undefined;
-    } else if (form.value.maximum_amount === null) {
-      form.value.maximum_amount = 50000;
-    }
-  }
 );
 
 onMounted(() => {
@@ -113,10 +109,9 @@ onMounted(() => {
         delegate_user_id: String(existing.delegate_user_id),
         type_lookup_value_id: existing.type_lookup_value_id,
         document_type_id: existing.document_type_id || '',
-        valid_from: existing.valid_from,
-        valid_to: existing.valid_to,
-        is_unlimited: existing.maximum_amount === null,
-        maximum_amount: existing.maximum_amount,
+        valid_from: toDateTimeLocal(existing.valid_from, '08:00'),
+        valid_to: toDateTimeLocal(existing.valid_to, '18:00'),
+        maximum_amount: existing.maximum_amount ?? '',
         delegation_status_lookup_value_id: existing.delegation_status_lookup_value_id,
         document_number: existing.document_number || '',
         note: existing.note || ''
@@ -124,6 +119,7 @@ onMounted(() => {
       if (existing.note) {
         isNotesOpen.value = true;
       }
+      isDraft.value = existing.delegation_status_lookup_value_id === 'draft';
       isSaved.value = true;
     }
     return;
@@ -139,11 +135,17 @@ onMounted(() => {
   if (route.query.type_lookup_value_id) {
     form.value.type_lookup_value_id = route.query.type_lookup_value_id as DelegationType;
   }
+  if (route.query.document_type_id) {
+    form.value.document_type_id = String(route.query.document_type_id);
+  }
+  if (route.query.maximum_amount !== undefined && route.query.maximum_amount !== '') {
+    form.value.maximum_amount = Number(route.query.maximum_amount);
+  }
   if (route.query.valid_from) {
-    form.value.valid_from = String(route.query.valid_from);
+    form.value.valid_from = toDateTimeLocal(String(route.query.valid_from), '08:00');
   }
   if (route.query.valid_to) {
-    form.value.valid_to = String(route.query.valid_to);
+    form.value.valid_to = toDateTimeLocal(String(route.query.valid_to), '18:00');
   }
 });
 
@@ -153,15 +155,15 @@ const clearForm = () => {
     delegate_user_id: '',
     type_lookup_value_id: 'planned_leave',
     document_type_id: '',
-    valid_from: new Date().toISOString().split('T')[0],
-    valid_to: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
-    is_unlimited: true,
-    maximum_amount: null,
-    delegation_status_lookup_value_id: 'active',
+    valid_from: defaultStartDateTime(),
+    valid_to: defaultEndDateTime(),
+    maximum_amount: '',
+    delegation_status_lookup_value_id: 'pending_approval',
     document_number: '',
     note: ''
   };
   fieldErrors.value = {};
+  isDraft.value = false;
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -199,11 +201,10 @@ const validate = (): boolean => {
     isValid = false;
   }
 
-  if (!form.value.is_unlimited) {
-    if (form.value.maximum_amount === null || form.value.maximum_amount < 0) {
-      errors.maximum_amount = 'Please enter a valid ceiling amount or enable Full Authority.';
-      isValid = false;
-    }
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
+  if (hasMax && Number(form.value.maximum_amount) < 0) {
+    errors.maximum_amount = 'Maximum approval ceiling cannot be negative.';
+    isValid = false;
   }
 
   fieldErrors.value = errors;
@@ -213,8 +214,14 @@ const validate = (): boolean => {
   return isValid;
 };
 
-const handleSave = () => {
+const handleSave = (asDraft = false) => {
   if (!validate()) return;
+
+  const targetStatus: DelegationStatus = asDraft
+    ? 'draft'
+    : (editingId.value && form.value.delegation_status_lookup_value_id !== 'draft'
+      ? form.value.delegation_status_lookup_value_id
+      : 'pending_approval');
 
   const delegator = delegatorUserOptions.find((u) => u.value === form.value.delegator_user_id);
   const delegate = delegateUserOptions.find((u) => u.value === form.value.delegate_user_id);
@@ -235,15 +242,19 @@ const handleSave = () => {
         delegate_avatar: delegate?.avatar,
         document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
         document_type_name: docType ? docType.label : 'All Documents',
-        maximum_amount: form.value.is_unlimited ? null : form.value.maximum_amount,
+        maximum_amount:
+          form.value.maximum_amount === '' || form.value.maximum_amount === null
+            ? null
+            : Number(form.value.maximum_amount),
         valid_from: form.value.valid_from,
         valid_to: form.value.valid_to,
         type_lookup_value_id: form.value.type_lookup_value_id,
-        delegation_status_lookup_value_id: form.value.delegation_status_lookup_value_id,
+        delegation_status_lookup_value_id: targetStatus,
         note: form.value.note
       };
+      isDraft.value = asDraft;
       isSaved.value = true;
-      toast.success('Approval delegation updated.');
+      toast.success(asDraft ? 'Delegation saved as draft.' : 'Approval delegation updated.');
     }
   } else {
     const nextId = Math.max(0, ...approvalDelegationsStore.value.map((r) => r.id)) + 1;
@@ -260,12 +271,15 @@ const handleSave = () => {
       delegate_avatar: delegate?.avatar,
       document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
       document_type_name: docType ? docType.label : 'All Documents',
-      maximum_amount: form.value.is_unlimited ? null : form.value.maximum_amount,
+      maximum_amount:
+        form.value.maximum_amount === '' || form.value.maximum_amount === null
+          ? null
+          : Number(form.value.maximum_amount),
       currency_code: 'ETB',
       valid_from: form.value.valid_from,
       valid_to: form.value.valid_to,
       type_lookup_value_id: form.value.type_lookup_value_id,
-      delegation_status_lookup_value_id: form.value.delegation_status_lookup_value_id,
+      delegation_status_lookup_value_id: targetStatus,
       document_id: null,
       document_number: `DEL-2026-00${nextId}`,
       note: form.value.note,
@@ -274,39 +288,57 @@ const handleSave = () => {
       user_id: 10,
       state: 'active'
     });
+    isDraft.value = asDraft;
     isSaved.value = true;
-    toast.success('Approval delegation created.');
+    toast.success(asDraft ? 'Delegation saved as draft.' : 'Approval delegation requested.');
   }
 
   router.push('/procurement/routing-rules?tab=delegations');
 };
+
+const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
+  {
+    key: 'save-draft',
+    label: 'Save as Draft',
+    icon: FileText,
+    onClick: () => handleSave(true)
+  }
+]);
 </script>
 
 <template>
   <div class="delegation-create-page">
-    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) ═══ -->
+    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Draft 3-Dot Menu, Zero-Icon Request) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraft" />
         </template>
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
+        <BaseDropdownMenu :items="topBarMenuItems" minWidth="180px">
+          <template #trigger="{ toggle }">
+            <AppButton variant="secondary-gray" size="sm" title="More actions" @click.stop="toggle">
+              <MoreVertical :size="16" />
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+
         <AppButton variant="secondary-gray" size="sm" @click="clearForm">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSave">
-          Save
+        <AppButton variant="primary" size="sm" @click="handleSave(false)">
+          Request
         </AppButton>
       </div>
     </div>
 
-    <!-- ═══ MASTER CONFIGURATION CARD (2-Column Pairs + Dividers) ═══ -->
+    <!-- ═══ MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) ═══ -->
     <div class="clean-card form-card-body">
-      <!-- Pair 1: Absent Approver & Acting Delegate -->
-      <div class="form-grid-2">
+      <!-- Row 1: Absent Approver, Acting Delegate & Delegation Reason -->
+      <div class="form-grid-3">
         <FormSelect
           v-model="form.delegator_user_id"
           label="Absent Approver (Delegator)"
@@ -324,12 +356,7 @@ const handleSave = () => {
           :error="fieldErrors.delegate_user_id"
           required
         />
-      </div>
 
-      <div class="card-row-divider"></div>
-
-      <!-- Pair 2: Delegation Reason & Document Scope -->
-      <div class="form-grid-2">
         <FormSelect
           v-model="form.type_lookup_value_id"
           label="Delegation Reason / Type"
@@ -338,7 +365,10 @@ const handleSave = () => {
           :error="fieldErrors.type_lookup_value_id"
           required
         />
+      </div>
 
+      <!-- Row 2: Document Scope & Timestamp Validity Window -->
+      <div class="form-grid-3">
         <FormSelect
           v-model="form.document_type_id"
           label="Document Type Scope"
@@ -346,15 +376,10 @@ const handleSave = () => {
           placeholder="Select Scope"
           helper-text="Leave as 'All Documents' for global procurement authority"
         />
-      </div>
 
-      <div class="card-row-divider"></div>
-
-      <!-- Pair 3: Effective Date Window -->
-      <div class="form-grid-2">
         <FormInput
           v-model="form.valid_from"
-          type="date"
+          type="datetime-local"
           label="Effective From"
           :error="fieldErrors.valid_from"
           required
@@ -362,33 +387,22 @@ const handleSave = () => {
 
         <FormInput
           v-model="form.valid_to"
-          type="date"
+          type="datetime-local"
           label="Effective To"
           :error="fieldErrors.valid_to"
           required
         />
       </div>
 
-      <!-- Dedicated Policy Checkbox Section: Approval Ceiling Limit -->
-      <div class="controls-checkbox-grid">
-        <FormCheckboxCard
-          v-model="form.is_unlimited"
-          :expand-when-checked="false"
-          label="Full Authority (No Monetary Ceiling)"
-          description="Grant the delegate the full approval authority ceiling of the absent approver."
-        >
-          <div class="conditional-amount-wrapper">
-            <FormInput
-              v-model.number="form.maximum_amount"
-              type="number"
-              label="Maximum Approval Ceiling (ETB)"
-              placeholder="0.00"
-              :error="fieldErrors.maximum_amount"
-              helper-text="Disapprovals or documents exceeding this cap require escalation to executive management"
-              required
-            />
-          </div>
-        </FormCheckboxCard>
+      <!-- Row 3: Optional Approval Ceiling -->
+      <div class="form-grid-3">
+        <FormInput
+          v-model="form.maximum_amount"
+          type="number"
+          label="Maximum Approval Ceiling (ETB)"
+          :min="0"
+          :error="fieldErrors.maximum_amount"
+        />
       </div>
     </div>
 
@@ -407,7 +421,6 @@ const handleSave = () => {
       <div v-show="isNotesOpen" class="card-accordion-body">
         <FormRichText
           v-model="form.note"
-          placeholder="Record operational guidelines, critical exceptions, escalation contacts, or formal delegation letters..."
         />
       </div>
     </div>
@@ -441,8 +454,8 @@ const handleSave = () => {
 
 /* Master Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -459,9 +472,15 @@ const handleSave = () => {
   gap: 20px;
 }
 
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
 .card-row-divider {
   height: 1px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   width: 100%;
 }
 
@@ -471,7 +490,7 @@ const handleSave = () => {
   grid-template-columns: repeat(2, 1fr);
   gap: 20px 16px;
   padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .conditional-amount-wrapper {
@@ -491,8 +510,8 @@ const handleSave = () => {
   gap: 4px;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -501,17 +520,17 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 

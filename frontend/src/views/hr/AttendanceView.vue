@@ -6,13 +6,14 @@ import {
   Search, Filter, MoreVertical, Calendar,
   X, ChevronLeft, ChevronRight, RotateCcw,
   Fingerprint, ArrowDownLeft, ArrowUpRight, Lock,
-  Unlock, XCircle, Play
-} from 'lucide-vue-next';;
+  Unlock, XCircle, Play, Eye
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseButton from '../../components/BaseButton.vue';
-import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
 import BadgeGroup from '../../components/BadgeGroup.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -24,6 +25,22 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import {
+  attendanceDaysStore,
+  rawPunchesStore,
+  exceptionsStore,
+  resolveAttendanceException,
+  formatStatusLabel,
+  getDayStatusBadgeColor,
+  getExceptionTypeColor,
+  formatExceptionType,
+  formatExceptionState,
+  getExceptionStateColor,
+  type AttendanceDayStatus,
+  type AttendanceDayRecord,
+  type AttendanceLogRecord,
+  type AttendanceExceptionRecord
+} from './attendanceData';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -122,441 +139,10 @@ const statusFilterOptions = [
   { value: 'scheduled', label: 'Scheduled' }
 ];
 
-// ─── Types conforming to HR_Schema_final-v4.sql Section 7 ───
-export type AttendanceDayStatus = 'present' | 'absent' | 'late' | 'early_leave' | 'half_day' | 'on_leave' | 'holiday' | 'weekend' | 'on_duty' | 'scheduled';
-
-export interface AttendanceDayRecord {
-  id: number;
-  employee_id: number;
-  employee_name: string;
-  employee_code: string;
-  employee_role: string;
-  org_unit_name: string;
-  entity_id: number;
-  entity_name: string;
-  date: string;
-  shift_id: number | null;
-  shift_name: string;
-  scheduled_start: string;
-  scheduled_end: string;
-  day_status: AttendanceDayStatus;
-  first_in_at: string | null;
-  first_in_device: string | null;
-  last_out_at: string | null;
-  last_out_device: string | null;
-  scheduled_minutes: number;
-  worked_minutes: number;
-  late_minutes: number;
-  early_leave_minutes: number;
-  overtime_minutes: number;
-  variance_text: string;
-  is_locked: boolean;
-  avatar?: string;
-}
-
-export interface AttendanceLogRecord {
-  id: number;
-  employee_id: number;
-  employee_name: string;
-  employee_code: string;
-  employee_role?: string;
-  entity_id: number;
-  entity_name: string;
-  device_code: string;
-  device_name: string;
-  direction: 'in' | 'out';
-  source: 'device' | 'mobile' | 'web' | 'manual';
-  punched_at: string;
-  time_display: string;
-  verification_method: string;
-  avatar?: string;
-}
-
-export interface AttendanceExceptionRecord {
-  id: number;
-  employee_id: number;
-  employee_name: string;
-  employee_code: string;
-  employee_role?: string;
-  entity_name: string;
-  attendance_day_id: number;
-  date: string;
-  exception_type: 'missed_punch' | 'late_arrival' | 'early_departure' | 'unscheduled_absence' | 'device_mismatch';
-  exception_state: 'open' | 'justified' | 'rejected' | 'regularized';
-  scheduled_time: string;
-  actual_time: string;
-  employee_note?: string;
-  requested_in?: string;
-  requested_out?: string;
-  reviewer_name?: string;
-  resolution_note?: string;
-  avatar?: string;
-}
-
-// ─── Dataset: 12 AttendanceDay Records (Matches Figma Node 7221:140229) ───
-const attendanceDays = ref<AttendanceDayRecord[]>([
-  {
-    id: 810221,
-    employee_id: 12,
-    employee_name: 'Abebe Kebede',
-    employee_code: 'EMP 0012',
-    employee_role: 'Head of Retail',
-    org_unit_name: 'Retail Operations',
-    entity_id: 7,
-    entity_name: 'Bole Commercial Branch',
-    date: '2026-07-27',
-    shift_id: 3,
-    shift_name: 'Retail Evening',
-    scheduled_start: '14:30',
-    scheduled_end: '22:30',
-    day_status: 'on_duty',
-    first_in_at: '14:26',
-    first_in_device: 'DEV-BOLE-01',
-    last_out_at: '22:30',
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 270,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Punctual (-4m Early In)',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810222,
-    employee_id: 14,
-    employee_name: 'Kidst Tesfaye',
-    employee_code: 'EMP 0014',
-    employee_role: 'Senior Cashier',
-    org_unit_name: 'Customer Cashiers',
-    entity_id: 7,
-    entity_name: 'Bole Commercial Branch',
-    date: '2026-07-27',
-    shift_id: 2,
-    shift_name: 'Retail Morning',
-    scheduled_start: '07:00',
-    scheduled_end: '15:00',
-    day_status: 'present',
-    first_in_at: '06:55',
-    first_in_device: 'DEV-BOLE-01',
-    last_out_at: '15:02',
-    last_out_device: 'DEV-BOLE-01',
-    scheduled_minutes: 480,
-    worked_minutes: 487,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 60,
-    variance_text: 'Completed (+60m OT approved)',
-    is_locked: true,
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810223,
-    employee_id: 18,
-    employee_name: 'Mihret Abera',
-    employee_code: 'EMP 0018',
-    employee_role: 'Cashier',
-    org_unit_name: 'Customer Cashiers',
-    entity_id: 7,
-    entity_name: 'Bole Commercial Branch',
-    date: '2026-07-27',
-    shift_id: 2,
-    shift_name: 'Retail Morning',
-    scheduled_start: '07:00',
-    scheduled_end: '15:00',
-    day_status: 'late',
-    first_in_at: '07:18',
-    first_in_device: 'DEV-BOLE-01',
-    last_out_at: '15:05',
-    last_out_device: 'DEV-BOLE-01',
-    scheduled_minutes: 480,
-    worked_minutes: 467,
-    late_minutes: 18,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: '+18m Late Clock-In',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810224,
-    employee_id: 22,
-    employee_name: 'Bethlehem Haile',
-    employee_code: 'EMP 0022',
-    employee_role: 'Inventory Controller',
-    org_unit_name: 'Warehouse & Inventory',
-    entity_id: 7,
-    entity_name: 'Bole Commercial Branch',
-    date: '2026-07-27',
-    shift_id: 5,
-    shift_name: 'Shop Split',
-    scheduled_start: '09:00',
-    scheduled_end: '20:00',
-    day_status: 'on_duty',
-    first_in_at: '08:58',
-    first_in_device: 'DEV-BOLE-01',
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 360,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'On Duty (Mid-day break)',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810225,
-    employee_id: 9,
-    employee_name: 'Almaz Mengistu',
-    employee_code: 'EMP 0009',
-    employee_role: 'HR Operations Lead',
-    org_unit_name: 'Human Resources',
-    entity_id: 3,
-    entity_name: 'Haleta Addis Ababa HQ',
-    date: '2026-07-27',
-    shift_id: 1,
-    shift_name: 'Office Day',
-    scheduled_start: '08:30',
-    scheduled_end: '17:30',
-    day_status: 'present',
-    first_in_at: '08:28',
-    first_in_device: 'DEV-HQ-01',
-    last_out_at: '17:35',
-    last_out_device: 'DEV-HQ-01',
-    scheduled_minutes: 480,
-    worked_minutes: 487,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 120,
-    variance_text: 'Completed (+2.0h OT approved)',
-    is_locked: true,
-    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810226,
-    employee_id: 11,
-    employee_name: 'Kassahun Bekele',
-    employee_code: 'EMP 0011',
-    employee_role: 'Facilities Officer',
-    org_unit_name: 'Administration',
-    entity_id: 3,
-    entity_name: 'Haleta Addis Ababa HQ',
-    date: '2026-07-27',
-    shift_id: 1,
-    shift_name: 'Office Day',
-    scheduled_start: '08:30',
-    scheduled_end: '17:30',
-    day_status: 'on_leave',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Approved Annual Leave',
-    is_locked: true,
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810227,
-    employee_id: 7,
-    employee_name: 'Tewodros Kassahun',
-    employee_code: 'EMP 0007',
-    employee_role: 'Security Guard',
-    org_unit_name: 'Plant Security',
-    entity_id: 9,
-    entity_name: 'Hawassa Industrial Plant',
-    date: '2026-07-27',
-    shift_id: 4,
-    shift_name: 'Night Guard',
-    scheduled_start: '22:00',
-    scheduled_end: '06:00',
-    day_status: 'scheduled',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Starts tonight at 22:00',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810228,
-    employee_id: 8,
-    employee_name: 'Mulugeta Belete',
-    employee_code: 'EMP 0008',
-    employee_role: 'Night Guard Lead',
-    org_unit_name: 'Plant Security',
-    entity_id: 9,
-    entity_name: 'Hawassa Industrial Plant',
-    date: '2026-07-27',
-    shift_id: 4,
-    shift_name: 'Night Guard',
-    scheduled_start: '22:00',
-    scheduled_end: '06:00',
-    day_status: 'absent',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Unscheduled Absence',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810229,
-    employee_id: 25,
-    employee_name: 'Selamawit Desta',
-    employee_code: 'EMP 0025',
-    employee_role: 'Quality Inspector',
-    org_unit_name: 'Manufacturing Quality',
-    entity_id: 9,
-    entity_name: 'Hawassa Industrial Plant',
-    date: '2026-07-27',
-    shift_id: 1,
-    shift_name: 'Office Day',
-    scheduled_start: '08:30',
-    scheduled_end: '17:30',
-    day_status: 'scheduled',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Rostered shift scheduled',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810230,
-    employee_id: 31,
-    employee_name: 'Henok Tadesse',
-    employee_code: 'EMP 0031',
-    employee_role: 'Maintenance Tech',
-    org_unit_name: 'Plant Maintenance',
-    entity_id: 9,
-    entity_name: 'Hawassa Industrial Plant',
-    date: '2026-07-27',
-    shift_id: 1,
-    shift_name: 'Office Day',
-    scheduled_start: '08:30',
-    scheduled_end: '17:30',
-    day_status: 'scheduled',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Rostered shift scheduled',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810231,
-    employee_id: 42,
-    employee_name: 'Bilen Assefa',
-    employee_code: 'EMP 0042',
-    employee_role: 'Customer Service Lead',
-    org_unit_name: 'Customer Support',
-    entity_id: 3,
-    entity_name: 'Haleta Addis Ababa HQ',
-    date: '2026-07-27',
-    shift_id: 1,
-    shift_name: 'Office Day',
-    scheduled_start: '08:30',
-    scheduled_end: '17:30',
-    day_status: 'scheduled',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Rostered shift scheduled',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 810232,
-    employee_id: 55,
-    employee_name: 'Yared Girma',
-    employee_code: 'EMP 0055',
-    employee_role: 'Dispatch Driver',
-    org_unit_name: 'Logistics',
-    entity_id: 7,
-    entity_name: 'Bole Commercial Branch',
-    date: '2026-07-27',
-    shift_id: 3,
-    shift_name: 'Retail Evening',
-    scheduled_start: '14:30',
-    scheduled_end: '22:30',
-    day_status: 'scheduled',
-    first_in_at: null,
-    first_in_device: null,
-    last_out_at: null,
-    last_out_device: null,
-    scheduled_minutes: 480,
-    worked_minutes: 0,
-    late_minutes: 0,
-    early_leave_minutes: 0,
-    overtime_minutes: 0,
-    variance_text: 'Rostered shift scheduled',
-    is_locked: false,
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80'
-  }
-]);
-
-// ─── Dataset: 12 AttendanceLog Records (Matches Figma Node 7221:140393) ───
-const rawPunches = ref<AttendanceLogRecord[]>([
-  { id: 700301, employee_id: 12, employee_name: 'Abebe Kebede', employee_code: 'EMP 0012', employee_role: 'Head of Retail', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-BOLE-01', device_name: 'Bole Fingerprint', direction: 'out', source: 'device', punched_at: '2026-07-27T11:26:12Z', time_display: '14:26:12', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' },
-  { id: 700302, employee_id: 14, employee_name: 'Kidst Tesfaye', employee_code: 'EMP 0018', employee_role: 'Head of Retail', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-HQ-01', device_name: 'HQ Fingerprint', direction: 'out', source: 'device', punched_at: '2026-07-27T11:26:12Z', time_display: '14:26:12', verification_method: 'Mobile GPS', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80' },
-  { id: 700303, employee_id: 18, employee_name: 'Mihret Abera', employee_code: 'EMP 0812', employee_role: 'Head of Retail', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-LOBBY-01', device_name: 'Lobby Fingerprint', direction: 'in', source: 'device', punched_at: '2026-07-27T11:26:12Z', time_display: '14:26:12', verification_method: 'Mobile GPS', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-  { id: 700304, employee_id: 22, employee_name: 'Bethlehem Haile', employee_code: 'EMP 0022', employee_role: 'Inventory Controller', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-BOLE-01', device_name: 'Bole Fingerprint', direction: 'in', source: 'device', punched_at: '2026-07-27T05:58:22Z', time_display: '08:58:22', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80' },
-  { id: 700305, employee_id: 9,  employee_name: 'Almaz Mengistu', employee_code: 'EMP 0009', employee_role: 'HR Operations Lead', entity_id: 3, entity_name: 'Haleta Addis Ababa HQ', device_code: 'DEV-HQ-01', device_name: 'HQ Lobby Face Terminal', direction: 'out', source: 'device', punched_at: '2026-07-27T14:35:44Z', time_display: '17:35:44', verification_method: 'Facial Biometric Recognition', avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80' },
-  { id: 700306, employee_id: 9,  employee_name: 'Almaz Mengistu', employee_code: 'EMP 0009', employee_role: 'HR Operations Lead', entity_id: 3, entity_name: 'Haleta Addis Ababa HQ', device_code: 'DEV-HQ-01', device_name: 'HQ Lobby Face Terminal', direction: 'in', source: 'device', punched_at: '2026-07-27T05:28:10Z', time_display: '08:28:10', verification_method: 'Facial Biometric Recognition', avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80' },
-  { id: 700307, employee_id: 18, employee_name: 'Mihret Abera', employee_code: 'EMP 0018', employee_role: 'Cashier', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-BOLE-01', device_name: 'Bole Fingerprint', direction: 'in', source: 'device', punched_at: '2026-07-27T04:18:40Z', time_display: '07:18:40', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-  { id: 700308, employee_id: 14, employee_name: 'Kidst Tesfaye', employee_code: 'EMP 0014', employee_role: 'Senior Cashier', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-BOLE-01', device_name: 'Bole Fingerprint', direction: 'in', source: 'device', punched_at: '2026-07-27T03:55:04Z', time_display: '06:55:04', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80' },
-  { id: 700309, employee_id: 25, employee_name: 'Selamawit Desta', employee_code: 'EMP 0025', employee_role: 'Quality Inspector', entity_id: 9, entity_name: 'Hawassa Industrial Plant', device_code: 'DEV-HW-02', device_name: 'Production Gate Scanner', direction: 'in', source: 'device', punched_at: '2026-07-27T05:31:00Z', time_display: '08:31:00', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80' },
-  { id: 700310, employee_id: 31, employee_name: 'Henok Tadesse', employee_code: 'EMP 0031', employee_role: 'Maintenance Tech', entity_id: 9, entity_name: 'Hawassa Industrial Plant', device_code: 'DEV-HW-02', device_name: 'Production Gate Scanner', direction: 'in', source: 'device', punched_at: '2026-07-27T05:45:00Z', time_display: '08:45:00', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80' },
-  { id: 700311, employee_id: 42, employee_name: 'Bilen Assefa', employee_code: 'EMP 0042', employee_role: 'Customer Service Lead', entity_id: 3, entity_name: 'Haleta Addis Ababa HQ', device_code: 'DEV-HQ-01', device_name: 'HQ Lobby Face Terminal', direction: 'in', source: 'device', punched_at: '2026-07-27T05:25:00Z', time_display: '08:25:00', verification_method: 'Facial Biometric Recognition', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80' },
-  { id: 700312, employee_id: 55, employee_name: 'Yared Girma', employee_code: 'EMP 0055', employee_role: 'Dispatch Driver', entity_id: 7, entity_name: 'Bole Commercial', device_code: 'DEV-BOLE-01', device_name: 'Bole Fingerprint', direction: 'in', source: 'device', punched_at: '2026-07-27T11:20:00Z', time_display: '14:20:00', verification_method: 'Biometric Fingerprint', avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80' }
-]);
-
-// ─── Dataset: 5 Open Exceptions (Matches Figma Node 7221:140547) ───
-const exceptions = ref<AttendanceExceptionRecord[]>([
-  { id: 5501, employee_id: 12, employee_name: 'Abebe Kebede', employee_code: 'EMP 0012', employee_role: 'Head of Retail', entity_name: 'Bole Commercial Branch', attendance_day_id: 810221, date: '2026-07-27', exception_type: 'late_arrival', exception_state: 'open', scheduled_time: '07:00', actual_time: '07:18 (+18m)', employee_note: 'Unexpected road traffic delay near Megenagna roundabout.', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80' },
-  { id: 5502, employee_id: 14, employee_name: 'Kidst Tesfaye', employee_code: 'EMP 0018', employee_role: 'Head of Retail', entity_name: 'Hawassa Industrial Plant', attendance_day_id: 810222, date: '2026-07-27', exception_type: 'unscheduled_absence', exception_state: 'regularized', scheduled_time: '07:00', actual_time: 'No Punch', employee_note: 'Guard lead did not report for scheduled night roster.', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80' },
-  { id: 5503, employee_id: 18, employee_name: 'Mihret Abera', employee_code: 'EMP 0812', employee_role: 'Head of Retail', entity_name: 'Bole Commercial Branch', attendance_day_id: 810223, date: '2026-07-27', exception_type: 'early_departure', exception_state: 'justified', scheduled_time: '15:00', actual_time: '14:35 (-25m)', employee_note: 'Medical permission by shift supervisor.', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' },
-  { id: 5504, employee_id: 22, employee_name: 'Bethlehem Haile', employee_code: 'EMP 0022', employee_role: 'Inventory Controller', entity_name: 'Bole Commercial Branch', attendance_day_id: 810224, date: '2026-07-27', exception_type: 'device_mismatch', exception_state: 'open', scheduled_time: '09:00', actual_time: 'Device Key Mismatch', employee_note: 'Manual key entry logged by shift manager.', avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80' },
-  { id: 5505, employee_id: 31, employee_name: 'Henok Tadesse', employee_code: 'EMP 0031', employee_role: 'Maintenance Tech', entity_name: 'Hawassa Industrial Plant', attendance_day_id: 810230, date: '2026-07-27', exception_type: 'late_arrival', exception_state: 'open', scheduled_time: '08:30', actual_time: '08:45 (+15m)', employee_note: 'Heavy transport shuttle delay.', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80' }
-]);
+// ─── Shared Attendance Stores (Conforming to HR_Schema_final-v4.sql Section 7) ───
+const attendanceDays = attendanceDaysStore;
+const rawPunches = rawPunchesStore;
+const exceptions = exceptionsStore;
 
 // ─── Metric Cards Computed (Matches Figma Frame 7221:140238) ───
 const metrics = computed(() => {
@@ -651,9 +237,9 @@ const tabMetrics = computed(() => {
 
 // ─── Tabs Configuration (Primary BaseTabs Capsule Standard) ───
 const attendanceTabs = computed<BaseTabItem<TabKey>[]>(() => [
-  { id: 'reconciliation', label: 'Daily Attendance Records', icon: Calendar, count: 12 },
-  { id: 'punches', label: 'Attendance Logs', icon: Fingerprint, count: 12 },
-  { id: 'exceptions', label: 'Attendance Exceptions', icon: AlertTriangle, count: 5, badgeVariant: 'warning' }
+  { id: 'reconciliation', label: 'Daily Attendance Records', icon: Calendar, count: attendanceDays.value.length },
+  { id: 'punches', label: 'Attendance Logs', icon: Fingerprint, count: rawPunches.value.length },
+  { id: 'exceptions', label: 'Attendance Exceptions', icon: AlertTriangle, count: exceptions.value.length, badgeVariant: 'warning' }
 ]);
 
 // ─── Table Columns Standards ───
@@ -664,7 +250,7 @@ const reconciliationColumns = ref<ColumnDef[]>([
   { key: 'clock_out', label: 'Clock Out', visible: true },
   { key: 'variance', label: 'Shift Variance', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'is_locked', label: 'Status', visible: true },
+  { key: 'is_locked', label: 'Payroll Lock', visible: true },
   { key: 'actions', label: 'Actions', visible: true }
 ]);
 
@@ -857,51 +443,6 @@ const handleInspectPunch = (punch: AttendanceLogRecord) => {
   showToast(`Inspecting punch record for ${punch.employee_name} (${punch.time_display}).`);
 };
 
-// ─── Status Formatter ───
-const formatStatusLabel = (status: AttendanceDayStatus) => {
-  switch (status) {
-    case 'on_duty': return 'On Duty';
-    case 'present': return 'Present';
-    case 'late': return 'Late';
-    case 'absent': return 'Absent';
-    case 'on_leave': return 'On Leave';
-    case 'scheduled': return 'Scheduled';
-    default: return status.replace('_', ' ');
-  }
-};
-
-const getDayStatusBadgeColor = (status: string): BadgeColor => {
-  switch (status) {
-    case 'present': return 'success';
-    case 'on_duty': return 'primary';
-    case 'late': return 'warning';
-    case 'absent': return 'error';
-    case 'on_leave':
-    case 'scheduled':
-    default: return 'gray';
-  }
-};
-
-const getExceptionTypeColor = (type: string): BadgeColor => {
-  switch (type) {
-    case 'missed_punch': return 'warning';
-    case 'late_arrival': return 'warning';
-    case 'early_departure': return 'primary';
-    case 'unscheduled_absence': return 'error';
-    case 'device_mismatch': return 'gray';
-    default: return 'gray';
-  }
-};
-
-const formatExceptionType = (type: string) => {
-  if (type === 'unscheduled_absence') return 'Absence';
-  if (type === 'late_arrival') return 'Late Arrival';
-  if (type === 'early_departure') return 'Early Departure';
-  if (type === 'missed_punch') return 'Missed Punch';
-  if (type === 'device_mismatch') return 'Device Mismatch';
-  return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-};
-
 // ─── Batch Floating Bar Actions ───
 const handleBatchChangeStatus = (status: string) => {
   const count = selectedRowIds.value.length;
@@ -1007,11 +548,54 @@ const handleSaveManualPunch = () => {
   showToast(`Manual ${manualPunchForm.value.direction.toUpperCase()} punch logged for ${newLog.employee_name}.`);
 };
 
-// ─── Inspection Modal ───
-const inspectingDay = ref<AttendanceDayRecord | null>(null);
+// ─── Detail Navigation & Row Action Menus ───
 const handleInspectDay = (row: AttendanceDayRecord) => {
-  inspectingDay.value = row;
+  router.push(`/hr/attendance/${row.id}`);
 };
+
+const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'view',
+      label: 'View Daily Breakdown',
+      icon: Eye,
+      onClick: () => handleInspectDay(item)
+    }
+  ];
+
+  if (item.day_status === 'late') {
+    items.push({
+      key: 'create_exception',
+      label: 'Create Attendance Exception',
+      icon: AlertTriangle,
+      onClick: () => router.push(`/hr/attendance/${item.id}?createException=1`)
+    });
+  }
+
+  items.push({ key: 'div-lock', divider: true });
+  items.push({
+    key: 'toggle_lock',
+    label: item.is_locked ? 'Unlock Record' : 'Lock for Payroll',
+    icon: item.is_locked ? Unlock : Lock,
+    onClick: () => {
+      item.is_locked = !item.is_locked;
+      showToast(
+        `${item.employee_name}'s record ${item.is_locked ? 'locked for payroll' : 'unlocked'}.`
+      );
+    }
+  });
+
+  return items;
+};
+
+const getExceptionRowMenuItems = (ex: AttendanceExceptionRecord): DropdownMenuItem[] => [
+  {
+    key: 'regularize',
+    label: ex.exception_state === 'open' ? 'Review / Regularize' : 'View Exception Details',
+    icon: ex.exception_state === 'open' ? CheckCircle2 : Eye,
+    onClick: () => openRegularizeModal(ex)
+  }
+];
 
 // ─── Regularize Exception Modal ───
 const inspectingException = ref<AttendanceExceptionRecord | null>(null);
@@ -1031,22 +615,11 @@ const openRegularizeModal = (ex: AttendanceExceptionRecord) => {
 };
 
 const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified' | 'regularized' | 'rejected') => {
-  ex.exception_state = state;
-  ex.resolution_note = exceptionResolutionForm.value.reviewer_note;
-  ex.reviewer_name = 'Almaz Mengistu (HR Lead)';
-  if (state === 'regularized') {
-    const day = attendanceDays.value.find(d => d.id === ex.attendance_day_id);
-    if (day) {
-      day.day_status = 'present';
-      day.variance_text = 'Regularized by Supervisor';
-      if (exceptionResolutionForm.value.requested_in) {
-        day.first_in_at = exceptionResolutionForm.value.requested_in;
-      }
-      if (exceptionResolutionForm.value.requested_out) {
-        day.last_out_at = exceptionResolutionForm.value.requested_out;
-      }
-    }
-  }
+  resolveAttendanceException(ex.id, state, {
+    requested_in: exceptionResolutionForm.value.requested_in,
+    requested_out: exceptionResolutionForm.value.requested_out,
+    reviewer_note: exceptionResolutionForm.value.reviewer_note
+  });
   showToast(`Exception for ${ex.employee_name} marked as ${state}.`);
   inspectingException.value = null;
 };
@@ -1140,7 +713,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
               ? 'Raw punch stream capturing device scans, mobile GPS check-ins, and manual entries.' 
               : 'Attendance anomalies including missed punches, late arrivals, and early departures requiring review.'"
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search category or code..."
+        :searchPlaceholder="activeTab === 'reconciliation' ? 'Search attendance...' : activeTab === 'punches' ? 'Search logs...' : 'Search exceptions...'"
         :columns="currentColumns"
         :totalEntries="totalRecordsCount"
         v-model:currentPage="currentPage"
@@ -1337,14 +910,18 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
                   <!-- Actions -->
                   <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                    <button
-                      type="button"
-                      class="btn-row-action"
-                      @click="handleInspectDay(item)"
-                      title="Inspect Day"
-                    >
-                      <MoreVertical :size="16" />
-                    </button>
+                    <BaseDropdownMenu :items="getDayRowMenuItems(item)">
+                      <template #trigger="{ toggle }">
+                        <button
+                          type="button"
+                          class="btn-row-action"
+                          title="Actions"
+                          @click="toggle"
+                        >
+                          <MoreVertical :size="16" />
+                        </button>
+                      </template>
+                    </BaseDropdownMenu>
                   </td>
                 </tr>
               </tbody>
@@ -1539,23 +1116,27 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                   <td v-if="isColVisible('status')">
                     <BaseBadge
                       type="pill-color"
-                      :color="ex.exception_state === 'open' ? 'warning' : ex.exception_state === 'regularized' ? 'success' : 'primary'"
+                      :color="getExceptionStateColor(ex.exception_state)"
                       size="sm"
                     >
-                      {{ ex.exception_state === 'open' ? 'Open' : ex.exception_state === 'regularized' ? 'Regularized' : 'Justified' }}
+                      {{ formatExceptionState(ex.exception_state) }}
                     </BaseBadge>
                   </td>
 
                   <!-- Actions -->
                   <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                    <button
-                      type="button"
-                      class="btn-row-action"
-                      @click="openRegularizeModal(ex)"
-                      title="Inspect / Regularize Exception"
-                    >
-                      <MoreVertical :size="16" />
-                    </button>
+                    <BaseDropdownMenu :items="getExceptionRowMenuItems(ex)">
+                      <template #trigger="{ toggle }">
+                        <button
+                          type="button"
+                          class="btn-row-action"
+                          title="Actions"
+                          @click="toggle"
+                        >
+                          <MoreVertical :size="16" />
+                        </button>
+                      </template>
+                    </BaseDropdownMenu>
                   </td>
                 </tr>
               </tbody>
@@ -1579,7 +1160,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
           v-model="manualPunchForm.employee_id"
           label="Employee"
           :options="employeeSelectOptions"
-          placeholder="Select"
+          placeholder="Select Employee"
           required
         />
 
@@ -1587,7 +1168,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
           v-model="manualPunchForm.entity_id"
           label="Punch Location / Branch"
           :options="entityOptions.filter(e => e.value !== 'all')"
-          placeholder="Select"
+          placeholder="Select Branch"
           required
         />
 
@@ -1614,14 +1195,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             { value: 'in', label: 'Clock-In (Shift Arrival)' },
             { value: 'out', label: 'Clock-Out (Shift Departure)' }
           ]"
-          placeholder="Select"
+          placeholder="Select Direction"
           required
         />
 
         <FormTextarea
           v-model="manualPunchForm.reason"
           label="Operational Reason / Justification"
-          placeholder="e.g. Employee badge reader timeout or temporary card replacement"
           :rows="2"
         />
       </div>
@@ -1702,32 +1282,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
           <div class="review-box full-width">
             <h4 class="review-box-title">Apply Regularized Punch Overrides to Attendance Day</h4>
             <div class="review-grid">
-              <div class="form-group">
-                <label class="form-label">Approved Clock-In Time</label>
-                <input
-                  type="time"
-                  v-model="exceptionResolutionForm.requested_in"
-                  class="modal-input"
-                />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Approved Clock-Out Time</label>
-                <input
-                  type="time"
-                  v-model="exceptionResolutionForm.requested_out"
-                  class="modal-input"
-                />
-              </div>
+              <FormInput
+                v-model="exceptionResolutionForm.requested_in"
+                label="Approved Clock-In Time"
+                type="time"
+              />
+              <FormInput
+                v-model="exceptionResolutionForm.requested_out"
+                label="Approved Clock-Out Time"
+                type="time"
+              />
             </div>
 
-            <div class="form-group full-width mt-3">
-              <label class="form-label">Supervisor Resolution Note / Audit</label>
-              <textarea
+            <div class="full-width mt-3">
+              <FormTextarea
                 v-model="exceptionResolutionForm.reviewer_note"
-                class="modal-textarea"
-                rows="2"
-                placeholder="State operational reason or audit justification for regularizing or rejecting this exception..."
-              ></textarea>
+                label="Supervisor Resolution Note / Audit"
+                :rows="2"
+              />
             </div>
           </div>
         </div>
@@ -1763,95 +1335,6 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
       </div>
     </div>
 
-    <!-- Day Breakdown Inspection Modal -->
-    <div v-if="inspectingDay" class="modal-backdrop" @click="inspectingDay = null">
-      <div class="details-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Daily Attendance Breakdown</span>
-          <button type="button" class="btn-close-modal" @click="inspectingDay = null">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-content-grid">
-          <div class="info-group">
-            <span class="info-label">Employee</span>
-            <span class="info-val-bold">{{ inspectingDay.employee_name }}</span>
-            <span class="info-sub">{{ inspectingDay.employee_code }} • {{ inspectingDay.employee_role }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Rostered Shift</span>
-            <span class="info-val">{{ inspectingDay.shift_name }}</span>
-            <span class="info-sub">{{ inspectingDay.scheduled_start }} – {{ inspectingDay.scheduled_end }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">First In</span>
-            <span class="info-val">{{ inspectingDay.first_in_at || 'No punch' }}</span>
-            <span v-if="inspectingDay.first_in_device" class="info-sub">Device: {{ inspectingDay.first_in_device }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Last Out</span>
-            <span class="info-val">{{ inspectingDay.last_out_at || (inspectingDay.day_status === 'on_duty' ? 'On Duty Right Now' : 'No punch') }}</span>
-            <span v-if="inspectingDay.last_out_device" class="info-sub">Device: {{ inspectingDay.last_out_device }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Worked Hours</span>
-            <span class="info-val">{{ inspectingDay.worked_minutes > 0 ? (inspectingDay.worked_minutes / 60).toFixed(2) + ' hrs' : '0.00 hrs' }}</span>
-            <span class="info-sub">Scheduled: {{ (inspectingDay.scheduled_minutes / 60).toFixed(2) }} hrs</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Approved Overtime</span>
-            <span class="info-val">{{ (inspectingDay.overtime_minutes || 0) > 0 ? ((inspectingDay.overtime_minutes || 0) / 60).toFixed(1) + ' hrs' : '0.0 hrs' }}</span>
-            <span class="info-sub">Approved via OvertimeRequest</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Status</span>
-            <div class="mt-1">
-              <BaseBadge
-                type="pill-color"
-                :color="getDayStatusBadgeColor(inspectingDay.day_status)"
-                :dot="true"
-                size="sm"
-              >
-                {{ formatStatusLabel(inspectingDay.day_status) }}
-              </BaseBadge>
-            </div>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Payroll Lock</span>
-            <div class="mt-1">
-              <span v-if="inspectingDay.is_locked" class="lock-pill locked">
-                <Lock :size="12" />
-                <span>Locked for Payroll</span>
-              </span>
-              <span v-else class="lock-pill open">
-                <Unlock :size="12" />
-                <span>Unlocked &amp; Editable</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="info-group full-width">
-            <span class="info-label">Shift Variance &amp; Punctuality</span>
-            <span class="info-val">{{ inspectingDay.variance_text }}</span>
-          </div>
-        </div>
-
-        <div class="modal-footer-row">
-          <AppButton variant="outline" size="sm" @click="inspectingDay = null">
-            Close Breakdown
-          </AppButton>
-        </div>
-      </div>
-    </div>
-
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar
       v-if="activeTab === 'reconciliation' || activeTab === 'punches'"
@@ -1877,7 +1360,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   flex-direction: column;
   gap: 24px;
   padding: 0;
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1885,7 +1368,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 24px;
   overflow-y: auto;
 }
@@ -1899,8 +1382,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 /* CARD 1: TOP SUMMARY CARD (Figma Node 7221:140238)                           */
 /* ════════════════════════════════════════════════════════════════════════════ */
 .attendance-top-card {
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -1915,18 +1398,18 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   justify-content: space-between;
   width: 100%;
   padding: 12px 16px;
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
 .btn-today-pill {
   height: 40px;
   padding: 0 16px;
-  background: #ffffff;
-  border: 1px solid #d9d9d9;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -1938,12 +1421,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .btn-today-pill:hover {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   border-color: #bfbfbf;
 }
 
 .icon-calendar {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .month-nav-group {
@@ -1956,9 +1439,9 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid #d9d9d9;
-  background: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1968,14 +1451,14 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .btn-circle-nav:hover {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   border-color: #bfbfbf;
 }
 
 .nav-date-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   min-width: 180px;
   text-align: center;
 }
@@ -2034,8 +1517,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
-  background: #FAFAFA;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   flex-wrap: wrap;
   width: 100%;
@@ -2050,16 +1533,16 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .filter-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .filter-select {
   height: 34px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   outline: none;
   cursor: pointer;
@@ -2070,16 +1553,16 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .btn-reset-filters:hover {
-  background: #ffffff;
-  color: #404040;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Table Scroll Wrapper */
@@ -2097,26 +1580,26 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .erp-table thead tr {
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table th {
   padding: 12px 14px;
   font-size: 12px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
-  background: #FAFAFA;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody tr {
-  border-bottom: 1px solid #F0F0F0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background 0.15s ease;
   cursor: pointer;
 }
 
 .erp-table tbody tr:hover {
-  background: #F9FAFB;
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody tr:last-child {
@@ -2159,16 +1642,16 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .text-positive {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .th-actions, .td-actions {
@@ -2189,7 +1672,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   height: 40px;
   border-radius: 50%;
   overflow: hidden;
-  background: #E5E7EB;
+  background: var(--alias-color-background-tertiary, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2205,7 +1688,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .avatar-initials {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .identity-info {
@@ -2217,12 +1700,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .employee-name-text {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .employee-meta-text {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .shift-cell {
@@ -2234,12 +1717,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .shift-name-text {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .shift-time-text {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .punch-cell {
@@ -2251,21 +1734,21 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .punch-time-val {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .device-tag {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .variance-text {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -2282,15 +1765,15 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 
 .lock-pill.open {
-  background: #EBFDF2;
+  background: var(--alias-color-background-success-surface, #ecfdf5);
   color: #027A48;
   border: 1px solid #A6F4C5;
 }
 
 .lock-pill.locked {
-  background: #F5F5F5;
-  color: #525252;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-row-action {
@@ -2302,13 +1785,16 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   border-radius: 6px;
   background: transparent;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
   transition: all 0.15s ease;
 }
 .btn-row-action:hover {
-  background: #F0F0F0;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Direction Badge for Raw Punches */
@@ -2323,12 +1809,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .direction-badge.dir-in {
-  background: #EBFDF2;
+  background: var(--alias-color-background-success-surface, #ecfdf5);
   color: #027A48;
 }
 
 .direction-badge.dir-out {
-  background: #FFF9EB;
+  background: var(--alias-color-background-warning-surface, #fffbeb);
   color: #B54708;
 }
 
@@ -2340,8 +1826,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 500;
-  background: #F5F5F5;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .exception-actions-row {
@@ -2356,15 +1842,15 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   gap: 4px;
   padding: 4px 10px;
   border-radius: 6px;
-  background: #EBF3FC;
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid #CCE1F8;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
 .btn-regularize-approve:hover {
-  background: #CCE1F8;
+  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
 }
 
 .btn-regularize-reject {
@@ -2374,13 +1860,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: #FEF3F2;
+  background: var(--alias-color-background-error-surface, #fef2f2);
   border: 1px solid #FECDCA;
   color: #B42318;
   cursor: pointer;
 }
 .btn-regularize-reject:hover {
-  background: #FECDCA;
+  background: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 
@@ -2397,23 +1883,23 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .details-modal-box {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   width: 100%;
   max-width: 640px;
   overflow: hidden;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .columns-modal-box {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   width: 100%;
   max-width: 380px;
   overflow: hidden;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-header {
@@ -2421,13 +1907,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-close-modal {
@@ -2439,13 +1925,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   border-radius: 6px;
   background: transparent;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-close-modal:hover {
-  background: #F5F5F5;
-  color: #404040;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .columns-checklist {
@@ -2459,7 +1945,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   display: flex;
   align-items: center;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
@@ -2471,7 +1957,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .column-check-item :deep(.qmt-checkbox-label) {
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-content-grid {
@@ -2493,40 +1979,40 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .info-label {
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
 .info-val {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
   font-size: 14.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
 .info-justification {
   font-size: 13px;
-  color: #404040;
-  background: #FAFAFA;
-  border: 1px solid #E5E5E5;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   padding: 8px 12px;
   margin: 4px 0 0;
 }
 
 .review-box {
-  background: #F9FAFB;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px;
   margin-top: 6px;
@@ -2535,7 +2021,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .review-box-title {
   font-size: 12.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
 }
 
@@ -2554,27 +2040,27 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .form-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-input {
   height: 36px;
   padding: 0 10px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #E5E5E5;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .modal-textarea {
   width: 100%;
   padding: 8px 10px;
   font-size: 13px;
-  color: #404040;
-  border: 1px solid #E5E5E5;
+  color: var(--alias-color-text-secondary, #404040);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   resize: vertical;
 }
 
@@ -2584,8 +2070,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 20px;
-  border-top: 1px solid #E5E5E5;
-  background: #FAFAFA;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .quick-form-body {

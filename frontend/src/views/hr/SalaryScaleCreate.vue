@@ -652,7 +652,7 @@ const breadcrumbItems = [
 .scale-create-page {
   min-height: 100vh;
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ═══ TOP ACTION BAR ═══ */
@@ -685,18 +685,18 @@ const breadcrumbItems = [
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-secondary-action:hover {
-  background-color: #f5f5f5;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-primary-action {
@@ -705,7 +705,7 @@ const breadcrumbItems = [
   gap: 6px;
   height: 38px;
   padding: 0 18px;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -715,7 +715,7 @@ const breadcrumbItems = [
   transition: background-color 0.15s ease;
 }
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ═══ TOAST BANNER ═══ */
@@ -726,8 +726,8 @@ const breadcrumbItems = [
 
 /* ═══ CARD BASES ═══ */
 .clean-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
@@ -740,7 +740,7 @@ const breadcrumbItems = [
 .card-section-title {
   font-size: 13.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 20px;
 }
 
@@ -778,11 +778,11 @@ const breadcrumbItems = [
 .form-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .required-star {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .form-input {
@@ -790,14 +790,14 @@ const breadcrumbItems = [
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .form-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
   outline: none;
 }
@@ -807,16 +807,16 @@ const breadcrumbItems = [
   height: 38px;
   padding: 0 12px;
   font-size: 13.5px;
-  color: #404040;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
   appearance: auto;
 }
 .form-select:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
   outline: none;
 }
@@ -829,7 +829,7 @@ const breadcrumbItems = [
 .date-icon {
   position: absolute;
   left: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
   z-index: 1;
 }
@@ -840,8 +840,8 @@ const breadcrumbItems = [
   position: absolute;
   right: 8px;
   padding: 2px 6px;
-  background: #e0f2fe;
-  color: #0284c7;
+  background: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 10.5px;
   font-weight: 600;
   border-radius: 4px;
@@ -874,13 +874,13 @@ const breadcrumbItems = [
 .pay-grades-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .pay-grades-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 4px 0 0;
   max-width: 720px;
@@ -892,23 +892,23 @@ const breadcrumbItems = [
   gap: 5px;
   height: 34px;
   padding: 0 14px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 .btn-adjust-all:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .btn-icon-pct {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Stacked Repeater Cards */
@@ -920,15 +920,15 @@ const breadcrumbItems = [
 }
 
 .grade-repeater-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 18px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: border-color 0.15s ease;
 }
 .grade-repeater-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .grade-card-bar {
@@ -949,15 +949,15 @@ const breadcrumbItems = [
 .grade-bar-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .grade-bar-level-pill {
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  background-color: #e0f2fe;
-  color: #0284c7;
+  background-color: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11px;
   font-weight: 600;
   border-radius: 9999px;
@@ -968,7 +968,7 @@ const breadcrumbItems = [
   align-items: center;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
@@ -980,14 +980,14 @@ const breadcrumbItems = [
   height: 28px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-card-trash:hover {
-  color: #ef4444;
-  background-color: #fee2e2;
+  color: var(--alias-color-icon-error, #e7000b);
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .grade-card-content {
@@ -1015,8 +1015,8 @@ const breadcrumbItems = [
 
 /* Steps Sub-Table */
 .grade-steps-table-wrapper {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -1029,20 +1029,20 @@ const breadcrumbItems = [
 .repeater-steps-table th {
   height: 34px;
   padding: 6px 14px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .repeater-steps-table td {
   height: 38px;
   padding: 6px 14px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1052,7 +1052,7 @@ const breadcrumbItems = [
 
 .td-no {
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-amount-cell {
@@ -1065,26 +1065,26 @@ const breadcrumbItems = [
   width: 110px;
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 13px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 .step-amount-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   outline: none;
 }
 
 .step-currency-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-baseline-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-wait-input-wrap {
@@ -1096,19 +1096,19 @@ const breadcrumbItems = [
   width: 60px;
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 13px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 .step-wait-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   outline: none;
 }
 
 .header-col-icon {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-step-expand {
@@ -1119,22 +1119,22 @@ const breadcrumbItems = [
   height: 26px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-step-expand:hover {
-  background-color: #f5f5f5;
-  color: #0B529C;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .table-progress-note {
   padding: 10px 14px;
   font-size: 12px;
-  color: #737373;
-  border-top: 1px solid #f1f5f9;
-  background-color: #ffffff;
+  color: var(--alias-color-text-tertiary, #737373);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .add-grade-action-row {
@@ -1147,19 +1147,19 @@ const breadcrumbItems = [
   gap: 6px;
   height: 34px;
   padding: 0 14px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-add-grade:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
-  color: #0B529C;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ═══ MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2) ═══ */
@@ -1176,7 +1176,7 @@ const breadcrumbItems = [
 }
 
 .modal-dialog-box {
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 100%;
   max-width: 520px;
@@ -1200,7 +1200,7 @@ const breadcrumbItems = [
 .modal-dialog-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -1212,14 +1212,14 @@ const breadcrumbItems = [
   height: 28px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .btn-modal-close:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-dialog-body {
@@ -1231,7 +1231,7 @@ const breadcrumbItems = [
 
 .modal-desc-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
 }
@@ -1245,29 +1245,29 @@ const breadcrumbItems = [
 .modal-input-label {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-text-input {
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 14px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .modal-text-input:focus {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.1);
   outline: none;
 }
 
 .modal-dialog-footer {
   padding: 14px 22px 18px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: flex-end;
 }
@@ -1278,7 +1278,7 @@ const breadcrumbItems = [
   justify-content: center;
   height: 38px;
   padding: 0 20px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1288,10 +1288,10 @@ const breadcrumbItems = [
   transition: background-color 0.15s ease;
 }
 .btn-modal-primary:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Helpers */
-.font-mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; }
+.font-mono { font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace); }
 .mt-3 { margin-top: 12px; }
 </style>

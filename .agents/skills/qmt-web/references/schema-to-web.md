@@ -1,0 +1,77 @@
+# QMT Web — SQL Schema Representation Standard
+
+Always read the authoritative SQL schema before designing interfaces, fields, filters, tables, tabs, or payloads:
+- **Procurement**: `Procurment Module Schema/Designer 1 - Procurement-v4.sql`
+- **HR**: `HR/HR_Schema_final-v4.sql`
+- **Other Modules**: Inspect the domain's authoritative SQL / data model first.
+
+---
+
+## 1. Master–Child Relational Integrity (Zero Orphan Child Pages)
+
+Never isolate a `[LINE]` / 1:N child table (e.g., `PurchaseMethodThreshold`, `ProcurementUnitMember`) into a standalone flat directory page detached from its `[REF]` / `[DIST]` Aggregate Root (`PurchaseMethod`, `ProcurementUnit`).
+
+- **Unified Multi-Tab Directory (`<BaseTabs type="rounded" />`)**:
+  - **Tab 1**: Master Aggregate Root (showing statutory flags, governance badges, summary counts).
+  - **Tab 2**: Cross-entity Child Line Matrix (rosters, threshold bands, schedules across parents).
+  - **No Artificial Type Tabs**: Never split one SQL table into multiple directory tabs by a lookup column (`type_lookup_value_id`); keep a single directory table with a `Type` column and Filter selector.
+- **Tabular Create / Edit Forms (`<BaseTabs />` + `<DynamicSubTable />`)**:
+  - **Tab 1**: Master entity details.
+  - **Tab 2+**: Related 1:N child lines with reactive item counts in tab labels (e.g., `Unit Members (3)`), **never stacked below the master card on the same scrollable view**.
+  - On `Save` / `Submit` / `Request`, if Tab 1 fails validation while the user is on Tab 2+, auto-switch `activeTab` back to Tab 1 and highlight errors.
+- **1:1 SQL Naming Fidelity**: Keep page titles, sidebar labels, breadcrumbs, interfaces, and routes strictly faithful to the authoritative SQL table/entity names (`Purchase Methods`, `Procurement Categories`, `Procurement Units`, `Work Shifts & Shift Patterns`), never colloquial marketing phrases.
+
+---
+
+## 2. Schema-to-Creation Flow Decision Matrix (`<= 5` vs `> 5` Required Fields)
+
+Count **required `NOT NULL` user inputs** (excluding backend-managed columns):
+
+| Schema Tier | Criteria | Web Flow | Examples |
+| :--- | :--- | :--- | :--- |
+| **Tier 1: Simple Flat** | `<= 5` required user fields, no mandatory 1:N child tables | Opens `<QuickCreateModal />` (`3–5` fields, **zero** Rich Text/Textarea/Notes, **zero** "Save as draft", bottom-left **Expand Full Form** preserves typed state into `[Entity]Create.vue`) | `ProcurementCategory`, `ProcurementApprovalRoute`, `ProcurementAssignmentRule`, `ProcurementCommitteeMandate`, `LeaveType`, `JobPosition`, `EntityType` |
+| **Tier 2: Comprehensive** | `> 5` required fields or multi-rule configuration upfront | Bypass modal; `+ Create` navigates straight to `[Entity]Create.vue` | `ReceiptToleranceRule`, `MatchingToleranceRule`, `LeavePolicy`, `WorkCalendar` |
+| **Tier 3: 1:N Aggregate Root** | Master entity + 1:N child lines | Navigate straight to tabular `[Entity]Create.vue` (`Tab 1` Master, `Tab 2+` `<DynamicSubTable />` or `.address-cards-stack`) | `PurchaseMethod`, `ProcurementUnit`, `ProcurementPlan`, `WorkShift`, `Employee`, `CompanyEntity` |
+
+---
+
+## 3. Create Form Field Ordering, Controls & Zero Phantom Fields
+
+1. **Entity-First Cascading Field Order (Row 1)**:
+   - Forms **with** Name/Title: `Name / Title` in Slot 1 → **`Entity` (`entity_id`) in Slot 2** → `Requesting Department` (`organization_unit_id`, if present) in Slot 3.
+   - Forms **without** Name/Title: **`Entity` (`entity_id`) in Slot 1**.
+   - Scope forms strictly to the acting persona (e.g., Supplier Portal invoice forms expose supplier reference fields only—never buyer-owned `Match Mode`).
+2. **Strict 3-Column Form Grid (`.form-grid-3`) & Zero Section Titles/Descriptions**:
+   - Rows with 1 or 2 inputs keep natural 1/3 or 2/3 widths (do not stretch lone inputs full-width).
+   - **No Section Titles or Descriptions on Create Cards**: Never put `<h2>` titles or `<p>` descriptions at the top of standard Create/Edit `.form-card` sections. Only `<BaseCollapsible>` cards carry a title (title-only, zero description), and `<DynamicSubTable>` sections may occasionally include a title and brief description. In the rare case a visual divider inside a normal create card is truly unavoidable, use at most a small-font tertiary title only (`12px`–`13px`, `#737373`, zero description).
+3. **Zero Backend-Managed / Derived Fields on Create**:
+   - Omit backend-minted sequences (`code`, `*_number`, `revision_number`), workflow status lookups (`*_status_lookup_value_id`), audit actor/time stamps (`submitted_at`, `approved_at`, `verified_at`, `evaluated_by`, `received_by`), computed totals (`subtotal`, `grand_total`, `overall_score`), and active/inactive `state` toggles from Create forms.
+4. **Strict `FormCheckboxCard` Real-Boolean Rule**:
+   - Use `<FormCheckboxCard :expand-when-checked="true" />` **ONLY** when SQL has an actual `bool` column that gates dependent companion inputs (e.g. `RfqTenderDetail.bid_bond_required` gating bond %, amount, validity).
+   - **Never invent synthetic booleans** for nullable columns (`minimum_amount`, `maximum_amount`, `expires_at`, `document_fee`) — render nullable columns directly as plain optional inputs.
+   - **Plain standalone SQL booleans** without dependent inputs go in a dedicated bottom 2-column `.controls-checkbox-grid` (`gap: 20px 16px`) directly on the white card surface (no `#FAFAFA` box), never squeezed inline beside text/date inputs.
+5. **Narratives vs Notes**:
+   - Full Create pages: ALWAYS put narrative/description columns inside a separate collapsed/collapsible accordion card below (`overflow: hidden; border-radius: 12px;`) using `<FormRichText />` **with NO `label` prop, NO placeholder text inside the box, and keeping `0 / 5,000 Characters` intact**. Header title is a single explanatory phrase (`Description`, `Mandate Guidelines`).
+   - Modals / `#expand-modal`: ALWAYS use `<FormTextarea />` with zero placeholder, placed **at the bottom** below structured inputs/checkboxes.
+6. **Action Button Vocabulary (`Create` + `Save` | `Submit` | `Request`)**:
+   - Always name entity creation buttons **`Create [Entity]`** (never `"Add [Entity]"` — `"Add Row"` is valid **only** below `<DynamicSubTable />`).
+   - Top-right Create CTA strictly reads **`Save`**, **`Submit`**, or **`Request`** (zero icons, zero multi-word variants). If the schema supports `draft`, add `[ ⋮ MoreVertical ("Save as Draft") ]` left of `Clear Form`.
+
+---
+
+## 4. Lookup Columns, Governance vs Operational Metrics & State vs Status
+
+1. **Governance vs Operational Directory Rule**:
+   - **Admin Multi-Entity Governance (`acceptForAll`, `acceptForThis`, `pending`, `reject`)**: Standard `<AppDataTable />`, **NO** top `<MetricCard />` KPIs.
+   - **Entity Operational / Workflow Lifecycle (`draft`, `submitted`, `approved`, `published`, etc.)**: **MANDATORY** 4-card `<MetricCard />` KPI grid above `<AppDataTable />`.
+2. **State vs Status Separation**:
+   - `"Active"` and `"Inactive"` belong **strictly to `state`** (`active` / `inactive`). A `Status` column (`status_lookup_value_id`, `employment_status`) MUST translate its values semantically (`Published`, `Confirmed`, `Verified`, `Under Review`) — never `"Active"`/`"Inactive"`.
+   - **Default Visibility Rule**: When a table has an explicit `Status` column, register `{ key: 'state', label: 'State', visible: false }` in `columns` (discoverable via Column Hider). When a table has **no** `Status` column, keep `State` `visible: true` by default.
+3. **Dual Representation for Lookup Columns**:
+   - Status & State → **Always `<BaseBadge :color="...">`**.
+   - Operational lookups (`mode`, `class`, `unit_type`, `enforcement`) → Weigh visual density: render low-salience taxonomy as quiet `#737373` tertiary text, and salient policy/mode distinctions as distinct semantic `<BaseBadge>` colors (`indigo` Mandatory, `blue` Permissive, `purple` specialized, `warning`, `error`, `success`, `primary` — **NEVER `gray` for active options**).
+   - Never badge raw numbers, counts, Yes/No text, or dates.
+4. **Atomic Columns & Foreign Entities**:
+   - Never combine unrelated fields in one cell (except Name + Code subtext in Lead column 1). No standalone `Code` column.
+   - Never render `<BaseAvatar>` for foreign-key people/entities in middle table columns (avatars appear **only** on an entity's own directory lead column).
+   - **Complex Cascading 1:N Entities** (e.g. multi-level Addresses): Use Stacked Card Repeater (`.address-cards-stack`) instead of a cramped sub-table.

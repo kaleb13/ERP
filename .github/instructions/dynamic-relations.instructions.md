@@ -43,7 +43,7 @@ Reference URLs:
      - **Fast Data Entry (Enter Key Traversal)**: Pressing `Enter` on any editable cell commits the value and automatically advances focus to the same column on the row below, automatically appending a fresh row if currently on the final row.
    - **Unified Table Cell Variants**:
      - *Text / Lead Text*: Edge-to-edge text cell with optional supporting subtitle (`.cell-supporting-text` in `#737373`).
-     - *Number Input*: Tabular numbers, right-aligned edge-to-edge cell input.
+     - *Number Input*: Strictly **left-aligned** edge-to-edge cell input (`text-align: left`, tabular numbers) matching text inputs and `<FormInput type="number" />`, with custom QMT `ChevronUp` / `ChevronDown` steppers and live `min`/`max` range feedback. **NEVER** set `align: 'right'` on editable number columns in `<DynamicSubTable />`.
      - *Select Dropdown (`<FormSelect variant="cell" :teleport="true" />`)*: Mandatory use of the authoritative product `<FormSelect>` component with edge-to-edge cell variant, body teleportation to prevent table overflow clipping, search filtering, option grouping, and right-aligned checkmarks (`<Check :size="16" />`). Never render raw `<select>` elements.
      - *Checkbox Cell (`<FormCheckbox />`)*: Product checkbox centered in the cell for boolean attributes.
      - *Date Cell*: Edge-to-edge date input (`.cell-grid-date`).

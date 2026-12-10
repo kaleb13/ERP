@@ -12,6 +12,9 @@ import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 
 import {
   clientAssignmentsData,
@@ -22,6 +25,29 @@ import {
 } from './clientAssignmentData';
 
 const router = useRouter();
+const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const handleBulkDeleteAssignments = async () => {
+  const count = selectedIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? clientAssignmentsData.value.find(a => a.id === selectedIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Client Assignment' : 'Client Assignments',
+    entityName: single ? `${single.code} — ${single.employee_name}` : `${count} selected client assignments`,
+    count
+  });
+  if (!ok) return;
+  selectedIds.value.forEach(id => deleteClientAssignment(id));
+  toast.success(`Deleted ${count} client assignment${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
+
+const handleBulkExportAssignments = () => {
+  const count = selectedIds.value.length;
+  toast.success(`Exported ${count} client assignment${count === 1 ? '' : 's'}.`);
+  selectedIds.value = [];
+};
 
 // ─── BREADCRUMB (Rule 3: Exact Sidebar Page Name Only) ────────────────────
 const breadcrumbs = [
@@ -579,13 +605,27 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
         </div>
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedIds.length > 0"
+      :selected-count="selectedIds.length"
+      :total-count="filteredAssignments.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedIds = filteredAssignments.map(a => a.id))"
+      @delete="handleBulkDeleteAssignments"
+      @export="handleBulkExportAssignments"
+      @clear="selectedIds = []"
+    />
   </div>
 </template>
 
 <style scoped>
 .client-assignments-page {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -613,13 +653,13 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 /* Tabs */
 .tabs-container {
   display: flex;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* Table Card */
 .table-card-wrapper {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   overflow: hidden;
@@ -632,7 +672,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   gap: 6px;
   height: 34px;
   padding: 0 14px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -653,14 +693,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   gap: 8px;
   height: 34px;
   padding: 0 10px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   width: 320px;
 }
 
 .search-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .search-input {
@@ -668,7 +708,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   background: transparent;
   outline: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   width: 100%;
 }
 
@@ -681,12 +721,12 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .erp-table th {
   height: 34px;
   padding: 8px 14px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   user-select: none;
 }
 
@@ -694,17 +734,17 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   height: 44px;
   padding: 8px 14px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .erp-table-row:hover td {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected td {
-  background-color: #eff6ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .th-checkbox,
@@ -737,23 +777,23 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-name-primary:hover {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  font-family: monospace;
-  color: #737373;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Tertiary text */
 .tertiary-text {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Actions Menu */
@@ -774,17 +814,17 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .action-menu-dropdown {
@@ -793,8 +833,8 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   top: 100%;
   margin-top: 4px;
   width: 200px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -814,30 +854,30 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   background: transparent;
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.12s;
 }
 
 .menu-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .menu-item-warning:hover {
-  background-color: #fffbeb;
-  color: #d97706;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .menu-item-danger:hover {
-  background-color: #fef2f2;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .menu-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 3px 0;
 }
 
@@ -855,19 +895,19 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .empty-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .empty-title {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
@@ -884,7 +924,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .detail-modal-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 12px;
   width: 100%;
   max-width: 680px;
@@ -900,7 +940,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   align-items: flex-start;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .detail-header-info {
@@ -911,10 +951,10 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 
 .detail-code-badge {
   display: inline-block;
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   font-size: 11.5px;
-  color: #0b529c;
-  background-color: #eff6ff;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 2px 8px;
   border-radius: 4px;
   width: fit-content;
@@ -923,26 +963,26 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .detail-title {
   font-size: 17px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .detail-sub {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-modal-close {
   background: none;
   border: none;
   font-size: 24px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   line-height: 1;
 }
 
 .btn-modal-close:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-modal-body {
@@ -968,12 +1008,12 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .info-label {
   font-size: 11.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-value {
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-section-block {
@@ -985,15 +1025,15 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .section-block-title {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .section-notes-text {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 10px 14px;
   border-radius: 6px;
   margin: 0;
@@ -1008,7 +1048,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 
 .sub-table-count {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-table {
@@ -1019,22 +1059,22 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 
 .sub-table th {
   padding: 6px 10px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .sub-table td {
   padding: 6px 10px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #404040;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-sub-empty {
   text-align: center;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   padding: 16px 0 !important;
 }
 
@@ -1046,8 +1086,8 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .pill-settled {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
 }
 
 /* Modal Footer */
@@ -1057,29 +1097,29 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px;
-  background-color: #fafafa;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-secondary {
   height: 34px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
 .btn-modal-secondary:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-modal-primary {
   height: 34px;
   padding: 0 16px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13px;

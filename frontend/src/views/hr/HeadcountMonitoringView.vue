@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { 
-  ArrowUpDown, MoreVertical, Eye
+  ArrowDown, ArrowUp, MoreVertical, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import MetricCard from '../../components/MetricCard.vue';
@@ -9,6 +9,8 @@ import BaseBadge from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { useToast } from '../../composables/useToast';
 
 // ─── Types & Models ───
 export interface HeadcountGateRecord {
@@ -194,6 +196,13 @@ const toggleRowSelection = (id: number) => {
   }
 };
 
+const { toast: monitorToast } = useToast();
+const handleBulkExportHeadcount = () => {
+  const count = selectedRows.value.length;
+  monitorToast.success(`Exported ${count} headcount record${count === 1 ? '' : 's'}.`);
+  selectedRows.value = [];
+};
+
 const isColumnVisible = (key: string) => {
   const col = tableColumns.value.find(c => c.key === key);
   return col ? col.visible !== false : true;
@@ -328,7 +337,7 @@ const paginatedRecords = computed(() => {
             <th v-if="isColumnVisible('unit_name')" class="col-unit sortable" @click="currentSort = 'unit_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
               <div class="th-content">
                 <span>Organization Units</span>
-                <ArrowUpDown v-if="currentSort === 'unit_name'" :size="12" class="sort-icon active-sort" />
+                <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'unit_name'" :size="16" class="sort-icon active-sort" />
               </div>
             </th>
 
@@ -448,6 +457,20 @@ const paginatedRecords = computed(() => {
         </tbody>
       </table>
     </AppDataTable>
+
+    <TableFloatingBar
+      :show="selectedRows.length > 0"
+      :selected-count="selectedRows.length"
+      :total-count="filteredRecords.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-delete="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedRows = filteredRecords.map(r => r.id))"
+      @export="handleBulkExportHeadcount"
+      @clear="selectedRows = []"
+    />
   </div>
 </template>
 
@@ -485,8 +508,8 @@ const paginatedRecords = computed(() => {
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
 }
 
@@ -499,16 +522,16 @@ const paginatedRecords = computed(() => {
 .filter-label {
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .filter-select {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   outline: none;
 }
@@ -525,9 +548,9 @@ const paginatedRecords = computed(() => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   user-select: none;
 }
 
@@ -542,28 +565,28 @@ const paginatedRecords = computed(() => {
 }
 
 .sort-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .sort-icon.active-sort {
-  color: #0B529C;
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #404040;
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .erp-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 /* Col Widths */
@@ -613,12 +636,12 @@ const paginatedRecords = computed(() => {
 
 .table-name-primary {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13.5px;
 }
 
 .text-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Progress Cell (Image 2) */
@@ -638,19 +661,19 @@ const paginatedRecords = computed(() => {
 }
 
 .numbers-ratio {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .numbers-pct {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
 }
 
 .progress-bar-track {
   width: 100%;
   height: 5px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -662,7 +685,7 @@ const paginatedRecords = computed(() => {
 }
 
 .progress-bar-fill.fill-active {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .progress-bar-fill.fill-locked {
@@ -681,7 +704,7 @@ const paginatedRecords = computed(() => {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -690,8 +713,8 @@ const paginatedRecords = computed(() => {
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .actions-menu-popup {
@@ -699,8 +722,8 @@ const paginatedRecords = computed(() => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   min-width: 140px;
@@ -718,7 +741,7 @@ const paginatedRecords = computed(() => {
   width: 100%;
   padding: 6px 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -727,7 +750,7 @@ const paginatedRecords = computed(() => {
 }
 
 .action-menu-item:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Pagination Bar (Image 2) */
@@ -736,15 +759,15 @@ const paginatedRecords = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .pagination-info {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pagination-per-page {
@@ -756,12 +779,12 @@ const paginatedRecords = computed(() => {
 .per-page-select {
   height: 28px;
   padding: 0 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .pagination-controls {
@@ -774,9 +797,9 @@ const paginatedRecords = computed(() => {
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -791,23 +814,23 @@ const paginatedRecords = computed(() => {
   height: 28px;
   padding: 0 6px;
   font-size: 12px;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .btn-page-number.page-active {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   font-weight: 500;
 }
 
 .page-ellipsis {
   padding: 0 4px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 /* Empty State */
@@ -826,13 +849,13 @@ const paginatedRecords = computed(() => {
 .empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 </style>

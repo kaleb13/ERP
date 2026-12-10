@@ -26,6 +26,7 @@
 import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { PanelLeft, Check, Clock, X, ShieldCheck, AlertCircle } from 'lucide-vue-next';
 import AppButton from './AppButton.vue';
+import BaseTooltip from './BaseTooltip.vue';
 import FormSelect from './FormSelect.vue';
 import FormTextarea from './FormTextarea.vue';
 
@@ -43,6 +44,7 @@ export interface ApprovalWorkflowStep {
 export interface ApprovalResolutionOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 export interface ApprovalStatusSummary {
@@ -86,6 +88,10 @@ const props = withDefaults(
     submitLabel?: string;
     /** Loading state on Submit Decision button */
     submitting?: boolean;
+    /** Disable Submit Decision button when a prerequisite (e.g. Policy Exception) is unmet */
+    submitDisabled?: boolean;
+    /** Tooltip shown when Submit Decision is disabled */
+    submitDisabledReason?: string;
     /** Summary card displayed in Section 1 when `canDecide` is false */
     statusSummary?: ApprovalStatusSummary | null;
     /** Fallback plain note when `canDecide` is false and no `statusSummary` is passed */
@@ -112,11 +118,13 @@ const props = withDefaults(
     resolutionPlaceholder: 'Select Resolution',
     resolutionError: '',
     remark: '',
-    remarkPlaceholder: 'Enter your decision reason...',
+    remarkPlaceholder: '',
     remarkError: '',
     destructiveResolutions: () => ['reject', 'rejected'],
     submitLabel: 'Submit Decision',
     submitting: false,
+    submitDisabled: false,
+    submitDisabledReason: '',
     statusSummary: null,
     waitingNote: '',
     stepsTitle: 'Approval Steps',
@@ -146,10 +154,10 @@ const trackPositions = ref<{
 }>({ circles: [], lines: [] });
 
 const STEP_HEX: Record<ApprovalStepState, string> = {
-  done: '#0b529c',
-  active: '#fe9a00',
-  queued: '#d4d4d4',
-  error: '#e7000b'
+  done: 'var(--alias-color-background-brand-blue, #0b529c)',
+  active: 'var(--alias-color-background-warning-default, #fe9a00)',
+  queued: 'var(--alias-color-border-primary, #d4d4d4)',
+  error: 'var(--alias-color-background-error-strong, #e7000b)'
 };
 
 const connectorStyle = (index: number) => {
@@ -293,16 +301,25 @@ onUnmounted(() => {
 
             <slot name="decision-extra" />
 
-            <AppButton
-              :variant="destructiveResolutions.includes(resolution) ? 'destructive' : 'primary'"
-              size="md"
-              class="btn-submit-decision"
-              :loading="submitting"
-              :disabled="submitting"
-              @click="emit('submit')"
+            <BaseTooltip
+              :text="submitDisabledReason"
+              :disabled="!submitDisabled || !submitDisabledReason"
+              placement="top"
+              theme="dark"
+              :arrow="true"
+              :delay="80"
             >
-              {{ submitLabel }}
-            </AppButton>
+              <AppButton
+                :variant="destructiveResolutions.includes(resolution) ? 'destructive' : 'primary'"
+                size="md"
+                class="btn-submit-decision"
+                :loading="submitting"
+                :disabled="submitting || submitDisabled"
+                @click="emit('submit')"
+              >
+                {{ submitLabel }}
+              </AppButton>
+            </BaseTooltip>
           </div>
         </section>
 
@@ -487,7 +504,7 @@ onUnmounted(() => {
 }
 
 .rail-card {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
@@ -514,8 +531,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background-color: #ffffff;
-  border: 1px solid #d4d4d4;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
   font-family: inherit;
@@ -540,7 +557,7 @@ onUnmounted(() => {
 
 .btn-focus:hover,
 .btn-sidebar-collapsed:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: #bdbdbd;
 }
 
@@ -600,28 +617,28 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background-color: #fafafa;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .status-signoff-approved {
-  background-color: #ecfdf5;
-  border-color: #a7f3d0;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 
 .status-signoff-rejected {
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 
 .status-signoff-returned {
-  background-color: #fffbeb;
-  border-color: #fde68a;
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 
 .status-signoff-waiting {
-  background-color: #fafafa;
-  border-color: #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .seal-header {
@@ -634,8 +651,8 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 9999px;
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -643,31 +660,31 @@ onUnmounted(() => {
 }
 
 .seal-wrap-approved {
-  border-color: #6ee7b7;
+  border-color: var(--alias-color-border-success, #5ee9b5);
 }
 
 .seal-wrap-rejected {
-  border-color: #fca5a5;
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 
 .seal-wrap-returned {
-  border-color: #fcd34d;
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 
 .seal-icon-approved {
-  color: #009966;
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .seal-icon-rejected {
-  color: #e7000b;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .seal-icon-returned {
-  color: #e17100;
+  color: var(--alias-color-icon-warning, #e17100);
 }
 
 .seal-icon-waiting {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .seal-titles {
@@ -679,29 +696,29 @@ onUnmounted(() => {
 .seal-heading {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .seal-heading-approved {
-  color: #065f46;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-heading-rejected {
-  color: #b91c1c;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .seal-heading-returned {
-  color: #b45309;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .seal-meta-date {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .signatory-row {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
 }
@@ -715,17 +732,17 @@ onUnmounted(() => {
 .signatory-name {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .approval-quote-box {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
 }
@@ -733,7 +750,7 @@ onUnmounted(() => {
 .approval-quote-text {
   font-size: 12px;
   line-height: 18px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -844,7 +861,7 @@ onUnmounted(() => {
 }
 
 .step-quote-box {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
@@ -858,7 +875,7 @@ onUnmounted(() => {
 }
 
 .is-muted {
-  color: #a1a1a1 !important;
+  color: var(--alias-color-text-tertiary, #a1a1a1) !important;
 }
 
 @media (max-width: 1100px) {

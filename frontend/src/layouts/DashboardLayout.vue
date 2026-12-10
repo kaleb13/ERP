@@ -1,9 +1,26 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { 
-  Search, Maximize, Moon, Languages, Bell, ChevronDown, PanelLeft
+  Search, Maximize, Minimize, Moon, Sun, Languages, Bell, ChevronDown, PanelLeft, X
 } from 'lucide-vue-next';
 import AppSidebar from '../components/AppSidebar.vue';
+import BaseAvatar from '../components/BaseAvatar.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
+import GlobalSearchPopover from '../components/GlobalSearchPopover.vue';
+import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
+import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
+import { useTheme } from '../composables/useTheme';
+import { useFullscreen, useLocale } from '../composables/useFullscreen';
+import { useToast } from '../composables/useToast';
+import {
+  searchGlobalCatalog,
+  type GlobalSearchItem
+} from '../utils/globalSearchCatalog';
+import { evaluateCalculator, type CalculationResult } from '../utils/quickCalculator';
+
+const router = useRouter();
+const { toast } = useToast();
 
 // Sidebar collapse state
 const isSidebarCollapsed = ref(false);
@@ -11,6 +28,133 @@ const isSidebarCollapsed = ref(false);
 const toggleSidebar = () => {
   isSidebarCollapsed.value = !isSidebarCollapsed.value;
 };
+
+// Global QMT Light / Dark theme state
+const { isDark, toggleTheme } = useTheme();
+
+// Fullscreen toggle (native browser Fullscreen API)
+const { isFullscreen, toggleFullscreen } = useFullscreen();
+const handleToggleFullscreen = async () => {
+  const ok = await toggleFullscreen();
+  if (!ok) {
+    toast.warning('Fullscreen mode is blocked by your browser.');
+  }
+};
+
+// Language selector dropdown
+const { locale, setLocale } = useLocale();
+const languageMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-lang', sectionLabel: 'Display Language' },
+  {
+    key: 'en',
+    label: 'English (US)',
+    selected: locale.value === 'en',
+    onClick: () => {
+      setLocale('en');
+      toast.info('Language set to English (US).');
+    }
+  },
+  {
+    key: 'am',
+    label: 'አማርኛ (Amharic)',
+    selected: locale.value === 'am',
+    onClick: () => {
+      setLocale('am');
+      toast.info('Language set to Amharic (preview).');
+    }
+  }
+]);
+
+// Global quick-jump search across every module and page (⌘K / Ctrl+K)
+const searchInputRef = ref<HTMLInputElement | null>(null);
+const searchWrapRef = ref<HTMLElement | null>(null);
+const globalSearch = ref('');
+const isSearchOpen = ref(false);
+const activeSearchIdx = ref(0);
+
+const searchResults = computed(() => searchGlobalCatalog(globalSearch.value, 14));
+const calcResult = computed(() => evaluateCalculator(globalSearch.value));
+const totalSelectableCount = computed(
+  () => (calcResult.value ? 1 : 0) + searchResults.value.length
+);
+
+const copyCalculationResult = async (calc: CalculationResult) => {
+  try {
+    await navigator.clipboard.writeText(calc.rawValue);
+    toast.success(`Copied ${calc.formatted} to clipboard.`);
+  } catch {
+    toast.info(`Result: ${calc.formatted}`);
+  }
+  isSearchOpen.value = false;
+  searchInputRef.value?.blur();
+};
+
+const navigateSearchItem = (item: GlobalSearchItem) => {
+  globalSearch.value = '';
+  isSearchOpen.value = false;
+  searchInputRef.value?.blur();
+  if (!item.subscribed) {
+    toast.info(`${item.label} is not subscribed in your deployment.`);
+    return;
+  }
+  router.push(item.to);
+};
+
+const handleSearchKeydown = (e: KeyboardEvent) => {
+  if (!isSearchOpen.value) return;
+  if (e.key === 'Escape') {
+    isSearchOpen.value = false;
+    searchInputRef.value?.blur();
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (totalSelectableCount.value > 0) {
+      activeSearchIdx.value = (activeSearchIdx.value + 1) % totalSelectableCount.value;
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (totalSelectableCount.value > 0) {
+      activeSearchIdx.value =
+        (activeSearchIdx.value - 1 + totalSelectableCount.value) % totalSelectableCount.value;
+    }
+  } else if (e.key === 'Enter') {
+    if (calcResult.value && activeSearchIdx.value === 0) {
+      e.preventDefault();
+      copyCalculationResult(calcResult.value);
+      return;
+    }
+    const pageIdx = activeSearchIdx.value - (calcResult.value ? 1 : 0);
+    const chosen = searchResults.value[pageIdx];
+    if (chosen) {
+      e.preventDefault();
+      navigateSearchItem(chosen);
+    }
+  }
+};
+
+const handleGlobalKeydown = (e: KeyboardEvent) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    searchInputRef.value?.focus();
+    isSearchOpen.value = true;
+    activeSearchIdx.value = 0;
+  }
+};
+
+const handleSearchOutsideClick = (e: MouseEvent) => {
+  if (isSearchOpen.value && searchWrapRef.value && !searchWrapRef.value.contains(e.target as Node)) {
+    isSearchOpen.value = false;
+  }
+};
+
+onMounted(() => {
+  window.addEventListener('keydown', handleGlobalKeydown);
+  document.addEventListener('mousedown', handleSearchOutsideClick);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown);
+  document.removeEventListener('mousedown', handleSearchOutsideClick);
+});
 </script>
 
 <template>
@@ -33,35 +177,129 @@ const toggleSidebar = () => {
         </div>
         
         <div class="topbar-center">
-          <div class="search-wrap">
+          <div ref="searchWrapRef" class="search-wrap">
             <Search :size="20" class="search-icon" />
-            <input type="text" placeholder="Search Everything..." class="search-input" />
+            <input
+              ref="searchInputRef"
+              v-model="globalSearch"
+              type="text"
+              placeholder="Search Everything..."
+              class="search-input"
+              aria-label="Search Everything"
+              @focus="isSearchOpen = true; activeSearchIdx = 0"
+              @input="isSearchOpen = true; activeSearchIdx = 0"
+              @keydown="handleSearchKeydown"
+            />
+            <button
+              v-if="globalSearch"
+              type="button"
+              class="search-clear-btn"
+              aria-label="Clear search"
+              @click="globalSearch = ''; activeSearchIdx = 0; searchInputRef?.focus()"
+            >
+              <X :size="14" />
+            </button>
             <div class="search-shortcut" title="Press ⌘K or Ctrl+K to search">
               <span class="shortcut-cmd">⌘</span>
               <span class="shortcut-key">K</span>
             </div>
+
+            <GlobalSearchPopover
+              v-if="isSearchOpen"
+              :query="globalSearch"
+              :results="searchResults"
+              :calc-result="calcResult"
+              v-model:active-index="activeSearchIdx"
+              variant="topbar"
+              @select-item="navigateSearchItem"
+              @copy-calculation="copyCalculationResult"
+            />
           </div>
         </div>
 
         <div class="topbar-right">
-          <button class="header-action-btn" title="Fullscreen"><Maximize :size="24" /></button>
-          <button class="header-action-btn" title="Dark Mode"><Moon :size="24" /></button>
-          <button class="header-action-btn" title="Language"><Languages :size="24" /></button>
-          <button class="header-action-btn relative" title="Notifications">
-            <Bell :size="24" />
-            <span class="notification-badge">2</span>
+          <button
+            type="button"
+            class="header-action-btn"
+            :class="{ 'is-active': isFullscreen }"
+            :title="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
+            :aria-label="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
+            :aria-pressed="isFullscreen"
+            @click="handleToggleFullscreen"
+          >
+            <Minimize v-if="isFullscreen" :size="22" />
+            <Maximize v-else :size="22" />
           </button>
+          <button
+            type="button"
+            class="header-action-btn"
+            :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            :aria-label="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            :aria-pressed="isDark"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" :size="22" />
+            <Moon v-else :size="22" />
+          </button>
+          <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="header-action-btn"
+                :class="{ 'is-active': isOpen }"
+                title="Language"
+                aria-label="Select display language"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <Languages :size="22" />
+              </button>
+            </template>
+          </BaseDropdownMenu>
+          <TopbarNotificationMenu align="right">
+            <template #trigger="{ toggle, isOpen, unreadCount }">
+              <button
+                type="button"
+                class="header-action-btn relative"
+                :class="{ 'is-active': isOpen }"
+                title="Notifications"
+                aria-label="Open notifications"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <Bell :size="22" />
+                <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
+              </button>
+            </template>
+          </TopbarNotificationMenu>
           
           <div class="topbar-divider"></div>
           
-          <div class="profile-wrapper">
-            <div class="avatar-container">
-              <img src="https://i.pravatar.cc/100?img=5" alt="Marta Tadesse" class="avatar-img" />
-              <span class="status-indicator"></span>
-            </div>
-            <span class="profile-name-text">Marta Tadesse</span>
-            <ChevronDown :size="16" class="profile-chevron" />
-          </div>
+          <TopbarProfileMenu
+            name="Marta Tadesse"
+            email="martatadesse@haleta.com"
+            align="right"
+          >
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="profile-wrapper"
+                :class="{ 'is-open': isOpen }"
+                aria-label="Open profile menu"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <BaseAvatar
+                  src="https://i.pravatar.cc/100?img=5"
+                  name="Marta Tadesse"
+                  size="sm"
+                  status="online"
+                />
+                <span class="profile-name-text">Marta Tadesse</span>
+                <ChevronDown :size="16" class="profile-chevron" :class="{ 'is-rotated': isOpen }" />
+              </button>
+            </template>
+          </TopbarProfileMenu>
         </div>
       </header>
 
@@ -80,7 +318,7 @@ const toggleSidebar = () => {
   height: 100dvh;
   width: 100%;
   max-width: 100vw;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   overflow: hidden;
   font-family: 'Inter', sans-serif;
 }
@@ -96,7 +334,7 @@ const toggleSidebar = () => {
   min-width: 0;
   min-height: 0;
   overflow: hidden; 
-  background-color: #fafafa; 
+  background-color: var(--alias-color-background-primary, #fafafa); 
 }
 
 /* TOP BAR (Figma Node 4237:9495) */
@@ -105,7 +343,7 @@ const toggleSidebar = () => {
   min-height: 72px;
   max-height: 72px;
   flex-shrink: 0;
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
@@ -121,7 +359,7 @@ const toggleSidebar = () => {
 }
 
 .sidebar-toggle-btn {
-  background-color: var(--alias-color-background-secondary, #f5f5f5);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   border: none;
   color: var(--alias-color-icon-tertiary, #737373);
   cursor: pointer;
@@ -135,7 +373,7 @@ const toggleSidebar = () => {
   position: relative;
 }
 .sidebar-toggle-btn:hover {
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
+  background-color: var(--alias-color-background-active, #e5e5e5);
   color: var(--alias-color-icon-secondary, #404040);
 }
 
@@ -152,7 +390,7 @@ const toggleSidebar = () => {
   max-width: 562px;
   display: flex;
   align-items: center;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-full, 9999px);
   padding: 10px var(--alias-spacing-xl, 16px);
@@ -161,8 +399,26 @@ const toggleSidebar = () => {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .search-wrap:focus-within {
-  border-color: #d4d4d4;
-  box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  box-shadow: 0 1px 2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
+}
+
+.search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-icon-tertiary, #737373);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.search-clear-btn:hover {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .search-icon {
@@ -186,7 +442,7 @@ const toggleSidebar = () => {
   margin: 0;
 }
 .search-input::placeholder {
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .search-shortcut {
@@ -231,7 +487,7 @@ const toggleSidebar = () => {
 }
 
 .header-action-btn {
-  background: #ffffff;
+  background: transparent;
   border: none;
   color: var(--alias-color-icon-tertiary, #737373);
   cursor: pointer;
@@ -245,9 +501,17 @@ const toggleSidebar = () => {
   position: relative;
   padding: 0;
 }
-.header-action-btn:hover {
-  background-color: var(--alias-color-background-secondary, #f5f5f5);
+.header-action-btn:hover,
+.header-action-btn.is-active {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
+}
+.header-action-btn.is-theme-dark {
+  color: var(--alias-color-icon-warning, #ffb900);
+}
+.header-action-btn.is-theme-dark:hover {
+  background-color: var(--alias-color-background-hover, #262626);
+  color: var(--alias-color-text-warning, #ffd230);
 }
 
 .notification-badge {
@@ -281,15 +545,23 @@ const toggleSidebar = () => {
   align-items: center;
   gap: var(--alias-spacing-md, 8px);
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   border-radius: 8px;
   transition: background-color 0.15s ease;
 }
-.profile-wrapper:hover {
-  background-color: #f5f5f5;
+.profile-wrapper:hover,
+.profile-wrapper.is-open {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
-.profile-wrapper:hover .profile-chevron {
+.profile-wrapper:hover .profile-chevron,
+.profile-wrapper.is-open .profile-chevron {
   color: var(--alias-color-icon-secondary, #404040);
+}
+.profile-chevron.is-rotated {
+  transform: rotate(180deg);
 }
 
 .avatar-container {
@@ -313,8 +585,8 @@ const toggleSidebar = () => {
   right: 0;
   width: 8px;
   height: 8px;
-  background-color: #12b76a;
-  border: 1.5px solid #ffffff;
+  background-color: var(--qmt-avatar-status-online, #12b76a);
+  border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 4px;
 }
 
@@ -356,16 +628,16 @@ const toggleSidebar = () => {
 }
 
 .page-content::-webkit-scrollbar-thumb {
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 9999px;
 }
 
 .page-content::-webkit-scrollbar-thumb:hover {
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .page-content {
   scrollbar-width: thin;
-  scrollbar-color: #e2e8f0 transparent;
+  scrollbar-color: var(--alias-color-border-subtle, #e5e5e5) transparent;
 }
 </style>

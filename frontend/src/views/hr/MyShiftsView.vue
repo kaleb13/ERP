@@ -522,12 +522,12 @@ const navigateToSwaps = () => {
 }
 
 .shift-category-tag.tag-amber {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .shift-category-tag.tag-purple {
-  background-color: #f3e8ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #6b21a8;
 }
 
@@ -609,8 +609,8 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 7px;
-  background-color: #ffffff;
-  color: #0B529C;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   border: none;
   border-radius: 8px;
   font-size: 13px;
@@ -620,7 +620,7 @@ const navigateToSwaps = () => {
 }
 
 .btn-swap-hero:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   transform: translateY(-1px);
 }
 
@@ -630,8 +630,8 @@ const navigateToSwaps = () => {
   align-items: center;
   gap: 18px;
   padding: 20px 24px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -639,8 +639,8 @@ const navigateToSwaps = () => {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -649,13 +649,13 @@ const navigateToSwaps = () => {
 .rest-title {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .rest-sub {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
@@ -663,8 +663,8 @@ const navigateToSwaps = () => {
 .personal-metrics-bar {
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 14px 24px;
 }
@@ -678,32 +678,32 @@ const navigateToSwaps = () => {
 
 .pm-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .pm-value {
   font-size: 22px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .pm-sub {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pm-divider {
   width: 1px;
   height: 42px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 0 16px;
 }
 
 /* ─── Timetable Clean Card ─── */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 20px 24px;
   display: flex;
@@ -722,12 +722,12 @@ const navigateToSwaps = () => {
 .card-title {
   font-size: 16px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
@@ -735,10 +735,10 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 4px 8px;
   border-radius: 8px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-nav {
@@ -747,36 +747,36 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-nav:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .week-range-text {
   font-size: 12.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-this-week {
   padding: 2px 8px;
   background: transparent;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-this-week:hover {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 /* ─── 7-Days Schedule Grid ─── */
@@ -799,8 +799,8 @@ const navigateToSwaps = () => {
 }
 
 .day-slot-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -809,17 +809,17 @@ const navigateToSwaps = () => {
 }
 
 .day-slot-card:hover {
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .day-slot-today {
-  border: 2px solid #0B529C;
-  background-color: #fbfdff;
+  border: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .day-slot-weekend {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .day-slot-header {
@@ -827,8 +827,8 @@ const navigateToSwaps = () => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .day-slot-titles {
@@ -840,19 +840,19 @@ const navigateToSwaps = () => {
 .day-name-bold {
   font-size: 13px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date-sub {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .today-chip {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   padding: 2px 6px;
   border-radius: 4px;
@@ -875,12 +875,12 @@ const navigateToSwaps = () => {
 }
 
 .shift-pill-content.tag-amber {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .shift-pill-content.tag-purple {
-  background-color: #f3e8ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #6b21a8;
 }
 
@@ -918,18 +918,18 @@ const navigateToSwaps = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .status-live {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .status-upcoming {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   opacity: 0.8;
 }
 
@@ -937,20 +937,20 @@ const navigateToSwaps = () => {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Rest Pill */
 .rest-pill-content {
   padding: 16px 8px;
   border-radius: 8px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rest-icon {
@@ -964,7 +964,7 @@ const navigateToSwaps = () => {
 
 .rest-sub-text {
   font-size: 10.5px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .unassigned-slot {
@@ -976,7 +976,7 @@ const navigateToSwaps = () => {
 
 .day-slot-footer {
   padding: 6px 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: center;
 }
@@ -989,17 +989,17 @@ const navigateToSwaps = () => {
   justify-content: center;
   gap: 5px;
   background: transparent;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 6px;
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-slot-swap:hover {
-  background-color: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand, #83bff6);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 </style>

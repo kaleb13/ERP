@@ -682,7 +682,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -712,21 +712,21 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 500;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .role-pill-btn.is-active {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .role-icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .metrics-grid {
@@ -750,22 +750,22 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 
 .dept-filter-label {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dept-select {
   height: 32px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
 }
 
 .dept-select:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* ─── Table Cell Proportions (AGENTS.md Rule 8 & 9) ─── */
@@ -778,23 +778,23 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .row-selected {
-  background-color: #f0fdf4 !important;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5) !important;
 }
 
 .th-checkbox, .td-checkbox {
@@ -810,16 +810,16 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .font-numeric {
@@ -827,7 +827,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .text-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
   font-weight: 600;
 }
 
@@ -857,26 +857,26 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  color: #0b529c;
-  border-color: #0b529c;
-  background-color: #fafafa;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-popup-menu {
   position: absolute;
   right: 0;
   top: 32px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   padding: 4px;
   z-index: 100;
@@ -895,7 +895,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   background: none;
   border: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
   cursor: pointer;
@@ -903,24 +903,24 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .popup-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .popup-item.item-approve {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .popup-item.item-approve:hover {
-  background-color: #ecfdf5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
 }
 
 .popup-item.item-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .popup-item.item-danger:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 .btn-floating-batch {
@@ -945,41 +945,41 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .active-item-summary {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 12px 14px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .summary-code {
   font-size: 11px;
   font-weight: 600;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .summary-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 4px 0 2px;
 }
 
 .summary-emp {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
 .td-empty {
   text-align: center;
   padding: 36px 0;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-primary-register {
   height: 34px;
   padding: 0 16px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1002,8 +1002,8 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
   margin-bottom: 2px;
 }
@@ -1018,32 +1018,32 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 
 .sep-filter-title {
   font-weight: 500;
-  color: #1e40af;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .sep-filter-pill {
   font-size: 11.5px;
   font-weight: 600;
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   padding: 2px 8px;
   border-radius: 4px;
 }
 
 .sep-filter-emp {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sep-filter-dept {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12.5px;
 }
 
 .btn-clear-filter {
   background: transparent;
-  border: 1px solid #93c5fd;
-  color: #1d4ed8;
+  border: 1px solid var(--alias-color-border-brand, #83bff6);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 12px;
   font-weight: 500;
   padding: 4px 10px;
@@ -1053,8 +1053,8 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .btn-clear-filter:hover {
-  background-color: #dbeafe;
-  border-color: #60a5fa;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  border-color: var(--alias-color-border-brand, #83bff6);
 }
 
 /* ─── Register Modal Body ─── */
@@ -1073,22 +1073,22 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .form-compact-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .form-compact-textarea {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   font-family: inherit;
   resize: vertical;
 }
 
 .form-compact-textarea:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1098,8 +1098,8 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   margin-top: 4px;
 }

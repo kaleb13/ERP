@@ -18,6 +18,9 @@
        </div>
   3. SHARP EDGE PREVENTION: Ensure .clean-card and .clean-card.accordion-card declare
      `overflow: hidden; border-radius: 12px;` so child backgrounds never bleed past corners.
+  4. ZERO PLACEHOLDER TEXT (WEB + FIGMA PARITY): NEVER render placeholder or sample
+     description text inside the rich text editor box. Leave empty editors clean and
+     show only the bottom-left character counter pill (`0 / 5,000 Characters`).
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
@@ -45,7 +48,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   label: '',
-  placeholder: 'Type content here...',
+  placeholder: '',
   maxLength: 5000,
   showCharCount: true,
   minHeight: '220px',
@@ -266,7 +269,7 @@ onMounted(() => {
                 <span class="text-xs font-semibold">Heading 3</span>
               </button>
               <button type="button" class="dropdown-item" @click="handleHeadingSelect('blockquote', 'Quote')">
-                <span class="text-xs italic text-gray-500">Quote Block</span>
+                <span class="text-xs italic text-qmt-text-tertiary">Quote Block</span>
               </button>
             </div>
           </div>
@@ -483,13 +486,12 @@ onMounted(() => {
 
       <!-- Text Input Area (Uses primary background color per Figma node 5104:71401 / 8779:68714) -->
       <div class="qmt-rich-text-input-area">
-        <!-- Editable Rich Text Canvas -->
+        <!-- Editable Rich Text Canvas (strictly clean empty body; counter pill displays 0 / 5,000 Characters) -->
         <div
           ref="editorRef"
           contenteditable="true"
           class="qmt-rich-text-content"
           :style="{ minHeight: minHeight }"
-          :data-placeholder="placeholder"
           @input="handleInput"
           @focus="handleFocus"
           @blur="handleBlur"
@@ -538,13 +540,13 @@ onMounted(() => {
 }
 
 .required-star {
-  color: var(--primitive-color-red-600, #e7000b);
+  color: var(--alias-color-icon-error, #e7000b);
   margin-left: 2px;
 }
 
 /* Main Box (Figma Node 8779:68714: rounded 16px, subtle border #e5e5e5) */
 .qmt-rich-text-container {
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-2xl, 16px);
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -556,12 +558,12 @@ onMounted(() => {
 }
 
 .qmt-rich-text-container.is-focused {
-  border-color: var(--primitive-color-brand-blue-700, #0b529c);
-  box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.1);
+  border-color: var(--alias-color-border-brand, #83bff6);
+  box-shadow: 0 0 0 3px var(--qmt-color-focus-ring-brand, #e1eefd);
 }
 
 .qmt-rich-text-wrapper.has-error .qmt-rich-text-container {
-  border-color: var(--primitive-color-red-600, #e7000b);
+  border-color: var(--alias-color-border-error, #ffa2a2);
 }
 
 .qmt-rich-text-wrapper.is-disabled .qmt-rich-text-container {
@@ -572,7 +574,7 @@ onMounted(() => {
 
 /* Toolbar */
 .qmt-rich-text-toolbar {
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 8px 16px;
   display: flex;
@@ -636,7 +638,7 @@ onMounted(() => {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
@@ -670,7 +672,7 @@ onMounted(() => {
 
 .dropdown-item:hover {
   background-color: var(--alias-color-background-secondary, #f5f5f5);
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Separator Line */
@@ -798,7 +800,7 @@ onMounted(() => {
 }
 
 .qmt-char-count-pill {
-  background-color: var(--alias-color-generic-white, #ffffff);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-full, 9999px);
   padding: 4px 14px;
@@ -822,7 +824,7 @@ onMounted(() => {
 
 .qmt-field-error-text {
   font-size: 12px;
-  color: var(--primitive-color-red-600, #e7000b);
+  color: var(--alias-color-icon-error, #e7000b);
   margin-top: 4px;
 }
 

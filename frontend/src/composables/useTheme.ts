@@ -1,0 +1,96 @@
+import { ref, computed } from 'vue';
+
+export type ThemeMode = 'light' | 'dark';
+
+const STORAGE_KEY = 'haleta-theme';
+const SWITCHING_CLASS = 'qmt-theme-switching';
+
+let rafOuter: number | null = null;
+let rafInner: number | null = null;
+
+function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  const attr = document.documentElement.getAttribute('data-theme');
+  return attr === 'dark' ? 'dark' : 'light';
+}
+
+const theme = ref<ThemeMode>(getInitialTheme());
+
+/**
+ * Applies the active theme token set atomically.
+ * When `unified` is true (user-initiated switch), CSS transitions are temporarily
+ * suppressed across all elements for one paint frame so components with different
+ * hover/focus transition durations (0ms, 120ms, 150ms, 200ms, 300ms) never lag
+ * behind one another during light <-> dark switching.
+ */
+function applyTheme(mode: ThemeMode, unified = false) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+
+  if (unified) {
+    if (rafOuter !== null) {
+      cancelAnimationFrame(rafOuter);
+      rafOuter = null;
+    }
+    if (rafInner !== null) {
+      cancelAnimationFrame(rafInner);
+      rafInner = null;
+    }
+    root.classList.add(SWITCHING_CLASS);
+  }
+
+  root.setAttribute('data-theme', mode);
+  root.classList.toggle('dark', mode === 'dark');
+  root.style.colorScheme = mode;
+
+  if (unified) {
+    // Force a single synchronous style flush while transitions are disabled
+    void window.getComputedStyle(root).backgroundColor;
+    rafOuter = requestAnimationFrame(() => {
+      rafOuter = null;
+      rafInner = requestAnimationFrame(() => {
+        rafInner = null;
+        root.classList.remove(SWITCHING_CLASS);
+      });
+    });
+  }
+}
+
+// Synchronize DOM immediately on module load (no transition flash)
+applyTheme(theme.value, false);
+
+export function useTheme() {
+  const isDark = computed(() => theme.value === 'dark');
+
+  const setTheme = (mode: ThemeMode) => {
+    if (theme.value === mode && document.documentElement.getAttribute('data-theme') === mode) {
+      return;
+    }
+    theme.value = mode;
+    applyTheme(mode, true);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage write errors
+    }
+  };
+
+  const toggleTheme = () => {
+    setTheme(theme.value === 'dark' ? 'light' : 'dark');
+  };
+
+  return {
+    theme,
+    isDark,
+    setTheme,
+    toggleTheme,
+  };
+}

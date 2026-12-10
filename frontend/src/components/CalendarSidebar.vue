@@ -535,7 +535,7 @@ const handleSelectYear = (year: number) => {
   pointer-events: none;
   user-select: none;
   z-index: 2;
-  font-family: var(--font-family-primary, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
 }
 
 /* ─── Header Section (Figma 6328:120024: 171px with hairline border) ─── */
@@ -543,7 +543,7 @@ const handleSelectYear = (year: number) => {
   height: 171px;
   min-height: 171px;
   max-height: 171px;
-  border-bottom: 0.74px solid #83bff6;
+  border-bottom: 0.74px solid var(--alias-color-border-brand, #83bff6);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -711,7 +711,7 @@ const handleSelectYear = (year: number) => {
 
 /* Week Active Pill Band in Week Mode (Figma 6328:120143 & 6328:120388) */
 .sidebar-week-row--active-band {
-  background-color: #e1eefd;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
 }
 
 .sidebar-day-cell {
@@ -748,7 +748,7 @@ const handleSelectYear = (year: number) => {
 
 /* In active week capsule band (Figma 6328:120147) */
 .sidebar-day-circle--in-band {
-  color: #0B529C !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
   font-weight: 500;
 }
 
@@ -762,20 +762,20 @@ const handleSelectYear = (year: number) => {
 /* Today Selected Day (Figma 6328:120372 - Property 1=Today Selected) */
 .sidebar-day-circle--today-selected {
   background-color: #fba81c !important;
-  border: 2px solid #ffd230 !important;
+  border: 2px solid var(--alias-color-border-warning, #ffd230) !important;
   color: #ffffff !important;
   font-weight: 600;
 }
 
 /* Today Unselected Outline Day (Figma 6328:120380 - Property 1=Today) */
 .sidebar-day-circle--today-outline {
-  border: 2px solid #ffd230 !important;
+  border: 2px solid var(--alias-color-border-warning, #ffd230) !important;
   background-color: transparent !important;
   font-weight: 600;
 }
 
 .sidebar-day-circle--in-band.sidebar-day-circle--today-outline {
-  color: #0B529C !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
 }
 
 /* ═══════════════════════════════════════════════
@@ -819,7 +819,7 @@ const handleSelectYear = (year: number) => {
 .sidebar-month-btn--selected,
 .sidebar-year-btn--selected {
   background-color: #fba81c !important;
-  border: 2px solid #ffd230 !important;
+  border: 2px solid var(--alias-color-border-warning, #ffd230) !important;
   color: #ffffff !important;
   font-weight: 600;
 }
@@ -832,8 +832,8 @@ const handleSelectYear = (year: number) => {
 
 .todays-event-badge {
   display: inline-block;
-  background-color: #e1eefd;
-  color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   border-radius: 9999px;
   padding: 2px 8px;
   font-size: 12px;

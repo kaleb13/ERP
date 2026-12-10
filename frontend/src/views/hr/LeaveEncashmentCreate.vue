@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   MoreVertical, X, Info, ChevronDown,
@@ -13,6 +13,7 @@ import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
 import { 
   staffList, 
@@ -52,12 +53,35 @@ const form = ref({
   reason: ''
 });
 
+const CURRENT_USER_STAFF_ID = 124;
+const submitOnBehalf = ref(false);
 const isEmployeePickerOpen = ref(false);
 const isReasonOpen = ref(true);
+
+watch(submitOnBehalf, (enabled) => {
+  if (!enabled) {
+    form.value.employee_id = CURRENT_USER_STAFF_ID;
+  }
+});
+
+const staffSelectOptions = computed<SelectOption[]>(() =>
+  staffList.map(s => ({
+    value: s.id,
+    label: `${s.name} (${s.code} — ${s.available_days.toFixed(1)}d available)`
+  }))
+);
 
 const selectedStaff = computed<StaffQuotaContext>(() => {
   return staffList.find(s => s.id === form.value.employee_id) || staffList[0];
 });
+
+const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => ({
+  id: selectedStaff.value.id,
+  name: selectedStaff.value.name,
+  code: selectedStaff.value.code,
+  role: selectedStaff.value.position,
+  avatar: selectedStaff.value.avatar
+}));
 
 // ─── Schema Rate & Payout Calculations (lines 1797–1798) ───
 // daily_rate = basic_salary / WorkCalendar.payroll_days_per_month
@@ -215,80 +239,40 @@ const formatCurrency = (val: number) => {
       </div>
     </div>
 
-    <!-- ─── TOP CARD: CLEAN & FOCUSED (EXACTLY MATCHING USER MOCKUP) ─── -->
-    <!-- Contains ONLY essential requester context and quota balance snapshot -->
-    <div class="top-summary-card">
-      <!-- Left: Requester Identity -->
-      <div class="requester-col">
-        <img :src="selectedStaff.avatar" :alt="selectedStaff.name" class="requester-avatar" />
-        <div class="requester-details">
-          <div class="requester-name-row">
-            <h2 class="requester-name">{{ selectedStaff.name }}</h2>
-            <!-- Subtle staff switcher -->
-            <div class="staff-picker-wrap" @click.stop>
-              <button 
-                type="button" 
-                class="btn-switch-text" 
-                @click="isEmployeePickerOpen = !isEmployeePickerOpen"
-                title="Change Employee"
-              >
-                <span>Change</span>
-                <ChevronDown :size="11" />
-              </button>
+    <!-- ─── SUBMIT ON BEHALF + QUOTA SNAPSHOT (Figma 8949:92097) ─── -->
+    <SubmitOnBehalfCard
+      v-model:enabled="submitOnBehalf"
+      :employee-id="form.employee_id"
+      :options="staffSelectOptions"
+      :employee="behalfEmployeePreview"
+      @update:employee-id="form.employee_id = Number($event)"
+    >
+      <template #metrics>
+        <div class="quota-kpi-col">
+          <div class="kpi-available-box">
+            <span class="kpi-label">Available Balance</span>
+            <span class="kpi-available-val">{{ selectedStaff.available_days.toFixed(1) }} Days</span>
+          </div>
 
-              <Transition name="dropdown-fade">
-                <div v-if="isEmployeePickerOpen" class="staff-picker-dropdown">
-                  <div class="picker-header">Select Staff Member</div>
-                  <div class="picker-list">
-                    <button
-                      v-for="staff in staffList"
-                      :key="staff.id"
-                      type="button"
-                      class="picker-item"
-                      :class="{ 'is-active': staff.id === form.employee_id }"
-                      @click="form.employee_id = staff.id; isEmployeePickerOpen = false"
-                    >
-                      <img :src="staff.avatar" :alt="staff.name" class="picker-avatar" />
-                      <div class="picker-item-info">
-                        <span class="picker-item-name">{{ staff.name }}</span>
-                        <span class="picker-item-sub">{{ staff.code }} &bull; {{ staff.available_days }}d available</span>
-                      </div>
-                      <Check v-if="staff.id === form.employee_id" :size="14" class="text-brand ml-auto" />
-                    </button>
-                  </div>
-                </div>
-              </Transition>
+          <div class="kpi-divider"></div>
+
+          <div class="kpi-columns-group">
+            <div class="kpi-column">
+              <span class="kpi-column-lbl">Entitled</span>
+              <span class="kpi-column-val">{{ selectedStaff.total_entitled_days.toFixed(1) }} d</span>
+            </div>
+            <div class="kpi-column">
+              <span class="kpi-column-lbl">Taken</span>
+              <span class="kpi-column-val">{{ selectedStaff.taken_days.toFixed(1) }} d</span>
+            </div>
+            <div class="kpi-column">
+              <span class="kpi-column-lbl">In Review</span>
+              <span class="kpi-column-val">{{ (selectedStaff.in_review_days || 0).toFixed(1) }} d</span>
             </div>
           </div>
-          <span class="requester-subtitle">{{ selectedStaff.code }} - {{ selectedStaff.position }}</span>
         </div>
-      </div>
-
-      <!-- Right: Quota Balance Metric & Itemized Columns (Direct from mockup) -->
-      <div class="quota-kpi-col">
-        <div class="kpi-available-box">
-          <span class="kpi-label">Available Balance</span>
-          <span class="kpi-available-val">{{ selectedStaff.available_days.toFixed(1) }} Days</span>
-        </div>
-
-        <div class="kpi-divider"></div>
-
-        <div class="kpi-columns-group">
-          <div class="kpi-column">
-            <span class="kpi-column-lbl">Entitled</span>
-            <span class="kpi-column-val">{{ selectedStaff.total_entitled_days.toFixed(1) }} d</span>
-          </div>
-          <div class="kpi-column">
-            <span class="kpi-column-lbl">Taken</span>
-            <span class="kpi-column-val">{{ selectedStaff.taken_days.toFixed(1) }} d</span>
-          </div>
-          <div class="kpi-column">
-            <span class="kpi-column-lbl">In Review</span>
-            <span class="kpi-column-val">{{ (selectedStaff.in_review_days || 0).toFixed(1) }} d</span>
-          </div>
-        </div>
-      </div>
-    </div>
+      </template>
+    </SubmitOnBehalfCard>
 
     <!-- ─── FORM CONTENT (STRICTLY SCHEMA-ALIGNED) ─── -->
     <div class="form-cards-stack">
@@ -435,24 +419,24 @@ const formatCurrency = (val: number) => {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.btn-icon-more:hover { background-color: #fafafa; }
+.btn-icon-more:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 
 .more-dropdown {
   position: absolute;
   top: 100%;
   left: 0;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   min-width: 160px;
@@ -464,7 +448,7 @@ const formatCurrency = (val: number) => {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -474,14 +458,14 @@ const formatCurrency = (val: number) => {
   cursor: pointer;
   text-align: left;
 }
-.more-dropdown-item:hover { background-color: #fafafa; }
+.more-dropdown-item:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 
 .btn-secondary-clear {
   height: 38px;
   padding: 0 16px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   border-radius: 8px;
@@ -491,12 +475,12 @@ const formatCurrency = (val: number) => {
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.btn-secondary-clear:hover { background-color: #fafafa; }
+.btn-secondary-clear:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 
 .btn-primary-save {
   height: 38px;
   padding: 0 22px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
   font-size: 13.5px;
@@ -513,8 +497,8 @@ const formatCurrency = (val: number) => {
 
 /* ─── TOP SUMMARY CARD (MINIMAL, ELEGANT, NON-BLOATED) ─── */
 .top-summary-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 16px 24px;
   display: flex;
@@ -533,7 +517,7 @@ const formatCurrency = (val: number) => {
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .requester-details {
   display: flex;
@@ -548,12 +532,12 @@ const formatCurrency = (val: number) => {
 .requester-name {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .requester-subtitle {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Staff Picker */
@@ -565,7 +549,7 @@ const formatCurrency = (val: number) => {
   align-items: center;
   gap: 2px;
   font-size: 11px;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   background: transparent;
   border: none;
   padding: 0 4px;
@@ -578,8 +562,8 @@ const formatCurrency = (val: number) => {
   top: 100%;
   left: 0;
   margin-top: 6px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
   width: 270px;
@@ -590,10 +574,10 @@ const formatCurrency = (val: number) => {
   padding: 8px 12px;
   font-size: 11px;
   font-weight: 600;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  background-color: #fafafa;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .picker-list {
   max-height: 200px;
@@ -611,8 +595,8 @@ const formatCurrency = (val: number) => {
   cursor: pointer;
   border-bottom: 1px solid #f8fafc;
 }
-.picker-item:hover { background-color: #f5f5f5; }
-.picker-item.is-active { background-color: #eff6ff; }
+.picker-item:hover { background-color: var(--alias-color-background-hover, #f5f5f5); }
+.picker-item.is-active { background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe); }
 .picker-avatar {
   width: 28px;
   height: 28px;
@@ -626,11 +610,11 @@ const formatCurrency = (val: number) => {
 .picker-item-name {
   font-size: 12px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .picker-item-sub {
   font-size: 10.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Quota KPI Col (From Mockup) */
@@ -646,19 +630,19 @@ const formatCurrency = (val: number) => {
 }
 .kpi-label {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 .kpi-available-val {
   font-size: 20px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .kpi-divider {
   width: 1px;
   height: 40px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 .kpi-columns-group {
@@ -673,12 +657,12 @@ const formatCurrency = (val: number) => {
 }
 .kpi-column-lbl {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .kpi-column-val {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Stack Form Sections ─── */
@@ -689,8 +673,8 @@ const formatCurrency = (val: number) => {
 }
 
 .form-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 20px 24px;
   display: flex;
@@ -701,7 +685,7 @@ const formatCurrency = (val: number) => {
 .card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -719,11 +703,11 @@ const formatCurrency = (val: number) => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .required-mark::after {
   content: ' *';
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .label-with-action {
@@ -734,19 +718,19 @@ const formatCurrency = (val: number) => {
 .btn-quick-max {
   font-size: 11px;
   font-weight: 500;
-  color: #0B529C;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   padding: 1px 7px;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.btn-quick-max:hover { background-color: #dbeafe; }
+.btn-quick-max:hover { background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd); }
 
 .input-field-error :deep(input) {
   border-color: #ef4444 !important;
-  background-color: #fef2f2 !important;
+  background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
 }
 
 /* Dynamic Calculation Result Bar */
@@ -754,8 +738,8 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #fafbfc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 20px;
 }
@@ -766,24 +750,24 @@ const formatCurrency = (val: number) => {
 }
 .calc-lbl {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 .calc-val-hero {
   font-size: 18px;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 .calc-val-remaining {
   font-size: 16px;
 }
 .calc-sub {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 .calc-output-divider {
   width: 1px;
   height: 42px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 .payroll-feeder-hint {
@@ -791,19 +775,19 @@ const formatCurrency = (val: number) => {
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  color: #737373;
-  background-color: #fafafa;
-  border: 1px solid #f1f5f9;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 8px 12px;
   border-radius: 6px;
   line-height: 1.4;
 }
 .payroll-feeder-hint code {
-  font-family: monospace;
-  background-color: #e5e5e5;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   padding: 1px 4px;
   border-radius: 3px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Accordion Justification Section ─── */
@@ -817,14 +801,14 @@ const formatCurrency = (val: number) => {
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.15s ease;
 }
-.accordion-header:hover { background-color: #fafbfc; }
+.accordion-header:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .btn-acc-toggle {
   background: transparent;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
@@ -833,25 +817,25 @@ const formatCurrency = (val: number) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 
 .justification-editor-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
 .justification-editor-box:focus-within {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 .editor-mini-toolbar {
   padding: 6px 10px;
-  background-color: #fafbfc;
-  border-bottom: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .toolbar-tools {
   display: flex;
@@ -860,14 +844,14 @@ const formatCurrency = (val: number) => {
 }
 .toolbar-label {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   padding: 0 4px;
 }
 .toolbar-divider {
   width: 1px;
   height: 14px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 0 2px;
 }
 .btn-tool {
@@ -875,14 +859,14 @@ const formatCurrency = (val: number) => {
   height: 24px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-.btn-tool:hover { background-color: #f5f5f5; color: #404040; }
+.btn-tool:hover { background-color: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 
 .editor-textarea-field {
   width: 100%;
@@ -890,7 +874,7 @@ const formatCurrency = (val: number) => {
   border: none;
   outline: none;
   font-size: 13.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
   line-height: 1.5;
@@ -901,25 +885,25 @@ const formatCurrency = (val: number) => {
   align-items: center;
   justify-content: space-between;
   padding: 4px 10px;
-  background-color: #fafbfc;
-  border-top: 1px solid #f1f5f9;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .counter-text {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 .autosave-tag {
   font-size: 10.5px;
-  color: #94a3b8;
-  font-family: monospace;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .dropdown-fade-enter-active, .dropdown-fade-leave-active { transition: opacity 0.15s, transform 0.15s; }
 .dropdown-fade-enter-from, .dropdown-fade-leave-to { opacity: 0; transform: translateY(-4px); }
 
-.text-brand { color: #0B529C; }
-.text-green { color: #059669; }
-.text-red { color: #dc2626; }
+.text-brand { color: var(--alias-color-text-brand-primary, #0b529c); }
+.text-green { color: var(--alias-color-text-success, #007a55); }
+.text-red { color: var(--alias-color-text-error, #c10007); }
 .font-bold { font-weight: 700; }
 .font-semibold { font-weight: 600; }
 .ml-auto { margin-left: auto; }

@@ -322,7 +322,7 @@ const enrollmentColumns = ref<ColumnDef[]>([
   { key: 'credential_type', label: 'Credential Type', visible: true },
   { key: 'credential_ref', label: 'Credential Reference', visible: true },
   { key: 'enrolled_at', label: 'Enrollment Date', visible: true },
-  { key: 'state', label: 'State', visible: true },
+  { key: 'state', label: 'State', visible: false },
   { key: 'actions', label: 'Actions', visible: true }
 ]);
 
@@ -990,16 +990,16 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 
 /* ─── Unified Card Container ─── */
 .devices-unified-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   overflow: hidden;
 }
 
 .card-tabs-header {
   padding: 16px 20px 12px 20px;
-  background: #ffffff;
-  border-bottom: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .tab-content-area {
@@ -1023,23 +1023,23 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 .search-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .search-input {
   height: 34px;
   padding: 0 12px 0 32px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 13px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   width: 220px;
 }
 
 .search-input:focus {
   outline: none;
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
 
@@ -1047,15 +1047,15 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   height: 34px;
   padding: 0 28px 0 10px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12.5px;
-  color: #404040;
-  background: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .filter-select:focus {
   outline: none;
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* ─── Table Styling (Rule 8 Standard) ─── */
@@ -1069,10 +1069,10 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  background: var(--alias-color-background-primary, #fafafa);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
 }
 
@@ -1080,16 +1080,16 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #737373; /* Rule 5: Tertiary color for all standard cells */
-  border-bottom: 1px solid #f1f5f9;
+  color: var(--alias-color-text-tertiary, #737373); /* Rule 5: Tertiary color for all standard cells */
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table tr:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .row-selected {
-  background-color: #f0f7ff !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .th-checkbox, .td-checkbox {
@@ -1116,8 +1116,8 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--alias-color-background-info-subtle, #dff2fe);
+  color: var(--alias-color-text-info, #0069a8);
   font-size: 11px;
   font-weight: 600;
   display: flex;
@@ -1134,16 +1134,16 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 500;
-  color: #404040; /* Rule 5: Secondary color for Name column */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 5: Secondary color for Name column */
 }
 
 .table-code-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Heartbeat Status ─── */
@@ -1169,7 +1169,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 
 .heartbeat-text {
   font-size: 12px;
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
@@ -1187,7 +1187,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   height: 34px;
   padding: 0 14px;
   border-radius: 8px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -1197,7 +1197,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 }
 
 .btn-primary-action:hover {
-  background-color: #09427d;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-action-dots {
@@ -1209,13 +1209,13 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   border-radius: 6px;
   background: transparent;
   border: none;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-revoke {
@@ -1223,15 +1223,15 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   font-size: 11px;
   font-weight: 500;
   border-radius: 6px;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
+  color: var(--alias-color-text-error, #c10007);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-revoke:hover {
-  background-color: #fee2e2;
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
 }
 
 /* ─── Modals ─── */

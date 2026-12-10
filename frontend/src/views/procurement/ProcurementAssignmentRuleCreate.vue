@@ -12,14 +12,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
-import FormRichText from '../../components/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -45,7 +43,6 @@ const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
 const isSaved = ref(false);
-const isNotesOpen = ref(true);
 
 const fieldErrors = ref<{
   procurement_unit_id?: string;
@@ -61,15 +58,12 @@ const form = ref({
   procurement_category_id: '',
   origin_lookup_value_id: '' as SourcingOrigin | '',
   requesting_entity_id: '',
-  no_floor: true,
-  minimum_amount: null as number | null,
-  maximum_amount: null as number | null,
-  is_unlimited: true,
+  minimum_amount: '' as number | '',
+  maximum_amount: '' as number | '',
   purchase_method_id: '',
   effective_from: new Date().toISOString().split('T')[0],
   effective_to: '',
-  entity_id: '2',
-  notes: ''
+  entity_id: '2'
 });
 
 // Owning entity options (excluding the "All" entry)
@@ -88,35 +82,11 @@ watch(
   () => {
     isSaved.value = false;
     if (form.value.procurement_unit_id) fieldErrors.value.procurement_unit_id = undefined;
-    if (form.value.no_floor || (form.value.minimum_amount !== null && form.value.minimum_amount >= 0)) {
-      fieldErrors.value.minimum_amount = undefined;
-    }
+    fieldErrors.value.minimum_amount = undefined;
+    fieldErrors.value.maximum_amount = undefined;
     if (form.value.effective_from) fieldErrors.value.effective_from = undefined;
   },
   { deep: true }
-);
-
-watch(
-  () => form.value.no_floor,
-  (val) => {
-    if (val) {
-      form.value.minimum_amount = null;
-      fieldErrors.value.minimum_amount = undefined;
-    } else if (form.value.minimum_amount === null) {
-      form.value.minimum_amount = 0;
-    }
-  }
-);
-
-// Toggle unlimited ceiling
-watch(
-  () => form.value.is_unlimited,
-  (val) => {
-    if (val) {
-      form.value.maximum_amount = null;
-      fieldErrors.value.maximum_amount = undefined;
-    }
-  }
 );
 
 onMounted(() => {
@@ -130,19 +100,13 @@ onMounted(() => {
         procurement_category_id: existing.procurement_category_id ? String(existing.procurement_category_id) : '',
         origin_lookup_value_id: existing.origin_lookup_value_id || '',
         requesting_entity_id: existing.requesting_entity_id ? String(existing.requesting_entity_id) : '',
-        no_floor: existing.minimum_amount === null,
-        minimum_amount: existing.minimum_amount,
-        maximum_amount: existing.maximum_amount,
-        is_unlimited: existing.maximum_amount === null,
+        minimum_amount: existing.minimum_amount ?? '',
+        maximum_amount: existing.maximum_amount ?? '',
         purchase_method_id: existing.purchase_method_id ? String(existing.purchase_method_id) : '',
         effective_from: existing.effective_from,
         effective_to: existing.effective_to || '',
-        entity_id: String(existing.entity_id),
-        notes: existing.notes || ''
+        entity_id: String(existing.entity_id)
       };
-      if (existing.notes) {
-        isNotesOpen.value = true;
-      }
       isSaved.value = true;
     }
     return;
@@ -155,15 +119,11 @@ onMounted(() => {
   if (route.query.procurement_category_id) form.value.procurement_category_id = String(route.query.procurement_category_id);
   if (route.query.origin_lookup_value_id) form.value.origin_lookup_value_id = String(route.query.origin_lookup_value_id) as SourcingOrigin;
   if (route.query.requesting_entity_id) form.value.requesting_entity_id = String(route.query.requesting_entity_id);
-  if (route.query.minimum_amount !== undefined) form.value.minimum_amount = Number(route.query.minimum_amount);
+  if (route.query.minimum_amount !== undefined && route.query.minimum_amount !== '') {
+    form.value.minimum_amount = Number(route.query.minimum_amount);
+  }
   if (route.query.maximum_amount !== undefined && route.query.maximum_amount !== '') {
     form.value.maximum_amount = Number(route.query.maximum_amount);
-  }
-  if (route.query.is_unlimited === '1') {
-    form.value.is_unlimited = true;
-    form.value.maximum_amount = null;
-  } else if (route.query.is_unlimited === '0') {
-    form.value.is_unlimited = false;
   }
   if (route.query.effective_from) form.value.effective_from = String(route.query.effective_from);
 });
@@ -177,15 +137,12 @@ const clearForm = () => {
     procurement_category_id: '',
     origin_lookup_value_id: '',
     requesting_entity_id: '',
-    no_floor: true,
-    minimum_amount: null,
-    maximum_amount: null,
-    is_unlimited: true,
+    minimum_amount: '',
+    maximum_amount: '',
     purchase_method_id: '',
     effective_from: new Date().toISOString().split('T')[0],
     effective_to: '',
-    entity_id: '2',
-    notes: ''
+    entity_id: '2'
   };
   isSaved.value = false;
 };
@@ -198,21 +155,17 @@ const handleSave = () => {
     errors.procurement_unit_id = 'Procurement Unit is required.';
     missingLabels.push('Procurement Unit');
   }
-  if (!form.value.no_floor) {
-    if (form.value.minimum_amount === null || form.value.minimum_amount < 0) {
-      errors.minimum_amount = 'Floor amount cannot be negative.';
-      missingLabels.push('Valid Floor Amount');
-    }
+  const hasMin = form.value.minimum_amount !== '' && form.value.minimum_amount !== null;
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
+  if (hasMin && Number(form.value.minimum_amount) < 0) {
+    errors.minimum_amount = 'Floor amount cannot be negative.';
+    missingLabels.push('Valid Floor Amount');
   }
-  if (!form.value.is_unlimited) {
-    if (form.value.maximum_amount === null || form.value.maximum_amount <= 0) {
-      errors.maximum_amount = 'Provide a ceiling amount or enable Unlimited Ceiling.';
+  if (hasMax) {
+    if (Number(form.value.maximum_amount) <= 0) {
+      errors.maximum_amount = 'Ceiling amount must be greater than zero.';
       missingLabels.push('Valid Ceiling Amount');
-    } else if (
-      !form.value.no_floor &&
-      form.value.minimum_amount !== null &&
-      form.value.maximum_amount < form.value.minimum_amount
-    ) {
+    } else if (hasMin && Number(form.value.maximum_amount) < Number(form.value.minimum_amount)) {
       errors.maximum_amount = 'Ceiling amount must be greater than or equal to floor amount.';
       missingLabels.push('Ceiling >= Floor Amount');
     }
@@ -241,8 +194,8 @@ const handleSave = () => {
   const methodId = form.value.purchase_method_id ? Number(form.value.purchase_method_id) : null;
   const requestingEntityId = form.value.requesting_entity_id ? Number(form.value.requesting_entity_id) : null;
   const requestingEntityName = requestingEntityId ? getEntityName(requestingEntityId) : 'All Branches (Enterprise)';
-  const floor = form.value.no_floor ? null : Number(form.value.minimum_amount ?? 0);
-  const ceiling = form.value.is_unlimited ? null : form.value.maximum_amount;
+  const floor = hasMin ? Number(form.value.minimum_amount) : null;
+  const ceiling = hasMax ? Number(form.value.maximum_amount) : null;
   const origin = form.value.origin_lookup_value_id ? (form.value.origin_lookup_value_id as SourcingOrigin) : null;
 
   if (editingId.value) {
@@ -267,8 +220,7 @@ const handleSave = () => {
         requesting_entity_name: requestingEntityName,
         effective_from: form.value.effective_from,
         effective_to: form.value.effective_to ? form.value.effective_to : null,
-        entity_id: Number(form.value.entity_id) || 2,
-        notes: form.value.notes.trim()
+        entity_id: Number(form.value.entity_id) || 2
       };
     }
   } else {
@@ -294,7 +246,6 @@ const handleSave = () => {
       entity_id: Number(form.value.entity_id) || 2,
       effective_from: form.value.effective_from,
       effective_to: form.value.effective_to ? form.value.effective_to : null,
-      notes: form.value.notes.trim(),
       state: 'active'
     });
   }
@@ -332,8 +283,16 @@ const handleSave = () => {
 
     <!-- ═══ MASTER CONFIGURATION CARD (Clean White Form Card) ═══ -->
     <div class="clean-card form-card-body">
-      <!-- Grid 1: Procurement Unit, Default Buyer & Priority -->
+      <!-- Grid 1: Owning Entity, Procurement Unit & Default Buyer -->
       <div class="form-grid-3">
+        <FormSelect
+          v-model="form.entity_id"
+          label="Owning Legal Entity"
+          :options="owningEntityOptions"
+          placeholder="Select Entity"
+          required
+        />
+
         <FormSelect
           v-model="form.procurement_unit_id"
           label="Procurement Unit"
@@ -349,7 +308,10 @@ const handleSave = () => {
           :options="buyerOptions"
           placeholder="Select Buyer"
         />
+      </div>
 
+      <!-- Grid 2: Precedence & Sourcing Eligibility -->
+      <div class="form-grid-3">
         <FormSelect
           v-model="form.priority"
           label="Precedence Priority"
@@ -357,10 +319,7 @@ const handleSave = () => {
           placeholder="Select Priority"
           required
         />
-      </div>
 
-      <!-- Grid 2: Scope & Sourcing Eligibility -->
-      <div class="form-grid-3">
         <FormSelect
           v-model="form.procurement_category_id"
           label="Procurement Category Scope"
@@ -374,55 +333,41 @@ const handleSave = () => {
           :options="originOptions"
           placeholder="Select Origin"
         />
-
-        <FormSelect
-          v-model="form.requesting_entity_id"
-          label="Requesting Branch / Entity"
-          :options="requestingEntityOptions"
-          placeholder="Select Entity"
-        />
       </div>
 
-      <!-- Value Band Expandable Checkbox Cards (Nullable minimum_amount & maximum_amount) -->
-      <div class="checkbox-cards-grid">
-        <FormCheckboxCard
-          v-model="form.no_floor"
-          :expand-when-checked="false"
-          label="No Minimum Floor"
-          description="Applies starting from any requisition value with no lower monetary threshold."
-        >
-          <FormInput
-            v-model.number="form.minimum_amount"
-            type="number"
-            label="Minimum Floor Requisition Value (ETB)"
-            :error="fieldErrors.minimum_amount"
-            required
-          />
-        </FormCheckboxCard>
-
-        <FormCheckboxCard
-          v-model="form.is_unlimited"
-          :expand-when-checked="false"
-          label="Unlimited / Open Ceiling"
-          description="Applies to all requisition amounts at or above the floor without an upper limit."
-        >
-          <FormInput
-            v-model.number="form.maximum_amount"
-            type="number"
-            label="Maximum Ceiling Requisition Value (ETB)"
-            :error="fieldErrors.maximum_amount"
-            required
-          />
-        </FormCheckboxCard>
-      </div>
-
-      <!-- Grid 3: Purchase Method & Validity Dates -->
+      <!-- Grid 3: Value Band & Purchase Method -->
       <div class="form-grid-3">
+        <FormInput
+          v-model="form.minimum_amount"
+          type="number"
+          label="Minimum Floor Amount (ETB)"
+          :min="0"
+          :error="fieldErrors.minimum_amount"
+        />
+
+        <FormInput
+          v-model="form.maximum_amount"
+          type="number"
+          label="Maximum Ceiling Amount (ETB)"
+          :min="0"
+          :error="fieldErrors.maximum_amount"
+        />
+
         <FormSelect
           v-model="form.purchase_method_id"
           label="Purchase Method Scope"
           :options="methodScopeOptions"
           placeholder="Select Method"
+        />
+      </div>
+
+      <!-- Grid 4: Requesting Scope & Validity Dates -->
+      <div class="form-grid-3">
+        <FormSelect
+          v-model="form.requesting_entity_id"
+          label="Requesting Branch / Entity"
+          :options="requestingEntityOptions"
+          placeholder="Select Entity"
         />
 
         <FormInput
@@ -437,38 +382,6 @@ const handleSave = () => {
           v-model="form.effective_to"
           type="date"
           label="Effective To"
-        />
-      </div>
-
-      <!-- Grid 4: Owning Legal Entity -->
-      <div class="form-grid-3">
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Legal Entity"
-          :options="owningEntityOptions"
-          placeholder="Select Entity"
-          required
-        />
-      </div>
-    </div>
-
-    <!-- ═══ DEDICATED COLLAPSIBLE CARD: SOURCING GUIDELINES & OPERATIONAL MEMO ═══ -->
-    <div class="clean-card accordion-card">
-      <div
-        class="card-accordion-header"
-        :class="{ 'is-collapsed': !isNotesOpen }"
-        @click="isNotesOpen = !isNotesOpen"
-      >
-        <span class="card-accordion-title">Sourcing Guidelines & Memo</span>
-        <ChevronDown v-if="isNotesOpen" :size="16" class="header-chevron" />
-        <ChevronRight v-else :size="16" class="header-chevron" />
-      </div>
-
-      <div v-show="isNotesOpen" class="card-accordion-body">
-        <FormRichText
-          v-model="form.notes"
-          placeholder="Document approved supplier rosters, customs tariff classifications, delivery lead times, or emergency substitution protocols..."
-          :max-length="5000"
         />
       </div>
     </div>
@@ -501,8 +414,8 @@ const handleSave = () => {
 
 /* Master Form Card */
 .clean-card.form-card-body {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
   display: flex;
@@ -529,8 +442,8 @@ const handleSave = () => {
 
 /* Rule 1: Dedicated Collapsible Accordion Card */
 .clean-card.accordion-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -543,11 +456,11 @@ const handleSave = () => {
   padding: 16px 24px;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.15s ease;
 }
 
@@ -556,22 +469,22 @@ const handleSave = () => {
 }
 
 .card-accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .card-accordion-title {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-chevron {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .card-accordion-body {
   padding: 20px 24px 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 </style>

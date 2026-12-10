@@ -12,8 +12,11 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import {
   finalSettlementsData,
   separationsData,
@@ -44,6 +47,48 @@ const activeTab = ref<SettlementTabKey>('all');
 
 const searchQuery = ref('');
 const { toast } = useToast();
+const { confirmDelete } = useConfirmDelete();
+
+const selectedSettlementIds = ref<Array<string | number>>([]);
+const isAllSettlementsSelected = computed(
+  () =>
+    filteredSettlements.value.length > 0 &&
+    filteredSettlements.value.every((s) => selectedSettlementIds.value.includes(s.id))
+);
+const isPartiallySettlementsSelected = computed(() => {
+  const n = filteredSettlements.value.filter((s) => selectedSettlementIds.value.includes(s.id)).length;
+  return n > 0 && n < filteredSettlements.value.length;
+});
+const toggleSelectAllSettlements = (checked: boolean) => {
+  selectedSettlementIds.value = checked ? filteredSettlements.value.map((s) => s.id) : [];
+};
+const toggleSelectSettlement = (id: string | number, checked: boolean) => {
+  if (checked) {
+    if (!selectedSettlementIds.value.includes(id)) selectedSettlementIds.value.push(id);
+  } else {
+    selectedSettlementIds.value = selectedSettlementIds.value.filter((x) => x !== id);
+  }
+};
+const handleBulkDeleteSettlements = async () => {
+  const count = selectedSettlementIds.value.length;
+  if (count === 0) return;
+  const single = count === 1 ? finalSettlementsData.value.find((s) => s.id === selectedSettlementIds.value[0]) : undefined;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Final Settlement' : 'Final Settlements',
+    entityName: single ? `${single.code} — ${single.employee_name}` : `${count} selected final settlements`,
+    count
+  });
+  if (!ok) return;
+  const idSet = new Set(selectedSettlementIds.value);
+  finalSettlementsData.value = finalSettlementsData.value.filter((s) => !idSet.has(s.id));
+  toast.success(`Deleted ${count} final settlement${count === 1 ? '' : 's'}.`);
+  selectedSettlementIds.value = [];
+};
+const handleBulkExportSettlements = () => {
+  const count = selectedSettlementIds.value.length;
+  toast.success(`Exported ${count} final settlement${count === 1 ? '' : 's'}.`);
+  selectedSettlementIds.value = [];
+};
 
 const getSettlementStatusColor = (state: string): 'indigo' | 'blue' | 'warning' | 'success' => {
   switch (state) {
@@ -429,7 +474,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
         <table class="erp-table">
           <thead>
             <tr>
-              <th class="th-checkbox"><input type="checkbox" /></th>
+              <th class="th-checkbox">
+                <FormCheckbox
+                  :model-value="isAllSettlementsSelected"
+                  :indeterminate="isPartiallySettlementsSelected"
+                  @update:model-value="(v) => toggleSelectAllSettlements(Boolean(v))"
+                />
+              </th>
               <th>Employee</th>
               <th v-if="tableColumns.find(c => c.key === 'separation_code')?.visible">Separation Case</th>
               <th v-if="tableColumns.find(c => c.key === 'service_years')?.visible">Service Tenure</th>
@@ -452,7 +503,12 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
               class="clickable-row"
               @click="openSettlementSheet(item)"
             >
-              <td class="td-checkbox" @click.stop><input type="checkbox" /></td>
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                  :model-value="selectedSettlementIds.includes(item.id)"
+                  @update:model-value="(v) => toggleSelectSettlement(item.id, Boolean(v))"
+                />
+              </td>
 
               <!-- Name in Secondary #404040, Settlement Code in Tertiary #737373 (Rule 4 & 5) -->
               <td class="td-identity">
@@ -756,6 +812,20 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
       </div>
     </div>
+
+    <TableFloatingBar
+      :show="selectedSettlementIds.length > 0"
+      :selected-count="selectedSettlementIds.length"
+      :total-count="filteredSettlements.length"
+      :show-change-status="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-deactivate="false"
+      @selectAll="() => (selectedSettlementIds = filteredSettlements.map((s) => s.id))"
+      @delete="handleBulkDeleteSettlements"
+      @export="handleBulkExportSettlements"
+      @clear="selectedSettlementIds = []"
+    />
   </div>
 </template>
 
@@ -765,7 +835,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--primitive-color-neutral-50, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -795,21 +865,21 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 500;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .role-pill-btn.is-active {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .role-icon {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .metrics-grid {
@@ -829,7 +899,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 38px;
   padding: 0 18px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
@@ -852,18 +922,18 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -873,7 +943,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .clickable-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -902,16 +972,16 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .table-name-primary {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .font-numeric {
@@ -919,17 +989,17 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .text-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .text-success {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .td-net {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .metric-clickable-wrapper {
@@ -958,26 +1028,26 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .btn-action-dots:hover {
-  color: #0b529c;
-  border-color: #0b529c;
-  background-color: #fafafa;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .action-popup-menu {
   position: absolute;
   right: 0;
   top: 32px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   padding: 4px;
   z-index: 100;
@@ -996,7 +1066,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background: none;
   border: none;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
   cursor: pointer;
@@ -1004,30 +1074,30 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .popup-item:hover {
-  background-color: #f5f5f5;
-  color: #0b529c;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .popup-item.item-approve {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .popup-item.item-approve:hover {
-  background-color: #ecfdf5;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
 }
 
 .popup-item.item-pay {
-  color: #0284c7;
+  color: var(--alias-color-text-info, #0069a8);
 }
 
 .popup-item.item-pay:hover {
-  background-color: #f0f9ff;
+  background-color: var(--alias-color-background-info-surface, #f0f9ff);
 }
 
 .td-empty {
   text-align: center;
   padding: 36px 0;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── Calendar Input Standard ─── */
@@ -1046,7 +1116,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .compact-field-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .calendar-input-wrapper {
@@ -1059,7 +1129,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .cal-left-icon {
   position: absolute;
   left: 10px;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
 }
 
@@ -1068,14 +1138,14 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 38px;
   padding: 0 42px 0 34px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 13.5px;
-  color: #404040;
-  background-color: #ffffff;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .cal-input:focus {
-  border-color: #0b529c;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
   outline: none;
   box-shadow: 0 0 0 3px rgba(11, 82, 156, 0.08);
 }
@@ -1094,8 +1164,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   position: absolute;
   right: 8px;
   padding: 2px 6px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 10.5px;
   font-weight: 600;
   border-radius: 4px;
@@ -1121,7 +1191,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .bottom-drawer {
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
   width: 100%;
@@ -1150,14 +1220,14 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .drawer-handle-pill {
   width: 44px;
   height: 4px;
   border-radius: 9999px;
-  background-color: #d4d4d4;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Drawer Header with Prominent User Identity */
@@ -1166,8 +1236,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #f1f5f9;
-  background-color: #ffffff;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   gap: 16px;
 }
 
@@ -1191,7 +1261,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 54px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--alias-color-border-subtle, #e5e5e5);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
@@ -1199,12 +1269,12 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #e2e8f0;
+  border: 2px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .drawer-user-info {
@@ -1225,31 +1295,31 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  background-color: #eff6ff;
-  color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 11px;
   font-weight: 600;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .drawer-emp-code {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  background-color: #f5f5f5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11px;
   font-weight: 600;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .drawer-sep-case {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  background-color: #faf5ff;
+  background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #7e22ce;
   font-size: 11px;
   font-weight: 500;
@@ -1260,8 +1330,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: inline-flex;
   align-items: center;
   padding: 2px 6px;
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
   font-size: 10px;
   font-weight: 600;
   border-radius: 4px;
@@ -1278,7 +1348,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .drawer-employee-name {
   font-size: 18px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
   letter-spacing: -0.2px;
 }
@@ -1291,7 +1361,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .drawer-statement-title {
   font-size: 14.5px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .drawer-employee-meta {
@@ -1299,13 +1369,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
 }
 
 .meta-role {
   font-weight: 500;
-  color: #525252;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-dot {
@@ -1313,11 +1383,11 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .meta-dept {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-date {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .drawer-header-actions {
@@ -1331,9 +1401,9 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1342,9 +1412,9 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .btn-drawer-close:hover {
-  background-color: #fafafa;
-  color: #404040;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Drawer Body */
@@ -1361,10 +1431,10 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 12px 16px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .metric-strip-item {
@@ -1374,29 +1444,29 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .metric-strip-item.is-highlight {
-  border-left: 2px solid #0b529c;
+  border-left: 2px solid var(--alias-color-background-brand-blue, #0b529c);
   padding-left: 10px;
 }
 
 .strip-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .strip-value {
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-net {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 15px;
 }
 
 .subtable-accordion-header {
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-bottom: 6px;
   margin-top: 4px;
 }
@@ -1404,7 +1474,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .subtable-title {
   font-size: 12.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -1419,37 +1489,37 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .sub-erp-table th {
   height: 32px;
   padding: 6px 12px;
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 11.5px;
   font-weight: 500;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .sub-erp-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .sub-th-no, .sub-td-no {
   width: 32px;
   text-align: center;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .sub-td-type {
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sub-td-desc {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-td-numeric {
   font-variant-numeric: tabular-nums;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-th-amount, .sub-td-amount {
@@ -1458,45 +1528,45 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .amount-plus {
-  color: #059669;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .amount-minus {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .sub-td-source {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-size: 11px;
 }
 
 .sub-tfoot-row td {
   padding: 12px;
-  background-color: #fafafa;
-  border-top: 2px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 2px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .tfoot-label {
   text-align: right;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .tfoot-net {
   text-align: right;
   font-size: 14px;
   font-weight: 700;
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .drawer-footer {
   padding: 14px 24px;
-  background-color: #fafbfc;
+  background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-shrink: 0;
 }
 
@@ -1516,9 +1586,9 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 36px;
   padding: 0 16px;
   border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #404040;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -1526,8 +1596,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .btn-footer-secondary:hover {
-  background-color: #fafafa;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-footer-ghost {
@@ -1538,8 +1608,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 0 14px;
   border-radius: 8px;
   background-color: transparent;
-  border: 1px solid #e2e8f0;
-  color: #737373;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
@@ -1547,16 +1617,16 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .btn-footer-ghost:hover {
-  background-color: #f5f5f5;
-  color: #404040;
-  border-color: #cbd5e1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-footer-primary {
   height: 36px;
   padding: 0 18px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
@@ -1581,7 +1651,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .btn-footer-primary.is-calc {
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .paid-audit-stamp {
@@ -1590,8 +1660,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #059669;
-  background-color: #ecfdf5;
+  color: var(--alias-color-text-success, #007a55);
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
   padding: 6px 14px;
   border-radius: 8px;
 }
@@ -1603,9 +1673,9 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 27px;
   padding: 0 11px;
   border-radius: 8px;
-  background-color: #0b529c;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  border: 1px solid #0b529c;
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -1621,7 +1691,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .popup-item.item-calc {
-  color: #0b529c;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
 }
 </style>

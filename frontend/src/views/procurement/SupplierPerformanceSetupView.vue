@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  Plus, Sliders, Award, MoreVertical, Check, X, Trash2
+  Plus, Sliders, Award, MoreVertical, Edit2, Check, X, Trash2
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -10,59 +11,140 @@ import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import TableToggleCell from '../../components/TableToggleCell.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getEntityLabel } from './purchaseRequisitionData';
 import {
-  performanceCriteriaStore,
+  supplierKpiGroupsStore,
+  supplierKpiGroupLinesStore,
   ratingBandsStore,
-  type CriterionSource,
-  type ScorecardGradeKey,
-  type PerformanceCriterionRecord,
+  type SupplierKpiGroupRecord,
   type RatingBandRecord,
-  criterionSourceOptions,
   scorecardGradeOptions,
-  getCriterionSourceLabel,
+  performanceCategoryOptions,
+  getPerformanceCategoryLabel,
+  getKpiGroupLines,
+  getKpiGroupTotalWeight,
+  getKpiGroupAssignedSupplierCount,
   getScorecardGradeLabel,
   getScorecardGradeColor
 } from './supplierPerformanceData';
 
+const route = useRoute();
+const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Setup' }];
 
 type SetupTabKey = 'criteria' | 'bands';
-const activeTab = ref<SetupTabKey>('criteria');
+const activeTab = ref<SetupTabKey>(route.query.tab === 'bands' ? 'bands' : 'criteria');
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (tab === 'bands' || tab === 'criteria') activeTab.value = tab;
+  }
+);
+
 const setupTabs: BaseTabItem<SetupTabKey>[] = [
-  { id: 'criteria', label: 'KPI Criteria', icon: Sliders },
+  { id: 'criteria', label: 'KPI Groups', icon: Sliders },
   { id: 'bands', label: 'Rating Bands', icon: Award }
 ];
 
-// ─── Tab 1: KPI Criteria State ───────────────────────────────────────────────
+// ─── Per-Group Validation Health Badges ──────────────────────────────────────
+// Schema #11 CHECK: weights per supplier_kpi_group_id total 100
+const kpiScopeHealth = computed(() => {
+  const activeGroups = supplierKpiGroupsStore.value.filter((g) => g.state === 'active');
+  if (activeGroups.length === 0) {
+    return { valid: false, label: 'No Active KPI Groups', color: 'warning' as const };
+  }
+  const unbalanced = activeGroups.filter((g) => Math.abs(getKpiGroupTotalWeight(g.id) - 100) >= 0.001);
+  if (unbalanced.length === 0) {
+    return {
+      valid: true,
+      label:
+        activeGroups.length === 1
+          ? '1 KPI Group Balanced (100%)'
+          : `${activeGroups.length} KPI Groups Balanced (100%)`,
+      color: 'success' as const
+    };
+  }
+  return {
+    valid: false,
+    label:
+      unbalanced.length === 1
+        ? `${unbalanced[0].name}: ${getKpiGroupTotalWeight(unbalanced[0].id)}% (Must Equal 100%)`
+        : `${unbalanced.length} KPI Groups Need Rebalancing`,
+    color: 'warning' as const
+  };
+});
+
+// Schema #11 CHECK: bands in force per (entity_id, effective_from) cover 0..100 without overlap
+const bandScopeHealth = computed(() => {
+  const scopes = new Map<string, RatingBandRecord[]>();
+  for (const b of ratingBandsStore.value) {
+    if (b.state !== 'active') continue;
+    const key = `${b.entity_id}::${b.effective_from}`;
+    const list = scopes.get(key) ?? [];
+    list.push(b);
+    scopes.set(key, list);
+  }
+  if (scopes.size === 0) {
+    return { valid: false, label: 'No Active Rating Bands', color: 'warning' as const };
+  }
+  let invalidCount = 0;
+  for (const list of scopes.values()) {
+    const sorted = list.slice().sort((a, b) => a.minimum_score - b.minimum_score);
+    let ok =
+      Math.abs(sorted[0].minimum_score - 0) <= 0.001 &&
+      Math.abs(sorted[sorted.length - 1].maximum_score - 100) <= 0.001;
+    for (let i = 1; ok && i < sorted.length; i++) {
+      if (sorted[i - 1].maximum_score >= sorted[i].minimum_score) ok = false;
+      if (sorted[i].minimum_score - sorted[i - 1].maximum_score > 0.05) ok = false;
+    }
+    if (!ok) invalidCount += 1;
+  }
+  if (invalidCount === 0) {
+    return {
+      valid: true,
+      label: scopes.size === 1 ? 'Rating Bands Covered: 0–100' : `${scopes.size} Rating Band Sets Covered (0–100)`,
+      color: 'success' as const
+    };
+  }
+  return {
+    valid: false,
+    label: `${invalidCount} Rating Band Set Has Gap / Overlap`,
+    color: 'warning' as const
+  };
+});
+
+// ─── Tab 1: KPI Groups State (SupplierKpiGroup) ──────────────────────────────
 const searchCriteria = ref('');
-const filterCriteriaSource = ref('');
+const filterCriteriaCategory = ref('');
 const filterCriteriaState = ref('');
-const sortCriteria = ref('display_order');
+const sortCriteria = ref('name');
 const sortCriteriaOrder = ref<'asc' | 'desc'>('asc');
 const criteriaPage = ref(1);
 const criteriaPerPage = ref(10);
 const selectedCriteriaIds = ref<number[]>([]);
 
 const criteriaSortOptions: SortOption[] = [
-  { key: 'display_order', label: 'Display Order' },
-  { key: 'name', label: 'KPI Name' },
-  { key: 'weight_percent', label: 'Weight %' }
+  { key: 'name', label: 'Group Name' },
+  { key: 'code', label: 'Group Code' },
+  { key: 'suppliers', label: 'Assigned Suppliers' }
 ];
 
 const criteriaColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'KPI Criterion', visible: true, sortable: true, hideable: false },
-  { key: 'source', label: 'Data Source', visible: true, sortable: false },
-  { key: 'weight', label: 'Weight %', visible: true, sortable: true },
-  { key: 'target_floor', label: 'Target / Floor', visible: true, sortable: false },
-  { key: 'effective', label: 'Effective From', visible: true, sortable: false },
+  { key: 'name', label: 'KPI Group', visible: true, sortable: true, hideable: false },
+  { key: 'category', label: 'Recommended Category', visible: true, sortable: false },
+  { key: 'lines', label: 'KPIs & Weight', visible: true, sortable: false },
+  { key: 'suppliers', label: 'Assigned Suppliers', visible: true, sortable: true },
+  { key: 'default', label: 'Assignment Mode', visible: true, sortable: false },
+  { key: 'effective', label: 'Effective Window', visible: true, sortable: false },
   { key: 'state', label: 'State', visible: true, sortable: false },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
 ]);
@@ -77,41 +159,44 @@ const handleToggleCriteriaCol = (key: string) => {
 
 const activeCriteriaFilterCount = computed(() => {
   let c = 0;
-  if (filterCriteriaSource.value) c += 1;
+  if (filterCriteriaCategory.value) c += 1;
   if (filterCriteriaState.value) c += 1;
   return c;
 });
 
 const resetCriteriaFilters = () => {
-  filterCriteriaSource.value = '';
+  filterCriteriaCategory.value = '';
   filterCriteriaState.value = '';
   criteriaPage.value = 1;
 };
 
-const activeWeightTotal = computed(() =>
-  performanceCriteriaStore.value
-    .filter((c) => c.state === 'active')
-    .reduce((sum, c) => sum + Number(c.weight_percent || 0), 0)
-);
-
 const filteredCriteria = computed(() => {
   const q = searchCriteria.value.trim().toLowerCase();
-  let rows = performanceCriteriaStore.value.filter((c) => {
-    if (filterCriteriaSource.value && c.source_lookup_value_id !== filterCriteriaSource.value) return false;
-    if (filterCriteriaState.value && c.state !== filterCriteriaState.value) return false;
+  let rows = supplierKpiGroupsStore.value.filter((g) => {
+    if (filterCriteriaCategory.value === '__default__' && g.procurement_category_id !== null) return false;
+    if (
+      filterCriteriaCategory.value &&
+      filterCriteriaCategory.value !== '__default__' &&
+      g.procurement_category_id !== filterCriteriaCategory.value
+    ) {
+      return false;
+    }
+    if (filterCriteriaState.value && g.state !== filterCriteriaState.value) return false;
     if (!q) return true;
     return (
-      c.code.toLowerCase().includes(q) ||
-      c.name.toLowerCase().includes(q) ||
-      c.category_label.toLowerCase().includes(q)
+      g.code.toLowerCase().includes(q) ||
+      g.name.toLowerCase().includes(q) ||
+      g.description.toLowerCase().includes(q) ||
+      getPerformanceCategoryLabel(g.procurement_category_id).toLowerCase().includes(q)
     );
   });
 
   rows = rows.slice().sort((a, b) => {
     let cmp = 0;
-    if (sortCriteria.value === 'name') cmp = a.name.localeCompare(b.name);
-    else if (sortCriteria.value === 'weight_percent') cmp = a.weight_percent - b.weight_percent;
-    else cmp = a.display_order - b.display_order;
+    if (sortCriteria.value === 'code') cmp = a.code.localeCompare(b.code);
+    else if (sortCriteria.value === 'suppliers') {
+      cmp = getKpiGroupAssignedSupplierCount(a.id) - getKpiGroupAssignedSupplierCount(b.id);
+    } else cmp = a.name.localeCompare(b.name);
     return sortCriteriaOrder.value === 'asc' ? cmp : -cmp;
   });
   return rows;
@@ -169,6 +254,7 @@ const bandColumns = ref<ColumnDef[]>([
   { key: 'range', label: 'Score Range', visible: true, sortable: true },
   { key: 'consequence', label: 'Consequence', visible: true, sortable: false },
   { key: 'improvement', label: 'Requires Improvement Action', visible: true, sortable: false },
+  { key: 'effective', label: 'Effective Window', visible: true, sortable: false },
   { key: 'state', label: 'State', visible: true, sortable: false },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
 ]);
@@ -250,106 +336,176 @@ const toggleSelectBand = (id: number, checked: boolean) => {
   }
 };
 
-// ─── Quick Create: KPI Criterion ─────────────────────────────────────────────
-const showCriterionModal = ref(false);
-const criterionForm = ref({
-  name: '',
-  source_lookup_value_id: 'manual' as CriterionSource,
-  weight_percent: 10,
-  target_value: 100 as number | null,
-  floor_value: 0 as number | null
-});
+// ─── Bulk Actions (TableFloatingBar) ─────────────────────────────────────────
+const activeSetupSelectedCount = computed(() =>
+  activeTab.value === 'criteria' ? selectedCriteriaIds.value.length : selectedBandIds.value.length
+);
 
-const openCriterionModal = () => {
-  criterionForm.value = {
-    name: '',
-    source_lookup_value_id: 'manual',
-    weight_percent: 10,
-    target_value: 100,
-    floor_value: 0
-  };
-  showCriterionModal.value = true;
+const activeSetupTotalCount = computed(() =>
+  activeTab.value === 'criteria' ? filteredCriteria.value.length : filteredBands.value.length
+);
+
+const clearActiveSetupSelection = () => {
+  if (activeTab.value === 'criteria') selectedCriteriaIds.value = [];
+  else selectedBandIds.value = [];
 };
 
-const handleSaveCriterion = () => {
-  if (!criterionForm.value.name.trim()) {
-    toast.error('KPI Name is required.');
-    return;
+const selectAllActiveSetup = () => {
+  if (activeTab.value === 'criteria') {
+    selectedCriteriaIds.value = filteredCriteria.value.map((c) => c.id);
+  } else {
+    selectedBandIds.value = filteredBands.value.map((b) => b.id);
   }
-  const nextId = Math.max(0, ...performanceCriteriaStore.value.map((c) => c.id)) + 1;
-  const code = criterionForm.value.name
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_')
-    .slice(0, 10);
-
-  performanceCriteriaStore.value.push({
-    id: nextId,
-    code,
-    name: criterionForm.value.name.trim(),
-    source_lookup_value_id: criterionForm.value.source_lookup_value_id,
-    weight_percent: Number(criterionForm.value.weight_percent) || 0,
-    target_value: criterionForm.value.target_value,
-    floor_value: criterionForm.value.floor_value,
-    display_order: nextId,
-    category_label: 'Default (All Categories)',
-    effective_from: new Date().toISOString().split('T')[0],
-    effective_to: null,
-    state: 'active'
-  });
-  showCriterionModal.value = false;
-  toast.success(`KPI criterion "${criterionForm.value.name.trim()}" created.`);
 };
 
-// ─── Quick Create: Rating Band ───────────────────────────────────────────────
-const showBandModal = ref(false);
-const bandForm = ref({
-  grade_lookup_value_id: 'satisfactory' as ScorecardGradeKey,
-  minimum_score: 70,
-  maximum_score: 84.99,
-  consequence: '',
-  requires_improvement_action: false
-});
-
-const openBandModal = () => {
-  bandForm.value = {
-    grade_lookup_value_id: 'satisfactory',
-    minimum_score: 70,
-    maximum_score: 84.99,
-    consequence: '',
-    requires_improvement_action: false
-  };
-  showBandModal.value = true;
-};
-
-const handleSaveBand = () => {
-  if (bandForm.value.maximum_score <= bandForm.value.minimum_score) {
-    toast.error('Maximum score must be greater than minimum score.');
-    return;
+const handleBulkSetSetupState = async (state: 'active' | 'inactive') => {
+  const confirmFn = state === 'inactive' ? confirmDeactivate : confirmActivate;
+  if (activeTab.value === 'criteria') {
+    const count = selectedCriteriaIds.value.length;
+    if (count === 0) return;
+    const single = count === 1 ? supplierKpiGroupsStore.value.find((g) => g.id === selectedCriteriaIds.value[0]) : undefined;
+    const ok = await confirmFn({
+      entityType: count === 1 ? 'KPI Group' : 'KPI Groups',
+      entityName: single ? `${single.name} (${single.code})` : `${count} selected KPI groups`,
+      count
+    });
+    if (!ok) return;
+    const ids = new Set(selectedCriteriaIds.value);
+    supplierKpiGroupsStore.value.forEach((g) => {
+      if (ids.has(g.id)) g.state = state;
+    });
+    toast.success(`${ids.size} KPI group${ids.size === 1 ? '' : 's'} marked ${state}.`);
+    selectedCriteriaIds.value = [];
+  } else {
+    const count = selectedBandIds.value.length;
+    if (count === 0) return;
+    const single = count === 1 ? ratingBandsStore.value.find((b) => b.id === selectedBandIds.value[0]) : undefined;
+    const ok = await confirmFn({
+      entityType: count === 1 ? 'Rating Band' : 'Rating Bands',
+      entityName: single
+        ? `${getScorecardGradeLabel(single.grade_lookup_value_id)} (${single.minimum_score}–${single.maximum_score}%)`
+        : `${count} selected rating bands`,
+      count
+    });
+    if (!ok) return;
+    const ids = new Set(selectedBandIds.value);
+    ratingBandsStore.value.forEach((b) => {
+      if (ids.has(b.id)) b.state = state;
+    });
+    toast.success(`${ids.size} rating band${ids.size === 1 ? '' : 's'} marked ${state}.`);
+    selectedBandIds.value = [];
   }
-  const nextId = Math.max(0, ...ratingBandsStore.value.map((b) => b.id)) + 1;
-  ratingBandsStore.value.push({
-    id: nextId,
-    grade_lookup_value_id: bandForm.value.grade_lookup_value_id,
-    minimum_score: Number(bandForm.value.minimum_score),
-    maximum_score: Number(bandForm.value.maximum_score),
-    consequence: bandForm.value.consequence.trim() || 'Standard rating band rule.',
-    requires_improvement_action: bandForm.value.requires_improvement_action,
-    effective_from: new Date().toISOString().split('T')[0],
-    effective_to: null,
-    state: 'active'
-  });
-  showBandModal.value = false;
-  toast.success(`Rating band "${getScorecardGradeLabel(bandForm.value.grade_lookup_value_id)}" added.`);
 };
 
-const getCriterionActions = (row: PerformanceCriterionRecord): DropdownMenuItem[] => [
+const handleBulkDeleteSetup = async () => {
+  if (activeTab.value === 'criteria') {
+    const deletable = supplierKpiGroupsStore.value.filter(
+      (g) =>
+        selectedCriteriaIds.value.includes(g.id) &&
+        !g.is_default &&
+        getKpiGroupAssignedSupplierCount(g.id) === 0
+    );
+    if (deletable.length === 0) {
+      toast.warning('Selected KPI groups are default or assigned to suppliers and cannot be deleted.');
+      return;
+    }
+    const ok = await confirmDelete({
+      entityType: deletable.length === 1 ? 'KPI Group' : 'KPI Groups',
+      entityName:
+        deletable.length === 1
+          ? `${deletable[0].name} (${deletable[0].code})`
+          : `${deletable.length} selected KPI groups`,
+      count: deletable.length
+    });
+    if (!ok) return;
+    const delSet = new Set(deletable.map((g) => g.id));
+    const skipped = selectedCriteriaIds.value.length - deletable.length;
+    supplierKpiGroupsStore.value = supplierKpiGroupsStore.value.filter((g) => !delSet.has(g.id));
+    supplierKpiGroupLinesStore.value = supplierKpiGroupLinesStore.value.filter(
+      (l) => !delSet.has(l.supplier_kpi_group_id)
+    );
+    selectedCriteriaIds.value = [];
+    toast.success(
+      skipped > 0
+        ? `Deleted ${deletable.length} KPI group(s). ${skipped} protected group(s) skipped.`
+        : `Deleted ${deletable.length} KPI group(s).`
+    );
+  } else {
+    const count = selectedBandIds.value.length;
+    if (count === 0) return;
+    const single = count === 1 ? ratingBandsStore.value.find((b) => b.id === selectedBandIds.value[0]) : undefined;
+    const ok = await confirmDelete({
+      entityType: count === 1 ? 'Rating Band' : 'Rating Bands',
+      entityName: single
+        ? `${getScorecardGradeLabel(single.grade_lookup_value_id)} (${single.minimum_score}–${single.maximum_score}%)`
+        : `${count} selected rating bands`,
+      count
+    });
+    if (!ok) return;
+    const delSet = new Set(selectedBandIds.value);
+    ratingBandsStore.value = ratingBandsStore.value.filter((b) => !delSet.has(b.id));
+    selectedBandIds.value = [];
+    toast.success(`Deleted ${count} rating band(s).`);
+  }
+};
+
+// ─── Navigation to Atomic Set Editors ────────────────────────────────────────
+const openCreateCriteriaSet = () => {
+  router.push('/procurement/performance-setup/criteria/create');
+};
+
+const openEditCriteriaSet = (row: SupplierKpiGroupRecord) => {
+  router.push({
+    path: '/procurement/performance-setup/criteria/edit',
+    query: { groupId: String(row.id) }
+  });
+};
+
+const openCreateBandSet = () => {
+  router.push('/procurement/performance-setup/bands/create');
+};
+
+const openEditBandSet = (row: RatingBandRecord) => {
+  router.push({
+    path: '/procurement/performance-setup/bands/edit',
+    query: {
+      entity_id: row.entity_id,
+      effective_from: row.effective_from
+    }
+  });
+};
+
+const getCriterionActions = (row: SupplierKpiGroupRecord): DropdownMenuItem[] => [
+  {
+    key: 'edit-group',
+    label: 'Edit KPI Group',
+    icon: Edit2,
+    onClick: () => openEditCriteriaSet(row)
+  },
+  {
+    key: 'set-default',
+    label: 'Set as Default Group',
+    icon: Check,
+    disabled: row.is_default || row.state !== 'active',
+    onClick: () => {
+      supplierKpiGroupsStore.value.forEach((g) => {
+        if (g.entity_id === row.entity_id) g.is_default = g.id === row.id;
+      });
+      toast.success(`${row.name} is now the default KPI Group.`);
+    }
+  },
   {
     key: 'toggle',
     label: row.state === 'active' ? 'Deactivate' : 'Activate',
     icon: row.state === 'active' ? X : Check,
-    onClick: () => {
-      row.state = row.state === 'active' ? 'inactive' : 'active';
+    onClick: async () => {
+      const nextState = row.state === 'active' ? 'inactive' : 'active';
+      const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+        entityType: 'KPI Group',
+        entityName: `${row.name} (${row.code})`
+      });
+      if (!ok) return;
+      row.state = nextState;
       toast.success(`${row.code} marked ${row.state}.`);
     }
   },
@@ -359,8 +515,17 @@ const getCriterionActions = (row: PerformanceCriterionRecord): DropdownMenuItem[
     label: 'Delete',
     icon: Trash2,
     destructive: true,
-    onClick: () => {
-      performanceCriteriaStore.value = performanceCriteriaStore.value.filter((c) => c.id !== row.id);
+    disabled: row.is_default || getKpiGroupAssignedSupplierCount(row.id) > 0,
+    onClick: async () => {
+      const ok = await confirmDelete({
+        entityType: 'KPI Group',
+        entityName: `${row.name} (${row.code})`
+      });
+      if (!ok) return;
+      supplierKpiGroupsStore.value = supplierKpiGroupsStore.value.filter((g) => g.id !== row.id);
+      supplierKpiGroupLinesStore.value = supplierKpiGroupLinesStore.value.filter(
+        (l) => l.supplier_kpi_group_id !== row.id
+      );
       toast.success(`${row.code} deleted.`);
     }
   }
@@ -368,11 +533,23 @@ const getCriterionActions = (row: PerformanceCriterionRecord): DropdownMenuItem[
 
 const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
   {
+    key: 'edit-set',
+    label: 'Edit Band Set',
+    icon: Edit2,
+    onClick: () => openEditBandSet(row)
+  },
+  {
     key: 'toggle',
     label: row.state === 'active' ? 'Deactivate' : 'Activate',
     icon: row.state === 'active' ? X : Check,
-    onClick: () => {
-      row.state = row.state === 'active' ? 'inactive' : 'active';
+    onClick: async () => {
+      const nextState = row.state === 'active' ? 'inactive' : 'active';
+      const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+        entityType: 'Rating Band',
+        entityName: `${getScorecardGradeLabel(row.grade_lookup_value_id)} (${row.minimum_score}–${row.maximum_score}%)`
+      });
+      if (!ok) return;
+      row.state = nextState;
       toast.success(`Band marked ${row.state}.`);
     }
   },
@@ -382,11 +559,22 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
     label: 'Delete',
     icon: Trash2,
     destructive: true,
-    onClick: () => {
+    onClick: async () => {
+      const ok = await confirmDelete({
+        entityType: 'Rating Band',
+        entityName: `${getScorecardGradeLabel(row.grade_lookup_value_id)} (${row.minimum_score}–${row.maximum_score}%)`
+      });
+      if (!ok) return;
       ratingBandsStore.value = ratingBandsStore.value.filter((b) => b.id !== row.id);
       toast.success('Rating band deleted.');
     }
   }
+];
+
+const categoryFilterOptions = [
+  { value: '', label: 'All Scopes' },
+  { value: '__default__', label: 'All Spend (Default)' },
+  ...performanceCategoryOptions.filter((o) => o.value !== '')
 ];
 </script>
 
@@ -400,24 +588,27 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
         <div>
           <h1 class="page-title">Performance Setup</h1>
           <p class="page-subtitle">
-            Configure KPI criteria weights (must total 100%) and score-to-grade rating bands used when evaluating suppliers.
+            Manage named 100% KPI Groups assigned to suppliers and 0–100 score rating band sets.
           </p>
         </div>
-        <BaseBadge size="sm" :color="activeWeightTotal === 100 ? 'success' : 'warning'">
-          Active KPI Weight Total: {{ activeWeightTotal }}%
+        <BaseBadge
+          size="sm"
+          :color="activeTab === 'criteria' ? kpiScopeHealth.color : bandScopeHealth.color"
+        >
+          {{ activeTab === 'criteria' ? kpiScopeHealth.label : bandScopeHealth.label }}
         </BaseBadge>
       </div>
 
       <BaseTabs v-model="activeTab" :tabs="setupTabs" type="rounded" size="sm" />
     </div>
 
-    <!-- TAB 1: KPI CRITERIA (SupplierPerformanceCriterion) -->
+    <!-- TAB 1: KPI GROUPS (SupplierKpiGroup + SupplierKpiGroupLine) -->
     <AppDataTable
       v-if="activeTab === 'criteria'"
-      title="Supplier Performance Criteria"
-      subtitle="KPIs, weights, targets, and floors used to calculate supplier scorecards."
+      title="Supplier KPI Groups"
+      subtitle="Each KPI Group is a self-contained 100% set of KPI lines assigned to suppliers so scorecards always load the exact right KPIs."
       v-model:searchQuery="searchCriteria"
-      searchPlaceholder="Search KPI criteria by code, name, or category..."
+      searchPlaceholder="Search group..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeCriteriaFilterCount"
@@ -436,19 +627,19 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
       @resetFilter="resetCriteriaFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCriterionModal">
+        <AppButton variant="primary" size="sm" @click="openCreateCriteriaSet">
           <template #icon-left><Plus :size="15" /></template>
-          Create KPI Criterion
+          Create KPI Group
         </AppButton>
       </template>
 
       <template #filter-panel>
         <div class="filter-panel-grid">
           <FormSelect
-            v-model="filterCriteriaSource"
-            label="Data Source"
-            :options="[{ value: '', label: 'All Data Sources' }, ...criterionSourceOptions]"
-            placeholder="Select Source"
+            v-model="filterCriteriaCategory"
+            label="Recommended Category"
+            :options="categoryFilterOptions"
+            placeholder="Select Category"
           />
           <FormSelect
             v-model="filterCriteriaState"
@@ -477,57 +668,68 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
                   :modelValue="isAllCriteriaSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAllCriteria(Boolean(v))"
                 />
-                <span>KPI Criterion</span>
+                <span>KPI Group</span>
               </div>
             </th>
-            <th v-if="isCriteriaColVisible('source')">Data Source</th>
-            <th v-if="isCriteriaColVisible('weight')">Weight</th>
-            <th v-if="isCriteriaColVisible('target_floor')">Target / Floor</th>
-            <th v-if="isCriteriaColVisible('effective')">Effective From</th>
+            <th v-if="isCriteriaColVisible('category')">Recommended Category</th>
+            <th v-if="isCriteriaColVisible('lines')">KPIs</th>
+            <th v-if="isCriteriaColVisible('suppliers')">Assigned Suppliers</th>
+            <th v-if="isCriteriaColVisible('default')">Assignment Mode</th>
+            <th v-if="isCriteriaColVisible('effective')">Effective Window</th>
             <th v-if="isCriteriaColVisible('state')">State</th>
             <th v-if="isCriteriaColVisible('actions')" class="th-actions">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in paginatedCriteria" :key="item.id" class="erp-row">
+          <tr
+            v-for="item in paginatedCriteria"
+            :key="item.id"
+            class="erp-row"
+            style="cursor: pointer;"
+            @click="openEditCriteriaSet(item)"
+          >
             <td class="td-lead" @click.stop>
               <div class="lead-cell-wrap">
                 <FormCheckbox
                   :modelValue="selectedCriteriaIds.includes(item.id)"
                   @update:modelValue="(v: boolean) => toggleSelectCriteria(item.id, Boolean(v))"
                 />
-                <div class="cell-stack">
+                <div class="cell-stack" @click="openEditCriteriaSet(item)">
                   <span class="cell-primary">{{ item.name }}</span>
-                  <span class="cell-sub">{{ item.code }} • {{ item.category_label }}</span>
+                  <span class="cell-sub">{{ item.code }} • {{ getEntityLabel(item.entity_id) }}</span>
                 </div>
               </div>
             </td>
-            <td v-if="isCriteriaColVisible('source')">
-              <BaseBadge
-                size="sm"
-                :color="item.source_lookup_value_id === 'manual' ? 'purple' : 'blue'"
-              >
-                {{ getCriterionSourceLabel(item.source_lookup_value_id) }}
-              </BaseBadge>
+            <td v-if="isCriteriaColVisible('category')">
+              <span class="cell-muted">{{ getPerformanceCategoryLabel(item.procurement_category_id) }}</span>
             </td>
-            <td v-if="isCriteriaColVisible('weight')">
-              <span class="cell-primary">{{ item.weight_percent }}%</span>
-            </td>
-            <td v-if="isCriteriaColVisible('target_floor')">
-              <span class="cell-muted">
-                Target {{ item.target_value ?? '—' }} / Floor {{ item.floor_value ?? '—' }}
+            <td v-if="isCriteriaColVisible('lines')">
+              <span class="cell-primary">
+                {{ getKpiGroupLines(item.id).length }} KPIs ({{ getKpiGroupTotalWeight(item.id) }}%)
               </span>
             </td>
+            <td v-if="isCriteriaColVisible('suppliers')">
+              <span class="cell-muted">
+                {{ getKpiGroupAssignedSupplierCount(item.id) }} supplier{{ getKpiGroupAssignedSupplierCount(item.id) === 1 ? '' : 's' }}
+              </span>
+            </td>
+            <td v-if="isCriteriaColVisible('default')">
+              <BaseBadge size="sm" :color="item.is_default ? 'primary' : 'blue'">
+                {{ item.is_default ? 'Entity Default' : 'Assigned' }}
+              </BaseBadge>
+            </td>
             <td v-if="isCriteriaColVisible('effective')">
-              <span class="cell-muted">{{ formatDisplayDate(item.effective_from) }}</span>
+              <span class="cell-muted">
+                {{ formatDisplayDate(item.effective_from) }}{{ item.effective_to ? ` → ${formatDisplayDate(item.effective_to)}` : '' }}
+              </span>
             </td>
             <td v-if="isCriteriaColVisible('state')">
               <BaseBadge size="sm" :color="item.state === 'active' ? 'success' : 'gray'">
                 {{ item.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
-            <td v-if="isCriteriaColVisible('actions')" class="td-actions">
-              <BaseDropdownMenu :items="getCriterionActions(item)" minWidth="168px">
+            <td v-if="isCriteriaColVisible('actions')" class="td-actions" @click.stop>
+              <BaseDropdownMenu :items="getCriterionActions(item)" minWidth="180px">
                 <template #trigger="{ toggle }">
                   <button type="button" class="btn-action-dots" title="Actions" @click.stop="toggle">
                     <MoreVertical :size="18" />
@@ -544,9 +746,9 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
     <AppDataTable
       v-else
       title="Supplier Rating Bands"
-      subtitle="Score bands (0–100) mapping overall scorecard scores to grades and mandatory improvement actions."
+      subtitle="Score bands (0–100) mapping overall scorecard scores to grades and mandatory improvement actions. Edit any band's set to adjust thresholds atomically."
       v-model:searchQuery="searchBands"
-      searchPlaceholder="Search rating grades or consequences..."
+      searchPlaceholder="Search band..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeBandFilterCount"
@@ -565,9 +767,9 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
       @resetFilter="resetBandFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openBandModal">
+        <AppButton variant="primary" size="sm" @click="openCreateBandSet">
           <template #icon-left><Plus :size="15" /></template>
-          Create Rating Band
+          Create Rating Band Set
         </AppButton>
       </template>
 
@@ -622,6 +824,7 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
             <th v-if="isBandColVisible('range')">Score Range</th>
             <th v-if="isBandColVisible('consequence')">Consequence</th>
             <th v-if="isBandColVisible('improvement')">Requires Improvement Action</th>
+            <th v-if="isBandColVisible('effective')">Effective Window</th>
             <th v-if="isBandColVisible('state')">State</th>
             <th v-if="isBandColVisible('actions')" class="th-actions">Actions</th>
           </tr>
@@ -646,10 +849,15 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
               <span class="cell-muted">{{ band.consequence }}</span>
             </td>
             <td v-if="isBandColVisible('improvement')">
-              <TableToggleCell
-                v-model="band.requires_improvement_action"
-                aria-label="Toggle improvement action requirement"
-              />
+              <BaseBadge v-if="band.requires_improvement_action" size="sm" color="warning">
+                Required
+              </BaseBadge>
+              <span v-else class="cell-muted">No</span>
+            </td>
+            <td v-if="isBandColVisible('effective')">
+              <span class="cell-muted">
+                {{ formatDisplayDate(band.effective_from) }}{{ band.effective_to ? ` → ${formatDisplayDate(band.effective_to)}` : '' }}
+              </span>
             </td>
             <td v-if="isBandColVisible('state')">
               <BaseBadge size="sm" :color="band.state === 'active' ? 'success' : 'gray'">
@@ -670,67 +878,21 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
       </table>
     </AppDataTable>
 
-    <!-- Quick Create Modal: KPI Criterion -->
-    <QuickCreateModal
-      v-model:show="showCriterionModal"
-      title="Create KPI Criterion"
-      :showExpandButton="false"
-      saveLabel="Save"
-      width="md"
-      @save="handleSaveCriterion"
-    >
-      <div class="quick-form-body">
-        <div class="modal-grid-2">
-          <FormInput v-model="criterionForm.name" label="KPI Name" required />
-          <FormSelect
-            v-model="criterionForm.source_lookup_value_id"
-            label="Data Source"
-            :options="criterionSourceOptions"
-            placeholder="Select Source"
-            required
-          />
-        </div>
-        <div class="modal-grid-3">
-          <FormInput v-model.number="criterionForm.weight_percent" type="number" label="Weight (%)" required />
-          <FormInput v-model.number="criterionForm.target_value" type="number" label="Target Value" />
-          <FormInput v-model.number="criterionForm.floor_value" type="number" label="Floor Value" />
-        </div>
-      </div>
-    </QuickCreateModal>
-
-    <!-- Quick Create Modal: Rating Band -->
-    <QuickCreateModal
-      v-model:show="showBandModal"
-      title="Create Rating Band"
-      :showExpandButton="false"
-      saveLabel="Save"
-      width="md"
-      @save="handleSaveBand"
-    >
-      <div class="quick-form-body">
-        <div class="modal-grid-2">
-          <FormSelect
-            v-model="bandForm.grade_lookup_value_id"
-            label="Rating Grade"
-            :options="scorecardGradeOptions"
-            placeholder="Select Grade"
-            required
-          />
-          <FormInput v-model="bandForm.consequence" label="Consequence" />
-        </div>
-        <div class="modal-grid-2">
-          <FormInput v-model.number="bandForm.minimum_score" type="number" label="Minimum Score" required />
-          <FormInput v-model.number="bandForm.maximum_score" type="number" label="Maximum Score" required />
-        </div>
-        <div class="modal-checkbox-grid">
-          <FormCheckbox
-            v-model="bandForm.requires_improvement_action"
-            label="Requires Improvement Action"
-            description="Automatically opens a Supplier Improvement Action when a scorecard falls into this band."
-          />
-        </div>
-      </div>
-    </QuickCreateModal>
+    <TableFloatingBar
+      :show="activeSetupSelectedCount > 0"
+      :selected-count="activeSetupSelectedCount"
+      :total-count="activeSetupTotalCount"
+      :show-change-status="false"
+      :show-activate="true"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      @selectAll="selectAllActiveSetup"
+      @activate="handleBulkSetSetupState('active')"
+      @deactivate="handleBulkSetSetupState('inactive')"
+      @delete="handleBulkDeleteSetup"
+      @clear="clearActiveSetupSelection"
+    />
   </div>
 </template>
 
@@ -742,8 +904,8 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
 }
 
 .setup-top-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   display: flex;
@@ -762,13 +924,13 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .page-subtitle {
   margin: 4px 0 0;
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .filter-panel-grid {
@@ -782,8 +944,8 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
   display: flex;
   justify-content: flex-end;
   padding: 10px 16px;
-  border-top: 1px solid #e5e5e5;
-  background-color: #fafafa;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table {
@@ -794,11 +956,11 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
 .erp-table thead th {
   height: 44px;
   padding: 0 16px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e9eaeb;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
   white-space: nowrap;
 }
@@ -815,7 +977,7 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
 
 .erp-row {
   height: 72px;
-  border-bottom: 1px solid #e9eaeb;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-row:last-child {
@@ -851,17 +1013,17 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
 .cell-primary {
   font-size: 14px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
   font-size: 13.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-action-dots {
@@ -870,7 +1032,7 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -881,32 +1043,7 @@ const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
 }
 
 .btn-action-dots:hover {
-  background-color: #f5f5f5;
-  color: #404040;
-}
-
-.quick-form-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.modal-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.modal-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.modal-checkbox-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-  padding-top: 8px;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
 }
 </style>

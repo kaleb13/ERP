@@ -867,7 +867,7 @@ const selectDate = (d: Date) => {
 /* ─── Page Outer Layout ─── */
 .calendar-page-layout {
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 64px);
   box-sizing: border-box;
 }
@@ -878,8 +878,8 @@ const selectDate = (d: Date) => {
 
 /* ─── Top Company Calendar Card (Figma 6328:119454: 1300x124) ─── */
 .company-calendar-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 24px;
@@ -898,14 +898,14 @@ const selectDate = (d: Date) => {
 .company-title {
   font-size: 16px;
   font-weight: 600;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
   margin: 0 0 4px 0;
 }
 
 .company-subtitle {
   font-size: 14px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0 0 6px 0;
   max-width: 880px;
@@ -914,7 +914,7 @@ const selectDate = (d: Date) => {
 .company-today-text {
   font-size: 12px;
   font-weight: 500;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 18px;
   background: none;
   border: none;
@@ -932,7 +932,7 @@ const selectDate = (d: Date) => {
   display: flex;
   flex-direction: column;
   width: 343px;
-  border-left: 1px solid #e5e5e5;
+  border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-left: 24px;
   box-sizing: border-box;
   justify-content: center;
@@ -940,8 +940,8 @@ const selectDate = (d: Date) => {
 
 /* ─── Master Calendar Container (Figma 6328:119465) ─── */
 .calendar-master-container {
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
   padding: 24px 32px 32px 32px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
@@ -959,10 +959,10 @@ const selectDate = (d: Date) => {
 .btn-today-pill {
   height: 40px;
   padding: 0 16px;
-  background: #ffffff;
-  border: 1px solid #d9d9d9;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -974,12 +974,12 @@ const selectDate = (d: Date) => {
 }
 
 .btn-today-pill:hover {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   border-color: #bfbfbf;
 }
 
 .icon-calendar {
-  color: #414651;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-right-controls {
@@ -999,9 +999,9 @@ const selectDate = (d: Date) => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid #d9d9d9;
-  background: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1011,22 +1011,22 @@ const selectDate = (d: Date) => {
 }
 
 .btn-circle-nav:hover {
-  background: #fafafa;
+  background: var(--alias-color-background-primary, #fafafa);
   border-color: #bfbfbf;
 }
 
 .nav-month-title {
   font-size: 20px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 30px;
 }
 
 /* ─── View Mode Capsule Tabs (Figma 6328:119475: 195x40) ─── */
 .view-capsule-switcher {
   display: inline-flex;
-  background: #f5f5f5;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 9999px;
   padding: 4px;
   gap: 4px;
@@ -1035,7 +1035,7 @@ const selectDate = (d: Date) => {
 .capsule-tab-item {
   border: none;
   background: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 14px;
   font-weight: 600;
   padding: 6px 14px;
@@ -1046,12 +1046,12 @@ const selectDate = (d: Date) => {
 }
 
 .capsule-tab-item:hover {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .capsule-tab-item--active {
-  background: #ffffff;
-  color: #404040;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0px 1px 1px rgba(10, 13, 18, 0.05);
 }
 
@@ -1063,10 +1063,10 @@ const selectDate = (d: Date) => {
   width: 100%;
   height: 639px;
   max-height: 639px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 20px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   box-sizing: border-box;
 }
 
@@ -1080,7 +1080,7 @@ const selectDate = (d: Date) => {
   height: 639px;
   max-height: 639px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   box-sizing: border-box;
 }
 
@@ -1091,7 +1091,7 @@ const selectDate = (d: Date) => {
   height: 639px;
   max-height: 639px;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .week-hourly-grid-body {
@@ -1102,7 +1102,7 @@ const selectDate = (d: Date) => {
   flex: 1;
   position: relative;
   scrollbar-width: thin;
-  scrollbar-color: #d4d4d4 transparent;
+  scrollbar-color: var(--alias-color-border-primary, #d4d4d4) transparent;
 }
 
 .week-hourly-grid-body::-webkit-scrollbar {
@@ -1114,7 +1114,7 @@ const selectDate = (d: Date) => {
 }
 
 .week-hourly-grid-body::-webkit-scrollbar-thumb {
-  background: #d4d4d4;
+  background: var(--alias-color-border-primary, #d4d4d4);
   border-radius: 9999px;
 }
 
@@ -1130,8 +1130,8 @@ const selectDate = (d: Date) => {
   min-height: 44px;
   display: grid;
   grid-template-columns: 38px repeat(7, minmax(0, 1fr));
-  border-bottom: 1px solid #e5e5e5;
-  background: #ffffff;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   box-sizing: border-box;
   width: 100%;
 }
@@ -1141,13 +1141,13 @@ const selectDate = (d: Date) => {
 }
 
 .week-header-gutter {
-  border-right: 1px solid #e5e5e5;
-  background: #ffffff;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   box-sizing: border-box;
 }
 
 .week-day-header-cell {
-  border-right: 1px solid #e5e5e5;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1162,11 +1162,11 @@ const selectDate = (d: Date) => {
 }
 
 .week-day-header-cell:hover:not(.week-day-header-cell--active) {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .week-day-header-cell--tinted {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .week-day-header-cell--last {
@@ -1174,18 +1174,18 @@ const selectDate = (d: Date) => {
 }
 
 .col-day-num {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .col-day-name {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Active Day Header (Figma 6328:119487) */
 .week-day-header-cell--active {
-  background-color: #0B529C !important;
-  border-right-color: #83bff6;
+  background-color: var(--alias-color-background-brand-blue, #0b529c) !important;
+  border-right-color: var(--alias-color-border-brand, #83bff6);
 }
 
 .week-day-header-cell--active .col-day-num,
@@ -1198,7 +1198,7 @@ const selectDate = (d: Date) => {
   grid-template-columns: 38px repeat(7, minmax(0, 1fr));
   height: 30px;
   min-height: 30px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   box-sizing: border-box;
   width: 100%;
 }
@@ -1208,19 +1208,19 @@ const selectDate = (d: Date) => {
 }
 
 .week-time-label-cell {
-  border-right: 1px solid #e5e5e5;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 10px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   user-select: none;
   box-sizing: border-box;
 }
 
 .week-hour-slot-cell {
-  border-right: 1px solid #e5e5e5;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 2px 4px;
   display: flex;
   flex-direction: column;
@@ -1237,11 +1237,11 @@ const selectDate = (d: Date) => {
 }
 
 .week-hour-slot-cell--monday-col {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .week-hour-slot-cell--active-col {
-  background-color: #f1f7fe;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
 }
 
 /* Event Banners inside Week Grid Slots */
@@ -1262,33 +1262,33 @@ const selectDate = (d: Date) => {
 }
 
 .week-event-banner--enkutatash {
-  background-color: #f5f5f5;
-  color: #a1a1a1;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   padding: 2px 8px;
   text-align: center;
 }
 
 .week-event-banner--meskel {
-  background-color: #f1f7fe;
-  color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   padding: 6px 8px;
 }
 
 .week-event-banner--committee {
-  background-color: #f5f5f5;
-  color: #404040;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
   padding: 4px 8px;
 }
 
 .week-event-banner--executive {
-  background-color: #fdf2f8;
+  background-color: var(--alias-color-background-accent-pink-surface, #fdf2f8);
   color: #db2777;
   padding: 4px 8px;
 }
 
 .week-event-banner--culture {
-  background-color: #eff6ff;
-  color: #1d4ed8;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   padding: 4px 8px;
 }
 
@@ -1306,8 +1306,8 @@ const selectDate = (d: Date) => {
   min-height: 44px;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  border-bottom: 1px solid #e5e5e5;
-  background: #fafafa;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-primary, #fafafa);
   flex-shrink: 0;
 }
 
@@ -1316,9 +1316,9 @@ const selectDate = (d: Date) => {
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
-  border-right: 1px solid #e5e5e5;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .weekday-header-col:last-child {
@@ -1335,28 +1335,28 @@ const selectDate = (d: Date) => {
 }
 
 .month-cell-box {
-  border-right: 1px solid #e5e5e5;
-  border-bottom: 1px solid #e5e5e5;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
   position: relative;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   cursor: pointer;
   overflow: hidden;
   transition: background-color 0.15s ease;
 }
 
 .month-cell-box:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .month-cell-box--selected {
-  background-color: #f1f7fe !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .month-cell-box--today:not(.month-cell-box--selected) {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .month-cell-box:nth-child(7n) {
@@ -1364,7 +1364,7 @@ const selectDate = (d: Date) => {
 }
 
 .month-cell-box--other .day-label-text {
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .month-cell-header {
@@ -1376,13 +1376,13 @@ const selectDate = (d: Date) => {
 
 .day-label-text {
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .day-hours-hint {
   font-size: 10px;
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-weight: 500;
 }
 
@@ -1390,7 +1390,7 @@ const selectDate = (d: Date) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #0B529C;
+  background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -1403,8 +1403,8 @@ const selectDate = (d: Date) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2px solid #0B529C;
-  color: #0B529C;
+  border: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -1435,11 +1435,11 @@ const selectDate = (d: Date) => {
   text-overflow: ellipsis;
 }
 
-.event-pill--purple { background: #f5f3ff; color: #7c3aed; }
-.event-pill--green { background: #ecfdf5; color: #059669; }
-.event-pill--blue { background: #f1f7fe; color: #0B529C; }
-.event-pill--pink { background: #fdf2f8; color: #db2777; }
-.event-pill--gray { background: #f5f5f5; color: #404040; }
+.event-pill--purple { background: var(--alias-color-background-accent-primary-surface-default, #faf5ff); color: var(--alias-color-text-accent-primary-default, #8200db); }
+.event-pill--green { background: var(--alias-color-background-success-surface, #ecfdf5); color: var(--alias-color-text-success, #007a55); }
+.event-pill--blue { background: var(--alias-color-background-brand-blue-surface, #f1f7fe); color: var(--alias-color-text-brand-primary, #0b529c); }
+.event-pill--pink { background: var(--alias-color-background-accent-pink-surface, #fdf2f8); color: #db2777; }
+.event-pill--gray { background: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 
 .pill-title-text {
   overflow: hidden;
@@ -1453,7 +1453,7 @@ const selectDate = (d: Date) => {
   height: 639px;
   max-height: 639px;
   overflow-y: auto;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .list-date-group-card {
@@ -1464,9 +1464,9 @@ const selectDate = (d: Date) => {
 .list-table-header-row {
   height: 44px;
   min-height: 44px;
-  background-color: #fafafa;
-  border-bottom: 1px solid #e5e5e5;
-  border-top: 1px solid #e5e5e5;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   padding: 0 24px;
@@ -1475,11 +1475,11 @@ const selectDate = (d: Date) => {
 }
 
 .list-table-header-row:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .list-table-header-row--active {
-  background-color: #f1f7fe !important;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
 }
 
 .list-header-content {
@@ -1491,20 +1491,20 @@ const selectDate = (d: Date) => {
 .list-header-day-num {
   font-size: 16px;
   font-weight: 600;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 24px;
 }
 
 .list-header-day-name {
   font-size: 16px;
   font-weight: 500;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
 }
 
 .list-header-day-type {
   font-size: 12px;
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-left: 8px;
 }
 
@@ -1512,22 +1512,22 @@ const selectDate = (d: Date) => {
   display: flex;
   height: 30px;
   min-height: 30px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   cursor: pointer;
-  background: #ffffff;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.15s ease;
 }
 
 .list-table-event-row:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .list-row-gutter {
   width: 23px;
   flex-shrink: 0;
   height: 100%;
-  border-right: 1px solid #e5e5e5;
-  background: #ffffff;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .list-row-content {
@@ -1552,7 +1552,7 @@ const selectDate = (d: Date) => {
 }
 
 .list-event-dot--blue {
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .list-event-dot--green {
@@ -1570,14 +1570,14 @@ const selectDate = (d: Date) => {
 .list-event-title-text {
   font-size: 12px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   line-height: 18px;
 }
 
 .list-empty-state {
   padding: 48px 24px;
   text-align: center;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 14px;
 }
 
@@ -1587,8 +1587,8 @@ const selectDate = (d: Date) => {
 .event-details-popover {
   position: absolute;
   width: 330px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
   padding: 16px 18px;
@@ -1605,7 +1605,7 @@ const selectDate = (d: Date) => {
 .popover-title {
   font-size: 15px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
@@ -1613,8 +1613,8 @@ const selectDate = (d: Date) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #f1f7fe;
-  color: #0B529C;
+  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   border-radius: 9999px;
   padding: 3px 10px;
   font-size: 11.5px;
@@ -1626,7 +1626,7 @@ const selectDate = (d: Date) => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 8px;
 }
 
@@ -1635,8 +1635,8 @@ const selectDate = (d: Date) => {
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  color: #065f46;
-  background: #ecfdf5;
+  color: var(--alias-color-text-success, #007a55);
+  background: var(--alias-color-background-success-surface, #ecfdf5);
   padding: 6px 10px;
   border-radius: 6px;
   margin-bottom: 8px;
@@ -1647,7 +1647,7 @@ const selectDate = (d: Date) => {
   align-items: flex-start;
   gap: 8px;
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin-bottom: 6px;
 }
@@ -1657,12 +1657,12 @@ const selectDate = (d: Date) => {
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }
 
 .popover-icon {
-  color: #a1a1a1;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   flex-shrink: 0;
 }
 
@@ -1675,6 +1675,6 @@ const selectDate = (d: Date) => {
 }
 
 .icon-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

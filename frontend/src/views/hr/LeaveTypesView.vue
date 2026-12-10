@@ -359,7 +359,7 @@ const handleDeleteType = (id: number) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -372,7 +372,7 @@ const handleDeleteType = (id: number) => {
 .btn-primary-action {
   height: 38px;
   padding: 0 16px;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
   font-size: 13px;
@@ -403,16 +403,16 @@ const handleDeleteType = (id: number) => {
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 500;
-  color: #737373;
-  background-color: #fafafa;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-primary, #fafafa);
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -428,7 +428,7 @@ const handleDeleteType = (id: number) => {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   accent-color: #0B529C;
   cursor: pointer;
 }
@@ -441,15 +441,15 @@ const handleDeleteType = (id: number) => {
 .table-name-primary {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 13px;
 }
 
@@ -468,7 +468,7 @@ const handleDeleteType = (id: number) => {
   border-radius: 6px;
   border: none;
   background-color: transparent;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -476,8 +476,8 @@ const handleDeleteType = (id: number) => {
   transition: background-color 0.12s ease;
 }
 .btn-action-dots:hover { 
-  background-color: #f5f5f5; 
-  color: #404040; 
+  background-color: var(--alias-color-background-hover, #f5f5f5); 
+  color: var(--alias-color-text-secondary, #404040); 
 }
 
 .dropdown-action-menu {
@@ -485,8 +485,8 @@ const handleDeleteType = (id: number) => {
   right: 0;
   top: 100%;
   margin-top: 4px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   min-width: 160px;
@@ -499,7 +499,7 @@ const handleDeleteType = (id: number) => {
   height: 32px;
   padding: 0 10px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -510,18 +510,18 @@ const handleDeleteType = (id: number) => {
   text-align: left;
 }
 .dropdown-item:hover { 
-  background-color: #fafafa; 
+  background-color: var(--alias-color-background-primary, #fafafa); 
 }
 .dropdown-item.text-danger {
-  color: #dc2626;
+  color: var(--alias-color-text-error, #c10007);
 }
 .dropdown-item.text-danger:hover {
-  background-color: #fef2f2;
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
   margin: 4px 0;
 }
 
@@ -544,9 +544,9 @@ const handleDeleteType = (id: number) => {
 .form-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
-.required-mark::after { content: ' *'; color: #dc2626; }
+.required-mark::after { content: ' *'; color: var(--alias-color-text-error, #c10007); }
 .checkbox-wrapper {
   padding-top: 2px;
 }
@@ -568,18 +568,18 @@ const handleDeleteType = (id: number) => {
   margin: 0 auto;
 }
 .empty-icon {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 6px;
 }
 .empty-title {
   font-size: 14.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .empty-desc {
   font-size: 12.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 .empty-btn {

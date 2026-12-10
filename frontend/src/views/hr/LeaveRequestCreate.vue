@@ -15,6 +15,7 @@ import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -198,6 +199,16 @@ const form = ref({
 // Accordion toggle for Reason & Attachments
 const isReasonOpen = ref(true);
 
+// Submit on Behalf toggle (Figma 8949:92097)
+const CURRENT_USER_EMPLOYEE_ID = 22;
+const submitOnBehalf = ref(false);
+
+watch(submitOnBehalf, (enabled) => {
+  if (!enabled) {
+    form.value.employee_id = CURRENT_USER_EMPLOYEE_ID;
+  }
+});
+
 // Popover state for Tab 2 Shift Portion dropdown
 const activePortionRowIdx = ref<number | null>(null);
 
@@ -205,6 +216,14 @@ const activePortionRowIdx = ref<number | null>(null);
 const selectedEmployee = computed<EmployeeInfo>(() => {
   return employeesList.find(e => e.id === form.value.employee_id) || employeesList[0];
 });
+
+const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => ({
+  id: selectedEmployee.value.id,
+  name: selectedEmployee.value.name,
+  code: selectedEmployee.value.code,
+  role: selectedEmployee.value.position,
+  avatar: selectedEmployee.value.avatar
+}));
 
 // Selected employee active leave balance
 const activeLeaveBalance = computed<LeaveBalanceInfo>(() => {
@@ -426,9 +445,44 @@ const removeAttachment = (idx: number) => {
 
     <!-- ─── TAB 1: LEAVE DETAIL ─── -->
     <div v-show="activeTab === 'details'" class="tab-content-stack">
+      <!-- ════ SUBMIT ON BEHALF CARD (Figma 8949:92097) ════ -->
+      <SubmitOnBehalfCard
+        v-model:enabled="submitOnBehalf"
+        :employee-id="form.employee_id"
+        :options="employeeOptions"
+        :employee="behalfEmployeePreview"
+        @update:employee-id="form.employee_id = Number($event)"
+      >
+        <template #metrics>
+          <div class="elc-metrics-col">
+            <div class="elc-stat-box highlight-box">
+              <span class="elc-stat-label">Available Balance</span>
+              <span class="elc-stat-val text-brand-blue">{{ activeLeaveBalance.available_days.toFixed(1) }} Days</span>
+            </div>
+
+            <div class="elc-stat-divider"></div>
+
+            <div class="elc-stat-box">
+              <span class="elc-stat-label">Entitled</span>
+              <span class="elc-stat-val">{{ activeLeaveBalance.entitled_days.toFixed(1) }} d</span>
+            </div>
+
+            <div class="elc-stat-box">
+              <span class="elc-stat-label">Taken</span>
+              <span class="elc-stat-val">{{ activeLeaveBalance.taken_days.toFixed(1) }} d</span>
+            </div>
+
+            <div class="elc-stat-box">
+              <span class="elc-stat-label">In Review</span>
+              <span class="elc-stat-val">{{ activeLeaveBalance.pending_days.toFixed(1) }} d</span>
+            </div>
+          </div>
+        </template>
+      </SubmitOnBehalfCard>
+
       <!-- ════ MASTER FORM CARD (Card 1) ════ -->
       <div class="clean-card">
-        <!-- Row 1: Select Entity * | Select Employee * (2-Column Grid) -->
+        <!-- Row 1: Select Entity * | Hand Over Employee * (2-Column Grid) -->
         <div class="form-grid-2col">
           <FormSelect
             v-model="form.entity_id"
@@ -439,9 +493,9 @@ const removeAttachment = (idx: number) => {
           />
 
           <FormSelect
-            v-model="form.employee_id"
-            label="Select Employee"
-            :options="employeeOptions"
+            v-model="form.handover_employee_id"
+            label="Hand Over Employee"
+            :options="colleagueOptions"
             placeholder="Select Employee"
             :required="true"
           />
@@ -482,17 +536,6 @@ const removeAttachment = (idx: number) => {
           </FormInput>
         </div>
 
-        <!-- Row 3: Hand Over Employee * (Left-aligned column) -->
-        <div class="form-grid-2col">
-          <FormSelect
-            v-model="form.handover_employee_id"
-            label="Hand Over Employee"
-            :options="colleagueOptions"
-            placeholder="Select Employee"
-            :required="true"
-          />
-        </div>
-
         <!-- Half Day Checkbox Strip -->
         <div class="checkbox-row-wrapper">
           <FormCheckbox
@@ -500,51 +543,6 @@ const removeAttachment = (idx: number) => {
             label="Half day Leave"
             description="Indicate whether this request applies only to morning or afternoon operational shift portion."
           />
-        </div>
-
-        <!-- ─── EMPLOYEE CARD: Active Leave Information & Balances ─── -->
-        <div class="employee-leave-card">
-          <!-- Left: Circular Avatar + Identity -->
-          <div class="elc-identity-col">
-            <img 
-              :src="selectedEmployee.avatar" 
-              :alt="selectedEmployee.name"
-              class="elc-avatar-img"
-            />
-            <div class="elc-text-block">
-              <span class="elc-name">{{ selectedEmployee.name }}</span>
-              <div class="elc-meta-line">
-                <span class="elc-code">{{ selectedEmployee.code }}</span>
-                <span class="elc-sep">-</span>
-                <span class="elc-role-pill">{{ selectedEmployee.position }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Leave Balance Information necessary for leave request -->
-          <div class="elc-metrics-col">
-            <div class="elc-stat-box highlight-box">
-              <span class="elc-stat-label">Available Balance</span>
-              <span class="elc-stat-val text-brand-blue">{{ activeLeaveBalance.available_days.toFixed(1) }} Days</span>
-            </div>
-
-            <div class="elc-stat-divider"></div>
-
-            <div class="elc-stat-box">
-              <span class="elc-stat-label">Entitled</span>
-              <span class="elc-stat-val">{{ activeLeaveBalance.entitled_days.toFixed(1) }} d</span>
-            </div>
-
-            <div class="elc-stat-box">
-              <span class="elc-stat-label">Taken</span>
-              <span class="elc-stat-val">{{ activeLeaveBalance.taken_days.toFixed(1) }} d</span>
-            </div>
-
-            <div class="elc-stat-box">
-              <span class="elc-stat-label">In Review</span>
-              <span class="elc-stat-val">{{ activeLeaveBalance.pending_days.toFixed(1) }} d</span>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -709,8 +707,8 @@ const removeAttachment = (idx: number) => {
 }
 
 .badge-not-saved {
-  background-color: #fef3c7;
-  color: #d97706;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
+  color: var(--alias-color-text-warning, #bb4d00);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -718,8 +716,8 @@ const removeAttachment = (idx: number) => {
 }
 
 .badge-saved {
-  background-color: #ecfdf5;
-  color: #059669;
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -743,23 +741,23 @@ const removeAttachment = (idx: number) => {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .btn-more-options:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .more-dropdown-menu {
   position: absolute;
   top: 40px;
   right: 0;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -776,14 +774,14 @@ const removeAttachment = (idx: number) => {
   border: none;
   background: transparent;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
   text-align: left;
 }
 
 .more-menu-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .btn-clear-form {
@@ -793,9 +791,9 @@ const removeAttachment = (idx: number) => {
   height: 34px;
   padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #404040;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
@@ -803,7 +801,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .btn-clear-form:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .btn-save-primary {
@@ -814,7 +812,7 @@ const removeAttachment = (idx: number) => {
   padding: 0 18px;
   border-radius: 8px;
   border: none;
-  background-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 500;
@@ -840,8 +838,8 @@ const removeAttachment = (idx: number) => {
 
 /* Clean Master Card */
 .clean-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 10px;
   padding: 22px 24px;
   display: flex;
@@ -872,9 +870,9 @@ const removeAttachment = (idx: number) => {
 .gc-badge {
   font-size: 11px;
   font-weight: 600;
-  color: #737373;
-  background-color: #f5f5f5;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-tertiary, #737373);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -888,8 +886,8 @@ const removeAttachment = (idx: number) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #fafafa;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px 18px;
   margin-top: 4px;
@@ -906,7 +904,7 @@ const removeAttachment = (idx: number) => {
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .elc-text-block {
@@ -918,7 +916,7 @@ const removeAttachment = (idx: number) => {
 .elc-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .elc-meta-line {
@@ -926,7 +924,7 @@ const removeAttachment = (idx: number) => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .elc-sep {
@@ -935,9 +933,9 @@ const removeAttachment = (idx: number) => {
 
 .elc-role-pill {
   font-weight: 500;
-  color: #404040;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 1px 8px;
   border-radius: 4px;
   font-size: 11.5px;
@@ -958,13 +956,13 @@ const removeAttachment = (idx: number) => {
 
 .elc-stat-label {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .elc-stat-val {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .highlight-box {
@@ -972,14 +970,14 @@ const removeAttachment = (idx: number) => {
 }
 
 .text-brand-blue {
-  color: #0B529C !important;
+  color: var(--alias-color-text-brand-primary, #0b529c) !important;
   font-size: 13.5px;
 }
 
 .elc-stat-divider {
   width: 1px;
   height: 24px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
 }
 
 /* ─── CARD 2: ACCORDION SECTION ─── */
@@ -992,12 +990,12 @@ const removeAttachment = (idx: number) => {
   padding: 16px 20px;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: background-color 0.15s;
 }
 
 .accordion-header:hover {
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .accordion-title-wrap {
@@ -1009,11 +1007,11 @@ const removeAttachment = (idx: number) => {
 .accordion-title-text {
   font-size: 13.5px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .accordion-arrow {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   transition: transform 0.2s;
 }
 
@@ -1038,11 +1036,11 @@ const removeAttachment = (idx: number) => {
 .field-title-label {
   font-size: 12.5px;
   font-weight: 500;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .required-asterisk {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 .file-upload-dropzone {
@@ -1052,16 +1050,16 @@ const removeAttachment = (idx: number) => {
   justify-content: center;
   gap: 6px;
   padding: 24px 16px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .file-upload-dropzone:hover {
-  background-color: #f0f7ff;
-  border-color: #0B529C;
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .hidden-file-input {
@@ -1069,22 +1067,22 @@ const removeAttachment = (idx: number) => {
 }
 
 .upload-icon-sky {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .upload-prompt-text {
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-blue-link {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
 }
 
 .upload-subtext {
   font-size: 11px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .attachments-list-stack {
@@ -1099,8 +1097,8 @@ const removeAttachment = (idx: number) => {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
 }
 
@@ -1113,29 +1111,29 @@ const removeAttachment = (idx: number) => {
 
 .att-name {
   font-weight: 500;
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .att-size {
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   font-size: 11px;
 }
 
 .btn-remove-att {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   padding: 2px;
 }
 
 .btn-remove-att:hover {
-  color: #ef4444;
+  color: var(--alias-color-icon-error, #e7000b);
 }
 
 /* WYSIWYG Editor */
 .wysiwyg-editor-box {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -1145,8 +1143,8 @@ const removeAttachment = (idx: number) => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .toolbar-left-group {
@@ -1168,11 +1166,11 @@ const removeAttachment = (idx: number) => {
   gap: 4px;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 4px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
 
@@ -1185,19 +1183,19 @@ const removeAttachment = (idx: number) => {
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   font-size: 12px;
 }
 
 .tb-btn:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .tb-divider {
   width: 1px;
   height: 16px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   margin: 0 2px;
 }
 
@@ -1207,7 +1205,7 @@ const removeAttachment = (idx: number) => {
   outline: none;
   padding: 12px 14px;
   font-size: 13px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
   min-height: 120px;
@@ -1217,12 +1215,12 @@ const removeAttachment = (idx: number) => {
   display: flex;
   justify-content: flex-start;
   padding: 6px 14px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .char-counter-text {
   font-size: 11.5px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* ─── TAB 2: DAILY BREAKDOWN SCHEDULE (Image 2) ─── */
@@ -1236,13 +1234,13 @@ const removeAttachment = (idx: number) => {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .schedule-subtitle {
   margin: 0;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-cell-select-wrap {
@@ -1253,7 +1251,7 @@ const removeAttachment = (idx: number) => {
 .debit-pill {
   font-size: 13px;
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-responsive-wrapper {
@@ -1266,29 +1264,29 @@ const removeAttachment = (idx: number) => {
 }
 
 .schedule-table th {
-  background-color: #fafafa;
-  color: #737373;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12px;
   font-weight: 500;
   padding: 10px 14px;
   text-align: left;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .schedule-table td {
   padding: 10px 14px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .td-date-bold {
   font-weight: 600;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-tertiary {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-portion-cell {
@@ -1308,17 +1306,17 @@ const removeAttachment = (idx: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 6px;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
 }
 
 .btn-portion-trigger:hover {
-  border-color: #cbd5e1;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Popover Menu matching Image 2 */
@@ -1326,8 +1324,8 @@ const removeAttachment = (idx: number) => {
   position: absolute;
   top: 36px;
   left: 0;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   padding: 4px;
@@ -1344,14 +1342,14 @@ const removeAttachment = (idx: number) => {
   border: none;
   background: transparent;
   font-size: 12.5px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
   text-align: left;
 }
 
 .portion-menu-option:hover {
-  background-color: #f5f5f5;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
 .portion-menu-option.is-selected {
@@ -1359,13 +1357,13 @@ const removeAttachment = (idx: number) => {
 }
 
 .portion-check-icon {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .empty-state-row {
   text-align: center;
   padding: 24px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-size: 12.5px;
 }
 
@@ -1400,7 +1398,7 @@ const removeAttachment = (idx: number) => {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-md, 8px);
   font-size: 13.5px;
@@ -1413,8 +1411,8 @@ const removeAttachment = (idx: number) => {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background-color: var(--primitive-color-brand-blue-50, #f0f7ff);
-  border: 1px solid var(--primitive-color-brand-blue-100, #e1eefd);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border: 1px solid var(--alias-color-border-brand-subtle, #e1eefd);
   border-radius: 8px;
 }
 

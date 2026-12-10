@@ -84,7 +84,7 @@ const emit = defineEmits<{
   gap: 12px;
   font-size: 13px;
   line-height: 20px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   cursor: default;
   transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -124,7 +124,7 @@ const emit = defineEmits<{
 }
 
 .qmt-legend-label {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
@@ -140,12 +140,12 @@ const emit = defineEmits<{
 }
 
 .qmt-legend-value {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .qmt-legend-share {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
   min-width: 38px;
   text-align: right;

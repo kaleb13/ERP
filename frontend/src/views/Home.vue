@@ -1,32 +1,157 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Box, ShoppingCart, DollarSign, ShoppingBag, Users, Tag, 
-  Settings, Sliders, Building2, Search, Maximize, Moon, Languages, 
-  Bell, ChevronDown, Check, Lock, X, Laptop, ShieldAlert, Receipt
+  Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Languages, 
+  Bell, ChevronDown, Check, Lock, X, Receipt, Target
 } from 'lucide-vue-next';
 import BaseTabs from '../components/BaseTabs.vue';
+import BaseBadge, { type BadgeColor } from '../components/BaseBadge.vue';
+import BaseAvatar from '../components/BaseAvatar.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
 import AppButton from '../components/AppButton.vue';
+import GlobalSearchPopover from '../components/GlobalSearchPopover.vue';
+import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
+import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
+import { useTheme } from '../composables/useTheme';
+import { useFullscreen, useLocale } from '../composables/useFullscreen';
+import { useToast } from '../composables/useToast';
+import {
+  searchGlobalCatalog,
+  type GlobalSearchItem
+} from '../utils/globalSearchCatalog';
+import { evaluateCalculator, type CalculationResult } from '../utils/quickCalculator';
 
 const router = useRouter();
+const { isDark, toggleTheme } = useTheme();
+const { isFullscreen, toggleFullscreen } = useFullscreen();
+const { locale, setLocale } = useLocale();
+const { toast } = useToast();
+
+const handleToggleFullscreen = async () => {
+  const ok = await toggleFullscreen();
+  if (!ok) {
+    toast.warning('Fullscreen mode is blocked by your browser.');
+  }
+};
+
+const languageMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-lang', sectionLabel: 'Display Language' },
+  {
+    key: 'en',
+    label: 'English (US)',
+    selected: locale.value === 'en',
+    onClick: () => {
+      setLocale('en');
+      toast.info('Language set to English (US).');
+    }
+  },
+  {
+    key: 'am',
+    label: 'አማርኛ (Amharic)',
+    selected: locale.value === 'am',
+    onClick: () => {
+      setLocale('am');
+      toast.info('Language set to Amharic (preview).');
+    }
+  }
+]);
 
 // Active tab filter
 const activeFilter = ref<'all' | 'subscribed' | 'unsubscribed'>('all');
 
-// Search query
+// Search query across modules and pages
 const searchQuery = ref('');
+const heroSearchWrapRef = ref<HTMLElement | null>(null);
+const heroSearchInputRef = ref<HTMLInputElement | null>(null);
+const isHeroSearchOpen = ref(false);
+const activeHeroSearchIdx = ref(0);
 
-// Toast notification state
-const toasts = ref<{ id: number; message: string; type: 'success' | 'info' | 'warning' }[]>([]);
-let toastId = 0;
+const heroSearchResults = computed(() => searchGlobalCatalog(searchQuery.value, 14));
+const heroCalcResult = computed(() => evaluateCalculator(searchQuery.value));
+const heroTotalSelectable = computed(
+  () => (heroCalcResult.value ? 1 : 0) + heroSearchResults.value.length
+);
+
+const copyHeroCalculation = async (calc: CalculationResult) => {
+  try {
+    await navigator.clipboard.writeText(calc.rawValue);
+    toast.success(`Copied ${calc.formatted} to clipboard.`);
+  } catch {
+    toast.info(`Result: ${calc.formatted}`);
+  }
+  isHeroSearchOpen.value = false;
+  heroSearchInputRef.value?.blur();
+};
+
+const selectHeroSearchItem = (item: GlobalSearchItem) => {
+  isHeroSearchOpen.value = false;
+  heroSearchInputRef.value?.blur();
+  if (!item.subscribed) {
+    openUpgradeModal({
+      title: item.label,
+      desc: `${item.label} (${item.module}) is not subscribed in your current Haleta ERP deployment.`
+    });
+    return;
+  }
+  searchQuery.value = '';
+  router.push(item.to);
+};
+
+const handleHeroSearchKeydown = (e: KeyboardEvent) => {
+  if (!isHeroSearchOpen.value) return;
+  if (e.key === 'Escape') {
+    isHeroSearchOpen.value = false;
+    heroSearchInputRef.value?.blur();
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (heroTotalSelectable.value > 0) {
+      activeHeroSearchIdx.value =
+        (activeHeroSearchIdx.value + 1) % heroTotalSelectable.value;
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (heroTotalSelectable.value > 0) {
+      activeHeroSearchIdx.value =
+        (activeHeroSearchIdx.value - 1 + heroTotalSelectable.value) %
+        heroTotalSelectable.value;
+    }
+  } else if (e.key === 'Enter') {
+    if (heroCalcResult.value && activeHeroSearchIdx.value === 0) {
+      e.preventDefault();
+      copyHeroCalculation(heroCalcResult.value);
+      return;
+    }
+    const pageIdx = activeHeroSearchIdx.value - (heroCalcResult.value ? 1 : 0);
+    const chosen = heroSearchResults.value[pageIdx];
+    if (chosen) {
+      e.preventDefault();
+      selectHeroSearchItem(chosen);
+    }
+  }
+};
+
+const handleHeroOutsideClick = (e: MouseEvent) => {
+  if (
+    isHeroSearchOpen.value &&
+    heroSearchWrapRef.value &&
+    !heroSearchWrapRef.value.contains(e.target as Node)
+  ) {
+    isHeroSearchOpen.value = false;
+  }
+};
+
+onMounted(() => {
+  document.addEventListener('mousedown', handleHeroOutsideClick);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleHeroOutsideClick);
+});
 
 const showToast = (message: string, type: 'success' | 'info' | 'warning' = 'success') => {
-  const id = ++toastId;
-  toasts.value.push({ id, message, type });
-  setTimeout(() => {
-    toasts.value = toasts.value.filter(t => t.id !== id);
-  }, 4000);
+  toast[type](message);
 };
 
 // Modal for locked modules
@@ -43,7 +168,7 @@ const closeUpgradeModal = () => {
   selectedModule.value = null;
 };
 
-// Module list with distinct colors for each module
+// Module list using QMT semantic icon and surface tokens
 const sections = ref([
   {
     title: 'Operations & Supply Chain',
@@ -54,8 +179,8 @@ const sections = ref([
         title: 'Inventory', 
         desc: 'Tracks stock levels, movements, and warehouse operations across facilities.', 
         icon: Box, 
-        iconColor: '#0B529C', // Brand Blue (kept for inventory)
-        iconBg: '#EFF6FF', 
+        iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+        iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
         subscribed: true, 
         route: '/inventory/stock-summary' 
       },
@@ -64,8 +189,8 @@ const sections = ref([
         title: 'Procurement', 
         desc: 'Manage spend categories, purchase methods, requisitions, sourcing, and supplier compliance.', 
         icon: ShoppingCart, 
-        iconColor: '#009966', // Emerald Green (distinct color for procurement)
-        iconBg: '#ECFDF5', 
+        iconColor: 'var(--alias-color-icon-success, #009966)',
+        iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
         subscribed: true,
         route: '/procurement/categories'
       },
@@ -74,8 +199,8 @@ const sections = ref([
         title: 'Buying', 
         desc: 'Manage supplier relationships, purchase requests, RFQs, and purchase orders.', 
         icon: Tag, 
-        iconColor: '#0D9488', // Teal
-        iconBg: '#F0FDFA', 
+        iconColor: 'var(--alias-color-icon-success, #009966)',
+        iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
         subscribed: false 
       }
     ]
@@ -89,19 +214,20 @@ const sections = ref([
         title: 'Human Resources', 
         desc: 'Manage organizational structure, job architecture, positions, and workforce movements.', 
         icon: Users, 
-        iconColor: '#7C3AED', // Vibrant Violet / Purple (distinct color for HR)
-        iconBg: '#F5F3FF', 
+        iconColor: 'var(--alias-color-text-accent-primary-default, #8200DB)',
+        iconBg: 'var(--alias-color-background-accent-primary-surface-default, #FAF5FF)',
         subscribed: true,
         route: '/hr/employees' 
       },
       { 
-        id: 'company_setup', 
-        title: 'Company Setup', 
-        desc: 'Configure business entities, branches, fiscal calendars, and organizational hierarchies.', 
-        icon: Building2, 
-        iconColor: '#525252', // Slate
-        iconBg: '#F5F5F5', 
-        subscribed: false 
+        id: 'pms', 
+        title: 'Performance Management', 
+        desc: 'Manage performance periods, balanced scorecards, action plans, measure actuals, reviews, and feedback.', 
+        icon: Target, 
+        iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+        iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+        subscribed: true,
+        route: '/pms' 
       }
     ]
   },
@@ -114,42 +240,52 @@ const sections = ref([
         title: 'Sales', 
         desc: 'Customer accounts, pricing agreements, quotations, sales pipelines, and customer segments.', 
         icon: ShoppingBag, 
-        iconColor: '#FA7014', // Brand Orange
-        iconBg: '#FFF7ED', 
+        iconColor: 'var(--alias-color-icon-accent-orange, #F54900)',
+        iconBg: 'var(--alias-color-background-accent-orange-surface, #FFF7ED)',
         subscribed: false 
       },
       { 
         id: 'finance', 
-        title: 'Finance & Accounting', 
+        title: 'Finance', 
         desc: 'Financial reporting, general ledger, cash flows, and expense allocations.', 
         icon: DollarSign, 
-        iconColor: '#E7000B', // Crimson Red
-        iconBg: '#FEF2F2', 
+        iconColor: 'var(--alias-color-icon-error, #E7000B)',
+        iconBg: 'var(--alias-color-background-error-surface, #FEF2F2)',
         subscribed: false 
       },
       { 
         id: 'selling', 
-        title: 'Selling & POS', 
+        title: 'Point of Sale', 
         desc: 'Point-of-sale checkout, customer receipts, credit notes, and counter operations.', 
         icon: Receipt, 
-        iconColor: '#D97706', // Amber
-        iconBg: '#FEF3C7', 
+        iconColor: 'var(--alias-color-icon-warning, #E17100)',
+        iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',
         subscribed: false 
       }
     ]
   },
   {
-    title: 'Platform & Configuration',
+    title: 'Platform Configuration',
     id: 'platform_config',
     isCustom: true,
     modules: [
       { 
+        id: 'company_setup', 
+        title: 'Company Setup', 
+        desc: 'Configure business entities, branches, fiscal calendars, and organizational hierarchies.', 
+        icon: Building2, 
+        iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+        iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
+        subscribed: true,
+        route: '/company-setup/entities'
+      },
+      { 
         id: 'sys_config', 
-        title: 'System Config', 
+        title: 'System Configuration', 
         desc: 'The control tower: access controls, security roles, permissions, and audit logs.', 
         icon: Sliders, 
-        iconColor: '#0284C7', // Sky Blue
-        iconBg: '#F0F9FF',
+        iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+        iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
         subscribed: false
       },
       { 
@@ -157,8 +293,8 @@ const sections = ref([
         title: 'Settings', 
         desc: 'System customization, application parameters, themes, and notification rules.', 
         icon: Settings, 
-        iconColor: '#737373', // Charcoal
-        iconBg: '#F1F5F9',
+        iconColor: 'var(--alias-color-icon-tertiary, #737373)',
+        iconBg: 'var(--alias-color-background-hover, #F5F5F5)',
         subscribed: false
       }
     ]
@@ -216,6 +352,14 @@ const getCategoryCountText = (section: any) => {
   return `${subscribed}/${total} subscribed`;
 };
 
+const getCategoryBadgeColor = (section: any): BadgeColor => {
+  const total = section.modules.length;
+  const subscribed = section.modules.filter((m: any) => m.subscribed).length;
+  if (subscribed === total && total > 0) return 'success';
+  if (subscribed > 0) return 'primary';
+  return 'gray';
+};
+
 // Handle module card click
 const handleModuleClick = (mod: any) => {
   if (mod.subscribed && mod.route) {
@@ -234,7 +378,11 @@ const handleModuleClick = (mod: any) => {
       <header class="home-topbar">
         <div class="topbar-left">
           <div class="logo-box-portal">
-            <Box class="logo-icon-portal" :size="20" />
+            <img
+              src="../assets/haleta-logo-white.svg"
+              alt="Haleta ERP logo"
+              class="logo-mark-portal"
+            />
           </div>
           <div class="brand-info-portal">
             <h1 class="brand-title-portal">Haleta ERP</h1>
@@ -242,27 +390,91 @@ const handleModuleClick = (mod: any) => {
           </div>
         </div>
 
-        <div class="topbar-right">
-          <button class="btn-icon-portal" title="Fullscreen"><Maximize :size="18" /></button>
-          <button class="btn-icon-portal" title="Toggle Theme"><Moon :size="18" /></button>
-          <button class="btn-icon-portal" title="Language"><Languages :size="18" /></button>
-          <button class="btn-icon-portal relative mr-2" title="Notifications">
-            <Bell :size="18" />
-            <span class="notification-badge-portal">2</span>
+        <div class="topbar-right" data-tour="home-topbar-tools">
+          <button
+            type="button"
+            class="btn-icon-portal"
+            :class="{ 'is-active': isFullscreen }"
+            :title="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
+            :aria-label="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
+            :aria-pressed="isFullscreen"
+            @click="handleToggleFullscreen"
+          >
+            <Minimize v-if="isFullscreen" :size="18" />
+            <Maximize v-else :size="18" />
           </button>
+          <button
+            type="button"
+            class="btn-icon-portal"
+            :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            :aria-label="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            :aria-pressed="isDark"
+            @click="toggleTheme"
+          >
+            <Sun v-if="isDark" :size="18" />
+            <Moon v-else :size="18" />
+          </button>
+          <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="btn-icon-portal"
+                :class="{ 'is-active': isOpen }"
+                title="Language"
+                aria-label="Select display language"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <Languages :size="18" />
+              </button>
+            </template>
+          </BaseDropdownMenu>
+          <TopbarNotificationMenu align="right">
+            <template #trigger="{ toggle, isOpen, unreadCount }">
+              <button
+                type="button"
+                class="btn-icon-portal relative mr-2"
+                :class="{ 'is-active': isOpen }"
+                title="Notifications"
+                aria-label="Open notifications"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <Bell :size="18" />
+                <span v-if="unreadCount > 0" class="notification-badge-portal">{{ unreadCount }}</span>
+              </button>
+            </template>
+          </TopbarNotificationMenu>
           
           <div class="topbar-separator-portal"></div>
           
-          <div class="profile-wrapper-portal">
-            <div class="avatar-container-portal">
-              <img src="https://i.pravatar.cc/100?img=5" alt="Profile" class="avatar-sm-portal" />
-              <span class="status-indicator-portal"></span>
-            </div>
-            <div class="profile-info-text-portal">
-              <span class="profile-name-text-portal">Marta Tadesse</span>
-            </div>
-            <ChevronDown :size="14" class="text-white opacity-80" />
-          </div>
+          <TopbarProfileMenu
+            name="Marta Tadesse"
+            email="martatadesse@haleta.com"
+            align="right"
+          >
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="profile-wrapper-portal"
+                :class="{ 'is-open': isOpen }"
+                aria-label="Open profile menu"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <BaseAvatar
+                  src="https://i.pravatar.cc/100?img=5"
+                  name="Marta Tadesse"
+                  size="xs"
+                  status="online"
+                />
+                <div class="profile-info-text-portal">
+                  <span class="profile-name-text-portal">Marta Tadesse</span>
+                </div>
+                <ChevronDown :size="14" class="profile-chevron-portal" :class="{ 'is-rotated': isOpen }" />
+              </button>
+            </template>
+          </TopbarProfileMenu>
         </div>
       </header>
 
@@ -271,14 +483,39 @@ const handleModuleClick = (mod: any) => {
         <h2 class="welcome-title">Welcome to Haleta ERP</h2>
         <p class="welcome-subtitle">Select an available operational module to get started.</p>
         
-        <!-- Search bar inside hero -->
-        <div class="search-box-wrapper">
+        <!-- Search bar inside hero (searches every module and page) -->
+        <div ref="heroSearchWrapRef" class="search-box-wrapper" data-tour="home-search">
           <Search class="search-icon-hero" :size="18" />
-          <input 
-            type="text" 
-            placeholder="Search modules and services..." 
-            v-model="searchQuery" 
+          <input
+            ref="heroSearchInputRef"
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search Everything..."
             class="search-input-hero"
+            aria-label="Search Everything"
+            @focus="isHeroSearchOpen = true; activeHeroSearchIdx = 0"
+            @input="isHeroSearchOpen = true; activeHeroSearchIdx = 0"
+            @keydown="handleHeroSearchKeydown"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="hero-search-clear-btn"
+            aria-label="Clear search"
+            @click="searchQuery = ''; activeHeroSearchIdx = 0; heroSearchInputRef?.focus()"
+          >
+            <X :size="15" />
+          </button>
+
+          <GlobalSearchPopover
+            v-if="isHeroSearchOpen && (searchQuery.trim().length > 0 || heroSearchResults.length > 0)"
+            :query="searchQuery"
+            :results="heroSearchResults"
+            :calc-result="heroCalcResult"
+            v-model:active-index="activeHeroSearchIdx"
+            variant="hero"
+            @select-item="selectHeroSearchItem"
+            @copy-calculation="copyHeroCalculation"
           />
         </div>
       </div>
@@ -288,7 +525,7 @@ const handleModuleClick = (mod: any) => {
     <div class="portal-body">
       <div class="portal-container">
         <!-- Toolbar Filters -->
-        <div class="toolbar-section">
+        <div class="toolbar-section" data-tour="home-tabs">
           <BaseTabs v-model="activeFilter" :tabs="filterTabs" />
           
           <div class="subscribed-summary">
@@ -299,7 +536,7 @@ const handleModuleClick = (mod: any) => {
         <!-- MODULE SECTIONS GRID -->
         <div class="modules-grid-wrapper">
           <div 
-            v-for="section in filteredSections" 
+            v-for="(section, sectionIdx) in filteredSections" 
             :key="section.title" 
             class="section-group"
           >
@@ -307,14 +544,14 @@ const handleModuleClick = (mod: any) => {
             <div class="section-header">
               <h3 class="section-title">
                 {{ section.title }}
-                <span class="category-badge">
+                <BaseBadge :color="getCategoryBadgeColor(section)" size="sm">
                   {{ getCategoryCountText(section) }}
-                </span>
+                </BaseBadge>
               </h3>
             </div>
 
             <!-- Cards Container -->
-            <div class="cards-grid">
+            <div class="cards-grid" :data-tour="sectionIdx === 0 ? 'home-modules' : undefined">
               <div 
                 v-for="mod in section.modules" 
                 :key="mod.id" 
@@ -327,7 +564,7 @@ const handleModuleClick = (mod: any) => {
                     <component :is="mod.icon" :size="20" :style="{ color: mod.iconColor }" />
                   </div>
                   <div v-if="!mod.subscribed" class="card-lock-indicator" title="Not Subscribed">
-                    <Lock :size="14" class="text-neutral-400" />
+                    <Lock :size="14" class="lock-icon-muted" />
                   </div>
                 </div>
 
@@ -339,14 +576,13 @@ const handleModuleClick = (mod: any) => {
 
                 <!-- Card Status Footer -->
                 <div class="card-status-footer">
-                  <div v-if="mod.subscribed" class="subscribed-pill">
-                    <Check :size="12" class="mr-1 text-emerald-600 stroke-[3px]" />
-                    <span>Subscribed</span>
-                  </div>
-                  <div v-else class="unsubscribed-pill">
-                    <Lock :size="10" class="mr-1 text-neutral-500" />
-                    <span>Not Subscribed</span>
-                  </div>
+                  <BaseBadge :color="mod.subscribed ? 'success' : 'gray'" size="sm">
+                    <template #icon-left>
+                      <Check v-if="mod.subscribed" :size="11" />
+                      <Lock v-else :size="10" />
+                    </template>
+                    {{ mod.subscribed ? 'Subscribed' : 'Not Subscribed' }}
+                  </BaseBadge>
                 </div>
               </div>
             </div>
@@ -368,62 +604,55 @@ const handleModuleClick = (mod: any) => {
       </div>
     </footer>
 
-    <!-- TOAST NOTIFICATIONS CONTAINER -->
-    <div class="toast-container">
-      <TransitionGroup name="toast">
-        <div 
-          v-for="toast in toasts" 
-          :key="toast.id" 
-          :class="['toast-alert', `toast-${toast.type}`]"
-        >
-          <div class="toast-content">
-            <Check v-if="toast.type === 'success'" :size="16" class="toast-icon text-emerald-600" />
-            <Laptop v-else-if="toast.type === 'info'" :size="16" class="toast-icon text-blue-600" />
-            <ShieldAlert v-else :size="16" class="toast-icon text-amber-600" />
-            <span>{{ toast.message }}</span>
-          </div>
-        </div>
-      </TransitionGroup>
-    </div>
-
     <!-- LOCKED MODULE MODAL -->
     <div v-if="isModalOpen" class="modal-overlay" @click.self="closeUpgradeModal">
       <div class="modal-card">
-        <button class="modal-close-btn" @click="closeUpgradeModal" aria-label="Close modal">
-          <X :size="18" />
-        </button>
+        <div class="modal-close-wrap">
+          <AppButton
+            variant="tertiary-gray"
+            size="sm"
+            :iconOnly="true"
+            title="Close"
+            aria-label="Close modal"
+            @click="closeUpgradeModal"
+          >
+            <X :size="16" />
+          </AppButton>
+        </div>
         
         <div class="modal-icon-header">
           <div class="locked-badge-icon">
-            <Lock :size="24" class="text-amber-600" />
+            <Lock :size="24" class="lock-icon-warning" />
           </div>
         </div>
 
         <div class="modal-body-content">
           <h3 class="modal-title">{{ selectedModule?.title }} is Not Subscribed</h3>
-          <p class="modal-subtitle">Enterprise Suite Module</p>
+          <div class="modal-badge-wrap">
+            <BaseBadge color="warning" size="sm">Enterprise Suite</BaseBadge>
+          </div>
           <p class="modal-description">
             The <strong>{{ selectedModule?.title }}</strong> module is not subscribed in your deployment. Active operational modules include <strong>Inventory</strong>, <strong>Procurement</strong>, and <strong>Human Resources</strong>.
           </p>
 
           <div class="premium-features-list">
             <div class="feature-item">
-              <Check :size="14" class="text-emerald-600" />
-              <span>Full read/write permissions for organizational staff</span>
+              <Check :size="14" class="feature-check-icon" />
+              <span>Full read and write permissions for organizational staff</span>
             </div>
             <div class="feature-item">
-              <Check :size="14" class="text-emerald-600" />
-              <span>Dedicated audit trail, reporting & data exports</span>
+              <Check :size="14" class="feature-check-icon" />
+              <span>Dedicated audit trail, reporting, and data exports</span>
             </div>
             <div class="feature-item">
-              <Check :size="14" class="text-emerald-600" />
+              <Check :size="14" class="feature-check-icon" />
               <span>Automated workflows and ERP system integration</span>
             </div>
           </div>
         </div>
 
         <div class="modal-footer-row">
-          <AppButton variant="outline" size="md" @click="closeUpgradeModal">Cancel</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="closeUpgradeModal">Cancel</AppButton>
           <AppButton 
             variant="primary" 
             size="md"
@@ -442,17 +671,18 @@ const handleModuleClick = (mod: any) => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #fafafa;
+  background-color: var(--alias-color-background-primary, #fafafa);
   font-family: inherit;
   overflow-x: hidden;
 }
 
 /* BLUE HERO HEADER */
 .hero-section {
-  background: linear-gradient(135deg, #0B529C 0%, #0084D1 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--alias-color-background-brand-blue, #0B529C) 0%, var(--alias-color-icon-info, #0084D1) 100%);
+  color: var(--alias-color-text-on-brand, #ffffff);
   padding-bottom: 48px;
   position: relative;
+  z-index: 20;
   box-shadow: 0 4px 20px rgba(11, 82, 156, 0.15);
 }
 
@@ -467,21 +697,24 @@ const handleModuleClick = (mod: any) => {
 }
 
 .logo-box-portal {
-  background: rgba(255, 255, 255, 0.18);
-  padding: 6px;
-  border-radius: 8px;
+  background: transparent;
+  margin-left: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.logo-icon-portal {
-  color: #ffffff;
+.logo-mark-portal {
+  width: 32px;
+  height: auto;
+  aspect-ratio: 525 / 548;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-info-portal {
-  margin-left: 12px;
+  margin-left: 6px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -544,12 +777,28 @@ const handleModuleClick = (mod: any) => {
   gap: 10px;
   cursor: pointer;
   padding: 4px 8px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   border-radius: 8px;
   transition: background 0.2s;
 }
 
-.profile-wrapper-portal:hover {
+.profile-wrapper-portal:hover,
+.profile-wrapper-portal.is-open {
   background-color: rgba(255, 255, 255, 0.15);
+}
+
+.profile-chevron-portal {
+  transition: transform 0.15s ease;
+}
+
+.profile-chevron-portal.is-rotated {
+  transform: rotate(180deg);
+}
+
+.btn-icon-portal.is-active {
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 .avatar-container-portal {
@@ -572,7 +821,7 @@ const handleModuleClick = (mod: any) => {
   width: 8px;
   height: 8px;
   background-color: #009966;
-  border: 1.5px solid #0B529C;
+  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 50%;
 }
 
@@ -587,12 +836,30 @@ const handleModuleClick = (mod: any) => {
   color: #ffffff;
 }
 
+.profile-chevron-portal {
+  color: var(--alias-color-text-on-brand, #ffffff);
+  opacity: 0.8;
+}
+
+.lock-icon-muted {
+  color: var(--alias-color-icon-tertiary, #737373);
+}
+
+.lock-icon-warning {
+  color: var(--alias-color-icon-warning, #e17100);
+}
+
+.feature-check-icon {
+  color: var(--alias-color-icon-success, #009966);
+  flex-shrink: 0;
+}
+
 .notification-badge-portal {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: #E7000B;
-  color: white;
+  background: var(--alias-color-icon-error, #e7000b);
+  color: #ffffff;
   font-size: 9px;
   min-width: 15px;
   height: 15px;
@@ -601,7 +868,7 @@ const handleModuleClick = (mod: any) => {
   justify-content: center;
   border-radius: 50%;
   font-weight: 700;
-  border: 1.5px solid #0B529C;
+  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* HERO WELCOME CONTAINER */
@@ -647,7 +914,7 @@ const handleModuleClick = (mod: any) => {
 .search-input-hero {
   width: 100%;
   height: 46px;
-  padding: 12px 16px 12px 48px;
+  padding: 12px 42px 12px 48px;
   border-radius: 24px;
   border: 1.5px solid rgba(255, 255, 255, 0.25);
   background-color: rgba(255, 255, 255, 0.15);
@@ -666,6 +933,29 @@ const handleModuleClick = (mod: any) => {
   border-color: rgba(255, 255, 255, 0.9);
   background-color: rgba(255, 255, 255, 0.25);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.hero-search-clear-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: background-color 0.15s ease;
+}
+
+.hero-search-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 /* PORTAL BODY */
@@ -687,7 +977,7 @@ const handleModuleClick = (mod: any) => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 28px;
-  border-bottom: 1px solid #E5E5E5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding-bottom: 16px;
   gap: 16px;
   flex-wrap: wrap;
@@ -695,7 +985,7 @@ const handleModuleClick = (mod: any) => {
 
 .subscribed-summary {
   font-size: 13px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
@@ -720,7 +1010,7 @@ const handleModuleClick = (mod: any) => {
 .section-title {
   font-size: 15px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -729,8 +1019,8 @@ const handleModuleClick = (mod: any) => {
 .category-badge {
   font-size: 11px;
   font-weight: 500;
-  background-color: #F5F5F5;
-  color: #737373;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-tertiary, #737373);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -755,8 +1045,8 @@ const handleModuleClick = (mod: any) => {
 
 /* MODULE CARD */
 .module-card {
-  background: #ffffff;
-  border: 1px solid #E5E5E5;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
@@ -770,20 +1060,20 @@ const handleModuleClick = (mod: any) => {
 
 .module-card:hover {
   transform: translateY(-2px);
-  border-color: #D4D4D4;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.06);
 }
 
 .subscribed-card:hover {
-  border-color: #0B529C;
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .unsubscribed-card {
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .unsubscribed-card:hover {
-  border-color: #A3A3A3;
+  border-color: var(--alias-color-border-primary, #a3a3a3);
 }
 
 .card-header-row {
@@ -817,17 +1107,17 @@ const handleModuleClick = (mod: any) => {
 .card-title {
   font-size: 15px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 
 .unsubscribed-card .card-title {
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-desc {
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin-bottom: 12px;
 }
@@ -836,30 +1126,13 @@ const handleModuleClick = (mod: any) => {
   margin-top: auto;
   display: flex;
   align-items: center;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.subscribed-pill {
-  color: #009966;
-  display: flex;
-  align-items: center;
-}
-
-.unsubscribed-pill {
-  color: #737373;
-  display: flex;
-  align-items: center;
-  background-color: #F5F5F5;
-  padding: 3px 8px;
-  border-radius: 12px;
 }
 
 /* PORTAL FOOTER */
 .portal-footer {
-  border-top: 1px solid #E5E5E5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 24px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -871,77 +1144,23 @@ const handleModuleClick = (mod: any) => {
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   justify-content: center;
 }
 
 .footer-links a {
-  color: #737373;
+  color: var(--alias-color-text-tertiary, #737373);
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .footer-links a:hover {
-  color: #0B529C;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .separator {
-  color: #D4D4D4;
-}
-
-/* TOAST ALERTS */
-.toast-container {
-  position: fixed;
-  top: 24px;
-  right: 24px;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.toast-alert {
-  pointer-events: auto;
-  background: white;
-  border-radius: 10px;
-  padding: 12px 18px;
-  min-width: 280px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  border-left: 4px solid #009966;
-  display: flex;
-  align-items: center;
-}
-
-.toast-success { border-left-color: #009966; }
-.toast-info { border-left-color: #0B529C; }
-.toast-warning { border-left-color: #E17100; }
-
-.toast-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #404040;
-}
-
-.toast-icon {
-  flex-shrink: 0;
-}
-
-/* Toast Transitions */
-.toast-enter-active, .toast-leave-active {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(40px) scale(0.95);
-}
-.toast-leave-to {
-  opacity: 0;
-  transform: translateY(-16px) scale(0.95);
+  color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* MODAL OVERLAY */
@@ -967,7 +1186,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .modal-card {
-  background: white;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 14px;
   width: 100%;
   max-width: 460px;
@@ -984,25 +1203,14 @@ const handleModuleClick = (mod: any) => {
   to { transform: translateY(0) scale(1); }
 }
 
-.modal-close-btn {
+.modal-close-wrap {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  background: none;
-  border: none;
-  color: #737373;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 50%;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  top: 14px;
+  right: 14px;
 }
 
-.modal-close-btn:hover {
-  background-color: #F5F5F5;
-  color: #404040;
+.modal-badge-wrap {
+  margin-bottom: 16px;
 }
 
 .modal-icon-header {
@@ -1014,12 +1222,12 @@ const handleModuleClick = (mod: any) => {
 .locked-badge-icon {
   width: 52px;
   height: 52px;
-  background-color: #FEF3C7;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 4px #FFFBEB;
+  box-shadow: 0 0 0 4px var(--alias-color-background-warning-surface, #fffbeb);
 }
 
 .modal-body-content {
@@ -1030,17 +1238,17 @@ const handleModuleClick = (mod: any) => {
 .modal-title {
   font-size: 18px;
   font-weight: 700;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-subtitle {
   font-size: 11px;
   font-weight: 700;
-  color: #B45309;
+  color: var(--alias-color-text-warning, #bb4d00);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background-color: #FEF3C7;
+  background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   padding: 2px 8px;
   border-radius: 12px;
   display: inline-block;
@@ -1049,17 +1257,17 @@ const handleModuleClick = (mod: any) => {
 
 .modal-description {
   font-size: 13px;
-  color: #525252;
+  color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.6;
   margin-bottom: 20px;
 }
 
 .premium-features-list {
   text-align: left;
-  background-color: #FAFAFA;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding: 16px;
   border-radius: 10px;
-  border: 1px solid #E5E5E5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1070,44 +1278,13 @@ const handleModuleClick = (mod: any) => {
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: #404040;
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .modal-footer-row {
   display: flex;
-  gap: 12px;
-}
-
-.btn-modal-primary, .btn-modal-secondary {
-  flex: 1;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: center;
-}
-
-.btn-modal-primary {
-  background-color: #0B529C;
-  color: white;
-  border: none;
-}
-
-.btn-modal-primary:hover {
-  background-color: #09427D;
-}
-
-.btn-modal-secondary {
-  background-color: white;
-  color: #404040;
-  border: 1px solid #E5E5E5;
-}
-
-.btn-modal-secondary:hover {
-  background-color: #F5F5F5;
-  border-color: #D4D4D4;
+  justify-content: flex-end;
+  gap: 10px;
 }
 </style>

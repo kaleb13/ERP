@@ -70,7 +70,7 @@ const handleToggle = () => {
 .qmt-table-toggle-track {
   width: 36px;
   height: 20px;
-  background-color: #e5e5e5;
+  background-color: var(--alias-color-background-tertiary, #e5e5e5);
   border-radius: 9999px;
   border: none;
   cursor: pointer;
@@ -94,7 +94,7 @@ const handleToggle = () => {
 .qmt-table-toggle-thumb {
   width: 16px;
   height: 16px;
-  background-color: #ffffff;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   display: block;
   transition: transform 0.2s ease;
