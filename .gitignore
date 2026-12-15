@@ -18,3 +18,7 @@ Thumbs.db
 *.swp
 *~
 
+# Daily & Weekly Reports
+Daily Report/
+Weekly Report/
+
