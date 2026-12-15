@@ -4,10 +4,15 @@
 
 - Frontend application: `frontend/src/`
 - Shared Vue components: `frontend/src/components/`
-- Authoritative HR schema: `HR/HR_Schema_final-v4.sql`
-- Unified workflow skills (`/qmt-web`, `/qmt-figma`): `.agents/skills/` (`qmt-web/`, `qmt-figma/`)
+- Unified workflow skills (`/qmt-web`, `/qmt-figma`): `.agents/skills/qmt-web/` and `.agents/skills/qmt-figma/`
 - Task-specific UI, UX craft, Figma & schema instructions: `.agents/instructions/`
-- Figma design edits: invoke `/qmt-figma` and follow the [component-first workflow](.agents/instructions/figma-component-first.instructions.md).
+- Figma design edits: invoke `/qmt-figma` and follow the [component-first workflow](.agents/instructions/figma-component-first.instructions.md)
+- Authoritative module schemas:
+  - HR: `HR Module Schema/HR_Schema_final-v4.sql` (`HR Module Schema/HR Schema Designer 1.sql`, `HR Module Schema/hr_attendance-v5- New Update.sql`)
+  - PMS: `PMS/hr_pms-v9.sql` (`PMS/Designer 2 - hr_pms-v9.sql`)
+  - Procurement: `Procurment Module Schema/procurement-v4.sql` (`Procurment Module Schema/Designer 1 - Procurement-v4.sql`)
+  - Inventory: `Inventory Module Schema/Inventory and its related schema New.md`
+  - Common: `Common Module Schema/Comon Module Schema Schema.sql`
 
 ## Engineering workflow
 
@@ -195,7 +200,7 @@
 
 ## Master-Child Relational Integrity & Schema Naming Law (Zero Orphan Child Pages)
 
-- **Strict Schema Backing Across All Modules**: Inspect the owning domain's authoritative schema before designing fields, views, routes, or payloads (HR: `HR/HR_Schema_final-v4.sql`, Procurement: `procurement-v4.sql`, Inventory: `Inventory and its related schema.md`). Do not invent columns, phantom enums, or disconnected marketing names.
+- **Strict Schema Backing Across All Modules**: Inspect the owning domain's authoritative schema before designing fields, views, routes, or payloads (HR: `HR Module Schema/HR_Schema_final-v4.sql`, PMS: `PMS/hr_pms-v9.sql` / `PMS/Designer 2 - hr_pms-v9.sql`, Procurement: `Procurment Module Schema/procurement-v4.sql`, Inventory: `Inventory Module Schema/Inventory and its related schema New.md`, Common: `Common Module Schema/Comon Module Schema Schema.sql`). Do not invent columns, phantom enums, or disconnected marketing names.
 - **Master-Child Relational Integrity (Zero Orphan Child Pages)**:
   - **NEVER isolate a child line schema** (e.g. `PurchaseMethodThreshold`, `ProcurementUnitMember`) into a flat, independent directory table that severs it from its parent aggregate root (`PurchaseMethod`, `ProcurementUnit`).
   - When an aggregate root has child lines or scope bands, **both sections MUST be represented in a unified view**:

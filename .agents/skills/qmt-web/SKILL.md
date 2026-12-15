@@ -20,7 +20,7 @@ Also check [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructio
 
 ## 1. Pre-Flight Checklist (Mandatory Before Coding)
 
-1. **Inspect Authoritative SQL First**: Check the owning schema (`HR/HR_Schema_final-v4.sql`, `Procurment Module Schema/Designer 1 - Procurement-v4.sql`, etc.) — never invent phantom columns, unbacked flags, or colloquial page names.
+1. **Inspect Authoritative SQL First**: Check the owning schema (`HR Module Schema/HR_Schema_final-v4.sql`, `PMS/hr_pms-v9.sql` / `PMS/Designer 2 - hr_pms-v9.sql`, `Procurment Module Schema/Designer 1 - Procurement-v4.sql`, etc.) — never invent phantom columns, unbacked flags, or colloquial page names.
 2. **Reuse Established Components & Composables**: Inspect `frontend/src/components/` before creating anything custom. Never write raw `<select>`, `<input type="checkbox">`, `<span class="status-pill">`, inline `.toast-bar` alerts, or arbitrary UI `<svg>` icons (use named `lucide-vue-next` icons + `IconColumnSolid.vue` only).
 3. **Inspect Live Route & Data Stores**: Check `frontend/src/router/` and existing module data stores so routes, `globalSearchCatalog.ts`, and `AppSidebar.vue` stay synchronized.
 

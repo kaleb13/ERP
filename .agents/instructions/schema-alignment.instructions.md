@@ -12,9 +12,11 @@ This standard governs how SQL schemas are translated into UI pages, navigation, 
 ## 1. Authoritative Domain Schemas
 
 Always inspect the authoritative SQL schema before designing or modifying UI components, payloads, routes, or navigation:
-- **HR Module**: `HR/HR_Schema_final-v4.sql`
-- **Procurement Module**: `procurement-v4.sql`
-- **Inventory Module**: `Inventory and its related schema.md` / `inventory-v4.sql`
+- **HR Module**: `HR Module Schema/HR_Schema_final-v4.sql` (`HR Module Schema/HR Schema Designer 1.sql`, `HR Module Schema/hr_attendance-v5- New Update.sql`)
+- **PMS Module**: `PMS/hr_pms-v9.sql` (`PMS/Designer 2 - hr_pms-v9.sql`)
+- **Procurement Module**: `Procurment Module Schema/procurement-v4.sql` (`Procurment Module Schema/Designer 1 - Procurement-v4.sql`)
+- **Inventory Module**: `Inventory Module Schema/Inventory and its related schema New.md` (`Inventory Module Schema/Inventory and its related schema.md`)
+- **Common Module**: `Common Module Schema/Comon Module Schema Schema.sql`
 
 Never guess columns, types, or relationships. If a field does not exist in the authoritative SQL schema, do NOT invent phantom columns in the UI.
 

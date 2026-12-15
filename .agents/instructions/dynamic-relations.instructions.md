@@ -157,7 +157,7 @@ When an entity possesses high layout complexity, multi-level cascading dropdowns
 
 ## 3. Strict Schema Backing & Zero Phantom Fields
 
-1. **Use the owning domain's authoritative schema**: Every control in sub-tables or card repeaters must map directly to a real column. For HR, use `HR/HR_Schema_final-v4.sql`; for other domains, inspect that domain's schema rather than applying the HR schema globally.
+1. **Use the owning domain's authoritative schema**: Every control in sub-tables or card repeaters must map directly to a real column. For HR, use `HR Module Schema/HR_Schema_final-v4.sql`; for PMS, use `PMS/hr_pms-v9.sql`; for Procurement, use `Procurment Module Schema/procurement-v4.sql`; for other domains, inspect that domain's schema rather than applying the HR schema globally.
 2. **Zero Phantom Fields**: Never invent arbitrary unbacked fields (`remarks`, `internal_notes`, `temp_status`).
 3. **Data Minimization**: Bring only high-value essential fields when pulling from related entities (omit unnecessary alternate phones, secondary emails, etc.).
 4. **Zero Lifecycle `state` in Creation**: Entities created are active by definition. Never render `state`, `status`, or `Active / Inactive` toggles in creation forms or sub-tables.

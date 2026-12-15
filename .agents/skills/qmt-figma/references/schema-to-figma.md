@@ -1,6 +1,6 @@
 # QMT Figma — SQL Schema Representation Guide
 
-Inspect the authoritative SQL schema (`HR/HR_Schema_final-v4.sql`, `Procurment Module Schema/Designer 1 - Procurement-v4.sql`, etc.) before designing any Figma screen.
+Inspect the authoritative SQL schema (`HR Module Schema/HR_Schema_final-v4.sql`, `PMS/Designer 2 - hr_pms-v9.sql`, `Procurment Module Schema/Designer 1 - Procurement-v4.sql`, etc.) before designing any Figma screen.
 
 ---
 

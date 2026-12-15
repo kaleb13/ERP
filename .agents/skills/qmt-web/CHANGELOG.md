@@ -1,7 +1,7 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
 ## 1.0.25 — 2026-12-15
-- Consolidated workspace skills vs. instructions layout under `.agents/`: kept `.agents/skills/` strictly for the two unified skills (`qmt-web` and `qmt-figma`), placed all 10 domain & UI/UX instruction files inside `.agents/instructions/*.instructions.md` (removing `.github/`), and updated cross-references.
+- Consolidated workspace skills vs. instructions layout under `.agents/` and aligned all module schema folder paths (`HR Module Schema/`, `PMS/`, `Procurment Module Schema/`, `Inventory Module Schema/`, `Common Module Schema/`): kept `.agents/skills/` strictly for `qmt-web` and `qmt-figma`, and placed all 10 domain & UI/UX instruction files inside `.agents/instructions/*.instructions.md`.
 
 ## 1.0.24 — 2026-12-14
 - Codified the **Optional-Only `<BaseCollapsible>` Law** and **Zero Redundant `#header-right` Status Notes Rule**:

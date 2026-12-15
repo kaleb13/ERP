@@ -1,9 +1,10 @@
 # QMT Web — SQL Schema Representation Standard
 
 Always read the authoritative SQL schema before designing interfaces, fields, filters, tables, tabs, or payloads:
-- **Procurement**: `Procurment Module Schema/Designer 1 - Procurement-v4.sql`
-- **HR**: `HR/HR_Schema_final-v4.sql`
-- **Other Modules**: Inspect the domain's authoritative SQL / data model first.
+- **Procurement**: `Procurment Module Schema/Designer 1 - Procurement-v4.sql` (`Procurment Module Schema/procurement-v4.sql`)
+- **PMS**: `PMS/Designer 2 - hr_pms-v9.sql` (`PMS/hr_pms-v9.sql`)
+- **HR**: `HR Module Schema/HR_Schema_final-v4.sql`
+- **Inventory & Common**: `Inventory Module Schema/Inventory and its related schema New.md`, `Common Module Schema/Comon Module Schema Schema.sql`
 
 ---
 
