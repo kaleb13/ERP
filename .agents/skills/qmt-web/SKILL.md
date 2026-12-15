@@ -2,19 +2,19 @@
 name: qmt-web
 description: Unified QMT Web architecture, Haleta ERP UI/UX craft, typography/token standards, and SQL schema-to-UI runbook for building or refining Vue 3 web screens, forms, tables, drawers, and detail dossiers. Use via /qmt-web or whenever creating, editing, or auditing frontend pages and components in frontend/src/.
 metadata:
-  version: "1.0.24"
-  last_updated: "2026-12-14"
+  version: "1.0.25"
+  last_updated: "2026-12-15"
 ---
 
 # QMT Web — Haleta ERP Implementation Skill (`/qmt-web`)
 
-> **Version:** `1.0.24` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
+> **Version:** `1.0.25` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
 
 Build every Haleta ERP web screen strictly inside the **QMT Design System**, **Haleta UX Craft Laws**, and **Schema Alignment Standards**. Before coding, load the two detailed references inside this skill when your task touches schemas, tables, forms, or components:
 - [Schema Representation Guide](references/schema-to-web.md) — SQL-to-UI mapping, Master-Child integrity, Tier 1/2/3 creation flows, `State` vs `Status`, lookup representation, and zero-phantom-field rules.
 - [QMT Components & Table Specs](references/components-and-tables.md) — Exact Vue component APIs (`AppDataTable`, `DynamicSubTable`, `BaseDrawer`, `BaseBadge`, `BaseAlert`, `ApprovalWorkflowRail`, `FormCheckboxCard`, etc.) and pixel spacing rules.
 
-Also check [haleta-ui-ux-craft](../haleta-ui-ux-craft/SKILL.md) for any newly approved visual refinements.
+Also check [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructions.md) and the scoped standards in `.agents/instructions/` for any newly approved visual refinements.
 
 ---
 
@@ -140,6 +140,6 @@ Keep `qmt-web` synchronized whenever Web features, QMT components, schema patter
    - **`MINOR` (`1.0.0` → `1.1.0`)**: New component contracts, new schema-to-Web patterns, or new feature layout standards.
    - **`MAJOR` (`1.0.0` → `2.0.0`)**: Breaking architectural or design-system overhauls.
 3. **Required Update Steps**:
-   - Edit the relevant rule in `SKILL.md` or `references/*.md` (and [haleta-ui-ux-craft](../haleta-ui-ux-craft/SKILL.md) if the refinement applies to shared UX taste).
+   - Edit the relevant rule in `SKILL.md` or `references/*.md` (and [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructions.md) if the refinement applies to shared UX taste).
    - Increment `metadata.version`, `metadata.last_updated`, and the header `**Version:**` badge in `SKILL.md`.
    - Prepend a concise entry to [CHANGELOG.md](CHANGELOG.md) stating the new version, date, and what changed, and report the bump to the user.

@@ -2,19 +2,19 @@
 name: qmt-figma
 description: Unified QMT Figma workflow, Haleta ERP UI/UX craft, Figma Plugin API guardrails, and SQL schema-to-Figma runbook for designing or editing Haleta ERP screens, templates, tables, forms, and components in Figma. Use via /qmt-figma or whenever creating, updating, or auditing Figma designs.
 metadata:
-  version: "1.0.1"
-  last_updated: "2026-12-09"
+  version: "1.0.2"
+  last_updated: "2026-12-15"
 ---
 
 # QMT Figma — Haleta ERP Design Skill (`/qmt-figma`)
 
-> **Version:** `1.0.1` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
+> **Version:** `1.0.2` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
 
 Build and refine every Haleta ERP Figma screen using **real linked QMT components**, the **Haleta UX Craft Laws**, and **1:1 SQL Schema Fidelity**. Load the two references inside this skill when touching schemas, tables, forms, or template cloning:
 - [Schema Representation in Figma](references/schema-to-figma.md) — SQL-to-Figma architecture, Tier 1/2/3 creation flows, `FormCheckboxCard` real-bool law, `State` vs `Status`, lookup `Badge` colors, and zero phantom/backend fields.
 - [Canonical Templates & Column-First Tables](references/templates-and-tables.md) — Exact copyable node IDs in `10178:21881`, QMT Team Library (`EVkNwnkJXcHROkdv2QqXoU`) components, Column-First table assembly, `1px` Dynamic Table vertical dividers, `Alert - 2`, `Toast`, `Tab base`, and Modals.
 
-Also load `figma-use` (and `figma-generate-design` / `figma-generate-library` before mutating) on `use_figma` calls, and check [haleta-ui-ux-craft](../haleta-ui-ux-craft/SKILL.md) for any newly approved design refinements.
+Also load `figma-use` (and `figma-generate-design` / `figma-generate-library` before mutating) on `use_figma` calls, and check [figma-component-first](../../instructions/figma-component-first.instructions.md) and [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructions.md) for component-first rules and newly approved design refinements.
 
 ---
 

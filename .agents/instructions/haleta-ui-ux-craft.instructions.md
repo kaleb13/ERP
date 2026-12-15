@@ -1,11 +1,10 @@
 ---
-name: haleta-ui-ux-craft
-description: "Living Haleta ERP UI/UX craft & design taste skill. Read BEFORE designing, polishing, or creatively composing any Haleta ERP screen in Figma or Web (especially multi-stage workflows, detail dossiers, tabs, cards, tables, and Q&A/activity threads). Captures real mistakes made, user-approved improvements, and creative guidelines—and MUST be updated whenever the user approves a new UI refinement."
+description: "Living Haleta ERP UI/UX craft & design taste instructions. Read BEFORE designing, polishing, or creatively composing any Haleta ERP screen in Figma or Web (especially multi-stage workflows, detail dossiers, tabs, cards, tables, and Q&A/activity threads). Captures real mistakes made, user-approved improvements, and creative guidelines—and MUST be updated whenever the user approves a new UI refinement."
 ---
 
-# Haleta ERP — Living UI/UX Craft Skill
+# Haleta ERP — Living UI/UX Craft Instructions
 
-This skill captures the visual taste, minimalist discipline, and hard-won lessons refined directly with the user across Haleta ERP (Procurement & HR modules). Follow these principles alongside `AGENTS.md` and `figma-component-first` on every Web and Figma UI task.
+This instruction guide captures the visual taste, minimalist discipline, and hard-won lessons refined directly with the user across Haleta ERP (Procurement, PMS & HR modules). Follow these principles alongside `AGENTS.md`, [figma-component-first](figma-component-first.instructions.md), and the `/qmt-web` & `/qmt-figma` skills on every Web and Figma UI task.
 
 ---
 

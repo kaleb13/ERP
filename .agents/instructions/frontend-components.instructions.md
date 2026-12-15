@@ -83,7 +83,7 @@ Whenever creating a page, component, or rendering icons in this repo:
   - **Inputs & Selection**: `FormInput`, `FormSelect`, `FormCombobox`, `FormTextarea`, `FormCheckbox`, `FormCheckboxCard` (Figma `10415:37682` / `10415:37687`), `FormRadio`, `FormToggle`
   - **Toasts & Alerts**: `BaseAlert` (Figma `Alert - 2` `10777:60848`), `BaseToast`, `BaseToaster`, `useToast` (Figma `Toast` `10178:13172` / QMT `4055:37`)
   - **Avatars & Tooltips**: `BaseAvatar`, `AvatarGroup`, `BaseTooltip` (QMT `3345:28608` / `3345:33314`)
-- Do not build parallel ad-hoc replacements. Follow the task-specific UI policies in `.github/instructions/`.
+- Do not build parallel ad-hoc replacements. Follow the task-specific UI policies in `.agents/instructions/`.
 
 ### 3.1 AppBreadcrumb Specification & Figma Component Mapping (Node 6095:94972)
 - **Figma Component Node**: `6095:94972` (Dev Handoff Breadcrumb / QMT `5577:151`)

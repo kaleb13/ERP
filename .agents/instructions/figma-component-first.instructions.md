@@ -1,5 +1,4 @@
 ---
-name: figma-component-first
 description: "Use for creating or editing Figma screens, frames, forms, sidebars, or components. Requires verified reuse of existing Figma components and a user decision before any substitute."
 ---
 

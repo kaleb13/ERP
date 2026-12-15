@@ -1,5 +1,8 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.0.25 — 2026-12-15
+- Consolidated workspace skills vs. instructions layout under `.agents/`: kept `.agents/skills/` strictly for the two unified skills (`qmt-web` and `qmt-figma`), placed all 10 domain & UI/UX instruction files inside `.agents/instructions/*.instructions.md` (removing `.github/`), and updated cross-references.
+
 ## 1.0.24 — 2026-12-14
 - Codified the **Optional-Only `<BaseCollapsible>` Law** and **Zero Redundant `#header-right` Status Notes Rule**:
   - Updated `MeasureActualCreate.vue`, `MeasureActualDetail.vue`, `ActionPlanCreate.vue`, `ScorecardCreate.vue`, `PerformanceAgreementCreate.vue`, `GoodsReceiptCreate.vue`, `ProcurementClauseCreate.vue`, `SupplierClaimCreate.vue`, `SupplierGuaranteeCreate.vue`, and `SupplierReturnCreate.vue` so required (or conditionally required when active) `<FormRichText>` sections (`Carry Reason`, `Revision Reason`, `Tolerance Exception Note`, `Clause Body`, `Claim Description & Evidence Summary`, `Release Condition`, `Return Justification`) always render **uncollapsed inside normal `.form-card` containers** with `label="..." required`.

@@ -5,8 +5,9 @@
 - Frontend application: `frontend/src/`
 - Shared Vue components: `frontend/src/components/`
 - Authoritative HR schema: `HR/HR_Schema_final-v4.sql`
-- Task-specific frontend standards: `.github/instructions/`
-- Figma design edits: follow the [component-first workflow](.agents/skills/figma-component-first/SKILL.md).
+- Unified workflow skills (`/qmt-web`, `/qmt-figma`): `.agents/skills/` (`qmt-web/`, `qmt-figma/`)
+- Task-specific UI, UX craft, Figma & schema instructions: `.agents/instructions/`
+- Figma design edits: invoke `/qmt-figma` and follow the [component-first workflow](.agents/instructions/figma-component-first.instructions.md).
 
 ## Engineering workflow
 
@@ -230,7 +231,7 @@
 
 ## Standard Directory Tables
 
-- Follow `.github/instructions/table-architecture.instructions.md` for both ERP tables and their Figma counterparts.
+- Follow `.agents/instructions/table-architecture.instructions.md` for both ERP tables and their Figma counterparts.
 - Use a title block with `20px` vertical and `24px` horizontal padding, followed by the linked QMT **Table Top Filter Section**; only override its search text and primary action label.
 - Keep table content full-bleed to the card edges. Use the linked QMT **Pagination** footer, not a custom text footer.
 - Integrate row selection into the first identity column: the header cell has text and checkbox enabled, and body cells use the **Lead checkbox** variant. Do not add a checkbox-only column.
@@ -575,7 +576,7 @@ Whenever creating or reviewing designs in Figma or implementing them in the ERP 
 
 ## Standard Detail & Inspection Pages (The Three Archetypes)
 
-- Follow `.github/instructions/detail-pages.instructions.md` for all entity detail, inspection, and approval interfaces.
+- Follow `.agents/instructions/detail-pages.instructions.md` for all entity detail, inspection, and approval interfaces.
 - **Archetype 1: Two-Column Split Workflow Detail** (`LeaveRequestDetail`, `EmployeeMovementDetail`):
   - Used for approval/review workflows. Left column (`minmax(0, 1fr)`) holds the dossier (Hero identity card, operational blueprints, narrative/delta callouts, and sub-tables).
   - Right column (`360px`, collapsible to `68px`) holds the approval rail with the top **Focus** button (`PanelLeft`), Approver Decision form, and living multi-stage stepper with **authoritative dual linear gradient connector lines** (`#0b529c` -> `#fe9a00` -> `#d4d4d4`).
@@ -597,16 +598,18 @@ Whenever creating or reviewing designs in Figma or implementing them in the ERP 
 
 ## Detailed UI policies
 
-The applicable files in `.github/instructions/` load by file pattern or task:
+The applicable files in `.agents/instructions/` load by file pattern or task:
 
-- [Frontend components](.github/instructions/frontend-components.instructions.md)
-- [Creation UX](.github/instructions/creation-ux.instructions.md)
-- [Detail & Inspection pages](.github/instructions/detail-pages.instructions.md)
-- [Table architecture](.github/instructions/table-architecture.instructions.md)
-- [Dynamic relations](.github/instructions/dynamic-relations.instructions.md)
-- [Status and metrics](.github/instructions/status-metrics.instructions.md)
-- [UI copy](.github/instructions/ui-copy.instructions.md)
-- [Schema alignment](.github/instructions/schema-alignment.instructions.md)
+- [Haleta UI/UX craft](.agents/instructions/haleta-ui-ux-craft.instructions.md)
+- [Figma component-first](.agents/instructions/figma-component-first.instructions.md)
+- [Frontend components](.agents/instructions/frontend-components.instructions.md)
+- [Creation UX](.agents/instructions/creation-ux.instructions.md)
+- [Detail & Inspection pages](.agents/instructions/detail-pages.instructions.md)
+- [Table architecture](.agents/instructions/table-architecture.instructions.md)
+- [Dynamic relations](.agents/instructions/dynamic-relations.instructions.md)
+- [Status and metrics](.agents/instructions/status-metrics.instructions.md)
+- [UI copy](.agents/instructions/ui-copy.instructions.md)
+- [Schema alignment](.agents/instructions/schema-alignment.instructions.md)
 
 ## Daily Plan & Daily Report Document Rules
 
