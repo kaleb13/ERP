@@ -1,0 +1,1193 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  Globe,
+  Users,
+  UserCheck,
+  ClipboardCheck,
+  MoreVertical,
+  Power,
+  Printer,
+  Filter,
+  Copy,
+  Plus,
+  XCircle
+} from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import MetricCard from '../../components/MetricCard.vue';
+import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import {
+  performanceReviewsStore,
+  getReviewCadenceLabel,
+  getReviewLevelLabel,
+  getReviewStateLabel,
+  getReviewStateColor
+} from './performanceReviewData';
+import {
+  stakeholderGroupsStore,
+  stakeholderGroupMembersStore,
+  stakeholderPartiesCatalog,
+  stakeholderMemberRoleOptions,
+  getGroupTypeLabel,
+  getGroupTypeBadgeColor,
+  getMemberRoleLabel,
+  getMemberRoleBadgeColor,
+  getGroupMembers,
+  getActiveGroupMembers,
+  getGroupChair,
+  getSegmentById,
+  getPartyById,
+  getEntityById,
+  nextStakeholderGroupMemberId,
+  syncStakeholderReviewCatalogs,
+  type StakeholderGroupMemberRecord,
+  type StakeholderMemberRole
+} from './stakeholderGroupData';
+
+const route = useRoute();
+const router = useRouter();
+const { toast } = useToast();
+const { confirmDeactivate } = useConfirmDelete();
+
+const groupId = computed(() => Number(route.params.id));
+const group = computed(
+  () => stakeholderGroupsStore.value.find((g) => g.id === groupId.value) ?? null
+);
+
+type DetailTabId = 'members' | 'reviews';
+const activeTab = ref<DetailTabId>('members');
+
+const groupMembers = computed(() => (group.value ? getGroupMembers(group.value.id) : []));
+const activeMembers = computed(() => (group.value ? getActiveGroupMembers(group.value.id) : []));
+const groupChair = computed(() => (group.value ? getGroupChair(group.value.id) : undefined));
+
+const linkedReviews = computed(() =>
+  group.value
+    ? performanceReviewsStore.value.filter((r) => r.stakeholder_group_id === group.value?.id)
+    : []
+);
+
+const entityRef = computed(() => (group.value ? getEntityById(group.value.entity_id) : undefined));
+const segmentRef = computed(() =>
+  group.value ? getSegmentById(group.value.stakeholder_segment_id) : undefined
+);
+
+const chairDisplay = computed(() => {
+  if (!groupChair.value) return 'Unassigned';
+  return getPartyById(groupChair.value.party_id)?.name ?? 'Unassigned';
+});
+
+const distinctConstituenciesCount = computed(() => {
+  const set = new Set(
+    activeMembers.value
+      .map((m) => (m.represents ?? '').trim().toLowerCase())
+      .filter((v) => v.length > 0)
+  );
+  return set.size;
+});
+
+function stripRichHtml(html: string | null): string {
+  if (!html) return '';
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const mandateSummary = computed(() => stripRichHtml(group.value?.description ?? null));
+
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+  { label: 'Stakeholder Groups', to: '/pms/stakeholder-groups' },
+  { label: group.value ? group.value.code : 'Stakeholder Group' }
+]);
+
+const detailTabs = computed<UnderlineTabItem<DetailTabId>[]>(() => [
+  { id: 'members', label: 'Members', icon: Users, count: activeMembers.value.length },
+  { id: 'reviews', label: 'Reviews', icon: ClipboardCheck, count: linkedReviews.value.length }
+]);
+
+watch(groupId, () => {
+  activeTab.value = 'members';
+  addMemberModal.open = false;
+  closeModal.open = false;
+});
+
+// ─── Top-Right Operational Menu ──────────────────────────────────────────────
+
+const moreMenuItems = computed<DropdownMenuItem[]>(() => {
+  if (!group.value) return [];
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'print',
+      label: 'Print Group',
+      icon: Printer,
+      onClick: () => window.print()
+    }
+  ];
+  if (group.value.state === 'active' && !group.value.end_date) {
+    items.push(
+      { key: 'div-close', divider: true },
+      {
+        key: 'close-group',
+        label: 'Close Group',
+        icon: Power,
+        onClick: openCloseGroupModal
+      }
+    );
+  }
+  return items;
+});
+
+// ─── Close Group Modal ───────────────────────────────────────────────────────
+
+const closeModal = reactive({
+  open: false,
+  end_date: '',
+  error: ''
+});
+
+function openCloseGroupModal() {
+  closeModal.end_date = todayIso();
+  closeModal.error = '';
+  closeModal.open = true;
+}
+
+function submitCloseGroup() {
+  if (!group.value) return;
+  if (!closeModal.end_date) {
+    closeModal.error = 'End date is required.';
+    return;
+  }
+  if (closeModal.end_date < group.value.start_date) {
+    closeModal.error = 'End date must not precede group start date.';
+    return;
+  }
+  group.value.end_date = closeModal.end_date;
+  group.value.state = 'inactive';
+  stakeholderGroupMembersStore.value.forEach((m) => {
+    if (m.stakeholder_group_id === group.value?.id && m.end_date === null) {
+      m.end_date = closeModal.end_date;
+      m.state = 'inactive';
+    }
+  });
+  group.value.logs.unshift({
+    id: Date.now(),
+    category: 'lifecycle',
+    actor: 'HR Coordinator',
+    action: `closed ${group.value.name} effective ${formatDisplayDate(closeModal.end_date)}.`,
+    changed_at: todayIso()
+  });
+  syncStakeholderReviewCatalogs();
+  closeModal.open = false;
+  toast.info(`${group.value.name} closed.`);
+}
+
+// ─── Add External Member Modal ───────────────────────────────────────────────
+
+const addMemberModal = reactive({
+  open: false,
+  party_id: '',
+  role: 'member' as StakeholderMemberRole | '',
+  represents: '',
+  start_date: '',
+  errorParty: '',
+  errorRole: '',
+  errorStart: ''
+});
+
+const eligiblePartyOptions = computed(() => {
+  const activePartyIds = new Set(activeMembers.value.map((m) => m.party_id));
+  return stakeholderPartiesCatalog
+    .filter((p) => !activePartyIds.has(p.id))
+    .map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_kind})` }));
+});
+
+function onPartySelected() {
+  addMemberModal.errorParty = '';
+  const party = getPartyById(Number(addMemberModal.party_id));
+  if (party && !addMemberModal.represents.trim()) {
+    addMemberModal.represents = party.default_represents;
+  }
+}
+
+function openAddMemberModal() {
+  addMemberModal.party_id = '';
+  addMemberModal.role = 'member';
+  addMemberModal.represents = '';
+  addMemberModal.start_date = todayIso();
+  addMemberModal.errorParty = '';
+  addMemberModal.errorRole = '';
+  addMemberModal.errorStart = '';
+  addMemberModal.open = true;
+}
+
+function submitAddMember() {
+  if (!group.value) return;
+  addMemberModal.errorParty = '';
+  addMemberModal.errorRole = '';
+  addMemberModal.errorStart = '';
+
+  if (!addMemberModal.party_id) addMemberModal.errorParty = 'Party is required.';
+  if (!addMemberModal.role) addMemberModal.errorRole = 'Role is required.';
+  if (!addMemberModal.start_date) addMemberModal.errorStart = 'Start date is required.';
+
+  if (addMemberModal.errorParty || addMemberModal.errorRole || addMemberModal.errorStart) {
+    return;
+  }
+
+  const partyId = Number(addMemberModal.party_id);
+  const party = getPartyById(partyId);
+
+  stakeholderGroupMembersStore.value.push({
+    id: nextStakeholderGroupMemberId(),
+    entity_id: group.value.entity_id,
+    stakeholder_group_id: group.value.id,
+    party_id: partyId,
+    represents: addMemberModal.represents.trim() || null,
+    role: addMemberModal.role as StakeholderMemberRole,
+    start_date: addMemberModal.start_date,
+    end_date: null,
+    state: 'active'
+  });
+
+  group.value.logs.unshift({
+    id: Date.now(),
+    category: 'roster',
+    actor: 'HR Coordinator',
+    action: `added ${party?.name ?? 'external party'} as ${getMemberRoleLabel(addMemberModal.role as StakeholderMemberRole)}.`,
+    changed_at: todayIso()
+  });
+
+  syncStakeholderReviewCatalogs();
+  addMemberModal.open = false;
+  toast.success(`Added ${party?.name ?? 'member'} to ${group.value.name}.`);
+}
+
+function makeChair(member: StakeholderGroupMemberRecord) {
+  if (!group.value || member.role === 'chair' || member.end_date) return;
+  stakeholderGroupMembersStore.value.forEach((m) => {
+    if (
+      m.stakeholder_group_id === group.value?.id &&
+      m.role === 'chair' &&
+      m.end_date === null
+    ) {
+      m.role = 'member';
+    }
+  });
+  member.role = 'chair';
+  const party = getPartyById(member.party_id);
+  group.value.logs.unshift({
+    id: Date.now(),
+    category: 'roster',
+    actor: 'HR Coordinator',
+    action: `designated ${party?.name ?? 'representative'} as group chair.`,
+    changed_at: todayIso()
+  });
+  toast.success(`${party?.name ?? 'Representative'} is now group chair.`);
+}
+
+async function endMemberTenure(member: StakeholderGroupMemberRecord) {
+  if (!group.value || member.end_date) return;
+  const party = getPartyById(member.party_id);
+  const ok = await confirmDeactivate({
+    entityType: 'Stakeholder Membership',
+    entityName: party?.name ?? `Party #${member.party_id}`
+  });
+  if (!ok) return;
+  const today = todayIso();
+  member.end_date = today;
+  member.state = 'inactive';
+  group.value.logs.unshift({
+    id: Date.now(),
+    category: 'roster',
+    actor: 'HR Coordinator',
+    action: `ended external representation tenure for ${party?.name ?? 'member'}.`,
+    changed_at: today
+  });
+  syncStakeholderReviewCatalogs();
+  toast.info(`Ended tenure for ${party?.name ?? 'member'}.`);
+}
+
+function getMemberActionItems(member: StakeholderGroupMemberRecord): DropdownMenuItem[] {
+  if (member.end_date !== null) return [];
+  const items: DropdownMenuItem[] = [];
+  if (member.role !== 'chair') {
+    items.push({
+      key: 'make-chair',
+      label: 'Make Chair',
+      icon: UserCheck,
+      onClick: () => makeChair(member)
+    });
+  }
+  items.push(
+    ...(items.length > 0 ? [{ key: 'div-end', divider: true }] : []),
+    {
+      key: 'end-tenure',
+      label: 'End Tenure',
+      icon: XCircle,
+      destructive: true,
+      onClick: () => endMemberTenure(member)
+    }
+  );
+  return items;
+}
+
+// ─── Transparent-Canvas Activity Log (10679:31692) ────────────────────────────
+
+const activityFilter = ref<'all' | 'roster' | 'lifecycle'>('all');
+
+const activityFilterItems = computed<DropdownMenuItem[]>(() => [
+  {
+    key: 'all',
+    label: 'All Activity',
+    selected: activityFilter.value === 'all',
+    onClick: () => {
+      activityFilter.value = 'all';
+    }
+  },
+  {
+    key: 'roster',
+    label: 'Roster Changes',
+    selected: activityFilter.value === 'roster',
+    onClick: () => {
+      activityFilter.value = 'roster';
+    }
+  },
+  {
+    key: 'lifecycle',
+    label: 'Lifecycle Events',
+    selected: activityFilter.value === 'lifecycle',
+    onClick: () => {
+      activityFilter.value = 'lifecycle';
+    }
+  }
+]);
+
+const filteredActivityEntries = computed(() => {
+  if (!group.value) return [];
+  if (activityFilter.value === 'all') return group.value.logs;
+  return group.value.logs.filter((l) => l.category === activityFilter.value);
+});
+
+const activityMoreItems = computed<DropdownMenuItem[]>(() => [
+  {
+    key: 'copy-code',
+    label: 'Copy Code',
+    icon: Copy,
+    onClick: () => {
+      if (!group.value) return;
+      navigator.clipboard?.writeText(group.value.code);
+      toast.info(`Copied ${group.value.code}.`);
+    }
+  },
+  {
+    key: 'print',
+    label: 'Print Group',
+    icon: Printer,
+    onClick: () => window.print()
+  }
+]);
+</script>
+
+<template>
+  <div v-if="group" class="detail-page">
+    <!-- Transparent Top Bar -->
+    <div class="detail-top-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <BaseBadge :color="group.state === 'active' ? 'success' : 'gray'" size="sm">
+            {{ group.state === 'active' ? 'Active' : 'Inactive' }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
+
+      <div class="top-actions">
+        <BaseDropdownMenu :items="moreMenuItems" align="right" minWidth="196px">
+          <template #trigger="{ toggle }">
+            <AppButton
+              variant="secondary-gray"
+              size="md"
+              :iconOnly="true"
+              aria-label="Stakeholder group operational actions"
+              @click="toggle"
+            >
+              <MoreVertical :size="16" />
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+      </div>
+    </div>
+
+    <!-- Card 1: Master Workspace Card -->
+    <section class="detail-card master-card">
+      <div class="hero-block">
+        <div class="hero-title-row">
+          <h1 class="hero-title">{{ group.name }}</h1>
+          <BaseBadge :color="getGroupTypeBadgeColor(group.group_type)" size="sm" rounded="pill">
+            {{ getGroupTypeLabel(group.group_type) }}
+          </BaseBadge>
+        </div>
+
+        <div class="hero-meta-row">
+          <span class="tabular-nums">{{ group.code }}</span>
+          <span>{{ segmentRef?.name ?? 'No Segment Linked' }}</span>
+          <span>{{ entityRef?.name ?? '—' }}</span>
+          <span>
+            {{
+              group.end_date
+                ? formatDisplayDateRange(group.start_date, group.end_date)
+                : `Standing from ${formatDisplayDate(group.start_date)}`
+            }}
+          </span>
+          <router-link
+            :to="`/pms/stakeholder-groups/${group.id}/edit`"
+            class="inline-entity-link"
+          >
+            Edit Record
+          </router-link>
+        </div>
+
+        <p v-if="mandateSummary" class="hero-mandate">{{ mandateSummary }}</p>
+      </div>
+
+      <div class="metrics-grid">
+        <MetricCard
+          label="Active Members"
+          :value="activeMembers.length"
+          subtext="Current external parties"
+          :icon="Users"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Group Chair"
+          :value="chairDisplay"
+          subtext="Presiding representative"
+          :icon="UserCheck"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Joint Reviews"
+          :value="linkedReviews.length"
+          subtext="Participated review meetings"
+          :icon="ClipboardCheck"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Constituencies"
+          :value="distinctConstituenciesCount"
+          subtext="Represented associations"
+          :icon="Globe"
+          :show-menu="false"
+        />
+      </div>
+
+      <UnderlineTabs
+        v-model="activeTab"
+        :tabs="detailTabs"
+        :show-bottom-border="false"
+        size="sm"
+        color="brand"
+      />
+    </section>
+
+    <!-- Card 2: Active Tab Flush Table Card -->
+    <section class="detail-card flush-table-card">
+      <template v-if="activeTab === 'members'">
+        <div class="table-card-header">
+          <h2 class="section-title">Members</h2>
+          <AppButton
+            v-if="group.state === 'active'"
+            variant="primary"
+            size="sm"
+            @click="openAddMemberModal"
+          >
+            <template #icon-left><Plus :size="15" /></template>
+            Add Member
+          </AppButton>
+        </div>
+
+        <div class="table-scroll">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Party</th>
+                <th>Represents</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Left</th>
+                <th class="th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="groupMembers.length === 0">
+                <td colspan="6" class="empty-table-cell">
+                  No external party members assigned to this group yet.
+                </td>
+              </tr>
+              <tr v-for="m in groupMembers" :key="m.id">
+                <td class="td-lead">
+                  <div class="cell-stack">
+                    <span class="cell-primary">
+                      {{ getPartyById(m.party_id)?.name ?? `Party #${m.party_id}` }}
+                    </span>
+                    <span class="cell-sub tabular-nums">
+                      {{
+                        getPartyById(m.party_id)
+                          ? `${getPartyById(m.party_id)?.code} · ${getPartyById(m.party_id)?.party_kind}`
+                          : ''
+                      }}
+                    </span>
+                  </div>
+                </td>
+                <td>{{ m.represents || '—' }}</td>
+                <td>
+                  <BaseBadge :color="getMemberRoleBadgeColor(m.role)" size="sm" rounded="pill">
+                    {{ getMemberRoleLabel(m.role) }}
+                  </BaseBadge>
+                </td>
+                <td class="cell-nowrap">{{ formatDisplayDate(m.start_date) }}</td>
+                <td class="cell-nowrap">
+                  {{ m.end_date ? formatDisplayDate(m.end_date) : 'Current' }}
+                </td>
+                <td class="td-actions">
+                  <BaseDropdownMenu
+                    v-if="m.end_date === null"
+                    :items="getMemberActionItems(m)"
+                    align="right"
+                    minWidth="170px"
+                  >
+                    <template #trigger="{ toggle }">
+                      <button
+                        type="button"
+                        class="btn-action-dots"
+                        aria-label="Member actions"
+                        @click.stop="toggle"
+                      >
+                        <MoreVertical :size="18" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template v-else>
+        <div class="table-card-header">
+          <h2 class="section-title">Reviews</h2>
+        </div>
+
+        <div class="table-scroll">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Review</th>
+                <th>Cadence</th>
+                <th>Window</th>
+                <th>Scheduled</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="linkedReviews.length === 0">
+                <td colspan="5" class="empty-table-cell">
+                  No joint performance reviews linked to this stakeholder group.
+                </td>
+              </tr>
+              <tr
+                v-for="rv in linkedReviews"
+                :key="rv.id"
+                class="clickable-row"
+                @click="router.push(`/pms/reviews/${rv.id}`)"
+              >
+                <td class="td-lead">
+                  <div class="cell-stack">
+                    <span class="cell-primary">{{ rv.code }}</span>
+                    <span class="cell-sub">{{ getReviewLevelLabel(rv.review_level) }}</span>
+                  </div>
+                </td>
+                <td>{{ getReviewCadenceLabel(rv.cadence) }}</td>
+                <td class="cell-nowrap">{{ formatDisplayDateRange(rv.covers_from, rv.covers_to) }}</td>
+                <td class="cell-nowrap">{{ formatDisplayDate(rv.scheduled_at) }}</td>
+                <td>
+                  <BaseBadge :color="getReviewStateColor(rv.review_state)" size="sm" rounded="pill">
+                    {{ getReviewStateLabel(rv.review_state) }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
+    <!-- Card 3: Collapsed Details -->
+    <BaseCollapsible title="Details" :default-open="false" radius="md">
+      <div class="kv-grid-3">
+        <div class="kv-item">
+          <span class="kv-label">Code</span>
+          <span class="kv-value kv-strong tabular-nums">{{ group.code }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Name</span>
+          <span class="kv-value">{{ group.name }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Entity</span>
+          <span class="kv-value">{{ entityRef?.name ?? '—' }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Group Type</span>
+          <span class="kv-value">{{ getGroupTypeLabel(group.group_type) }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Segment</span>
+          <span class="kv-value">{{ segmentRef?.name ?? 'Unlinked' }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Chair</span>
+          <span class="kv-value">{{ chairDisplay }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Start Date</span>
+          <span class="kv-value">{{ formatDisplayDate(group.start_date) }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">End Date</span>
+          <span class="kv-value">{{ group.end_date ? formatDisplayDate(group.end_date) : 'Standing' }}</span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Active Members</span>
+          <span class="kv-value tabular-nums">{{ activeMembers.length }}</span>
+        </div>
+      </div>
+    </BaseCollapsible>
+
+    <!-- Transparent-Canvas Activity Log (10679:31692) -->
+    <section class="activity-section">
+      <div class="activity-header">
+        <h2 class="activity-title">Activity Log</h2>
+        <div class="activity-actions">
+          <BaseDropdownMenu :items="activityFilterItems" align="right" minWidth="180px">
+            <template #trigger="{ toggle }">
+              <AppButton
+                variant="secondary-gray"
+                size="md"
+                :iconOnly="true"
+                aria-label="Filter activity log"
+                @click="toggle"
+              >
+                <Filter :size="16" />
+              </AppButton>
+            </template>
+          </BaseDropdownMenu>
+          <BaseDropdownMenu :items="activityMoreItems" align="right" minWidth="180px">
+            <template #trigger="{ toggle }">
+              <AppButton
+                variant="secondary-gray"
+                size="md"
+                :iconOnly="true"
+                aria-label="Activity log actions"
+                @click="toggle"
+              >
+                <MoreVertical :size="16" />
+              </AppButton>
+            </template>
+          </BaseDropdownMenu>
+        </div>
+      </div>
+
+      <div v-if="filteredActivityEntries.length === 0" class="activity-empty">
+        No activity entries match the selected filter.
+      </div>
+      <div v-else class="activity-timeline">
+        <div
+          v-for="(entry, idx) in filteredActivityEntries"
+          :key="entry.id"
+          class="activity-row"
+        >
+          <div class="activity-track">
+            <span class="activity-dot" :class="{ 'activity-dot--current': idx === 0 }"></span>
+            <span
+              v-if="idx < filteredActivityEntries.length - 1"
+              class="activity-connector"
+            ></span>
+          </div>
+          <p class="activity-text">
+            {{ entry.actor }} {{ entry.action }} — {{ formatDisplayDate(entry.changed_at) }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add External Member QuickCreateModal -->
+    <QuickCreateModal
+      v-model:show="addMemberModal.open"
+      title="Add Member"
+      save-label="Save"
+      :show-expand-button="false"
+      width="md"
+      @save="submitAddMember"
+      @cancel="addMemberModal.open = false"
+    >
+      <div class="modal-form-stack">
+        <FormSelect
+          v-model="addMemberModal.party_id"
+          label="Party"
+          placeholder="Select Party"
+          :options="eligiblePartyOptions"
+          required
+          :error="addMemberModal.errorParty"
+          :teleport="true"
+          @update:model-value="onPartySelected"
+        />
+        <div class="modal-grid-2">
+          <FormSelect
+            v-model="addMemberModal.role"
+            label="Role"
+            placeholder="Select Role"
+            :options="stakeholderMemberRoleOptions"
+            required
+            :error="addMemberModal.errorRole"
+            :teleport="true"
+            @update:model-value="addMemberModal.errorRole = ''"
+          />
+          <FormInput
+            v-model="addMemberModal.start_date"
+            type="date"
+            label="Start Date"
+            required
+            :error="addMemberModal.errorStart"
+            @update:model-value="addMemberModal.errorStart = ''"
+          />
+        </div>
+        <FormInput
+          v-model="addMemberModal.represents"
+          label="Represents"
+          placeholder=""
+        />
+      </div>
+    </QuickCreateModal>
+
+    <!-- Close Group Modal -->
+    <QuickCreateModal
+      v-model:show="closeModal.open"
+      title="Close Group"
+      save-label="Close"
+      :show-expand-button="false"
+      width="sm"
+      @save="submitCloseGroup"
+      @cancel="closeModal.open = false"
+    >
+      <div class="modal-form-stack">
+        <FormInput
+          v-model="closeModal.end_date"
+          type="date"
+          label="End Date"
+          required
+          :error="closeModal.error"
+          @update:model-value="closeModal.error = ''"
+        />
+      </div>
+    </QuickCreateModal>
+  </div>
+
+  <div v-else class="detail-page">
+    <AppBreadcrumb
+      :items="[{ label: 'Stakeholder Groups', to: '/pms/stakeholder-groups' }, { label: 'Not Found' }]"
+      :noMargin="true"
+    />
+    <section class="detail-card">
+      <BaseAlert
+        type="subtle"
+        status="error"
+        title="Group Not Found"
+        description="The requested stakeholder group does not exist or was removed."
+      />
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.detail-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: transparent;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-card {
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.master-card {
+  padding-bottom: 16px;
+}
+
+.flush-table-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.table-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px 12px;
+}
+
+.hero-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-lg, 18px);
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--alias-color-text-secondary, #404040);
+  letter-spacing: 0;
+}
+
+.hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.hero-mandate {
+  margin: 4px 0 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.inline-entity-link {
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.inline-entity-link:hover {
+  text-decoration: underline;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 16px);
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--alias-color-text-secondary, #404040);
+  letter-spacing: 0;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.erp-table th {
+  height: 36px;
+  background: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: left;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  white-space: nowrap;
+}
+
+.erp-table th.th-lead {
+  padding-left: 24px;
+}
+
+.erp-table td {
+  padding: 12px 16px;
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  vertical-align: middle;
+  text-align: left;
+}
+
+.erp-table td.td-lead {
+  padding-left: 24px;
+}
+
+.erp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.th-actions,
+.td-actions {
+  width: 80px;
+  text-align: center !important;
+  padding-right: 24px !important;
+}
+
+.clickable-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.clickable-row:hover {
+  background: var(--alias-color-background-primary, #fafafa);
+}
+
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cell-primary {
+  font-weight: 500;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.cell-sub {
+  font-size: var(--qmt-font-size-xs, 12px);
+  line-height: 18px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-table-cell {
+  padding: 32px 24px !important;
+  text-align: left !important;
+  color: var(--alias-color-text-tertiary, #737373) !important;
+}
+
+.btn-action-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--alias-color-icon-tertiary, #737373);
+  cursor: pointer;
+}
+
+.btn-action-dots:hover {
+  background: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-icon-secondary, #404040);
+}
+
+.kv-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.kv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kv-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.kv-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.kv-strong {
+  font-weight: 600;
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.activity-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+  background: transparent;
+}
+
+.activity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-xl, 20px);
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.activity-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activity-empty {
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.activity-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.activity-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 12px;
+  flex-shrink: 0;
+  padding-top: 10px;
+}
+
+.activity-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--alias-color-icon-tertiary, #737373);
+  flex-shrink: 0;
+}
+
+.activity-dot--current {
+  background: var(--alias-color-icon-secondary, #404040);
+}
+
+.activity-connector {
+  width: 1px;
+  flex: 1;
+  min-height: 20px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  background: var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.activity-text {
+  margin: 0;
+  padding: 2px 0 18px;
+  font-size: var(--qmt-font-size-md, 16px);
+  line-height: 24px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.activity-row:last-child .activity-text {
+  padding-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .kv-grid-3,
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

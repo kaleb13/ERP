@@ -201,7 +201,7 @@ const handleDisburseSettlement = () => {
           <div class="sidebar-meta-list">
             <div class="meta-item">
               <span class="meta-label">Document Code</span>
-              <span class="meta-value font-mono">{{ separationCase.code }}</span>
+              <span class="meta-value tabular-nums">{{ separationCase.code }}</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Separation Mode</span>
@@ -462,7 +462,7 @@ const handleDisburseSettlement = () => {
             <div class="settlement-summary-box">
               <div class="summary-col">
                 <span class="sum-label">Settlement Reference</span>
-                <span class="sum-val font-mono">{{ relatedSettlement.code }}</span>
+                <span class="sum-val tabular-nums">{{ relatedSettlement.code }}</span>
               </div>
               <div class="summary-col">
                 <span class="sum-label">Tenure</span>
@@ -490,7 +490,7 @@ const handleDisburseSettlement = () => {
                   <th>#</th>
                   <th>Line Type</th>
                   <th>Description</th>
-                  <th style="text-align: right;">Amount (ETB)</th>
+                  <th>Amount (ETB)</th>
                   <th>Source</th>
                 </tr>
               </thead>
@@ -499,8 +499,8 @@ const handleDisburseSettlement = () => {
                   <td class="td-num">{{ idx + 1 }}</td>
                   <td class="td-title">{{ l.line_type }}</td>
                   <td class="td-dept">{{ l.description }}</td>
-                  <td class="font-numeric" style="text-align: right;" :class="l.amount >= 0 ? 'text-success' : 'text-danger'">
-                    {{ l.amount >= 0 ? '+' : '' }}{{ l.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
+                  <td class="font-numeric" :class="l.amount >= 0 ? 'text-success' : 'text-danger'">
+                    <MoneyValue :amount="l.amount" currency="ETB" />
                   </td>
                   <td class="td-cleared-by">{{ l.source_type }}</td>
                 </tr>
@@ -579,7 +579,7 @@ const handleDisburseSettlement = () => {
                   </div>
                   <div class="signatory-row">
                     <span class="signatory-label">Payroll Batch Ref:</span>
-                    <span class="font-mono text-xs font-semibold">{{ relatedSettlement.payroll_run_code || 'PR-2026-FST-008' }}</span>
+                    <span class="tabular-nums text-xs font-semibold">{{ relatedSettlement.payroll_run_code || 'PR-2026-FST-008' }}</span>
                     <span class="dot-sep">&bull;</span>
                     <span class="signatory-time">Disbursed Date: {{ formatDate(relatedSettlement.paid_at) || 'Aug 5, 2026' }}</span>
                   </div>
@@ -661,7 +661,7 @@ const handleDisburseSettlement = () => {
 }
 
 .profile-name {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   text-align: center;
@@ -669,7 +669,7 @@ const handleDisburseSettlement = () => {
 }
 
 .profile-sub {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   text-align: center;
 }
@@ -697,7 +697,7 @@ const handleDisburseSettlement = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .meta-label {
@@ -709,8 +709,8 @@ const handleDisburseSettlement = () => {
   font-weight: 500;
 }
 
-.font-mono {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .text-success {
@@ -735,7 +735,7 @@ const handleDisburseSettlement = () => {
   gap: 6px;
   height: 36px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   border: none;
@@ -800,7 +800,7 @@ const handleDisburseSettlement = () => {
 }
 
 .narrative-paragraph {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -820,7 +820,7 @@ const handleDisburseSettlement = () => {
 }
 
 .callout-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
@@ -839,7 +839,7 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-link-action {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -849,7 +849,7 @@ const handleDisburseSettlement = () => {
 .nested-mini-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .nested-mini-table th {
@@ -857,7 +857,7 @@ const handleDisburseSettlement = () => {
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -870,7 +870,7 @@ const handleDisburseSettlement = () => {
 
 .td-num {
   width: 32px;
-  color: var(--alias-color-text-tertiary, #a1a1a1);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-title {
@@ -879,11 +879,11 @@ const handleDisburseSettlement = () => {
 }
 
 .td-dept {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-cleared-by {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 
@@ -910,23 +910,23 @@ const handleDisburseSettlement = () => {
 }
 
 .sum-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sum-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-net {
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .subtable-heading {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
@@ -946,14 +946,14 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .empty-desc {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   max-width: 440px;
   margin: 0 0 18px;
@@ -968,7 +968,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   text-decoration: none;
 }
@@ -1009,7 +1009,7 @@ const handleDisburseSettlement = () => {
 
 .approval-box-title {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 2px;
@@ -1038,7 +1038,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1058,7 +1058,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-error-subtle, #ffe2e2);
   color: var(--alias-color-text-error, #c10007);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1103,13 +1103,13 @@ const handleDisburseSettlement = () => {
 }
 
 .seal-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-success-subtle, #d0fae5);
   color: var(--alias-color-text-success, #007a55);
@@ -1146,7 +1146,7 @@ const handleDisburseSettlement = () => {
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 10px;
   padding: 14px 18px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-error, #c10007);
 }
 
@@ -1182,7 +1182,7 @@ const handleDisburseSettlement = () => {
 }
 
 .handoff-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 3px 0;
@@ -1204,7 +1204,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -1246,7 +1246,7 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-action-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   display: block;
@@ -1269,7 +1269,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;

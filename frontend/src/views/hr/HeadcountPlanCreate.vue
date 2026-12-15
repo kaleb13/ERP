@@ -300,7 +300,7 @@ onMounted(() => {
           <input 
             type="number" 
             v-model.number="form.approved_headcount" 
-            class="standard-text-input font-mono"
+            class="standard-text-input tabular-nums"
             min="0"
             required 
           />
@@ -323,7 +323,7 @@ onMounted(() => {
           <input 
             type="number" 
             v-model.number="form.annual_budget_amount" 
-            class="standard-text-input font-mono"
+            class="standard-text-input tabular-nums"
             min="0"
             required 
           />
@@ -331,7 +331,7 @@ onMounted(() => {
 
         <div class="form-field-wrap">
           <label class="field-label">Est. Monthly Payroll Cap (Derived)</label>
-          <div class="derived-readonly-box font-mono">
+          <div class="derived-readonly-box tabular-nums">
             {{ computedMonthlyCapDisplay }}
           </div>
         </div>
@@ -467,7 +467,7 @@ onMounted(() => {
             <input 
               type="number" 
               v-model.number="form.approved_headcount" 
-              class="standard-text-input font-mono"
+              class="standard-text-input tabular-nums"
               min="0"
               required 
             />
@@ -485,7 +485,7 @@ onMounted(() => {
             <input 
               type="number" 
               v-model.number="form.annual_budget_amount" 
-              class="standard-text-input font-mono"
+              class="standard-text-input tabular-nums"
               min="0"
               required 
             />
@@ -577,7 +577,7 @@ onMounted(() => {
 }
 
 .breadcrumb-link {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: color 0.15s ease;
@@ -588,7 +588,7 @@ onMounted(() => {
 }
 
 .breadcrumb-current {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -637,7 +637,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -658,7 +658,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -712,7 +712,7 @@ onMounted(() => {
 }
 
 .field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -726,7 +726,7 @@ onMounted(() => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -739,7 +739,7 @@ onMounted(() => {
 }
 
 .field-helper-hint {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
   line-height: 1.4;
@@ -771,14 +771,14 @@ onMounted(() => {
 .date-field-inner {
   border: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   flex: 1;
   background: transparent;
 }
 
 .gc-badge {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -795,7 +795,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -863,7 +863,7 @@ onMounted(() => {
 .wysiwyg-content {
   min-height: 150px;
   padding: 14px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
   outline: none;
@@ -878,7 +878,7 @@ onMounted(() => {
 }
 
 .char-count {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -947,13 +947,13 @@ onMounted(() => {
 }
 
 .submitter-display-name {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tag-title-gray {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -961,7 +961,7 @@ onMounted(() => {
 }
 
 .tag-unit-blue {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-info, #0069a8);
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   padding: 2px 8px;
@@ -1038,13 +1038,13 @@ onMounted(() => {
 }
 
 .callout-header-title {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .callout-body-paragraph {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1078,7 +1078,7 @@ onMounted(() => {
 }
 
 .audit-section-heading {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1127,7 +1127,7 @@ onMounted(() => {
 }
 
 .timeline-headline {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .timeline-sub-detail {

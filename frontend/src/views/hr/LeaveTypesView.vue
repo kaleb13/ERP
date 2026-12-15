@@ -257,7 +257,7 @@ const handleDeleteType = (id: number) => {
                           @click="handleDeleteType(item.id)"
                         >
                           <Trash2 :size="13" />
-                          <span>Delete Type</span>
+                          <span>Delete</span>
                         </button>
                       </div>
                     </Transition>
@@ -375,7 +375,7 @@ const handleDeleteType = (id: number) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   display: inline-flex;
@@ -411,7 +411,7 @@ const handleDeleteType = (id: number) => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -439,18 +439,18 @@ const handleDeleteType = (id: number) => {
   gap: 2px;
 }
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Actions Menu */
@@ -498,7 +498,7 @@ const handleDeleteType = (id: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -542,7 +542,7 @@ const handleDeleteType = (id: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -572,13 +572,13 @@ const handleDeleteType = (id: number) => {
   margin-bottom: 6px;
 }
 .empty-title {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .empty-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

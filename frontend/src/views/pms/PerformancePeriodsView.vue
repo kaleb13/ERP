@@ -1,0 +1,1030 @@
+<script setup lang="ts">
+import { ref, reactive, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  Plus, Eye, Edit2, Check, X, Trash2, MoreVertical,
+  CalendarRange, Target, ClipboardCheck, CheckCircle2,
+  ArrowRight, ArrowUp, ArrowDown
+} from 'lucide-vue-next';
+import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import MetricCard from '../../components/MetricCard.vue';
+import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
+import {
+  performancePeriodsStore,
+  pmsEntitiesCatalog,
+  pmsFrameworksCatalog,
+  periodTypeOptions,
+  periodStateOptions,
+  PERIOD_STATE_TRANSITIONS,
+  getEntityById,
+  getFrameworkById,
+  getPeriodTypeLabel,
+  getPeriodStateLabel,
+  getPeriodStateBadgeColor,
+  getTransitionActionLabel,
+  isEvaluationWindow,
+  resolveNextPeriodDeadline,
+  transitionPerformancePeriodState,
+  type PerformancePeriodRecord,
+  type PerformancePeriodState
+} from './performancePeriodData';
+
+const router = useRouter();
+const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+
+const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Periods' }];
+
+// ─── 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) ──────────────
+const activeWindowsCount = computed(
+  () =>
+    performancePeriodsStore.value.filter(
+      (p) =>
+        p.state === 'active' &&
+        ['planning', 'agreement', 'in_progress'].includes(p.period_state)
+    ).length
+);
+
+const evaluationWindowsCount = computed(
+  () =>
+    performancePeriodsStore.value.filter(
+      (p) => p.state === 'active' && isEvaluationWindow(p)
+    ).length
+);
+
+const inEvaluationCount = computed(
+  () =>
+    performancePeriodsStore.value.filter(
+      (p) =>
+        p.state === 'active' &&
+        ['evaluation', 'calibration'].includes(p.period_state)
+    ).length
+);
+
+const closedPeriodsCount = computed(
+  () =>
+    performancePeriodsStore.value.filter(
+      (p) => p.state === 'active' && p.period_state === 'closed'
+    ).length
+);
+
+// ─── Search, Filters, Sort & Selection ───────────────────────────────────────
+const searchQuery = ref('');
+const filterEntity = ref('');
+const filterType = ref('');
+const filterFramework = ref('');
+const filterStatus = ref('');
+const filterState = ref('');
+const sortKey = ref('period_start');
+const sortOrder = ref<'asc' | 'desc'>('desc');
+const currentPage = ref(1);
+const perPage = ref(10);
+const selectedRowIds = ref<number[]>([]);
+
+watch([searchQuery, filterEntity, filterType, filterFramework, filterStatus, filterState], () => {
+  currentPage.value = 1;
+});
+
+const columns = ref<ColumnDef[]>([
+  { key: 'period', label: 'Period', visible: true, hideable: false },
+  { key: 'period_type', label: 'Type', visible: true },
+  { key: 'window', label: 'Window', visible: true },
+  { key: 'framework', label: 'Framework', visible: true },
+  { key: 'next_deadline', label: 'Deadline', visible: true },
+  { key: 'status', label: 'Status', visible: true },
+  { key: 'parent', label: 'Parent', visible: false },
+  { key: 'entity', label: 'Entity', visible: false },
+  { key: 'plan_lock_date', label: 'Plan Lock', visible: false },
+  { key: 'evaluation_window', label: 'Evaluation', visible: false },
+  { key: 'state', label: 'State', visible: false },
+  { key: 'actions', label: 'Actions', visible: true, hideable: false }
+]);
+
+const sortOptions: SortOption[] = [
+  { key: 'period_start', label: 'Window' },
+  { key: 'name', label: 'Name' },
+  { key: 'period_type', label: 'Type' },
+  { key: 'status', label: 'Status' }
+];
+
+const toggleColumnSort = (key: string) => {
+  if (sortKey.value === key) {
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortKey.value = key;
+    sortOrder.value = 'asc';
+  }
+};
+
+const activeFilterCount = computed(
+  () =>
+    [
+      filterEntity.value,
+      filterType.value,
+      filterFramework.value,
+      filterStatus.value,
+      filterState.value
+    ].filter(Boolean).length
+);
+
+const resetFilters = () => {
+  filterEntity.value = '';
+  filterType.value = '';
+  filterFramework.value = '';
+  filterStatus.value = '';
+  filterState.value = '';
+  currentPage.value = 1;
+};
+
+const getParentCode = (parentId: number | null) => {
+  if (!parentId) return '—';
+  return performancePeriodsStore.value.find((p) => p.id === parentId)?.code || '—';
+};
+
+const filteredPeriods = computed(() => {
+  let list = [...performancePeriodsStore.value];
+  if (searchQuery.value.trim()) {
+    const q = searchQuery.value.toLowerCase().trim();
+    list = list.filter((p) => {
+      const entityName = getEntityById(p.entity_id)?.name.toLowerCase() || '';
+      const fwCode = getFrameworkById(p.performance_framework_id).code.toLowerCase();
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        entityName.includes(q) ||
+        fwCode.includes(q)
+      );
+    });
+  }
+  if (filterEntity.value) {
+    list = list.filter((p) => String(p.entity_id) === filterEntity.value);
+  }
+  if (filterType.value) {
+    list = list.filter((p) => p.period_type === filterType.value);
+  }
+  if (filterFramework.value) {
+    list = list.filter((p) => String(p.performance_framework_id) === filterFramework.value);
+  }
+  if (filterStatus.value) {
+    list = list.filter((p) => p.period_state === filterStatus.value);
+  }
+  if (filterState.value) {
+    list = list.filter((p) => p.state === filterState.value);
+  }
+
+  list.sort((a, b) => {
+    const dir = sortOrder.value === 'asc' ? 1 : -1;
+    if (sortKey.value === 'name') return a.name.localeCompare(b.name) * dir;
+    if (sortKey.value === 'period_type') return a.period_type.localeCompare(b.period_type) * dir;
+    if (sortKey.value === 'status') return a.period_state.localeCompare(b.period_state) * dir;
+    return a.period_start.localeCompare(b.period_start) * dir;
+  });
+
+  return list;
+});
+
+const paginatedPeriods = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredPeriods.value.slice(start, start + perPage.value);
+});
+
+const visibleColCount = computed(() => columns.value.filter((c) => c.visible !== false).length);
+
+const isColVisible = (key: string) => {
+  const c = columns.value.find((col) => col.key === key);
+  return c ? c.visible !== false : true;
+};
+
+const handleToggleColumn = (key: string) => {
+  const c = columns.value.find((col) => col.key === key);
+  if (c && c.hideable !== false) c.visible = c.visible === false;
+};
+
+const isAllSelected = computed(
+  () =>
+    paginatedPeriods.value.length > 0 &&
+    paginatedPeriods.value.every((p) => selectedRowIds.value.includes(p.id))
+);
+
+const isPartiallySelected = computed(
+  () =>
+    paginatedPeriods.value.some((p) => selectedRowIds.value.includes(p.id)) &&
+    !isAllSelected.value
+);
+
+const toggleSelectAll = (checked: boolean) => {
+  const ids = paginatedPeriods.value.map((p) => p.id);
+  selectedRowIds.value = checked ? Array.from(new Set([...selectedRowIds.value, ...ids])) : [];
+};
+
+const selectAllFiltered = () => {
+  selectedRowIds.value = filteredPeriods.value.map((p) => p.id);
+};
+
+const toggleSelectRow = (id: number) => {
+  selectedRowIds.value = selectedRowIds.value.includes(id)
+    ? selectedRowIds.value.filter((i) => i !== id)
+    : [...selectedRowIds.value, id];
+};
+
+// ─── Lifecycle Transition Modal ──────────────────────────────────────────────
+const transitionModal = reactive<{
+  open: boolean;
+  record: PerformancePeriodRecord | null;
+  toState: PerformancePeriodState;
+  note: string;
+  error: string;
+}>({
+  open: false,
+  record: null,
+  toState: 'planning',
+  note: '',
+  error: ''
+});
+
+const willLockFramework = computed(() => {
+  if (!transitionModal.record) return false;
+  const fw = getFrameworkById(transitionModal.record.performance_framework_id);
+  return transitionModal.record.period_state === 'draft' && !fw.locked_at;
+});
+
+function openTransitionModal(record: PerformancePeriodRecord, toState: PerformancePeriodState) {
+  transitionModal.record = record;
+  transitionModal.toState = toState;
+  transitionModal.note = '';
+  transitionModal.error = '';
+  transitionModal.open = true;
+}
+
+function submitTransition() {
+  if (!transitionModal.record) return;
+  const res = transitionPerformancePeriodState({
+    periodId: transitionModal.record.id,
+    toState: transitionModal.toState,
+    note: transitionModal.note
+  });
+  if (!res.ok) {
+    transitionModal.error = res.message;
+    return;
+  }
+  toast.success(res.message);
+  transitionModal.open = false;
+}
+
+// ─── Canonical Confirmations (useConfirmDelete) ──────────────────────────────
+const isProtectedPeriod = (p: PerformancePeriodRecord) =>
+  p.period_state !== 'draft';
+
+const handleToggleState = async (p: PerformancePeriodRecord) => {
+  const ok =
+    p.state === 'active'
+      ? await confirmDeactivate({
+          entityType: 'Performance Period',
+          entityName: `${p.name} (${p.code})`
+        })
+      : await confirmActivate({
+          entityType: 'Performance Period',
+          entityName: `${p.name} (${p.code})`
+        });
+  if (!ok) return;
+  p.state = p.state === 'active' ? 'inactive' : 'active';
+  if (p.state === 'inactive') {
+    selectedRowIds.value = selectedRowIds.value.filter((id) => id !== p.id);
+  }
+  toast.success(`${p.code} marked as ${p.state === 'active' ? 'Active' : 'Inactive'}.`);
+};
+
+const handleDelete = async (p: PerformancePeriodRecord) => {
+  if (p.period_state !== 'draft') {
+    toast.error('Only Draft performance periods can be deleted.');
+    return;
+  }
+  const hasChildren = performancePeriodsStore.value.some((c) => c.parent_id === p.id);
+  if (hasChildren) {
+    toast.error('Remove child sub-periods before deleting a parent period.');
+    return;
+  }
+  const ok = await confirmDelete({
+    entityType: 'Performance Period',
+    entityName: `${p.name} (${p.code})`
+  });
+  if (!ok) return;
+  performancePeriodsStore.value = performancePeriodsStore.value.filter((item) => item.id !== p.id);
+  selectedRowIds.value = selectedRowIds.value.filter((id) => id !== p.id);
+  toast.success(`Deleted ${p.code}.`);
+};
+
+const handleBulkDeactivate = async () => {
+  const targets = performancePeriodsStore.value.filter((p) => selectedRowIds.value.includes(p.id));
+  const blocked = targets.filter((p) => p.state === 'active' && isProtectedPeriod(p));
+  if (blocked.length > 0) {
+    toast.error('Active non-draft periods cannot be deactivated.');
+    return;
+  }
+  if (targets.length === 0) return;
+  const ok = await confirmDeactivate({
+    entityType: targets.length === 1 ? 'Performance Period' : 'Performance Periods',
+    entityName:
+      targets.length === 1 ? targets[0].name : `${targets.length} selected performance periods`,
+    count: targets.length
+  });
+  if (!ok) return;
+  const set = new Set(targets.map((t) => t.id));
+  performancePeriodsStore.value.forEach((item) => {
+    if (set.has(item.id)) item.state = 'inactive';
+  });
+  selectedRowIds.value = [];
+  toast.success(`Deactivated ${targets.length} performance period(s).`);
+};
+
+const handleBulkDelete = async () => {
+  const targets = performancePeriodsStore.value.filter((p) => selectedRowIds.value.includes(p.id));
+  const nonDraft = targets.filter((p) => p.period_state !== 'draft');
+  if (nonDraft.length > 0) {
+    toast.error('Only Draft performance periods can be deleted.');
+    return;
+  }
+  if (targets.length === 0) return;
+  const ok = await confirmDelete({
+    entityType: targets.length === 1 ? 'Performance Period' : 'Performance Periods',
+    entityName:
+      targets.length === 1 ? targets[0].name : `${targets.length} draft performance periods`,
+    count: targets.length
+  });
+  if (!ok) return;
+  const delSet = new Set(targets.map((t) => t.id));
+  performancePeriodsStore.value = performancePeriodsStore.value.filter(
+    (item) => !delSet.has(item.id)
+  );
+  selectedRowIds.value = [];
+  toast.success(`Deleted ${delSet.size} draft performance period(s).`);
+};
+
+const resolvePrimaryNextTransition = (
+  p: PerformancePeriodRecord
+): PerformancePeriodState | null => {
+  const allowed = PERIOD_STATE_TRANSITIONS[p.period_state] || [];
+  if (allowed.length === 0) return null;
+  if (p.period_state === 'planning') {
+    const fw = getFrameworkById(p.performance_framework_id);
+    return fw.agreement_due_days === null ? 'in_progress' : 'agreement';
+  }
+  return allowed[0];
+};
+
+const getRowActionItems = (p: PerformancePeriodRecord): DropdownMenuItem[] => {
+  const isActive = p.state === 'active';
+  const nextTarget = resolvePrimaryNextTransition(p);
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'view',
+      label: 'View',
+      icon: Eye,
+      onClick: () => router.push(`/pms/periods/${p.id}`)
+    },
+    {
+      key: 'edit',
+      label: 'Edit',
+      icon: Edit2,
+      disabled: !isActive || p.period_state === 'closed',
+      onClick: () => router.push(`/pms/periods/${p.id}/edit`)
+    }
+  ];
+
+  if (isActive && nextTarget) {
+    items.push({
+      key: `advance-${nextTarget}`,
+      label: getTransitionActionLabel(nextTarget),
+      icon: ArrowRight,
+      onClick: () => openTransitionModal(p, nextTarget)
+    });
+  }
+
+  items.push(
+    { key: 'div-state', divider: true },
+    {
+      key: 'toggle-state',
+      label: isActive ? 'Deactivate' : 'Activate',
+      icon: isActive ? X : Check,
+      disabled: isActive && isProtectedPeriod(p),
+      onClick: () => handleToggleState(p)
+    },
+    { key: 'div-delete', divider: true },
+    {
+      key: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      disabled: p.period_state !== 'draft',
+      onClick: () => handleDelete(p)
+    }
+  );
+  return items;
+};
+
+const entityFilterOptions = computed(() =>
+  pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
+);
+
+const frameworkFilterOptions = computed(() =>
+  pmsFrameworksCatalog.value.map((f) => ({
+    value: String(f.id),
+    label: `${f.code} v${f.version}`
+  }))
+);
+</script>
+
+<template>
+  <div class="periods-page">
+    <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
+
+    <!-- 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) -->
+    <div class="metrics-grid">
+      <MetricCard
+        label="Active Windows"
+        :value="activeWindowsCount"
+        subtext="Periods in planning, agreement, or execution"
+        :icon="CalendarRange"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Evaluation Windows"
+        :value="evaluationWindowsCount"
+        subtext="Match pinned framework evaluation rhythm"
+        :icon="Target"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="In Evaluation"
+        :value="inEvaluationCount"
+        subtext="Open evaluation and calibration cycles"
+        :icon="ClipboardCheck"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Closed Periods"
+        :value="closedPeriodsCount"
+        subtext="Finalized windows with locked snapshots"
+        :icon="CheckCircle2"
+        :show-menu="false"
+      />
+    </div>
+
+    <!-- Full-Bleed QMT Directory Table -->
+    <AppDataTable
+      title="Performance Periods"
+      subtitle="Manage strategic, annual, half-year, and quarterly planning and evaluation windows pinned to a framework version."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search period..."
+      :showSearch="true"
+      :showFilter="true"
+      :filterCount="activeFilterCount"
+      :showSort="true"
+      :sortOptions="sortOptions"
+      v-model:currentSort="sortKey"
+      v-model:sortOrder="sortOrder"
+      :showColumns="true"
+      :columns="columns"
+      :showFullscreen="true"
+      cellDensity="compact"
+      headerColor="gray"
+      :totalEntries="filteredPeriods.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+      @toggleColumn="handleToggleColumn"
+      @resetFilter="resetFilters"
+    >
+      <template #actions>
+        <AppButton variant="primary" size="sm" @click="router.push('/pms/periods/create')">
+          <template #icon-left><Plus :size="15" /></template>
+          Create Period
+        </AppButton>
+      </template>
+
+      <template #filter-panel>
+        <div class="filter-panel-grid">
+          <FormSelect
+            v-model="filterEntity"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="[{ value: '', label: 'All Entities' }, ...entityFilterOptions]"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterType"
+            label="Type"
+            placeholder="Select Type"
+            :options="[{ value: '', label: 'All Types' }, ...periodTypeOptions]"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterFramework"
+            label="Framework"
+            placeholder="Select Framework"
+            :options="[{ value: '', label: 'All Frameworks' }, ...frameworkFilterOptions]"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterStatus"
+            label="Status"
+            placeholder="Select Status"
+            :options="[{ value: '', label: 'All Statuses' }, ...periodStateOptions]"
+            :teleport="true"
+          />
+          <FormSelect
+            v-model="filterState"
+            label="State"
+            placeholder="Select State"
+            :options="[
+              { value: '', label: 'All States' },
+              { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' }
+            ]"
+            :teleport="true"
+          />
+        </div>
+        <div v-if="activeFilterCount > 0" class="filter-panel-footer">
+          <AppButton variant="outline" size="sm" @click="resetFilters">
+            Reset Filters
+          </AppButton>
+        </div>
+      </template>
+
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th v-if="isColVisible('period')" class="th-lead">
+              <div class="lead-cell-wrap">
+                <FormCheckbox
+                  :modelValue="isAllSelected"
+                  :indeterminate="isPartiallySelected"
+                  aria-label="Select all performance periods"
+                  @click.stop
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
+                />
+                <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
+                  <span>Period</span>
+                  <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                  <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+                </button>
+              </div>
+            </th>
+            <th v-if="isColVisible('period_type')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('period_type')">
+                <span>Type</span>
+                <ArrowUp v-if="sortKey === 'period_type' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'period_type' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('window')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('period_start')">
+                <span>Window</span>
+                <ArrowUp v-if="sortKey === 'period_start' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'period_start' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('framework')">Framework</th>
+            <th v-if="isColVisible('next_deadline')">Deadline</th>
+            <th v-if="isColVisible('status')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('status')">
+                <span>Status</span>
+                <ArrowUp v-if="sortKey === 'status' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('parent')">Parent</th>
+            <th v-if="isColVisible('entity')">Entity</th>
+            <th v-if="isColVisible('plan_lock_date')">Plan Lock</th>
+            <th v-if="isColVisible('evaluation_window')">Evaluation</th>
+            <th v-if="isColVisible('state')">State</th>
+            <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="paginatedPeriods.length === 0">
+            <td :colspan="visibleColCount" class="empty-row-cell">
+              <div class="empty-state-box">
+                <CalendarRange :size="30" class="empty-state-icon" />
+                <p class="empty-state-title">No performance periods found</p>
+                <p class="empty-state-sub">
+                  Adjust your search or filters, or create a new performance period.
+                </p>
+              </div>
+            </td>
+          </tr>
+
+          <tr
+            v-for="row in paginatedPeriods"
+            :key="row.id"
+            class="erp-row"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
+            @click="router.push(`/pms/periods/${row.id}`)"
+          >
+            <td v-if="isColVisible('period')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+                <FormCheckbox
+                  :modelValue="selectedRowIds.includes(row.id)"
+                  :aria-label="`Select ${row.code}`"
+                  @update:modelValue="toggleSelectRow(row.id)"
+                />
+                <div class="lead-text-stack" @click="router.push(`/pms/periods/${row.id}`)">
+                  <span class="cell-primary-title">{{ row.name }}</span>
+                  <span class="cell-subtext tabular-nums">{{ row.code }}</span>
+                </div>
+              </div>
+            </td>
+            <td v-if="isColVisible('period_type')">
+              <span class="tertiary-plain-text">{{ getPeriodTypeLabel(row.period_type) }}</span>
+            </td>
+            <td v-if="isColVisible('window')">
+              <span class="tertiary-plain-text">
+                {{ formatDisplayDateRange(row.period_start, row.period_end) }}
+              </span>
+            </td>
+            <td v-if="isColVisible('framework')">
+              <span class="tertiary-plain-text tabular-nums">
+                {{ getFrameworkById(row.performance_framework_id).code }} v{{ getFrameworkById(row.performance_framework_id).version }}
+              </span>
+            </td>
+            <td v-if="isColVisible('next_deadline')">
+              <span class="tertiary-plain-text">
+                {{
+                  resolveNextPeriodDeadline(row).date
+                    ? formatDisplayDate(resolveNextPeriodDeadline(row).date!)
+                    : '—'
+                }}
+              </span>
+            </td>
+            <td v-if="isColVisible('status')">
+              <BaseBadge :color="getPeriodStateBadgeColor(row.period_state)" size="sm">
+                {{ getPeriodStateLabel(row.period_state) }}
+              </BaseBadge>
+            </td>
+            <td v-if="isColVisible('parent')">
+              <span class="tertiary-plain-text tabular-nums">{{ getParentCode(row.parent_id) }}</span>
+            </td>
+            <td v-if="isColVisible('entity')">
+              <span class="tertiary-plain-text">{{ getEntityById(row.entity_id)?.name || '—' }}</span>
+            </td>
+            <td v-if="isColVisible('plan_lock_date')">
+              <span class="tertiary-plain-text">
+                {{ row.plan_lock_date ? formatDisplayDate(row.plan_lock_date) : '—' }}
+              </span>
+            </td>
+            <td v-if="isColVisible('evaluation_window')">
+              <div class="inline-bool-cell">
+                <FormCheckbox
+                  size="sm"
+                  :modelValue="isEvaluationWindow(row)"
+                  disabled
+                  :aria-label="`Evaluation window for ${row.code}`"
+                />
+                <span class="tertiary-plain-text">{{ isEvaluationWindow(row) ? 'Yes' : 'No' }}</span>
+              </div>
+            </td>
+            <td v-if="isColVisible('state')">
+              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+                {{ row.state === 'active' ? 'Active' : 'Inactive' }}
+              </BaseBadge>
+            </td>
+            <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
+              <BaseDropdownMenu :items="getRowActionItems(row)" align="right" minWidth="204px">
+                <template #trigger="{ toggle }">
+                  <button
+                    type="button"
+                    class="btn-action-dots"
+                    title="Period actions"
+                    aria-label="Period actions"
+                    @click.stop="toggle"
+                  >
+                    <MoreVertical :size="18" />
+                  </button>
+                </template>
+              </BaseDropdownMenu>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </AppDataTable>
+
+    <TableFloatingBar
+      :show="selectedRowIds.length > 0"
+      :selectedCount="selectedRowIds.length"
+      :totalCount="filteredPeriods.length"
+      :showChangeStatus="false"
+      :showActivate="false"
+      :showDuplicate="false"
+      :showEdit="false"
+      :showExport="false"
+      :showMore="false"
+      :showDeactivate="true"
+      :showDelete="true"
+      @selectAll="selectAllFiltered"
+      @deactivate="handleBulkDeactivate"
+      @delete="handleBulkDelete"
+      @clear="selectedRowIds = []"
+    />
+
+    <!-- Top-Anchored Lifecycle Transition Modal -->
+    <QuickCreateModal
+      v-model:show="transitionModal.open"
+      :title="getTransitionActionLabel(transitionModal.toState)"
+      save-label="Save"
+      :show-expand-button="false"
+      width="md"
+      @save="submitTransition"
+      @cancel="transitionModal.open = false"
+    >
+      <div class="modal-form-stack">
+        <BaseAlert
+          v-if="willLockFramework"
+          type="subtle"
+          status="warning"
+          title="Locks Framework Version"
+          :description="`Leaving Draft will permanently lock ${
+            transitionModal.record
+              ? getFrameworkById(transitionModal.record.performance_framework_id).code
+              : 'the pinned framework'
+          } v1 so historical periods preserve their rulebook.`"
+        >
+          <template #title-badge>
+            <BaseBadge color="warning" size="sm">Rulebook Lock</BaseBadge>
+          </template>
+        </BaseAlert>
+
+        <BaseAlert
+          v-if="transitionModal.error"
+          type="subtle"
+          status="error"
+          title="Cannot Advance Period"
+          :description="transitionModal.error"
+        />
+
+        <div class="modal-grid-2">
+          <FormInput
+            :model-value="transitionModal.record ? transitionModal.record.name : ''"
+            label="Period"
+            disabled
+          />
+          <FormInput
+            :model-value="
+              transitionModal.record
+                ? `${getPeriodStateLabel(transitionModal.record.period_state)} → ${getPeriodStateLabel(transitionModal.toState)}`
+                : ''
+            "
+            label="Transition"
+            disabled
+          />
+        </div>
+
+        <FormTextarea
+          v-model="transitionModal.note"
+          label="Note"
+          :rows="3"
+        />
+      </div>
+    </QuickCreateModal>
+  </div>
+</template>
+
+<style scoped>
+.periods-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.filter-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.filter-panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.erp-table thead th {
+  height: 36px;
+  padding: 8px 12px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--alias-color-text-secondary, #404040);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.erp-table thead th.th-lead {
+  padding-left: 24px;
+  min-width: 240px;
+}
+
+.erp-table thead th.th-actions {
+  text-align: center;
+  padding-right: 24px;
+  width: 80px;
+}
+
+.th-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.th-sort-icon {
+  color: var(--alias-color-icon-secondary, #404040);
+  flex-shrink: 0;
+}
+
+.erp-row {
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.erp-row:hover {
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.erp-row.row-selected {
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+}
+
+.erp-table tbody td {
+  padding: 12px;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.erp-table tbody td.td-lead {
+  padding-left: 24px;
+}
+
+.erp-table tbody td.td-actions {
+  text-align: center;
+  padding-right: 24px;
+}
+
+.lead-cell-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lead-text-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.cell-primary-title {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.cell-subtext {
+  font-size: var(--qmt-font-size-xs, 12px);
+  line-height: 18px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.tertiary-plain-text {
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-secondary, #404040);
+  white-space: nowrap;
+}
+
+.inline-bool-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-action-dots {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-icon-tertiary, #737373);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-action-dots:hover {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-icon-secondary, #404040);
+}
+
+.empty-row-cell {
+  padding: 48px 24px !important;
+  text-align: center !important;
+}
+
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.empty-state-icon {
+  color: var(--alias-color-icon-tertiary, #737373);
+  margin-bottom: 4px;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 16px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.empty-state-sub {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1120px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-panel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .metrics-grid,
+  .filter-panel-grid,
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -258,7 +258,7 @@ const handleSave = () => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="!isSaved" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
         </template>
       </AppBreadcrumb>
 
@@ -313,7 +313,6 @@ const handleSave = () => {
           :min="0"
           :step="0.01"
           label="Price Variance Allowed (%)"
-          placeholder="0.00"
           :error="fieldErrors.price_variance_percent"
           required
         />
@@ -324,7 +323,6 @@ const handleSave = () => {
           :min="0"
           :step="0.01"
           label="Price Variance Cap (ETB)"
-          placeholder="0.00"
           :error="fieldErrors.price_variance_amount"
           helper-text="The lower of percentage or absolute cap governs"
           required
@@ -336,30 +334,22 @@ const handleSave = () => {
           :min="0"
           :step="0.01"
           label="Total Invoice Variance Cap (ETB)"
-          placeholder="0.00"
           :error="fieldErrors.total_variance_amount"
           required
         />
-      </div>
 
-      <div v-if="showsQuantityVariance" class="form-grid-2">
         <FormInput
+          v-if="showsQuantityVariance"
           v-model.number="form.quantity_variance_percent"
           type="number"
           :min="0"
           :step="0.01"
           label="Quantity Variance Allowed (%)"
-          placeholder="0.00"
           :error="fieldErrors.quantity_variance_percent"
           helper-text="Automatically shown for 3-Way & 4-Way Match (PO vs. Goods Receipt / Inspection)"
           required
         />
-      </div>
 
-      <div class="card-row-divider"></div>
-
-      <!-- Group 3: Validity Dates & Auto-Match -->
-      <div class="form-grid-2">
         <FormInput
           v-model="form.effective_from"
           type="date"
@@ -372,7 +362,6 @@ const handleSave = () => {
           v-model="form.effective_to"
           type="date"
           label="Effective To"
-          placeholder="Indefinite"
           :error="fieldErrors.effective_to"
           helper-text="Leave blank if in force indefinitely"
         />
@@ -401,7 +390,7 @@ const handleSave = () => {
       </div>
 
       <div v-show="isScopeOpen" class="card-accordion-body">
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.procurement_category_id"
             label="Procurement Category Scope"

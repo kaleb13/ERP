@@ -619,7 +619,7 @@ onUnmounted(() => {
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="name-cell-stack">
                   <span class="table-name-primary">{{ item.full_name }}</span>
-                  <span class="table-code-subtext font-mono">{{ item.code }}</span>
+                  <span class="table-code-subtext tabular-nums">{{ item.code }}</span>
                 </div>
               </td>
 
@@ -646,7 +646,7 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('guarantee')" class="col-guarantee">
-                <span class="text-tertiary font-mono">
+                <span class="text-tertiary tabular-nums">
                   {{ item.guarantee_required_amount ? `${formatETB(item.guarantee_required_amount)} ETB` : 'None' }}
                 </span>
               </td>
@@ -676,28 +676,29 @@ onUnmounted(() => {
                   <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
                     <button type="button" class="menu-item" @click="openDetailModal(item)">
                       <Eye :size="14" />
-                      <span>View Position Profile</span>
+                      <span>View</span>
                     </button>
                     <button type="button" class="menu-item" @click="router.push(`/hr/job-positions/create?edit=${item.id}`)">
                       <Edit2 :size="14" />
-                      <span>Edit Specifications</span>
-                    </button>
-                    <button 
-                      type="button" 
-                      class="menu-item"
-                      @click="item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();"
-                    >
-                      <Check :size="14" />
-                      <span>{{ item.state === 'active' ? 'Deactivate Seat' : 'Activate Seat' }}</span>
+                      <span>Edit</span>
                     </button>
                     <div class="menu-divider"></div>
                     <button 
                       type="button" 
-                      class="menu-item text-rose-600 hover:bg-rose-50"
+                      class="menu-item qmt-menu-lifecycle"
+                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
+                      @click="item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();"
+                    >
+                      <Check :size="14" />
+                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
+                    </button>
+                    <button 
+                      type="button" 
+                      class="menu-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="jobPositions = jobPositions.filter(p => p.id !== item.id); showToast(`Deleted position ${item.code}`); closeActionMenu();"
                     >
                       <Trash2 :size="14" />
-                      <span>Delete Position</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -813,7 +814,7 @@ onUnmounted(() => {
           <div>
             <h2 class="modal-title">{{ selectedPositionForDetail.full_name }}</h2>
             <div class="modal-submeta">
-              <span class="font-mono text-neutral-500">{{ selectedPositionForDetail.code }}</span>
+              <span class="tabular-nums text-neutral-500">{{ selectedPositionForDetail.code }}</span>
               <span class="meta-dot">•</span>
               <span>{{ selectedPositionForDetail.organization_unit_name }}</span>
               <span class="meta-dot">•</span>
@@ -836,7 +837,7 @@ onUnmounted(() => {
             </div>
             <div class="overview-card">
               <span class="overview-label">Surety / Guarantee</span>
-              <span class="overview-val font-mono">
+              <span class="overview-val tabular-nums">
                 {{ selectedPositionForDetail.guarantee_required_amount ? `${formatETB(selectedPositionForDetail.guarantee_required_amount)} ETB` : 'None Required' }}
               </span>
             </div>
@@ -864,13 +865,13 @@ onUnmounted(() => {
               </thead>
               <tbody>
                 <tr v-for="r in selectedPositionForDetail.requirements" :key="r.id">
-                  <td class="req-type font-mono">{{ r.requirement_type }}</td>
+                  <td class="req-type tabular-nums">{{ r.requirement_type }}</td>
                   <td class="req-desc">
                     <div class="desc-stack">
                       <span class="desc-main">{{ r.description }}</span>
-                      <span v-if="r.catalogue_code" class="catalogue-badge font-mono">{{ r.catalogue_code }}</span>
-                      <span v-else-if="r.field_of_study_id" class="catalogue-badge font-mono">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
-                      <span v-else-if="r.min_value" class="catalogue-badge font-mono">Min Threshold: {{ r.min_value }}</span>
+                      <span v-if="r.catalogue_code" class="catalogue-badge tabular-nums">{{ r.catalogue_code }}</span>
+                      <span v-else-if="r.field_of_study_id" class="catalogue-badge tabular-nums">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
+                      <span v-else-if="r.min_value" class="catalogue-badge tabular-nums">Min Threshold: {{ r.min_value }}</span>
                     </div>
                   </td>
                   <td class="req-mand">
@@ -878,7 +879,7 @@ onUnmounted(() => {
                       {{ r.is_mandatory ? 'Must Have' : 'Preferred' }}
                     </span>
                   </td>
-                  <td class="req-weight font-mono">{{ r.weight || '--' }}%</td>
+                  <td class="req-weight tabular-nums">{{ r.weight || '--' }}%</td>
                 </tr>
                 <tr v-if="selectedPositionForDetail.requirements.length === 0">
                   <td colspan="4" class="req-empty">No recruitment requirements configured for this seat.</td>
@@ -932,7 +933,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -999,7 +1000,7 @@ onUnmounted(() => {
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   vertical-align: middle;
 }
 
@@ -1030,20 +1031,20 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary Color for primary entity name */
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for code subtext */
 }
 
 /* Tertiary text color for all subsequent columns */
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Action 3-dots Menu */
@@ -1099,7 +1100,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
@@ -1136,7 +1137,7 @@ onUnmounted(() => {
 }
 
 .empty-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1159,10 +1160,10 @@ onUnmounted(() => {
   inset: 0;
   background-color: rgba(15, 23, 42, 0.5);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 100;
-  padding: 20px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .position-modal-content {
@@ -1170,7 +1171,7 @@ onUnmounted(() => {
   border-radius: 12px;
   width: 100%;
   max-width: 800px;
-  max-height: 90vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
@@ -1186,7 +1187,7 @@ onUnmounted(() => {
 }
 
 .modal-title {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
@@ -1196,7 +1197,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1245,12 +1246,12 @@ onUnmounted(() => {
 }
 
 .overview-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .overview-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1271,13 +1272,13 @@ onUnmounted(() => {
 }
 
 .req-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .req-count {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -1302,13 +1303,13 @@ onUnmounted(() => {
 
 .req-table td {
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .req-type {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: capitalize;
 }
@@ -1333,12 +1334,12 @@ onUnmounted(() => {
 }
 
 .desc-main {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .catalogue-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-info, #0069a8);
   background-color: var(--alias-color-background-info-surface, #f0f9ff);
   border-radius: 4px;
@@ -1375,7 +1376,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }

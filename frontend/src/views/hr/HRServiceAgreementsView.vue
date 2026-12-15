@@ -763,7 +763,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
 .search-input:focus {
   border-color: var(--alias-color-background-brand-blue, #0b529c);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* Table & Cells */
@@ -845,7 +845,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 /* Tertiary text (Rule 9) */
 .tertiary-text {
   font-size: 12.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Actions Menu */

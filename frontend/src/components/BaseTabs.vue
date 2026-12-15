@@ -215,7 +215,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .qmt-tabs-wrapper--full {
@@ -297,7 +297,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   height: var(--qmt-tab-lg-height, 44px);
   padding: 0 var(--qmt-tab-lg-padding-x, 18px);
   min-width: 104px;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   line-height: 22px;
 }
 
@@ -370,7 +370,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 .qmt-tab--underline.qmt-tab--lg {
   height: var(--qmt-tab-lg-height, 44px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   line-height: 22px;
 }
 
@@ -459,7 +459,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 .qmt-tab--segmented.qmt-tab--lg {
   height: var(--qmt-tab-lg-height, 44px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
 }
 
 .qmt-tab--segmented:hover:not(.active):not(.is-disabled) {
@@ -520,7 +520,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 .qmt-tab--button.qmt-tab--lg {
   height: var(--qmt-tab-lg-height, 44px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
 }
 
 .qmt-tab--button:hover:not(.active):not(.is-disabled) {
@@ -579,7 +579,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 .qmt-tab--outline.qmt-tab--lg {
   height: var(--qmt-tab-lg-height, 44px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
 }
 
 .qmt-tab--outline:hover:not(.active):not(.is-disabled) {
@@ -694,12 +694,12 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 /* Text Badges */
 .qmt-tab__badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 .badge-variant-primary {

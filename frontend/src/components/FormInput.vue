@@ -12,8 +12,14 @@
 -->
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { AlertCircle, HelpCircle, Calendar, ChevronUp, ChevronDown } from 'lucide-vue-next';
+import {
+  isoToDateInputText,
+  parseDateInputToIso,
+  useCalendarSystem,
+  type CalendarSystem
+} from '../utils/dateFormat';
 
 interface Props {
   modelValue?: string | number | null;
@@ -60,7 +66,9 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const displayHelper = computed(() => props.hint || props.helperText || '');
-const hasError = computed(() => !!(props.error || rangeWarning.value));
+const dateFormatError = ref('');
+const effectiveError = computed(() => props.error || dateFormatError.value);
+const hasError = computed(() => !!(effectiveError.value || rangeWarning.value));
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string | number): void;
@@ -71,6 +79,142 @@ const emit = defineEmits<{
 const handleInput = (e: Event) => {
   const target = e.target as HTMLInputElement;
   emit('update:modelValue', target.value);
+};
+
+// ── Date input (per-input GC / EC switch synced with global topbar calendar system, canonical ISO YYYY-MM-DD modelValue) ──
+const { calendarSystem: globalCalendarSystem } = useCalendarSystem();
+const calendarSystem = ref<CalendarSystem>(globalCalendarSystem.value);
+const dateDisplay = ref<string>(
+  props.type === 'date' ? isoToDateInputText(props.modelValue, calendarSystem.value) : ''
+);
+const isDateFocused = ref(false);
+const dateInputRef = ref<HTMLInputElement | null>(null);
+const nativeDateRef = ref<HTMLInputElement | null>(null);
+
+const canonicalIsoValue = computed(() => {
+  const raw = String(props.modelValue ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
+});
+
+watch(globalCalendarSystem, (nextSys) => {
+  if (props.type !== 'date' || calendarSystem.value === nextSys) return;
+  let effectiveIso = canonicalIsoValue.value;
+  const parsedBefore = parseDateInputToIso(dateDisplay.value, calendarSystem.value);
+  if (parsedBefore.valid && parsedBefore.iso) {
+    effectiveIso = parsedBefore.iso;
+  }
+  calendarSystem.value = nextSys;
+  dateFormatError.value = '';
+  dateDisplay.value = effectiveIso ? isoToDateInputText(effectiveIso, nextSys) : '';
+});
+
+watch(
+  [() => props.modelValue, () => props.type],
+  () => {
+    if (props.type !== 'date') return;
+    const incomingIso = canonicalIsoValue.value;
+    if (isDateFocused.value) {
+      const parsed = parseDateInputToIso(dateDisplay.value, calendarSystem.value);
+      if (parsed.valid && parsed.iso === incomingIso) return;
+    }
+    dateDisplay.value = isoToDateInputText(props.modelValue, calendarSystem.value);
+    dateFormatError.value = '';
+  }
+);
+
+const handleDateInput = (e: Event) => {
+  const target = e.target as HTMLInputElement;
+  let nextVal = target.value;
+  const prevVal = dateDisplay.value;
+
+  // Gently insert '-' dividers as user types digits forward (dd-mm-yyyy)
+  if (nextVal.length > prevVal.length) {
+    if (/^\d{2}$/.test(nextVal) || /^\d{2}-\d{2}$/.test(nextVal)) {
+      nextVal = `${nextVal}-`;
+      target.value = nextVal;
+    }
+  }
+
+  dateDisplay.value = nextVal;
+
+  if (!nextVal.trim()) {
+    dateFormatError.value = '';
+    emit('update:modelValue', '');
+    return;
+  }
+
+  const parsed = parseDateInputToIso(nextVal, calendarSystem.value);
+  if (parsed.valid && parsed.iso) {
+    dateFormatError.value = '';
+    emit('update:modelValue', parsed.iso);
+  }
+};
+
+const handleDateFocus = (e: FocusEvent) => {
+  isDateFocused.value = true;
+  emit('focus', e);
+};
+
+const handleDateBlur = (e: FocusEvent) => {
+  isDateFocused.value = false;
+  const trimmed = dateDisplay.value.trim();
+  if (!trimmed) {
+    dateDisplay.value = '';
+    dateFormatError.value = '';
+    if (props.modelValue) emit('update:modelValue', '');
+    emit('blur', e);
+    return;
+  }
+
+  const parsed = parseDateInputToIso(trimmed, calendarSystem.value);
+  if (parsed.valid && parsed.iso) {
+    dateFormatError.value = '';
+    dateDisplay.value = isoToDateInputText(parsed.iso, calendarSystem.value);
+    if (parsed.iso !== String(props.modelValue ?? '')) {
+      emit('update:modelValue', parsed.iso);
+    }
+  } else {
+    dateFormatError.value = `Enter a valid ${calendarSystem.value} date (dd-mm-yyyy)`;
+  }
+  emit('blur', e);
+};
+
+const toggleCalendarSystem = () => {
+  let effectiveIso = canonicalIsoValue.value;
+  const parsedBefore = parseDateInputToIso(dateDisplay.value, calendarSystem.value);
+  if (parsedBefore.valid && parsedBefore.iso) {
+    effectiveIso = parsedBefore.iso;
+    if (effectiveIso !== String(props.modelValue ?? '')) {
+      emit('update:modelValue', effectiveIso);
+    }
+  }
+
+  calendarSystem.value = calendarSystem.value === 'GC' ? 'EC' : 'GC';
+  dateFormatError.value = '';
+  dateDisplay.value = effectiveIso ? isoToDateInputText(effectiveIso, calendarSystem.value) : '';
+};
+
+const handleCalendarIconClick = () => {
+  if (props.disabled || props.readonly) return;
+  if (calendarSystem.value === 'GC' && nativeDateRef.value) {
+    try {
+      const pickerEl = nativeDateRef.value as HTMLInputElement & { showPicker?: () => void };
+      if (typeof pickerEl.showPicker === 'function') {
+        pickerEl.showPicker();
+        return;
+      }
+    } catch {
+      // Fallback to focusing the date input if browser blocks showPicker
+    }
+  }
+  dateInputRef.value?.focus();
+};
+
+const handleNativeDatePick = (e: Event) => {
+  const iso = (e.target as HTMLInputElement).value;
+  dateFormatError.value = '';
+  dateDisplay.value = isoToDateInputText(iso, calendarSystem.value);
+  emit('update:modelValue', iso);
 };
 
 const numericValue = computed(() => Number(props.modelValue) || 0);
@@ -153,6 +297,72 @@ const decrement = () => {
       </div>
     </div>
 
+    <!-- DATE INPUT: Left Calendar Icon + dd-mm-yyyy + Right GC / EC Switch Button -->
+    <div v-else-if="type === 'date'" class="input-container date-input-container with-leading-icon">
+      <button
+        type="button"
+        class="leading-date-trigger"
+        :disabled="disabled || readonly"
+        :tabindex="-1"
+        :title="calendarSystem === 'GC' ? 'Pick date (GC)' : 'Ethiopian Calendar (EC)'"
+        aria-label="Date calendar"
+        @click="handleCalendarIconClick"
+      >
+        <Calendar :size="16" />
+      </button>
+
+      <input
+        ref="dateInputRef"
+        :id="id"
+        type="text"
+        inputmode="numeric"
+        maxlength="10"
+        :value="dateDisplay"
+        :placeholder="placeholder || 'dd-mm-yyyy'"
+        :disabled="disabled"
+        :readonly="readonly"
+        :autocomplete="autocomplete"
+        class="form-input date-text-input"
+        :class="{
+          'with-date-error-trailing': hasError
+        }"
+        @input="handleDateInput"
+        @focus="handleDateFocus"
+        @blur="handleDateBlur"
+      />
+
+      <!-- Hidden native date input solely for optional GC browser picker on left icon click -->
+      <input
+        ref="nativeDateRef"
+        type="date"
+        class="native-date-proxy"
+        tabindex="-1"
+        aria-hidden="true"
+        :value="canonicalIsoValue"
+        :disabled="disabled || readonly"
+        @input="handleNativeDatePick"
+      />
+
+      <div class="input-suffix date-trailing-suffix">
+        <AlertCircle
+          v-if="hasError"
+          :size="15"
+          class="trailing-status-icon trailing-error-icon"
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          class="date-calendar-switch"
+          :class="{ 'is-ec': calendarSystem === 'EC' }"
+          :title="calendarSystem === 'GC' ? 'Gregorian Calendar — click to switch to Ethiopian Calendar (EC)' : 'Ethiopian Calendar — click to switch to Gregorian Calendar (GC)'"
+          :aria-label="calendarSystem === 'GC' ? 'Switch date to Ethiopian Calendar (EC)' : 'Switch date to Gregorian Calendar (GC)'"
+          @click="toggleCalendarSystem"
+        >
+          {{ calendarSystem }}
+        </button>
+      </div>
+    </div>
+
     <!-- TEXT / OTHER INPUT -->
     <div
       v-else
@@ -171,13 +381,13 @@ const decrement = () => {
         :autocomplete="autocomplete"
         class="form-input"
         :class="{
-          'with-trailing-slot': !!$slots.suffix || hasError || helpIcon || !!helpText || type === 'date'
+          'with-trailing-slot': !!$slots.suffix || hasError || helpIcon || !!helpText
         }"
         @input="handleInput"
         @blur="(e) => emit('blur', e)"
         @focus="(e) => emit('focus', e)"
       />
-      <div v-if="$slots.suffix || hasError || helpIcon || helpText || type === 'date'" class="input-suffix">
+      <div v-if="$slots.suffix || hasError || helpIcon || helpText" class="input-suffix">
         <slot name="suffix" />
         <AlertCircle
           v-if="hasError && !$slots.suffix"
@@ -192,19 +402,13 @@ const decrement = () => {
         >
           <HelpCircle :size="16" />
         </span>
-        <span
-          v-else-if="type === 'date' && !$slots.suffix"
-          class="trailing-status-icon trailing-date-icon"
-        >
-          <Calendar :size="16" class="text-neutral-400" />
-        </span>
       </div>
     </div>
 
     <!-- Range warning (out-of-bounds) -->
     <p v-if="rangeWarning" class="range-warning-text">{{ rangeWarning }}</p>
     <!-- Error or helper -->
-    <p v-else-if="error" class="error-text">{{ error }}</p>
+    <p v-else-if="effectiveError" class="error-text">{{ effectiveError }}</p>
     <p v-else-if="displayHelper" class="helper-text">{{ displayHelper }}</p>
   </div>
 </template>
@@ -219,7 +423,7 @@ const decrement = () => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--qmt-input-label, #404040);
   user-select: none;
@@ -260,7 +464,7 @@ const decrement = () => {
   border-right: none;
   border-radius: var(--qmt-input-radius, 8px) 0 0 var(--qmt-input-radius, 8px);
   color: var(--qmt-input-placeholder, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint);
@@ -293,7 +497,7 @@ const decrement = () => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint);
@@ -305,20 +509,108 @@ const decrement = () => {
   padding-right: 36px;
 }
 
-.form-input[type="date"]::-webkit-calendar-picker-indicator {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-  width: 24px;
-  height: 24px;
-  cursor: pointer;
+/* ── Date input (left Calendar icon + dd-mm-yyyy + right GC / EC switch) ── */
+.date-input-container {
+  position: relative;
 }
 
-.trailing-date-icon {
-  color: var(--qmt-input-placeholder, #737373);
+.leading-date-trigger {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--qmt-input-icon, #737373);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.leading-date-trigger:hover:not(:disabled) {
+  color: var(--qmt-input-fg, #404040);
+}
+
+.leading-date-trigger:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.date-text-input {
+  padding-right: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-text-input.with-date-error-trailing {
+  padding-right: 74px;
+}
+
+.native-date-proxy {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
   pointer-events: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.date-trailing-suffix {
+  right: 7px;
+  gap: 6px;
+}
+
+.date-calendar-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--qmt-input-border, #d4d4d4);
+  background-color: var(--qmt-input-bg, #ffffff);
+  color: var(--qmt-input-fg, #404040);
+  font-family: inherit;
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.04));
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.date-calendar-switch:hover {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-strong, #a1a1a1);
+}
+
+.date-calendar-switch:focus-visible {
+  outline: none;
+  border-color: var(--qmt-input-border-focus, #83bff6);
+  box-shadow: 0 0 0 3px var(--qmt-color-focus-ring-brand, #e1eefd);
+}
+
+.date-calendar-switch.is-ec {
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+}
+
+.date-calendar-switch.is-ec:hover {
+  border-color: var(--alias-color-brand-default, #0b529c);
 }
 
 /* Number input: hide native browser spinners, make room for custom ones */
@@ -446,7 +738,7 @@ const decrement = () => {
 }
 
 .error-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint-error, #c10007);
   margin: 2px 0 0 0;
   line-height: 1.35;
@@ -454,14 +746,14 @@ const decrement = () => {
 
 /* RANGE WARNING */
 .range-warning-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-badge-warning-fg, #bb4d00);
   margin: 2px 0 0 0;
   line-height: 1.35;
 }
 
 .helper-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint, #737373);
   margin: 2px 0 0 0;
   line-height: 1.35;

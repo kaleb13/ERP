@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { 
-  Search, Maximize, Minimize, Moon, Sun, Languages, Bell, ChevronDown, PanelLeft, X
+  Search, Command, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, MessageCircleQuestion, Compass, Keyboard, HelpCircle, Bell, ChevronDown, PanelLeft, X
 } from 'lucide-vue-next';
+import usFlagUrl from '../assets/flag-us.svg';
+import etFlagUrl from '../assets/flag-et.svg';
 import AppSidebar from '../components/AppSidebar.vue';
 import BaseAvatar from '../components/BaseAvatar.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
@@ -12,15 +14,19 @@ import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
 import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
 import { useTheme } from '../composables/useTheme';
 import { useFullscreen, useLocale } from '../composables/useFullscreen';
+import { useGuidedTour } from '../composables/useGuidedTour';
 import { useToast } from '../composables/useToast';
+import { useCalendarSystem } from '../utils/dateFormat';
 import {
   searchGlobalCatalog,
   type GlobalSearchItem
 } from '../utils/globalSearchCatalog';
 import { evaluateCalculator, type CalculationResult } from '../utils/quickCalculator';
 
+const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { startTourForRoute, startTour } = useGuidedTour();
 
 // Sidebar collapse state
 const isSidebarCollapsed = ref(false);
@@ -29,8 +35,54 @@ const toggleSidebar = () => {
   isSidebarCollapsed.value = !isSidebarCollapsed.value;
 };
 
-// Global QMT Light / Dark theme state
-const { isDark, toggleTheme } = useTheme();
+// Global QMT Light / Dark & High-Contrast state
+const { isDark, toggleTheme, isHighContrast, toggleContrast } = useTheme();
+const handleToggleContrast = () => {
+  toggleContrast();
+  toast.info(isHighContrast.value ? 'High contrast mode enabled.' : 'Standard contrast restored.');
+};
+
+// Help & Guided Tour dropdown (MessageCircleQuestion with unread blue indicator dot)
+const hasUnreadHelpTip = ref(true);
+const helpMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-help', sectionLabel: 'Help & Onboarding' },
+  {
+    key: 'tour',
+    label: 'Guided Tour',
+    icon: Compass,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      const started = startTourForRoute(route.path);
+      if (!started) {
+        if (route.path.startsWith('/procurement')) {
+          router.push('/procurement/plans').then(() => startTour('procurement-plan-v1', 0));
+        } else {
+          router.push('/').then(() => startTour('home-portal-v1', 0));
+        }
+      }
+    }
+  },
+  {
+    key: 'shortcuts',
+    label: 'Quick Search (⌘K)',
+    icon: Keyboard,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      searchInputRef.value?.focus();
+      isSearchOpen.value = true;
+      activeSearchIdx.value = 0;
+    }
+  },
+  {
+    key: 'center',
+    label: 'Help Center',
+    icon: HelpCircle,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      toast.info('Haleta ERP Help Center — press ⌘K / Ctrl+K anytime to search pages and run quick calculations.');
+    }
+  }
+]);
 
 // Fullscreen toggle (native browser Fullscreen API)
 const { isFullscreen, toggleFullscreen } = useFullscreen();
@@ -43,11 +95,14 @@ const handleToggleFullscreen = async () => {
 
 // Language selector dropdown
 const { locale, setLocale } = useLocale();
+const currentLanguageLabel = computed(() => (locale.value === 'am' ? 'Amharic' : 'English'));
+const currentLanguageFlag = computed(() => (locale.value === 'am' ? etFlagUrl : usFlagUrl));
 const languageMenuItems = computed<DropdownMenuItem[]>(() => [
   { key: 'sec-lang', sectionLabel: 'Display Language' },
   {
     key: 'en',
     label: 'English (US)',
+    iconSrc: usFlagUrl,
     selected: locale.value === 'en',
     onClick: () => {
       setLocale('en');
@@ -56,11 +111,36 @@ const languageMenuItems = computed<DropdownMenuItem[]>(() => [
   },
   {
     key: 'am',
-    label: 'አማርኛ (Amharic)',
+    label: 'Amharic',
+    iconSrc: etFlagUrl,
     selected: locale.value === 'am',
     onClick: () => {
       setLocale('am');
       toast.info('Language set to Amharic (preview).');
+    }
+  }
+]);
+
+// Global Calendar System switcher (GC / EC)
+const { calendarSystem, setCalendarSystem } = useCalendarSystem();
+const calendarMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-cal', sectionLabel: 'Calendar System' },
+  {
+    key: 'gc',
+    label: 'Gregorian (GC)',
+    selected: calendarSystem.value === 'GC',
+    onClick: () => {
+      setCalendarSystem('GC');
+      toast.info('Calendar switched to Gregorian (GC).');
+    }
+  },
+  {
+    key: 'ec',
+    label: 'Ethiopian (EC)',
+    selected: calendarSystem.value === 'EC',
+    onClick: () => {
+      setCalendarSystem('EC');
+      toast.info('Calendar switched to Ethiopian (EC).');
     }
   }
 ]);
@@ -70,6 +150,7 @@ const searchInputRef = ref<HTMLInputElement | null>(null);
 const searchWrapRef = ref<HTMLElement | null>(null);
 const globalSearch = ref('');
 const isSearchOpen = ref(false);
+const isSearchFocused = ref(false);
 const activeSearchIdx = ref(0);
 
 const searchResults = computed(() => searchGlobalCatalog(globalSearch.value, 14));
@@ -177,7 +258,11 @@ onUnmounted(() => {
         </div>
         
         <div class="topbar-center">
-          <div ref="searchWrapRef" class="search-wrap">
+          <div
+            ref="searchWrapRef"
+            class="search-wrap"
+            @click="searchInputRef?.focus()"
+          >
             <Search :size="20" class="search-icon" />
             <input
               ref="searchInputRef"
@@ -186,7 +271,8 @@ onUnmounted(() => {
               placeholder="Search Everything..."
               class="search-input"
               aria-label="Search Everything"
-              @focus="isSearchOpen = true; activeSearchIdx = 0"
+              @focus="isSearchFocused = true; isSearchOpen = true; activeSearchIdx = 0"
+              @blur="isSearchFocused = false"
               @input="isSearchOpen = true; activeSearchIdx = 0"
               @keydown="handleSearchKeydown"
             />
@@ -195,12 +281,16 @@ onUnmounted(() => {
               type="button"
               class="search-clear-btn"
               aria-label="Clear search"
-              @click="globalSearch = ''; activeSearchIdx = 0; searchInputRef?.focus()"
+              @click.stop="globalSearch = ''; activeSearchIdx = 0; searchInputRef?.focus()"
             >
               <X :size="14" />
             </button>
-            <div class="search-shortcut" title="Press ⌘K or Ctrl+K to search">
-              <span class="shortcut-cmd">⌘</span>
+            <div
+              v-if="!isSearchFocused && !isSearchOpen && !globalSearch"
+              class="search-shortcut"
+              title="Press ⌘K or Ctrl+K to search"
+            >
+              <Command :size="10" :stroke-width="2" class="shortcut-cmd-icon" />
               <span class="shortcut-key">K</span>
             </div>
 
@@ -218,6 +308,23 @@ onUnmounted(() => {
         </div>
 
         <div class="topbar-right">
+          <BaseDropdownMenu :items="helpMenuItems" align="right" min-width="204px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="header-action-btn"
+                :class="{ 'is-active': isOpen }"
+                title="Help & Guided Tour"
+                aria-label="Open Help and Guided Tour"
+                :aria-expanded="isOpen"
+                @click="hasUnreadHelpTip = false; toggle()"
+              >
+                <MessageCircleQuestion :size="20" />
+                <span v-if="hasUnreadHelpTip" class="help-indicator-dot" aria-hidden="true"></span>
+              </button>
+            </template>
+          </BaseDropdownMenu>
+
           <button
             type="button"
             class="header-action-btn"
@@ -227,9 +334,10 @@ onUnmounted(() => {
             :aria-pressed="isFullscreen"
             @click="handleToggleFullscreen"
           >
-            <Minimize v-if="isFullscreen" :size="22" />
-            <Maximize v-else :size="22" />
+            <Minimize v-if="isFullscreen" :size="20" />
+            <Maximize v-else :size="20" />
           </button>
+
           <button
             type="button"
             class="header-action-btn"
@@ -238,24 +346,56 @@ onUnmounted(() => {
             :aria-pressed="isDark"
             @click="toggleTheme"
           >
-            <Sun v-if="isDark" :size="22" />
-            <Moon v-else :size="22" />
+            <Sun v-if="isDark" :size="20" />
+            <Moon v-else :size="20" />
           </button>
+
+          <button
+            type="button"
+            class="header-action-btn"
+            :class="{ 'is-active': isHighContrast }"
+            :title="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
+            :aria-label="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
+            :aria-pressed="isHighContrast"
+            @click="handleToggleContrast"
+          >
+            <Contrast :size="20" />
+          </button>
+
           <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px">
             <template #trigger="{ toggle, isOpen }">
               <button
                 type="button"
-                class="header-action-btn"
+                class="header-lang-btn"
                 :class="{ 'is-active': isOpen }"
                 title="Language"
                 aria-label="Select display language"
                 :aria-expanded="isOpen"
                 @click="toggle"
               >
-                <Languages :size="22" />
+                <img :src="currentLanguageFlag" alt="" class="lang-btn-flag" />
+                <span class="lang-btn-label">{{ currentLanguageLabel }}</span>
               </button>
             </template>
           </BaseDropdownMenu>
+
+          <BaseDropdownMenu :items="calendarMenuItems" align="right" min-width="184px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="header-action-btn header-calendar-btn"
+                :class="{ 'is-active': isOpen }"
+                :title="calendarSystem === 'GC' ? 'Calendar: Gregorian (GC)' : 'Calendar: Ethiopian (EC)'"
+                aria-label="Select calendar system"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <CalendarDays :size="20" />
+                <span class="calendar-system-badge">{{ calendarSystem }}</span>
+              </button>
+            </template>
+          </BaseDropdownMenu>
+
           <TopbarNotificationMenu align="right">
             <template #trigger="{ toggle, isOpen, unreadCount }">
               <button
@@ -267,7 +407,7 @@ onUnmounted(() => {
                 :aria-expanded="isOpen"
                 @click="toggle"
               >
-                <Bell :size="22" />
+                <Bell :size="20" />
                 <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
               </button>
             </template>
@@ -320,7 +460,7 @@ onUnmounted(() => {
   max-width: 100vw;
   background-color: var(--alias-color-background-primary, #fafafa);
   overflow: hidden;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--qmt-font-family-sans);
 }
 
 /* MAIN CONTENT */
@@ -390,13 +530,13 @@ onUnmounted(() => {
   max-width: 562px;
   display: flex;
   align-items: center;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-full, 9999px);
   padding: 10px var(--alias-spacing-xl, 16px);
   gap: var(--alias-spacing-md, 8px);
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .search-wrap:focus-within {
   border-color: var(--alias-color-border-primary, #d4d4d4);
@@ -446,7 +586,7 @@ onUnmounted(() => {
 }
 
 .search-shortcut {
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-sm, 6px);
   height: 20px;
@@ -454,27 +594,27 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1.5px;
+  gap: 2px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: inherit;
+  font-family: var(--qmt-font-family-sans);
   user-select: none;
   flex-shrink: 0;
   box-sizing: border-box;
 }
 
-.shortcut-cmd {
-  font-size: 11px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateY(-0.5px);
+.shortcut-cmd-icon {
+  width: 10px;
+  height: 10px;
+  color: currentColor;
+  flex-shrink: 0;
+  display: block;
 }
 
 .shortcut-key {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
-  line-height: 1;
+  height: 10px;
+  line-height: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -483,16 +623,16 @@ onUnmounted(() => {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: var(--alias-spacing-md, 8px);
+  gap: var(--alias-spacing-sm, 6px);
 }
 
 .header-action-btn {
   background: transparent;
   border: none;
-  color: var(--alias-color-icon-tertiary, #737373);
+  color: var(--alias-color-icon-secondary, #404040);
   cursor: pointer;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -506,6 +646,78 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
 }
+
+.help-indicator-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--alias-radius-full, 9999px);
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
+  box-sizing: content-box;
+}
+
+.header-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--alias-spacing-sm, 6px);
+  height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--alias-radius-lg, 8px);
+  background: transparent;
+  color: var(--alias-color-text-secondary, #404040);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.header-lang-btn:hover,
+.header-lang-btn.is-active {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+}
+.lang-btn-flag {
+  width: 21px;
+  height: 15px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.lang-btn-label {
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.header-calendar-btn {
+  margin-right: 4px;
+}
+
+.calendar-system-badge {
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  min-width: 22px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--alias-radius-sm, 4px);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary, #404040);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
 .header-action-btn.is-theme-dark {
   color: var(--alias-color-icon-warning, #ffb900);
 }
@@ -516,20 +728,20 @@ onUnmounted(() => {
 
 .notification-badge {
   position: absolute;
-  top: 5px;
-  left: 19px;
+  top: 4px;
+  left: 18px;
   background-color: var(--qmt-badge-solid-error-bg, #c10007);
   color: #ffffff;
-  font-size: 9.75px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
-  line-height: 14.6px;
-  min-width: 13px;
-  height: 13px;
+  line-height: 1;
+  min-width: 16px;
+  height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  padding: 0 2px;
+  padding: 0 4px;
   box-sizing: border-box;
 }
 

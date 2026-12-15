@@ -1365,13 +1365,13 @@ onUnmounted(() => {
                   />
                   <div class="employee-meta">
                     <span class="employee-name-text">{{ item.employee_name }}</span>
-                    <span class="employee-sub-text font-mono">{{ item.employee_number }}</span>
+                    <span class="employee-sub-text tabular-nums">{{ item.employee_number }}</span>
                   </div>
                 </div>
               </td>
 
               <td v-if="isColumnVisible('phone')" class="col-phone" @click.stop>
-                <span class="table-text-val font-mono text-xs">{{ item.phone || '—' }}</span>
+                <span class="table-text-val tabular-nums text-xs">{{ item.phone || '—' }}</span>
               </td>
 
               <td v-if="isColumnVisible('email')" class="col-email" @click.stop>
@@ -1395,15 +1395,15 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('fayda')" class="col-fayda" @click.stop>
-                <span class="table-text-val font-mono text-xs">{{ item.fayda_id || '—' }}</span>
+                <span class="table-text-val tabular-nums text-xs">{{ item.fayda_id || '—' }}</span>
               </td>
 
               <td v-if="isColumnVisible('tin')" class="col-tin" @click.stop>
-                <span class="table-text-val font-mono text-xs">{{ item.tin || '—' }}</span>
+                <span class="table-text-val tabular-nums text-xs">{{ item.tin || '—' }}</span>
               </td>
 
               <td v-if="isColumnVisible('pension')" class="col-pension" @click.stop>
-                <span class="table-text-val font-mono text-xs">{{ item.pension_number || '—' }}</span>
+                <span class="table-text-val tabular-nums text-xs">{{ item.pension_number || '—' }}</span>
               </td>
 
               <td v-if="isColumnVisible('status')" class="col-status">
@@ -1736,7 +1736,7 @@ onUnmounted(() => {
                 </div>
                 <div class="detail-field">
                   <span class="detail-field-label">Mobile Phone</span>
-                  <span class="detail-field-value font-mono text-xs font-semibold">{{ selectedEmployee.phone || '+251 911 123 456' }}</span>
+                  <span class="detail-field-value tabular-nums text-xs font-semibold">{{ selectedEmployee.phone || '+251 911 123 456' }}</span>
                 </div>
                 <div class="detail-field">
                   <span class="detail-field-label">Personal Email</span>
@@ -1752,7 +1752,7 @@ onUnmounted(() => {
                 </div>
                 <div class="detail-field">
                   <span class="detail-field-label">Blood Group</span>
-                  <span class="detail-field-value font-mono font-medium">{{ selectedEmployee.blood_group || 'O+' }}</span>
+                  <span class="detail-field-value tabular-nums font-medium">{{ selectedEmployee.blood_group || 'O+' }}</span>
                 </div>
               </div>
             </div>
@@ -1767,7 +1767,7 @@ onUnmounted(() => {
                 <div class="detail-field">
                   <span class="detail-field-label">National ID (Fayda NIDP)</span>
                   <div class="flex items-center gap-2 mt-0.5">
-                    <span class="detail-field-value font-mono text-xs font-semibold text-slate-800">{{ selectedEmployee.fayda_id || 'FYD-90114522208' }}</span>
+                    <span class="detail-field-value tabular-nums text-xs font-semibold text-slate-800">{{ selectedEmployee.fayda_id || 'FYD-90114522208' }}</span>
                     <span class="verified-tag"><Check :size="11" /> Verified NIDP</span>
                   </div>
                 </div>
@@ -1816,17 +1816,17 @@ onUnmounted(() => {
                     <td class="text-xs text-slate-600">{{ addr.line || '—' }}</td>
                     <td class="text-xs text-slate-700">
                       <span v-if="addr.address_type !== 'postal' && addr.house_number">{{ addr.house_number }}</span>
-                      <span v-else class="text-slate-400 font-mono">—</span>
+                      <span v-else class="text-slate-400 tabular-nums">—</span>
                     </td>
-                    <td class="text-xs text-slate-700 font-mono">
+                    <td class="text-xs text-slate-700 tabular-nums">
                       <span v-if="addr.postal_code">{{ addr.postal_code }}</span>
-                      <span v-else class="text-slate-400 font-mono">—</span>
+                      <span v-else class="text-slate-400 tabular-nums">—</span>
                     </td>
                     <td class="text-center">
                       <BaseBadge v-if="addr.is_primary" color="primary" size="sm">Primary</BaseBadge>
                       <span v-else class="text-slate-400 text-xs">—</span>
                     </td>
-                    <td class="font-mono text-xs text-slate-500">
+                    <td class="tabular-nums text-xs text-slate-500">
                       {{ formatDate(addr.effective_from) }} &rarr; {{ addr.effective_to ? formatDate(addr.effective_to) : 'Present' }}
                     </td>
                   </tr>
@@ -1858,7 +1858,7 @@ onUnmounted(() => {
                 </div>
                 <p class="text-xs text-slate-700 mb-2">{{ d.accommodation_notes }}</p>
                 <div class="flex items-center justify-between text-xs text-slate-500 pt-1.5 border-t border-slate-200">
-                  <span class="font-mono">Ref: {{ d.certificate_reference }}</span>
+                  <span class="tabular-nums">Ref: {{ d.certificate_reference }}</span>
                   <span class="verified-tag"><Check :size="11" /> Verified by {{ d.verified_by }}</span>
                 </div>
               </div>
@@ -1900,7 +1900,7 @@ onUnmounted(() => {
                 </div>
                 <div class="detail-field">
                   <span class="detail-field-label">Cost Center Code</span>
-                  <span class="detail-field-value font-mono">CC-FIN-104</span>
+                  <span class="detail-field-value tabular-nums">CC-FIN-104</span>
                 </div>
                 <div class="detail-field">
                   <span class="detail-field-label">Work Arrangement</span>
@@ -1919,7 +1919,7 @@ onUnmounted(() => {
                 <div class="fields-compact-grid">
                   <div class="detail-field">
                     <span class="detail-field-label">Contract Reference Code</span>
-                    <span class="detail-field-value font-mono font-medium text-primary">{{ ctr.code }}</span>
+                    <span class="detail-field-value tabular-nums font-medium text-primary">{{ ctr.code }}</span>
                   </div>
                   <div class="detail-field">
                     <span class="detail-field-label">Contract Type</span>
@@ -1979,9 +1979,9 @@ onUnmounted(() => {
                         {{ formatStatus(sh.status_lookup_value_id) }}
                       </BaseBadge>
                     </td>
-                    <td class="font-mono text-xs">{{ formatDate(sh.effective_date) }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(sh.effective_date) }}</td>
                     <td class="text-xs">{{ sh.reason }}</td>
-                    <td class="font-mono text-xs text-slate-500">{{ sh.source_type }} #{{ sh.source_id }}</td>
+                    <td class="tabular-nums text-xs text-slate-500">{{ sh.source_type }} #{{ sh.source_id }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -2044,21 +2044,21 @@ onUnmounted(() => {
                   <tr>
                     <td class="font-medium text-slate-800">Transport Allowance</td>
                     <td>Operational Mobility</td>
-                    <td class="font-semibold text-slate-800 font-mono">ETB {{ (selectedEmployee.transport_allowance ?? 4240).toLocaleString() }}</td>
+                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.transport_allowance ?? 4240).toLocaleString() }}</td>
                     <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
                     <td>Monthly Recurring</td>
                   </tr>
                   <tr>
                     <td class="font-medium text-slate-800">Housing Allowance</td>
                     <td>Living Assistance</td>
-                    <td class="font-semibold text-slate-800 font-mono">ETB {{ (selectedEmployee.housing_allowance ?? 11000).toLocaleString() }}</td>
+                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.housing_allowance ?? 11000).toLocaleString() }}</td>
                     <td><span class="tax-tag tax-taxable">Standard Progressive Tax</span></td>
                     <td>Monthly Recurring</td>
                   </tr>
                   <tr>
                     <td class="font-medium text-slate-800">Communication / Mobile Allowance</td>
                     <td>Operational Duty</td>
-                    <td class="font-semibold text-slate-800 font-mono">ETB {{ (selectedEmployee.other_allowance ?? 1500).toLocaleString() }}</td>
+                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.other_allowance ?? 1500).toLocaleString() }}</td>
                     <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
                     <td>Monthly Recurring</td>
                   </tr>
@@ -2089,7 +2089,7 @@ onUnmounted(() => {
                   <div class="account-num-row">
                     <span class="acc-label">Account Number:</span>
                     <div class="acc-val-group">
-                      <span class="acc-val-masked font-mono font-semibold">{{ getMaskedAccountNumber(b.account_number, b.id) }}</span>
+                      <span class="acc-val-masked tabular-nums font-semibold">{{ getMaskedAccountNumber(b.account_number, b.id) }}</span>
                       <button 
                         type="button" 
                         class="btn-toggle-mask" 
@@ -2145,8 +2145,8 @@ onUnmounted(() => {
                     <td>{{ q.institution }}</td>
                     <td>{{ q.field_of_study }}</td>
                     <td>{{ q.country || 'Ethiopia' }}</td>
-                    <td class="font-mono text-xs">{{ formatDate(q.graduation_date) }}</td>
-                    <td class="font-mono font-semibold">{{ q.gpa.toFixed(2) }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(q.graduation_date) }}</td>
+                    <td class="tabular-nums font-semibold">{{ q.gpa.toFixed(2) }}</td>
                     <td><span class="verified-tag"><Check :size="11" /> Certified</span></td>
                   </tr>
                 </tbody>
@@ -2173,8 +2173,8 @@ onUnmounted(() => {
                   <tr v-for="c in certifications" :key="c.id">
                     <td class="font-semibold text-slate-800">{{ c.name }}</td>
                     <td>{{ c.institution }}</td>
-                    <td class="font-mono text-xs">{{ c.certificate_number }}</td>
-                    <td class="font-mono text-xs">{{ formatDate(c.issued_date) }}</td>
+                    <td class="tabular-nums text-xs">{{ c.certificate_number }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(c.issued_date) }}</td>
                     <td><span class="verified-tag"><Check :size="11" /> Active License</span></td>
                   </tr>
                 </tbody>
@@ -2202,11 +2202,11 @@ onUnmounted(() => {
                   <tr v-for="e in experiences" :key="e.id">
                     <td class="font-semibold text-slate-800">{{ e.employer_name }}</td>
                     <td>{{ e.position_title }}</td>
-                    <td class="font-mono text-xs">{{ formatDate(e.start_date) }} &rarr; {{ formatDate(e.end_date) }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(e.start_date) }} &rarr; {{ formatDate(e.end_date) }}</td>
                     <td class="text-xs text-slate-600">{{ e.reason_for_leaving || '—' }}</td>
                     <td class="text-xs text-slate-700">
                       <div class="font-medium">{{ e.reference_person || '—' }}</div>
-                      <div v-if="e.reference_phone" class="font-mono text-[11px] text-slate-500">{{ e.reference_phone }}</div>
+                      <div v-if="e.reference_phone" class="tabular-nums text-qmt-xs text-slate-500">{{ e.reference_phone }}</div>
                     </td>
                     <td><span class="verified-tag"><Check :size="11" /> Verified</span></td>
                   </tr>
@@ -2268,7 +2268,7 @@ onUnmounted(() => {
                 <div class="detail-field">
                   <span class="detail-field-label">Taxpayer Identification Number (TIN)</span>
                   <div class="flex items-center gap-2 mt-0.5">
-                    <span class="detail-field-value font-mono font-semibold">{{ selectedEmployee.tin || '0051177245' }}</span>
+                    <span class="detail-field-value tabular-nums font-semibold">{{ selectedEmployee.tin || '0051177245' }}</span>
                     <button class="btn-copy-acc" title="Copy TIN" @click="copyText(selectedEmployee.tin)"><Copy :size="12" /></button>
                     <span class="verified-tag"><Check :size="11" /> Active</span>
                   </div>
@@ -2276,7 +2276,7 @@ onUnmounted(() => {
                 <div class="detail-field">
                   <span class="detail-field-label">POESSA Permanent Pension Number</span>
                   <div class="flex items-center gap-2 mt-0.5">
-                    <span class="detail-field-value font-mono font-semibold">{{ selectedEmployee.pension_number || 'PN-204415' }}</span>
+                    <span class="detail-field-value tabular-nums font-semibold">{{ selectedEmployee.pension_number || 'PN-204415' }}</span>
                     <button class="btn-copy-acc" title="Copy Pension No." @click="copyText(selectedEmployee.pension_number)"><Copy :size="12" /></button>
                     <span class="verified-tag"><Check :size="11" /> Registered</span>
                   </div>
@@ -2302,7 +2302,7 @@ onUnmounted(() => {
                     <tr v-for="st in statutoryExemptions" :key="st.id">
                       <td class="font-medium text-slate-800">{{ st.rule_type }}</td>
                       <td class="text-xs text-slate-600">{{ st.category }}</td>
-                      <td class="font-mono text-xs">{{ formatDate(st.effective_from) }} &ndash; {{ st.effective_to ? formatDate(st.effective_to) : 'Indefinite' }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(st.effective_from) }} &ndash; {{ st.effective_to ? formatDate(st.effective_to) : 'Indefinite' }}</td>
                       <td><span class="verified-tag"><Check :size="11" /> {{ st.status }}</span></td>
                     </tr>
                   </tbody>
@@ -2332,9 +2332,9 @@ onUnmounted(() => {
                 <tbody>
                   <tr v-for="cmp in complianceItems" :key="cmp.id">
                     <td class="font-semibold capitalize text-slate-800">{{ cmp.item_type_lookup_value_id.replace('_', ' ') }}</td>
-                    <td class="font-mono text-xs">{{ cmp.reference_number }}</td>
-                    <td class="font-mono text-xs">{{ formatDate(cmp.issued_date) }}</td>
-                    <td class="font-mono text-xs">{{ cmp.expiry_date ? formatDate(cmp.expiry_date) : 'Indefinite' }}</td>
+                    <td class="tabular-nums text-xs">{{ cmp.reference_number }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(cmp.issued_date) }}</td>
+                    <td class="tabular-nums text-xs">{{ cmp.expiry_date ? formatDate(cmp.expiry_date) : 'Indefinite' }}</td>
                     <td>{{ cmp.verified_by_name || 'Selamawit Bekele' }}</td>
                     <td><span class="verified-tag"><Check :size="11" /> Valid</span></td>
                   </tr>
@@ -2365,7 +2365,7 @@ onUnmounted(() => {
                         <span class="guarantor-relation-tag capitalize">{{ g.relation_lookup_value_id }}</span>
                       </div>
                       <div class="guarantor-meta-subline">
-                        <span class="font-mono text-xs text-neutral-500">{{ g.code }}</span>
+                        <span class="tabular-nums text-xs text-neutral-500">{{ g.code }}</span>
                         <span class="dot-sep">&bull;</span>
                         <span class="text-xs text-neutral-500">FK Party #{{ g.guarantor_party_id }}</span>
                       </div>
@@ -2374,18 +2374,18 @@ onUnmounted(() => {
 
                   <div class="guarantor-bond-badge">
                     <span class="bond-label">Surety Bond Amount</span>
-                    <span class="bond-amount font-mono">ETB {{ g.guaranteed_amount.toLocaleString() }}</span>
+                    <span class="bond-amount tabular-nums">ETB {{ g.guaranteed_amount.toLocaleString() }}</span>
                   </div>
                 </div>
 
                 <div class="fields-compact-grid mt-3 pt-3 border-t border-slate-100">
                   <div class="detail-field">
                     <span class="detail-field-label">Guarantor National ID / Fayda</span>
-                    <span class="detail-field-value font-mono text-xs font-semibold text-slate-800">{{ g.guarantor_id_number || 'FYD-8820194412' }}</span>
+                    <span class="detail-field-value tabular-nums text-xs font-semibold text-slate-800">{{ g.guarantor_id_number || 'FYD-8820194412' }}</span>
                   </div>
                   <div class="detail-field">
                     <span class="detail-field-label">Guarantor Contact Phone</span>
-                    <span class="detail-field-value font-mono text-xs font-semibold text-slate-800">{{ g.guarantor_phone }}</span>
+                    <span class="detail-field-value tabular-nums text-xs font-semibold text-slate-800">{{ g.guarantor_phone }}</span>
                   </div>
                   <div class="detail-field">
                     <span class="detail-field-label">Employer Organization</span>
@@ -2393,7 +2393,7 @@ onUnmounted(() => {
                   </div>
                   <div class="detail-field">
                     <span class="detail-field-label">Guarantor Monthly Income</span>
-                    <span class="detail-field-value font-mono text-xs">ETB {{ g.guarantor_monthly_income?.toLocaleString() }} (Verified Capacity)</span>
+                    <span class="detail-field-value tabular-nums text-xs">ETB {{ g.guarantor_monthly_income?.toLocaleString() }} (Verified Capacity)</span>
                   </div>
                   <div class="detail-field">
                     <span class="detail-field-label">Surety Purpose</span>
@@ -2402,7 +2402,7 @@ onUnmounted(() => {
                   <div class="detail-field">
                     <span class="detail-field-label">Notarized Letter Reference</span>
                     <div class="flex items-center gap-2 mt-0.5">
-                      <span class="detail-field-value font-mono text-xs">{{ g.letter_number }} ({{ formatDate(g.letter_date) }})</span>
+                      <span class="detail-field-value tabular-nums text-xs">{{ g.letter_number }} ({{ formatDate(g.letter_date) }})</span>
                       <span class="guarantor-doc-tag">
                         <FileText :size="11" />
                         <span>Signed Bond PDF</span>
@@ -2436,7 +2436,7 @@ onUnmounted(() => {
                   <tr v-for="ec in emergencyContacts" :key="ec.id">
                     <td class="font-semibold text-slate-800">{{ ec.contact_name }}</td>
                     <td class="capitalize">{{ ec.relation }}</td>
-                    <td class="font-mono text-xs font-semibold text-slate-800">{{ ec.phone }}</td>
+                    <td class="tabular-nums text-xs font-semibold text-slate-800">{{ ec.phone }}</td>
                     <td>{{ ec.sub_city }}, {{ ec.city }}</td>
                     <td><span class="priority-badge">Priority {{ ec.priority }}</span></td>
                   </tr>
@@ -2464,7 +2464,7 @@ onUnmounted(() => {
                   <tr v-for="dep in dependents" :key="dep.id">
                     <td class="font-semibold text-slate-800">{{ dep.dependent_name }}</td>
                     <td class="capitalize">{{ dep.relation }}</td>
-                    <td class="font-mono text-xs">{{ formatDate(dep.birth_date) }}</td>
+                    <td class="tabular-nums text-xs">{{ formatDate(dep.birth_date) }}</td>
                     <td>
                       <span v-if="dep.is_beneficiary" class="verified-tag"><Check :size="11" /> Benefit Eligible</span>
                       <span v-else class="text-xs text-slate-400">Non-Eligible</span>
@@ -2648,18 +2648,18 @@ onUnmounted(() => {
 }
 
 .employee-name-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .employee-sub-text {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-val {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2669,7 +2669,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 
@@ -2683,7 +2683,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -2846,7 +2846,7 @@ onUnmounted(() => {
 }
 
 .hero-code-id {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -2861,7 +2861,7 @@ onUnmounted(() => {
 }
 
 .hero-work-location {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
@@ -2878,7 +2878,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2896,7 +2896,7 @@ onUnmounted(() => {
 .contact-link {
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
 }
 .contact-link:hover {
@@ -2904,12 +2904,12 @@ onUnmounted(() => {
 }
 
 .contact-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .reports-to-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 .manager-label { color: var(--alias-color-text-tertiary, #737373); }
 .manager-name { font-weight: 500; color: var(--alias-color-text-secondary, #404040); }
@@ -2938,7 +2938,7 @@ onUnmounted(() => {
 }
 
 .profile-desc-paragraph {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.55;
   margin: 0;
@@ -2949,7 +2949,7 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -2989,7 +2989,7 @@ onUnmounted(() => {
 }
 
 .overview-card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 20px 0;
@@ -3024,7 +3024,7 @@ onUnmounted(() => {
 }
 
 .overview-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -3043,17 +3043,17 @@ onUnmounted(() => {
 }
 
 .bank-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .bank-acc {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
 }
 
 /* Emergency Contact Display */
@@ -3064,13 +3064,13 @@ onUnmounted(() => {
 }
 
 .emergency-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .emergency-phone {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -3100,13 +3100,13 @@ onUnmounted(() => {
   font-size: 12px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
   text-transform: uppercase;
   margin: 0;
 }
 
 .section-badge {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -3125,7 +3125,7 @@ onUnmounted(() => {
   background: none;
   border: none;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -3148,13 +3148,13 @@ onUnmounted(() => {
 }
 
 .detail-field-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-field-value {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -3164,7 +3164,7 @@ onUnmounted(() => {
   gap: 3px;
   padding: 1.5px 6px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-success-subtle, #d0fae5);
   color: var(--alias-color-text-success, #007a55);
@@ -3174,13 +3174,13 @@ onUnmounted(() => {
 .nested-mini-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .nested-mini-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-align: left;
   padding: 7px 10px;
@@ -3198,7 +3198,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 5px;
   border-radius: 3px;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 .tax-exempt { background: var(--alias-color-background-brand-blue-surface, #f1f7fe); color: var(--alias-color-text-info, #0069a8); }
@@ -3208,7 +3208,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 6px;
   border-radius: 10px;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -3244,18 +3244,18 @@ onUnmounted(() => {
 }
 
 .bank-name-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .branch-name-text {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .primary-badge {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
@@ -3264,7 +3264,7 @@ onUnmounted(() => {
 }
 
 .secondary-badge {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
@@ -3279,7 +3279,7 @@ onUnmounted(() => {
 }
 
 .acc-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3290,9 +3290,9 @@ onUnmounted(() => {
 }
 
 .acc-val-masked {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .btn-toggle-mask,
@@ -3318,7 +3318,7 @@ onUnmounted(() => {
   justify-content: space-between;
   padding-top: 6px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 /* ─── Guarantor Profile Card ─── */
@@ -3354,13 +3354,13 @@ onUnmounted(() => {
 }
 
 .guarantor-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .guarantor-relation-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -3377,7 +3377,7 @@ onUnmounted(() => {
 
 .dot-sep {
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .guarantor-bond-badge {
@@ -3391,15 +3391,15 @@ onUnmounted(() => {
 }
 
 .bond-label {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .bond-amount {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 700;
   color: var(--alias-color-text-success, #007a55);
 }
@@ -3412,7 +3412,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   text-decoration: none;
 }

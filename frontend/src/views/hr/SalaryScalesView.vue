@@ -410,7 +410,7 @@ onUnmounted(() => {
 
                 <!-- Currency -->
                 <td v-if="isColumnVisible('currency')" class="col-currency">
-                  <span class="text-tertiary font-mono">{{ item.currency_code }}</span>
+                  <span class="text-tertiary tabular-nums">{{ item.currency_code }}</span>
                 </td>
 
                 <!-- State (Lifecycle badge — only state gets a badge, Rule 6) -->
@@ -435,24 +435,29 @@ onUnmounted(() => {
                     <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
                       <button type="button" class="menu-item" @click="handleViewDetails(item)">
                         <Eye :size="14" />
-                        <span>View Pay Scale Grid</span>
+                        <span>View</span>
                       </button>
                       <button type="button" class="menu-item" @click="handleViewDetails(item)">
                         <Edit2 :size="14" />
-                        <span>Edit Salary Scale</span>
+                        <span>Edit</span>
                       </button>
-                      <button type="button" class="menu-item" @click="handleToggleState(item)">
+                      <div class="menu-divider"></div>
+                      <button
+                        type="button"
+                        class="menu-item qmt-menu-lifecycle"
+                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
+                        @click="handleToggleState(item)"
+                      >
                         <Check :size="14" />
                         <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                       </button>
-                      <div class="menu-divider"></div>
                       <button 
                         type="button" 
-                        class="menu-item menu-item-danger"
+                        class="menu-item qmt-menu-lifecycle qmt-menu-danger"
                         @click="handleDelete(item)"
                       >
                         <Trash2 :size="14" />
-                        <span>Delete Scale</span>
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -517,7 +522,7 @@ onUnmounted(() => {
           <input 
             type="number" 
             v-model.number="quickScaleForm.number_of_steps" 
-            class="quick-field-input font-mono" 
+            class="quick-field-input tabular-nums" 
             min="1" 
             max="50"
             required 
@@ -592,7 +597,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background 0.15s;
@@ -623,7 +628,7 @@ onUnmounted(() => {
 .erp-table td {
   padding: 8px 16px;
   height: 38px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -659,14 +664,14 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.3;
 }
@@ -687,7 +692,9 @@ onUnmounted(() => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.font-mono { font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace); }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
 /* ─── Actions ─── */
 .btn-action-dots {
@@ -738,7 +745,7 @@ onUnmounted(() => {
   padding: 7px 14px;
   background: none;
   border: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -771,7 +778,7 @@ onUnmounted(() => {
 }
 
 .empty-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -797,7 +804,7 @@ onUnmounted(() => {
 }
 
 .quick-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -811,7 +818,7 @@ onUnmounted(() => {
 .quick-field-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -846,7 +853,7 @@ onUnmounted(() => {
   width: 100%;
   height: 38px;
   padding: 0 40px 0 32px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -865,10 +872,10 @@ onUnmounted(() => {
   padding: 2px 6px;
   background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .quick-readonly-pill {

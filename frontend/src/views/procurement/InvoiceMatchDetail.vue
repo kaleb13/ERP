@@ -380,16 +380,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           </template>
         </BaseDropdownMenu>
         <AppButton
-          v-if="linkedHandover"
-          variant="primary"
-          size="sm"
-          @click="router.push(`/procurement/ap-handovers/${linkedHandover.id}`)"
-        >
-          <template #icon-left><ExternalLink :size="15" /></template>
-          Open {{ linkedHandover.handover_number }}
-        </AppButton>
-        <AppButton
-          v-else-if="canPrepareHandover"
+          v-if="!linkedHandover && canPrepareHandover"
           variant="primary"
           size="sm"
           @click="handlePrepareHandover"
@@ -475,6 +466,16 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               <template #title-badge>
                 <BaseBadge color="success" size="sm">{{ linkedHandover.handover_number }}</BaseBadge>
               </template>
+              <template #button>
+                <AppButton
+                  variant="secondary-gray"
+                  size="sm"
+                  @click="router.push(`/procurement/ap-handovers/${linkedHandover.id}`)"
+                >
+                  Open {{ linkedHandover.handover_number }}
+                  <template #icon-right><ExternalLink :size="14" /></template>
+                </AppButton>
+              </template>
             </BaseAlert>
           </div>
 
@@ -482,15 +483,15 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <div class="meta-grid">
             <div class="meta-cell">
               <span class="meta-label">PO Value</span>
-              <span class="meta-value tabular-nums">{{ formatCurrency(match.po_amount, currencyCode) }}</span>
+              <span class="meta-value tabular-nums"><MoneyValue :value="formatCurrency(match.po_amount, currencyCode)" /></span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Accepted Receipt Value</span>
-              <span class="meta-value tabular-nums">{{ formatCurrency(match.received_amount, currencyCode) }}</span>
+              <span class="meta-value tabular-nums"><MoneyValue :value="formatCurrency(match.received_amount, currencyCode)" /></span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Invoiced Value</span>
-              <span class="meta-value tabular-nums">{{ formatCurrency(match.invoiced_amount, currencyCode) }}</span>
+              <span class="meta-value tabular-nums"><MoneyValue :value="formatCurrency(match.invoiced_amount, currencyCode)" /></span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Total Variance</span>
@@ -498,7 +499,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                 class="meta-value tabular-nums"
                 :class="match.total_variance_amount > 0 ? 'meta-value--warning' : 'meta-value--success'"
               >
-                {{ formatCurrency(match.total_variance_amount, currencyCode) }} ({{ match.total_variance_percent.toFixed(2) }}%)
+                <MoneyValue :value="formatCurrency(match.total_variance_amount, currencyCode)" /> ({{ match.total_variance_percent.toFixed(2) }}%)
               </span>
             </div>
             <div class="meta-cell">
@@ -575,13 +576,13 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <span class="tabular-nums">{{ line.invoiced_quantity.toLocaleString('en-US') }}</span>
                   </td>
                   <td class="td-num">
-                    <span class="tabular-nums">{{ formatCurrency(line.po_unit_price, currencyCode) }}</span>
+                    <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.po_unit_price, currencyCode)" /></span>
                   </td>
                   <td class="td-num">
-                    <span class="tabular-nums">{{ formatCurrency(line.invoice_unit_price, currencyCode) }}</span>
+                    <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.invoice_unit_price, currencyCode)" /></span>
                   </td>
                   <td class="td-num td-amount">
-                    <span class="tabular-nums">{{ formatCurrency(line.line_variance_amount, currencyCode) }}</span>
+                    <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.line_variance_amount, currencyCode)" /></span>
                   </td>
                   <td>
                     <BaseBadge :color="getMatchResultBadgeColor(line.result)" size="sm">
@@ -626,7 +627,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   </td>
                   <td class="td-num td-amount">
                     <span class="tabular-nums">
-                      {{ ex.variance_amount !== null && ex.variance_amount !== undefined ? formatCurrency(ex.variance_amount, currencyCode) : '—' }}
+                      <MoneyValue :value="ex.variance_amount !== null && ex.variance_amount !== undefined ? formatCurrency(ex.variance_amount, currencyCode) : '—'" />
                     </span>
                   </td>
                   <td>
@@ -827,19 +828,19 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <div class="meta-cell">
           <span class="meta-label">PO Unit Price</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.po_unit_price, currencyCode) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.po_unit_price, currencyCode)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Invoiced Unit Price</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.invoice_unit_price, currencyCode) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.invoice_unit_price, currencyCode)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Price Variance</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.price_variance, currencyCode) }} ({{ inspectedLine.price_variance_percent }}%)
+            <MoneyValue :value="formatCurrency(inspectedLine.price_variance, currencyCode)" /> ({{ inspectedLine.price_variance_percent }}%)
           </span>
         </div>
         <div class="meta-cell">
@@ -869,7 +870,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
       <div class="modal-stack">
         <FormCheckbox
           v-model="resolveForm.waiveInstead"
-          label="Waive this exception (mark Waived without remedial action)"
+          label="Waive Exception"
+          description="Mark this exception as waived without requiring remedial action."
         />
         <FormSelect
           v-if="!resolveForm.waiveInstead"
@@ -1027,7 +1029,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1107,8 +1109,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1133,7 +1135,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .erp-table thead th:last-child,
@@ -1153,7 +1155,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1171,7 +1173,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand, #0b529c);
   cursor: pointer;

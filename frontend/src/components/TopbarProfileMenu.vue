@@ -268,7 +268,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: var(--alias-spacing-md, 8px);
   box-sizing: border-box;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .profile-menu-identity {
@@ -323,7 +323,7 @@ onUnmounted(() => {
   );
   color: #ffffff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   line-height: 18px;
   cursor: pointer;
@@ -355,10 +355,14 @@ onUnmounted(() => {
   width: 100%;
   justify-content: flex-start;
   padding: 8px 10px;
-  border-radius: var(--alias-radius-lg, 8px);
-  font-size: 13px;
+  border-radius: var(--qmt-dropdown-item-radius, 8px);
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.profile-menu-nav :deep(.profile-nav-item .qmt-nav-item__icon) {
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 .profile-menu-nav :deep(.profile-nav-item:hover) {
@@ -373,25 +377,33 @@ onUnmounted(() => {
   gap: 10px;
   padding: 9px 10px;
   border: none;
-  border-radius: var(--alias-radius-lg, 8px);
-  background-color: var(--alias-color-background-error-surface, #fef2f2);
-  color: var(--alias-color-text-error, #c10007);
+  border-radius: var(--qmt-dropdown-item-radius, 8px);
+  background-color: transparent;
+  color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
-  transition: background-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
   box-sizing: border-box;
 }
 
-.profile-logout-btn:hover {
-  background-color: var(--alias-color-background-error-surface-hover, #ffe2e2);
+.profile-logout-icon {
+  color: var(--qmt-dropdown-item-icon-lifecycle, var(--alias-color-icon-tertiary, #737373));
+  flex-shrink: 0;
+  transition: color 0.14s ease;
 }
 
-.profile-logout-icon {
+.profile-logout-btn:hover,
+.profile-logout-btn:focus-visible {
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
+}
+
+.profile-logout-btn:hover .profile-logout-icon,
+.profile-logout-btn:focus-visible .profile-logout-icon {
   color: var(--alias-color-icon-error, #e7000b);
-  flex-shrink: 0;
 }
 
 /* Popover animation */

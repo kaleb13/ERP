@@ -770,7 +770,7 @@ const handlePublishRoster = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -791,7 +791,7 @@ const handlePublishRoster = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -827,7 +827,7 @@ const handlePublishRoster = () => {
 }
 
 .scope-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -835,7 +835,7 @@ const handlePublishRoster = () => {
 .scope-select {
   height: 36px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -880,7 +880,7 @@ const handlePublishRoster = () => {
 }
 
 .week-primary-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -890,7 +890,7 @@ const handlePublishRoster = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
@@ -909,7 +909,7 @@ const handlePublishRoster = () => {
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -943,13 +943,13 @@ const handlePublishRoster = () => {
 }
 
 .m-value {
-  font-size: 22px;
+  font-size: var(--qmt-font-size-xl, 20px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .m-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1008,13 +1008,13 @@ const handlePublishRoster = () => {
 }
 
 .day-name {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1053,7 +1053,7 @@ const handlePublishRoster = () => {
   border-radius: 8px;
   background: linear-gradient(135deg, #e0f2fe, #bae6fd);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1067,13 +1067,13 @@ const handlePublishRoster = () => {
 }
 
 .staff-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .staff-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1112,13 +1112,13 @@ const handlePublishRoster = () => {
 }
 
 .chip-code {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .chip-hours {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   opacity: 0.85;
 }
 
@@ -1129,12 +1129,12 @@ const handlePublishRoster = () => {
 }
 
 .chip-times {
-  font-size: 9.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   opacity: 0.85;
 }
 
 .state-indicator {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .state-pub { color: var(--alias-color-text-success, #007a55); }
@@ -1175,7 +1175,7 @@ const handlePublishRoster = () => {
 }
 
 .chip-rest-text {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 
@@ -1209,13 +1209,13 @@ const handlePublishRoster = () => {
 }
 
 .hrs-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ot-warning-pill {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-error-surface, #fef2f2);
   color: var(--alias-color-text-error, #c10007);
@@ -1227,7 +1227,7 @@ const handlePublishRoster = () => {
   text-align: center;
   padding: 36px 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Modals */
@@ -1236,10 +1236,10 @@ const handlePublishRoster = () => {
   inset: 0;
   background-color: rgba(0, 0, 0, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 9999;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .modal-box {
@@ -1249,6 +1249,9 @@ const handlePublishRoster = () => {
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   overflow: hidden;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 .modal-header {
@@ -1260,7 +1263,7 @@ const handlePublishRoster = () => {
 }
 
 .modal-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1287,7 +1290,7 @@ const handlePublishRoster = () => {
 }
 
 .modal-explainer {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
@@ -1332,7 +1335,7 @@ const handlePublishRoster = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1348,7 +1351,7 @@ const handlePublishRoster = () => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
 }

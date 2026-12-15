@@ -221,6 +221,7 @@ const categoryColumns: DynamicTableColumn[] = [
     label: 'Procurement Category',
     type: 'select',
     options: categoryOptions,
+    unique: true,
     placeholder: 'Select Category',
     minWidth: '300px'
   }
@@ -254,6 +255,7 @@ const documentColumns: DynamicTableColumn[] = [
     label: 'Document Type',
     type: 'select',
     options: supplierDocumentTypeOptions,
+    unique: true,
     placeholder: 'Select Document',
     minWidth: '220px'
   },
@@ -278,7 +280,7 @@ const documentColumns: DynamicTableColumn[] = [
   {
     key: 'is_mandatory',
     label: 'Mandatory',
-    type: 'switch',
+    type: 'checkbox',
     minWidth: '130px'
   }
 ];
@@ -330,7 +332,7 @@ const portalUserColumns: DynamicTableColumn[] = [
   {
     key: 'is_primary_contact',
     label: 'Primary Contact',
-    type: 'switch',
+    type: 'checkbox',
     minWidth: '140px'
   }
 ];
@@ -1191,6 +1193,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- TAB 2: REQUESTED CATEGORIES (SupplierRegistrationCategory) -->
     <div v-show="activeTab === 'categories'" class="tab-panel-stack">
       <div class="clean-card subtable-card-container">
+        <div class="subtable-header-row">
+          <div class="subtable-heading">
+            <h3 class="subtable-title">Requested Supply Categories</h3>
+            <p class="subtable-subtitle">
+              Select the procurement categories this supplier is applying to qualify and bid for.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Categories</span>
+            <span class="subtable-stat-value tabular-nums">{{ categoryRows.length }}</span>
+          </div>
+        </div>
+
         <DynamicSubTable
           v-model="categoryRows"
           :columns="categoryColumns"
@@ -1253,6 +1268,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
       <!-- Compliance Documents (SupplierQualificationDocument) -->
       <div class="clean-card subtable-card-container">
+        <div class="subtable-header-row">
+          <div class="subtable-heading">
+            <h3 class="subtable-title">Compliance Documents</h3>
+            <p class="subtable-subtitle">
+              Track trade licenses, tax clearance certificates, and mandatory compliance attachments required for qualification.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Documents</span>
+            <span class="subtable-stat-value tabular-nums">{{ documentRows.length }}</span>
+          </div>
+        </div>
+
         <DynamicSubTable
           v-model="documentRows"
           :columns="documentColumns"
@@ -1261,13 +1289,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :defaultInitialRow="true"
           :newRowFactory="createDocumentRow"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
                 <FormSelect
                   v-model="row.document_type_lookup_value_id"
                   label="Document Type"
-                  :options="supplierDocumentTypeOptions"
+                  :options="getRowOptions('document_type_lookup_value_id')"
                   placeholder="Select Document"
                   :searchable="true"
                   required
@@ -1298,6 +1326,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- TAB 4: PORTAL CONTACTS (SupplierUser) -->
     <div v-show="activeTab === 'portal_users'" class="tab-panel-stack">
       <div class="clean-card subtable-card-container">
+        <div class="subtable-header-row">
+          <div class="subtable-heading">
+            <h3 class="subtable-title">Portal Contacts</h3>
+            <p class="subtable-subtitle">
+              Authorized supplier representatives granted access to the Supplier Portal for RFQs, orders, and invoicing.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Contacts</span>
+            <span class="subtable-stat-value tabular-nums">{{ portalUserRows.length }}</span>
+          </div>
+        </div>
+
         <DynamicSubTable
           v-model="portalUserRows"
           :columns="portalUserColumns"
@@ -1445,7 +1486,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1469,7 +1510,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   background: none;
   border: none;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-icon-error, #e7000b);
   cursor: pointer;
@@ -1481,7 +1522,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .logo-upload-hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1514,6 +1555,57 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-expand-grid {

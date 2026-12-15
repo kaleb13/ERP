@@ -309,7 +309,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/delivery-notices/${n.id}`)
     }
@@ -318,7 +318,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
   if (canEditNotice(n)) {
     items.push({
       key: 'edit',
-      label: 'Edit Notice',
+      label: 'Edit',
       icon: Pencil,
       onClick: () => router.push(`/procurement/delivery-notices/${n.id}/edit`)
     });
@@ -336,7 +336,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
       { key: 'div-del', divider: true },
       {
         key: 'delete',
-        label: 'Delete Notice',
+        label: 'Delete',
         icon: Trash2,
         destructive: true,
         onClick: () => handleDeleteRow(n)
@@ -647,7 +647,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -733,7 +733,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {
@@ -769,7 +769,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

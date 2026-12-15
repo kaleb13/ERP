@@ -459,7 +459,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -482,7 +482,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   padding: 0 14px;
   height: 38px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -500,7 +500,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   padding: 0 16px;
   height: 38px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -530,7 +530,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
 }
@@ -566,9 +566,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .rate-unit {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .rate-details {
@@ -578,7 +578,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .rate-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0;
@@ -620,7 +620,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -653,7 +653,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .duration-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

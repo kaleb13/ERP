@@ -189,7 +189,8 @@ const handleConfirmImport = () => {
       <div class="scope-toggle-row">
         <FormCheckbox
           v-model="includeAllEntities"
-          label="Include planning needs from all entities"
+          label="Include All Entities"
+          description="Show open approved annual planning needs across every entity."
         />
       </div>
 
@@ -242,7 +243,7 @@ const handleConfirmImport = () => {
                 <span class="num-val">{{ item.approvedQty.toLocaleString('en-US') }} {{ item.line.measurement_id || '' }}</span>
               </td>
               <td class="td-right">
-                <span class="num-total">{{ formatCurrencyETB(item.estimatedTotal, item.pr.currency_id || currencyId) }}</span>
+                <span class="num-total"><MoneyValue :value="formatCurrencyETB(item.estimatedTotal, item.pr.currency_id || currencyId)" /></span>
               </td>
             </tr>
           </tbody>
@@ -257,7 +258,7 @@ const handleConfirmImport = () => {
         </span>
         <span v-if="selectedIds.length > 0" class="summary-sep">·</span>
         <span v-if="selectedIds.length > 0" class="summary-amount">
-          {{ formatCurrencyETB(selectedTotalAmount, currencyId) }}
+          <MoneyValue :value="formatCurrencyETB(selectedTotalAmount, currencyId)" />
         </span>
       </div>
     </template>
@@ -293,7 +294,7 @@ const handleConfirmImport = () => {
 .needs-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .needs-table thead tr {
@@ -345,12 +346,12 @@ const handleConfirmImport = () => {
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
   white-space: nowrap;
 }
 
 .item-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -389,7 +390,7 @@ const handleConfirmImport = () => {
 
 .empty-needs-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -397,7 +398,7 @@ const handleConfirmImport = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .summary-count {

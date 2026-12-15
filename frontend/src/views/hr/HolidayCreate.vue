@@ -287,7 +287,7 @@ const handleSave = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -308,7 +308,7 @@ const handleSave = () => {
   padding: 0 1.25rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -349,7 +349,7 @@ const handleSave = () => {
 }
 
 .section-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -387,7 +387,7 @@ const handleSave = () => {
 }
 
 .callout-heading {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 2px 0;

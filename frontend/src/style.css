@@ -836,22 +836,23 @@
 
   --qmt-dropdown-panel-bg: #ffffff;
   --qmt-dropdown-panel-border: #e5e5e5;
-  --qmt-dropdown-panel-radius: 8px;
-  --qmt-dropdown-panel-padding: 4px;
+  --qmt-dropdown-panel-radius: 14px;
+  --qmt-dropdown-panel-padding: 6px;
   --qmt-dropdown-separator-color: #e5e5e5;
-  --qmt-dropdown-separator-margin-y: 4px;
+  --qmt-dropdown-separator-margin-y: 5px;
   --qmt-dropdown-section-fg: #737373;
   --qmt-dropdown-item-fg: #404040;
-  --qmt-dropdown-item-fg-supporting: #404040;
+  --qmt-dropdown-item-fg-supporting: #737373;
   --qmt-dropdown-item-fg-disabled: #a1a1a1;
-  --qmt-dropdown-item-icon: #737373;
+  --qmt-dropdown-item-icon: #404040;
+  --qmt-dropdown-item-icon-lifecycle: #737373;
   --qmt-dropdown-item-bg-hover: #f5f5f5;
   --qmt-dropdown-item-bg-selected: #f5f5f5;
   --qmt-dropdown-item-check: #0b529c;
   --qmt-dropdown-item-padding-x: 10px;
   --qmt-dropdown-item-padding-y: 8px;
   --qmt-dropdown-item-gap: 8px;
-  --qmt-dropdown-item-radius: 6px;
+  --qmt-dropdown-item-radius: 8px;
   --qmt-dropdown-item-spacing: 2px;
 
   /* QMT Toast Tokens (Figma Node 4055:37) */
@@ -889,15 +890,15 @@
   --qmt-checkbox-sm-box-size: 16px;
   --qmt-checkbox-sm-radius: 4px;
   --qmt-checkbox-sm-gap: 8px;
-  --qmt-checkbox-sm-font: 14px;
-  --qmt-checkbox-sm-supporting-font: 12px;
+  --qmt-checkbox-sm-font: var(--qmt-font-size-xs, 12px);
+  --qmt-checkbox-sm-supporting-font: var(--qmt-font-size-xs, 12px);
   --qmt-checkbox-md-box-size: 20px;
   --qmt-checkbox-md-radius: 6px;
   --qmt-checkbox-md-gap: 12px;
-  --qmt-checkbox-md-font: 16px;
-  --qmt-checkbox-md-supporting-font: 14px;
+  --qmt-checkbox-md-font: var(--qmt-font-size-sm, 14px);
+  --qmt-checkbox-md-supporting-font: var(--qmt-font-size-xs, 12px);
   --qmt-checkbox-border-width: 1px;
-  --qmt-checkbox-box-offset: 2px;
+  --qmt-checkbox-box-offset: 1px;
   --qmt-checkbox-radio-radius: 9999px;
   --qmt-checkbox-bg: #ffffff;
   --qmt-checkbox-border: #d4d4d4;
@@ -922,6 +923,11 @@
   --qmt-checkbox-mark-error: #c10007;
   --qmt-checkbox-focus-ring: #e1eefd;
   --qmt-checkbox-focus-ring-error: #ffe2e2;
+
+  /* ─── QMT Working Modal Positioning (Common Top Anchor) ─── */
+  --qmt-modal-top-offset: clamp(48px, 7vh, 72px);
+  --qmt-modal-bottom-offset: 40px;
+  --qmt-modal-max-height: calc(100vh - var(--qmt-modal-top-offset) - var(--qmt-modal-bottom-offset));
 
   /* ─── QMT Toggle Tokens (3372:9572 / 5550:333) ─── */
   --qmt-toggle-radius: 9999px;
@@ -976,13 +982,13 @@
   /* ─── QMT Tabs Tokens (5577:151 / 5577:1156 / 5603:2799 / 5578:110) ─── */
   --qmt-tab-sm-height: 36px;
   --qmt-tab-sm-padding-x: 12px;
-  --qmt-tab-sm-font-size: 14px;
+  --qmt-tab-sm-font-size: var(--qmt-font-size-sm, 14px);
   --qmt-tab-md-height: 40px;
   --qmt-tab-md-padding-x: 16px;
-  --qmt-tab-md-font-size: 14px;
+  --qmt-tab-md-font-size: var(--qmt-font-size-sm, 14px);
   --qmt-tab-lg-height: 44px;
   --qmt-tab-lg-padding-x: 18px;
-  --qmt-tab-lg-font-size: 15px;
+  --qmt-tab-lg-font-size: var(--qmt-font-size-md, 16px);
   --qmt-tab-gap: 8px;
   --qmt-tab-list-gap: 4px;
   --qmt-tab-list-padding: 4px;
@@ -1426,7 +1432,8 @@
   --qmt-dropdown-item-fg: #d4d4d4;
   --qmt-dropdown-item-fg-supporting: #a1a1a1;
   --qmt-dropdown-item-fg-disabled: #525252;
-  --qmt-dropdown-item-icon: #a1a1a1;
+  --qmt-dropdown-item-icon: #d4d4d4;
+  --qmt-dropdown-item-icon-lifecycle: #a1a1a1;
   --qmt-dropdown-item-bg-hover: #262626;
   --qmt-dropdown-item-bg-selected: #262626;
   --qmt-dropdown-item-check: #83bff6;
@@ -1585,19 +1592,23 @@
 @layer base {
   html {
     font-family: var(--qmt-font-family-sans);
+    letter-spacing: 0;
   }
   button,
   input,
   select,
   textarea {
     font-family: inherit;
+    letter-spacing: 0;
   }
   code,
   pre,
   kbd,
-  samp,
-  .font-mono {
+  samp {
     font-family: var(--qmt-font-family-mono);
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -1624,8 +1635,8 @@ table.data-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table th,
@@ -1649,7 +1660,7 @@ table.data-table th {
   padding: var(--qmt-table-head-compact-padding-y, 8px) 16px !important;
   font-size: var(--qmt-font-size-xs, 12px) !important;
   font-weight: var(--qmt-font-weight-semibold, 600) !important;
-  line-height: var(--qmt-font-line-height-xs, 18px) !important;
+  line-height: var(--qmt-line-height-xs, 18px) !important;
   letter-spacing: 0 !important;
   color: var(--alias-color-text-secondary, #404040) !important;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5) !important;
@@ -1710,7 +1721,8 @@ table.data-table td {
   vertical-align: middle !important;
   color: var(--alias-color-text-secondary, #404040) !important;
   height: 38px !important;
-  font-size: 13px !important;
+  font-size: var(--qmt-font-size-sm, 14px) !important;
+  line-height: var(--qmt-line-height-sm, 20px) !important;
 }
 
 .erp-table tr:hover,
@@ -1759,10 +1771,10 @@ button.btn-modal-primary {
   border: 1px solid var(--qmt-button-primary-border, #0B529C);
   background-color: var(--qmt-button-primary-bg, #0B529C);
   color: var(--qmt-button-primary-fg, #FFFFFF);
-  font-family: var(--qmt-font-family-sans, inherit);
-  font-size: 14px;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 20px);
   cursor: pointer;
   white-space: nowrap;
   box-sizing: border-box;
@@ -1809,10 +1821,10 @@ button.btn-modal-cancel {
   border: 1px solid var(--qmt-button-secondary-gray-border, #D4D4D4);
   background-color: var(--qmt-button-secondary-gray-bg, #FFFFFF);
   color: var(--qmt-button-secondary-gray-fg, #404040);
-  font-family: var(--qmt-font-family-sans, inherit);
-  font-size: 14px;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 20px);
   cursor: pointer;
   white-space: nowrap;
   box-sizing: border-box;
@@ -1849,8 +1861,8 @@ button.btn-add-line {
   border: 1px solid var(--alias-color-border-subtle, #E5E5E5);
   background-color: var(--alias-color-background-surface-elevated, #FFFFFF);
   color: var(--alias-color-text-brand-primary, #0B529C);
-  font-family: var(--qmt-font-family-sans, inherit);
-  font-size: 13px;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   box-sizing: border-box;
@@ -1876,10 +1888,10 @@ button.btn-add-line:hover {
   outline: none !important;
   background: transparent !important;
   box-shadow: none !important;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 20px);
   box-sizing: border-box;
 }
 
@@ -2695,6 +2707,288 @@ html.qmt-theme-switching *::after {
   transition: none !important;
   transition-duration: 0s !important;
   transition-delay: 0s !important;
+}
+
+/* High-Contrast Mode (toggled from Topbar Contrast button) */
+html[data-contrast="high"]:not([data-theme="dark"]) {
+  --alias-color-border-subtle: #a1a1a1;
+  --alias-color-border-primary: #737373;
+  --alias-color-text-tertiary: #525252;
+  --alias-color-icon-tertiary: #525252;
+}
+
+html[data-theme="dark"][data-contrast="high"] {
+  --alias-color-border-subtle: #525252;
+  --alias-color-border-primary: #a1a1a1;
+  --alias-color-text-secondary: #fafafa;
+  --alias-color-text-tertiary: #d4d4d4;
+  --alias-color-icon-tertiary: #d4d4d4;
+}
+
+/* MoneyValue currency prefix adopts parent semantic color inside colored/accented text (neutral/dark text keeps tertiary #737373). */
+.text-success,
+.text-danger,
+.text-error,
+.text-warning,
+.text-brand,
+.meta-value--brand,
+.meta-value--success,
+.meta-value--warning,
+.meta-value--error,
+.numeric-cell--brand,
+.award-winner-metric-val--brand,
+.drawer-kv-val--brand,
+.amount-plus,
+.amount-minus {
+  --qmt-money-currency-color: inherit;
+  --qmt-money-currency-opacity: 0.82;
+}
+
+/* ==========================================================================
+   GLOBAL QMT ACTION MENU POPOVER STANDARD (14px rounded panel, Secondary top
+   items, separated calm-at-rest lifecycle/dangerous section -> semantic hover)
+   ========================================================================== */
+.action-dropdown,
+.action-dropdown-menu,
+.action-menu-dropdown,
+.action-popup-menu,
+.action-dropdown-popup,
+.dropdown-action-menu,
+.more-dropdown-menu,
+.draft-dropdown-menu {
+  min-width: 164px;
+  width: max-content;
+  max-width: 240px;
+  border-radius: var(--qmt-dropdown-panel-radius, 14px) !important;
+  padding: var(--qmt-dropdown-panel-padding, 6px) !important;
+  box-shadow:
+    0 12px 24px -4px var(--qmt-color-shadow-medium, rgba(10, 13, 18, 0.14)),
+    0 4px 8px -2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05)) !important;
+}
+
+.action-dropdown .dropdown-divider,
+.action-dropdown .action-dropdown-divider,
+.action-dropdown .action-divider,
+.action-dropdown-menu .dropdown-divider,
+.action-dropdown-menu .dropdown-menu-divider,
+.action-menu-dropdown .menu-divider,
+.action-popup-menu .menu-divider,
+.action-dropdown-popup .menu-divider,
+.action-dropdown-popup .dropdown-divider,
+.dropdown-action-menu .dropdown-divider,
+.dropdown-action-menu .menu-divider,
+.more-dropdown-menu .dropdown-divider,
+.draft-dropdown-menu .dropdown-divider {
+  height: 1px;
+  background-color: var(--qmt-dropdown-separator-color, #e5e5e5) !important;
+  margin: var(--qmt-dropdown-separator-margin-y, 5px) 4px !important;
+}
+
+.action-dropdown .dropdown-item,
+.action-dropdown .action-dropdown-item,
+.action-dropdown .action-item,
+.action-dropdown-menu .dropdown-menu-item,
+.action-dropdown-menu .action-menu-item,
+.action-menu-dropdown .menu-item,
+.action-popup-menu .menu-item,
+.action-dropdown-popup .menu-item,
+.action-dropdown-popup .dropdown-item,
+.dropdown-action-menu .dropdown-item,
+.dropdown-action-menu .menu-item,
+.more-dropdown-menu .dropdown-item,
+.draft-dropdown-menu .dropdown-item {
+  border-radius: var(--qmt-dropdown-item-radius, 8px) !important;
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
+  color: var(--qmt-dropdown-item-fg, #404040) !important;
+  background: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.action-dropdown .dropdown-item svg,
+.action-dropdown .action-dropdown-item svg,
+.action-dropdown .action-item svg,
+.action-dropdown-menu .dropdown-menu-item svg,
+.action-dropdown-menu .action-menu-item svg,
+.action-menu-dropdown .menu-item svg,
+.action-popup-menu .menu-item svg,
+.action-dropdown-popup .menu-item svg,
+.action-dropdown-popup .dropdown-item svg,
+.dropdown-action-menu .dropdown-item svg,
+.dropdown-action-menu .menu-item svg,
+.more-dropdown-menu .dropdown-item svg,
+.draft-dropdown-menu .dropdown-item svg {
+  color: var(--qmt-dropdown-item-icon, #404040) !important;
+  transition: color 0.14s ease;
+}
+
+.action-dropdown .dropdown-item:hover:not(:disabled),
+.action-dropdown .action-dropdown-item:hover:not(:disabled),
+.action-dropdown .action-item:hover:not(:disabled),
+.action-dropdown-menu .dropdown-menu-item:hover:not(:disabled),
+.action-dropdown-menu .action-menu-item:hover:not(:disabled),
+.action-menu-dropdown .menu-item:hover:not(:disabled),
+.action-popup-menu .menu-item:hover:not(:disabled),
+.action-dropdown-popup .menu-item:hover:not(:disabled),
+.action-dropdown-popup .dropdown-item:hover:not(:disabled),
+.dropdown-action-menu .dropdown-item:hover:not(:disabled),
+.dropdown-action-menu .menu-item:hover:not(:disabled),
+.more-dropdown-menu .dropdown-item:hover:not(:disabled),
+.draft-dropdown-menu .dropdown-item:hover:not(:disabled) {
+  background-color: var(--qmt-dropdown-item-bg-hover, #f5f5f5) !important;
+  color: var(--qmt-dropdown-item-fg, #404040) !important;
+}
+
+/* Separated lifecycle / dangerous items: Secondary text + Tertiary icon at rest */
+.action-dropdown .qmt-menu-lifecycle,
+.action-dropdown .dropdown-item-danger,
+.action-dropdown .action-dropdown-item.danger,
+.action-dropdown .text-red-600,
+.action-dropdown-menu .qmt-menu-lifecycle,
+.action-dropdown-menu .item-danger,
+.action-dropdown-menu .text-danger,
+.action-dropdown-menu .text-rose-700,
+.action-menu-dropdown .qmt-menu-lifecycle,
+.action-menu-dropdown .menu-item-danger,
+.action-menu-dropdown .menu-item-warning,
+.action-menu-dropdown .menu-item-success,
+.action-popup-menu .qmt-menu-lifecycle,
+.action-popup-menu .menu-item-danger,
+.action-popup-menu .text-rose-600,
+.action-popup-menu .text-red-600,
+.action-dropdown-popup .qmt-menu-lifecycle,
+.action-dropdown-popup .menu-item-danger,
+.action-dropdown-popup .text-rose-600,
+.action-dropdown-popup .text-red-600,
+.dropdown-action-menu .qmt-menu-lifecycle,
+.dropdown-action-menu .menu-item-danger,
+.dropdown-action-menu .dropdown-item-danger,
+.dropdown-action-menu .text-danger {
+  color: var(--alias-color-text-secondary, #404040) !important;
+  background: transparent !important;
+}
+
+.action-dropdown .qmt-menu-lifecycle svg,
+.action-dropdown .dropdown-item-danger svg,
+.action-dropdown .action-dropdown-item.danger svg,
+.action-dropdown .text-red-600 svg,
+.action-dropdown-menu .qmt-menu-lifecycle svg,
+.action-dropdown-menu .item-danger svg,
+.action-dropdown-menu .text-danger svg,
+.action-dropdown-menu .text-rose-700 svg,
+.action-menu-dropdown .qmt-menu-lifecycle svg,
+.action-menu-dropdown .menu-item-danger svg,
+.action-menu-dropdown .menu-item-warning svg,
+.action-menu-dropdown .menu-item-success svg,
+.action-popup-menu .qmt-menu-lifecycle svg,
+.action-popup-menu .menu-item-danger svg,
+.action-popup-menu .text-rose-600 svg,
+.action-popup-menu .text-red-600 svg,
+.action-dropdown-popup .qmt-menu-lifecycle svg,
+.action-dropdown-popup .menu-item-danger svg,
+.action-dropdown-popup .text-rose-600 svg,
+.action-dropdown-popup .text-red-600 svg,
+.dropdown-action-menu .qmt-menu-lifecycle svg,
+.dropdown-action-menu .menu-item-danger svg,
+.dropdown-action-menu .dropdown-item-danger svg,
+.dropdown-action-menu .text-danger svg {
+  color: var(--qmt-dropdown-item-icon-lifecycle, #737373) !important;
+}
+
+/* Semantic Hover: Danger (Delete / Cancel / Revoke / Remove) -> Error Red */
+.action-dropdown .qmt-menu-danger:hover:not(:disabled),
+.action-dropdown .dropdown-item-danger:hover:not(:disabled),
+.action-dropdown .action-dropdown-item.danger:hover:not(:disabled),
+.action-dropdown .text-red-600:hover:not(:disabled),
+.action-dropdown-menu .qmt-menu-danger:hover:not(:disabled),
+.action-dropdown-menu .item-danger:hover:not(:disabled),
+.action-dropdown-menu .text-danger:hover:not(:disabled),
+.action-dropdown-menu .text-rose-700:hover:not(:disabled),
+.action-menu-dropdown .qmt-menu-danger:hover:not(:disabled),
+.action-menu-dropdown .menu-item-danger:hover:not(:disabled),
+.action-popup-menu .qmt-menu-danger:hover:not(:disabled),
+.action-popup-menu .menu-item-danger:hover:not(:disabled),
+.action-popup-menu .text-rose-600:hover:not(:disabled),
+.action-popup-menu .text-red-600:hover:not(:disabled),
+.action-dropdown-popup .qmt-menu-danger:hover:not(:disabled),
+.action-dropdown-popup .menu-item-danger:hover:not(:disabled),
+.action-dropdown-popup .text-rose-600:hover:not(:disabled),
+.action-dropdown-popup .text-red-600:hover:not(:disabled),
+.dropdown-action-menu .qmt-menu-danger:hover:not(:disabled),
+.dropdown-action-menu .menu-item-danger:hover:not(:disabled),
+.dropdown-action-menu .dropdown-item-danger:hover:not(:disabled),
+.dropdown-action-menu .text-danger:hover:not(:disabled) {
+  background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
+  color: var(--alias-color-text-error, #c10007) !important;
+}
+
+.action-dropdown .qmt-menu-danger:hover:not(:disabled) svg,
+.action-dropdown .dropdown-item-danger:hover:not(:disabled) svg,
+.action-dropdown .action-dropdown-item.danger:hover:not(:disabled) svg,
+.action-dropdown .text-red-600:hover:not(:disabled) svg,
+.action-dropdown-menu .qmt-menu-danger:hover:not(:disabled) svg,
+.action-dropdown-menu .item-danger:hover:not(:disabled) svg,
+.action-dropdown-menu .text-danger:hover:not(:disabled) svg,
+.action-dropdown-menu .text-rose-700:hover:not(:disabled) svg,
+.action-menu-dropdown .qmt-menu-danger:hover:not(:disabled) svg,
+.action-menu-dropdown .menu-item-danger:hover:not(:disabled) svg,
+.action-popup-menu .qmt-menu-danger:hover:not(:disabled) svg,
+.action-popup-menu .menu-item-danger:hover:not(:disabled) svg,
+.action-popup-menu .text-rose-600:hover:not(:disabled) svg,
+.action-popup-menu .text-red-600:hover:not(:disabled) svg,
+.action-dropdown-popup .qmt-menu-danger:hover:not(:disabled) svg,
+.action-dropdown-popup .menu-item-danger:hover:not(:disabled) svg,
+.action-dropdown-popup .text-rose-600:hover:not(:disabled) svg,
+.action-dropdown-popup .text-red-600:hover:not(:disabled) svg,
+.dropdown-action-menu .qmt-menu-danger:hover:not(:disabled) svg,
+.dropdown-action-menu .menu-item-danger:hover:not(:disabled) svg,
+.dropdown-action-menu .dropdown-item-danger:hover:not(:disabled) svg,
+.dropdown-action-menu .text-danger:hover:not(:disabled) svg {
+  color: var(--alias-color-icon-error, #e7000b) !important;
+}
+
+/* Semantic Hover: Warning (Deactivate / Suspend / Lock) -> Warning Amber */
+.action-dropdown .qmt-menu-warning:hover:not(:disabled),
+.action-dropdown-menu .qmt-menu-warning:hover:not(:disabled),
+.action-menu-dropdown .qmt-menu-warning:hover:not(:disabled),
+.action-menu-dropdown .menu-item-warning:hover:not(:disabled),
+.action-popup-menu .qmt-menu-warning:hover:not(:disabled),
+.action-dropdown-popup .qmt-menu-warning:hover:not(:disabled),
+.dropdown-action-menu .qmt-menu-warning:hover:not(:disabled) {
+  background-color: var(--alias-color-background-warning-surface, #fffbeb) !important;
+  color: var(--alias-color-text-warning, #bb4d00) !important;
+}
+
+.action-dropdown .qmt-menu-warning:hover:not(:disabled) svg,
+.action-dropdown-menu .qmt-menu-warning:hover:not(:disabled) svg,
+.action-menu-dropdown .qmt-menu-warning:hover:not(:disabled) svg,
+.action-menu-dropdown .menu-item-warning:hover:not(:disabled) svg,
+.action-popup-menu .qmt-menu-warning:hover:not(:disabled) svg,
+.action-dropdown-popup .qmt-menu-warning:hover:not(:disabled) svg,
+.dropdown-action-menu .qmt-menu-warning:hover:not(:disabled) svg {
+  color: var(--alias-color-icon-warning, #e17100) !important;
+}
+
+/* Semantic Hover: Success (Activate / Restore / Reopen) -> Success Green */
+.action-dropdown .qmt-menu-success:hover:not(:disabled),
+.action-dropdown-menu .qmt-menu-success:hover:not(:disabled),
+.action-menu-dropdown .qmt-menu-success:hover:not(:disabled),
+.action-menu-dropdown .menu-item-success:hover:not(:disabled),
+.action-popup-menu .qmt-menu-success:hover:not(:disabled),
+.action-dropdown-popup .qmt-menu-success:hover:not(:disabled),
+.dropdown-action-menu .qmt-menu-success:hover:not(:disabled) {
+  background-color: var(--alias-color-background-success-surface, #ecfdf5) !important;
+  color: var(--alias-color-text-success, #007a55) !important;
+}
+
+.action-dropdown .qmt-menu-success:hover:not(:disabled) svg,
+.action-dropdown-menu .qmt-menu-success:hover:not(:disabled) svg,
+.action-menu-dropdown .qmt-menu-success:hover:not(:disabled) svg,
+.action-menu-dropdown .menu-item-success:hover:not(:disabled) svg,
+.action-popup-menu .qmt-menu-success:hover:not(:disabled) svg,
+.action-dropdown-popup .qmt-menu-success:hover:not(:disabled) svg,
+.dropdown-action-menu .qmt-menu-success:hover:not(:disabled) svg {
+  color: var(--alias-color-icon-success, #009966) !important;
 }
 
 

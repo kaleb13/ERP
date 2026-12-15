@@ -201,13 +201,13 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'Inspect Recommendation',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/awards/${row.id}`)
     },
     {
       key: 'edit',
-      label: 'Edit Recommendation',
+      label: 'Edit',
       icon: Edit2,
       disabled: ['approved', 'converted'].includes(row.award_status_lookup_value_id),
       onClick: () => router.push(`/procurement/awards/${row.id}/edit`)
@@ -219,7 +219,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
       { key: 'div-life', divider: true },
       {
         key: 'submit',
-        label: 'Submit for Approval',
+        label: 'Submit',
         icon: Send,
         onClick: () => {
           row.award_status_lookup_value_id = 'submitted';
@@ -232,7 +232,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
       { key: 'div-life', divider: true },
       {
         key: 'convert-po',
-        label: 'Convert to Purchase Order',
+        label: 'Convert to PO',
         icon: ShoppingCart,
         onClick: () => router.push(`/procurement/awards/${row.id}`)
       }
@@ -392,7 +392,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
                 </BaseBadge>
               </td>
               <td v-if="isColVisible('awarded_total')" class="td-right">
-                <span class="numeric-cell">{{ formatMoney(computeAwardTotal(row.id), row.currency_id) }}</span>
+                <span class="numeric-cell"><MoneyValue :value="formatMoney(computeAwardTotal(row.id), row.currency_id)" /></span>
               </td>
               <td v-if="isColVisible('recommended_at')">
                 <span class="cell-muted">{{ formatDisplayDate(row.recommended_at) }}</span>
@@ -490,7 +490,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -529,7 +529,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .th-actions,
@@ -545,7 +545,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -556,7 +556,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -571,7 +571,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
   padding: 36px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .btn-action-dots {

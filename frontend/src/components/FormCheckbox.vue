@@ -2,9 +2,12 @@
   Authoritative QMT FormCheckbox Component (Figma 3345:19141)
   ==============================================================
   WHEN TO USE (SCENARIOS & PLACES):
-  - Form submission models: Statutory compliance flags, policy conditions, governance requirements,
+  - Form submission models & modals: Statutory compliance flags, policy conditions, governance requirements,
     and boolean entity fields saved on form submission (e.g., `is_mandatory`, `active`, `requires_guarantee`).
-  - Settings with Title + Description: Renders clear secondary explanation text beneath the label.
+  - Settings with smaller Title + Description: Always pair a concise title (`12.5px` Medium `#404040`)
+    with a crisp supporting description (`11.5px` Regular `#737373`) in pages and modals.
+  - Table boolean columns: Used inside data tables & `DynamicSubTable` columns alongside a `Yes` / `No`
+    label so table columns share the exact same checkbox visual language as pages and modals.
   - Table row selection: Used in table lead cells (`th-lead` / `td-lead`) for single and bulk row selection.
   - Supports indeterminate state (`indeterminate: true`) for partial multi-select parent checkboxes.
 
@@ -86,6 +89,7 @@ const hasVisibleMeta = computed(() =>
 );
 
 const isStandalone = computed(() => !hasVisibleMeta.value);
+const hasDescription = computed(() => Boolean(props.description || errorMessage.value));
 
 const isChecked = computed(() => {
   if (Array.isArray(props.modelValue)) {
@@ -138,7 +142,8 @@ const onInput = (event: Event) => {
         'is-indeterminate': indeterminate,
         'is-disabled': disabled,
         'has-error': hasError,
-        'is-standalone': isStandalone
+        'is-standalone': isStandalone,
+        'has-description': hasDescription
       }
     ]"
   >
@@ -267,8 +272,12 @@ const onInput = (event: Event) => {
   pointer-events: none;
 }
 
-.qmt-checkbox-wrapper:not(.is-standalone) .qmt-checkbox-box {
-  margin-top: var(--qmt-checkbox-box-offset, 2px);
+.qmt-checkbox-wrapper:not(.is-standalone):not(.has-description) {
+  align-items: center;
+}
+
+.qmt-checkbox-wrapper.has-description .qmt-checkbox-box {
+  margin-top: var(--qmt-checkbox-box-offset, 1px);
 }
 
 .qmt-checkbox--sm .qmt-checkbox-box {
@@ -386,13 +395,13 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox--sm .qmt-checkbox-label {
-  font-size: var(--qmt-checkbox-sm-font, 14px);
-  line-height: 20px;
+  font-size: var(--qmt-checkbox-sm-font, var(--qmt-font-size-xs, 12px));
+  line-height: var(--qmt-line-height-xs, 18px);
 }
 
 .qmt-checkbox--md .qmt-checkbox-label {
-  font-size: var(--qmt-checkbox-md-font, 16px);
-  line-height: 24px;
+  font-size: var(--qmt-checkbox-md-font, var(--qmt-font-size-sm, 14px));
+  line-height: var(--qmt-line-height-sm, 20px);
 }
 
 .qmt-checkbox-desc {
@@ -401,13 +410,13 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox--sm .qmt-checkbox-desc {
-  font-size: var(--qmt-checkbox-sm-supporting-font, 12px);
-  line-height: 18px;
+  font-size: var(--qmt-checkbox-sm-supporting-font, var(--qmt-font-size-xs, 12px));
+  line-height: var(--qmt-line-height-xs, 18px);
 }
 
 .qmt-checkbox--md .qmt-checkbox-desc {
-  font-size: var(--qmt-checkbox-md-supporting-font, 14px);
-  line-height: 20px;
+  font-size: var(--qmt-checkbox-md-supporting-font, var(--qmt-font-size-xs, 12px));
+  line-height: var(--qmt-line-height-xs, 18px);
 }
 
 .qmt-checkbox-error {

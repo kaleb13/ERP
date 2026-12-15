@@ -324,7 +324,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: var(--alias-spacing-xl, 16px);
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .qmt-confirm-card {
@@ -386,11 +386,11 @@ onUnmounted(() => {
 
 .qmt-confirm-title {
   margin: 0;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
 }
@@ -407,7 +407,7 @@ onUnmounted(() => {
 
 .qmt-confirm-message {
   margin: 0;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
@@ -481,7 +481,7 @@ onUnmounted(() => {
 }
 
 .qmt-confirm-target-type {
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -490,7 +490,7 @@ onUnmounted(() => {
 }
 
 .qmt-confirm-target-name {
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;

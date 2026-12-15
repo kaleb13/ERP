@@ -101,7 +101,7 @@ const handleInput = (e: Event) => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--qmt-input-label, #404040);
   user-select: none;
@@ -129,7 +129,7 @@ const handleInput = (e: Event) => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   resize: vertical;
@@ -176,14 +176,14 @@ const handleInput = (e: Event) => {
 }
 
 .error-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint-error, #c10007);
   margin: 2px 0 0 0;
   line-height: 1.35;
 }
 
 .helper-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint, #737373);
   margin: 2px 0 0 0;
   line-height: 1.35;

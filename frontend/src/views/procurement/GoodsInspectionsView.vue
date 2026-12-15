@@ -418,13 +418,13 @@ const getInspectionRowActions = (rec: GoodsInspectionRecord): DropdownMenuItem[]
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/inspections/${rec.id}`)
     },
     {
       key: 'edit',
-      label: 'Edit Inspection',
+      label: 'Edit',
       icon: Edit2,
       disabled: !isDraft || rec.state !== 'active',
       onClick: () => router.push(`/procurement/inspections/${rec.id}/edit`)
@@ -434,7 +434,7 @@ const getInspectionRowActions = (rec: GoodsInspectionRecord): DropdownMenuItem[]
   if (isDraft && rec.state === 'active') {
     items.push({
       key: 'submit',
-      label: 'Submit for QA Approval',
+      label: 'Submit',
       icon: FileCheck2,
       onClick: () => submitInspectionForApproval(rec)
     });
@@ -450,7 +450,7 @@ const getInspectionRowActions = (rec: GoodsInspectionRecord): DropdownMenuItem[]
     { key: 'div-del', divider: true },
     {
       key: 'delete',
-      label: 'Delete Inspection',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: !isDraft,
@@ -727,20 +727,20 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
   return [
     {
       key: 'view',
-      label: 'View Checklist',
+      label: 'View',
       icon: Eye,
       onClick: () => openChecklistDrawer(tpl)
     },
     {
       key: 'edit',
-      label: 'Edit Checklist',
+      label: 'Edit',
       icon: Edit2,
       disabled: inUse || tpl.state !== 'active',
       onClick: () => router.push(`/procurement/inspection-checklists/${tpl.id}/edit`)
     },
     {
       key: 'clone',
-      label: 'Clone as New Version',
+      label: 'New Version',
       icon: Copy,
       onClick: () => handleCloneChecklistVersion(tpl)
     },
@@ -753,7 +753,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
     { key: 'div-del', divider: true },
     {
       key: 'delete',
-      label: 'Delete Checklist',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: inUse,
@@ -1570,7 +1570,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table thead th {
@@ -1644,7 +1644,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 .cell-tertiary-text {
   font-size: 14px;
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-truncate {
@@ -1728,7 +1728,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

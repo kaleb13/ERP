@@ -1033,7 +1033,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: 13px;
   color: var(--alias-color-text-secondary, #404040);
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   width: 220px;
 }
 
@@ -1080,7 +1080,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   height: 38px;
   padding: 8px 16px;
   font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373); /* Rule 5: Tertiary color for all standard cells */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 5: Tertiary color for all standard cells */
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 

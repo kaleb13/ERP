@@ -765,7 +765,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <div class="meta-pair">
                 <span class="meta-label">Total</span>
                 <span class="meta-value meta-value-accent">
-                  {{ formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id) }}
+                  <MoneyValue :value="formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id)" />
                 </span>
               </div>
               <div class="meta-pair">
@@ -922,7 +922,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     </td>
                     <td class="td-right">
                       <span class="numeric-cell">
-                        {{ formatMoney(line.estimated_amount, requisition.currency_id) }}
+                        <MoneyValue :value="formatMoney(line.estimated_amount, requisition.currency_id)" />
                       </span>
                     </td>
                     <td>
@@ -955,7 +955,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                               </template>
                               <template v-if="line.on_hand_at_request !== null && line.budget_available_at_request !== null"> · </template>
                               <template v-if="line.budget_available_at_request !== null">
-                                Avail. {{ formatMoney(line.budget_available_at_request, requisition.currency_id) }}
+                                Avail. <MoneyValue :value="formatMoney(line.budget_available_at_request, requisition.currency_id)" />
                               </template>
                             </template>
                             <template v-else>—</template>
@@ -985,7 +985,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               title="Approver Quantity Adjustment"
             >
               Approved total differs from the requested estimate by
-              <strong>{{ formatMoney(quantityCutDelta, requisition.currency_id) }}</strong>.
+              <strong><MoneyValue :value="formatMoney(quantityCutDelta, requisition.currency_id)" /></strong>.
             </BaseAlert>
           </div>
         </div>
@@ -1000,12 +1000,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <div class="detail-grid-3">
             <div class="detail-field">
               <span class="detail-label">Estimated Total</span>
-              <span class="detail-value">{{ formatMoney(requisition.estimated_total, requisition.currency_id) }}</span>
+              <span class="detail-value"><MoneyValue :value="formatMoney(requisition.estimated_total, requisition.currency_id)" /></span>
             </div>
             <div class="detail-field">
               <span class="detail-label">Approved Total</span>
               <span class="detail-value detail-value-accent">
-                {{ formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id) }}
+                <MoneyValue :value="formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id)" />
               </span>
             </div>
             <div class="detail-field">
@@ -1233,17 +1233,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <div class="meta-pair">
                 <span class="meta-label">Requested Total</span>
                 <span class="meta-value meta-value-accent">
-                  {{ formatMoney(requisition.estimated_total, requisition.currency_id) }}
+                  <MoneyValue :value="formatMoney(requisition.estimated_total, requisition.currency_id)" />
                 </span>
               </div>
               <div class="meta-pair">
                 <span class="meta-label">Available Budget</span>
                 <span class="meta-value">
-                  {{
-                    breachedAvailableAmount !== null
-                      ? formatMoney(breachedAvailableAmount, requisition.currency_id)
-                      : 'Not budgeted'
-                  }}
+                  <MoneyValue :value="breachedAvailableAmount !== null ? formatMoney(breachedAvailableAmount, requisition.currency_id) : 'Not budgeted'" />
                 </span>
               </div>
               <div class="meta-pair">
@@ -1384,7 +1380,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1429,7 +1425,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-code,
 .hero-meta {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1457,12 +1453,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .meta-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1523,7 +1519,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .line-spec-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   line-height: 1.45;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1562,7 +1558,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .pex-summary-title {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1693,7 +1689,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .warning-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1730,7 +1726,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-row {
@@ -1749,13 +1745,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td.td-seq {
   padding-left: 24px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .cell-stack {
@@ -1765,7 +1761,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1776,13 +1772,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .numeric-cell {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -1817,13 +1813,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .delta-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1927,7 +1923,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   margin: 12px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2018,7 +2014,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .activity-text {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2028,7 +2024,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-time {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }

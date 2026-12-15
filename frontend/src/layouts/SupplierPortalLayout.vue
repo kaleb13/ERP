@@ -216,7 +216,7 @@ const isActiveRoute = (path: string) =>
   background-color: var(--alias-color-brand-primary, #0b529c);
   color: #ffffff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,7 +234,7 @@ const isActiveRoute = (path: string) =>
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -266,10 +266,10 @@ const isActiveRoute = (path: string) =>
 }
 
 .switcher-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -365,13 +365,13 @@ const isActiveRoute = (path: string) =>
 }
 
 .user-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .user-email {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -388,7 +388,7 @@ const isActiveRoute = (path: string) =>
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }

@@ -214,7 +214,7 @@ const normalizedStatus = computed(() => {
   justify-content: center;
   background-color: var(--qmt-avatar-bg, #f1f7fe);
   color: var(--qmt-avatar-fg, #0b529c);
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-weight: 600;
   user-select: none;
   flex-shrink: 0;
@@ -235,7 +235,7 @@ const normalizedStatus = computed(() => {
 .qmt-avatar--xs {
   width: 24px;
   height: 24px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .qmt-avatar--sm {
@@ -279,7 +279,7 @@ const normalizedStatus = computed(() => {
 .qmt-avatar--profile-md {
   width: 96px;
   height: 96px;
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 32px);
 }
 
 .qmt-avatar--profile-lg {
@@ -307,7 +307,7 @@ const normalizedStatus = computed(() => {
   height: 100%;
   line-height: 1;
   text-align: center;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 /* Placeholder Icon */

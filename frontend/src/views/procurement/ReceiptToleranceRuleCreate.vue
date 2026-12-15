@@ -254,7 +254,7 @@ const handleSave = () => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="!isSaved" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
         </template>
       </AppBreadcrumb>
 
@@ -294,7 +294,6 @@ const handleSave = () => {
           v-model="form.effective_to"
           type="date"
           label="Effective To"
-          placeholder="Indefinite"
           :error="fieldErrors.effective_to"
           helper-text="Leave blank if in force indefinitely"
         />
@@ -302,15 +301,14 @@ const handleSave = () => {
 
       <div class="card-row-divider"></div>
 
-      <!-- Group 2: Quantity Over-Receipt & Under-Receipt Limits and Actions -->
-      <div class="form-grid-2">
+      <!-- Group 2: Quantity Over/Under-Receipt Limits, Actions & Schedule Grace Windows (3-Per-Row) -->
+      <div class="form-grid-3">
         <FormInput
           v-model.number="form.over_receipt_percent"
           type="number"
           :min="0"
           :step="0.01"
           label="Over-Receipt Allowed (%)"
-          placeholder="0.00"
           :error="fieldErrors.over_receipt_percent"
           required
         />
@@ -322,16 +320,23 @@ const handleSave = () => {
           placeholder="Select Action"
           required
         />
-      </div>
 
-      <div class="form-grid-2">
+        <FormInput
+          v-model.number="form.early_delivery_days"
+          type="number"
+          :min="0"
+          :step="1"
+          label="Early Delivery Allowed (Days)"
+          :error="fieldErrors.early_delivery_days"
+          required
+        />
+
         <FormInput
           v-model.number="form.under_receipt_percent"
           type="number"
           :min="0"
           :step="0.01"
           label="Under-Receipt Shortfall (%)"
-          placeholder="0.00"
           :error="fieldErrors.under_receipt_percent"
           required
         />
@@ -343,22 +348,6 @@ const handleSave = () => {
           placeholder="Select Action"
           required
         />
-      </div>
-
-      <div class="card-row-divider"></div>
-
-      <!-- Group 3: Schedule Grace Windows -->
-      <div class="form-grid-2">
-        <FormInput
-          v-model.number="form.early_delivery_days"
-          type="number"
-          :min="0"
-          :step="1"
-          label="Early Delivery Allowed (Days)"
-          placeholder="0"
-          :error="fieldErrors.early_delivery_days"
-          required
-        />
 
         <FormInput
           v-model.number="form.late_delivery_days"
@@ -366,7 +355,6 @@ const handleSave = () => {
           :min="0"
           :step="1"
           label="Late Delivery Grace (Days)"
-          placeholder="0"
           :error="fieldErrors.late_delivery_days"
           required
         />

@@ -161,7 +161,7 @@ const submitReview = (state: 'justified' | 'regularized' | 'rejected') => {
 const getExceptionRowMenuItems = (ex: AttendanceExceptionRecord): DropdownMenuItem[] => [
   {
     key: 'review',
-    label: ex.exception_state === 'open' ? 'Review / Regularize' : 'View Exception Details',
+    label: ex.exception_state === 'open' ? 'Regularize' : 'View',
     icon: ex.exception_state === 'open' ? CheckCircle2 : Eye,
     onClick: () => openReviewModal(ex)
   }
@@ -652,7 +652,7 @@ onMounted(() => {
 
 .card-subtitle {
   margin: 4px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -722,14 +722,14 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
 }
 
 .hero-location {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -753,7 +753,7 @@ onMounted(() => {
 }
 
 .meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -806,7 +806,7 @@ onMounted(() => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   text-align: left;
 }
 
@@ -842,7 +842,7 @@ onMounted(() => {
 }
 
 .cell-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-actions,
@@ -892,7 +892,7 @@ onMounted(() => {
 
 .empty-desc {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -913,10 +913,10 @@ onMounted(() => {
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 2000;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .details-modal-box {
@@ -927,6 +927,9 @@ onMounted(() => {
   max-width: 600px;
   overflow: hidden;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 .modal-header {
@@ -985,7 +988,7 @@ onMounted(() => {
 }
 
 .info-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1001,7 +1004,7 @@ onMounted(() => {
 }
 
 .info-justification {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);

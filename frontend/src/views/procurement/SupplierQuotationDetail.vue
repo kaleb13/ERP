@@ -105,7 +105,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
             </div>
             <div class="meta-pair">
               <span class="meta-label">Grand Total</span>
-              <span class="meta-value meta-value-accent">{{ formatMoney(quotation.grand_total, quotation.currency_id) }}</span>
+              <span class="meta-value meta-value-accent"><MoneyValue :value="formatMoney(quotation.grand_total, quotation.currency_id)" /></span>
             </div>
           </div>
         </div>
@@ -191,8 +191,8 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
                 <span class="cell-muted">{{ getBrandLabel(l.brand_offered_id) }} · {{ getCountryLabel(l.country_of_origin_id) }}</span>
               </td>
               <td class="td-right"><span class="numeric-cell">{{ l.quoted_quantity }} {{ l.measurement_id || '' }}</span></td>
-              <td class="td-right"><span class="numeric-cell">{{ formatMoney(l.unit_price, quotation.currency_id) }}</span></td>
-              <td class="td-right"><span class="numeric-cell">{{ formatMoney(l.line_total, quotation.currency_id) }}</span></td>
+              <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.unit_price, quotation.currency_id)" /></span></td>
+              <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.line_total, quotation.currency_id)" /></span></td>
               <td>
                 <BaseBadge
                   :color="l.meets_specification === true ? 'success' : l.meets_specification === false ? 'error' : 'gray'"
@@ -260,7 +260,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
           <div class="detail-field">
             <span class="detail-label">Evaluated Landed Total (ETB)</span>
             <span class="detail-value detail-value-accent">
-              {{ quotation.evaluated_total !== null ? formatMoney(quotation.evaluated_total, 'ETB') : '—' }}
+              <MoneyValue :value="quotation.evaluated_total !== null ? formatMoney(quotation.evaluated_total, 'ETB') : '—'" />
             </span>
           </div>
           <div class="detail-field">
@@ -272,16 +272,16 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
           <div class="detail-field">
             <span class="detail-label">Subtotal / Discount / Tax</span>
             <span class="detail-value">
-              {{ formatMoney(quotation.subtotal, quotation.currency_id) }} /
-              -{{ formatMoney(quotation.discount_total, quotation.currency_id) }} /
-              +{{ formatMoney(quotation.tax_total, quotation.currency_id) }}
+              <MoneyValue :value="formatMoney(quotation.subtotal, quotation.currency_id)" /> /
+              -<MoneyValue :value="formatMoney(quotation.discount_total, quotation.currency_id)" /> /
+              +<MoneyValue :value="formatMoney(quotation.tax_total, quotation.currency_id)" />
             </span>
           </div>
           <div class="detail-field">
             <span class="detail-label">Freight &amp; Other Charges</span>
             <span class="detail-value">
-              {{ formatMoney(quotation.freight_amount, quotation.currency_id) }} ·
-              Other: {{ formatMoney(quotation.other_charges, quotation.currency_id) }}
+              <MoneyValue :value="formatMoney(quotation.freight_amount, quotation.currency_id)" /> ·
+              Other: <MoneyValue :value="formatMoney(quotation.other_charges, quotation.currency_id)" />
             </span>
           </div>
           <div class="detail-field">
@@ -362,7 +362,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -403,7 +403,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 .hero-code,
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -471,7 +471,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -545,7 +545,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -559,12 +559,12 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 .td-seq {
   width: 48px;
   text-align: center;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .cell-stack {
@@ -574,7 +574,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -585,7 +585,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .numeric-cell {
@@ -598,7 +598,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   padding: 28px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .card-accordion-header {
@@ -615,7 +615,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 }
 
 .card-accordion-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

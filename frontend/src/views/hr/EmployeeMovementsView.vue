@@ -200,7 +200,7 @@ const getRowActionItems = (record: MovementDirectoryRecord): DropdownMenuItem[] 
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => handleInspectDetails(record.id)
     }
@@ -474,14 +474,14 @@ const handleBatchDelete = () => {
 
 .table-card-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-card-subtitle {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
@@ -525,7 +525,7 @@ const handleBatchDelete = () => {
   width: 100%;
   height: 36px;
   padding: 0 12px 0 32px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -555,7 +555,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -595,7 +595,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -632,7 +632,7 @@ const handleBatchDelete = () => {
 .erp-table td {
   height: 44px;
   padding: 10px 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -678,18 +678,18 @@ const handleBatchDelete = () => {
 }
 
 .table-emp-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-emp-code {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373) !important;
+  color: var(--alias-color-text-secondary, #404040) !important;
 }
 
 .transition-detail-text {
@@ -706,7 +706,7 @@ const handleBatchDelete = () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-surface, #fffbeb);
   color: var(--alias-color-text-warning, #bb4d00);
@@ -766,7 +766,7 @@ const handleBatchDelete = () => {
   padding: 8px 12px;
   background: none;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -790,7 +790,7 @@ const handleBatchDelete = () => {
 }
 
 .empty-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -801,7 +801,7 @@ const handleBatchDelete = () => {
   justify-content: space-between;
   padding: 16px 24px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -833,7 +833,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -853,7 +853,7 @@ const handleBatchDelete = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -870,7 +870,7 @@ const handleBatchDelete = () => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }

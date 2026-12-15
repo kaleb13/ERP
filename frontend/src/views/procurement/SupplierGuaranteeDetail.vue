@@ -563,7 +563,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Face Value</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(guarantee.guarantee_amount, guarantee.currency_code) }}
+                <MoneyValue :value="formatCurrency(guarantee.guarantee_amount, guarantee.currency_code)" />
               </span>
               <span class="meta-sub tabular-nums">
                 {{ guarantee.guarantee_percent ? `${guarantee.guarantee_percent}% of secured value` : 'Fixed amount' }}
@@ -572,10 +572,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Remaining Exposure</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(remainingBalance, guarantee.currency_code) }}
+                <MoneyValue :value="formatCurrency(remainingBalance, guarantee.currency_code)" />
               </span>
               <span class="meta-sub tabular-nums">
-                Released {{ formatCurrency(guarantee.released_amount, guarantee.currency_code) }}
+                Released <MoneyValue :value="formatCurrency(guarantee.released_amount, guarantee.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
@@ -635,7 +635,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <div class="meta-cell">
                 <span class="meta-label">Forfeited Amount</span>
                 <span class="meta-value tabular-nums">
-                  {{ formatCurrency(guarantee.forfeited_amount, guarantee.currency_code) }}
+                  <MoneyValue :value="formatCurrency(guarantee.forfeited_amount, guarantee.currency_code)" />
                 </span>
               </div>
             </div>
@@ -855,7 +855,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         />
         <FormCheckbox
           v-model="releaseForm.condition_verified"
-          :label="`Release condition satisfied: ${guarantee.release_condition}`"
+          label="Release Condition Satisfied"
+          :description="guarantee.release_condition || 'Confirm all contractual release requirements have been fulfilled.'"
         />
         <FormTextarea
           v-model="releaseForm.reason"
@@ -908,7 +909,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .detail-top-bar {
@@ -1004,7 +1005,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1110,8 +1111,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1127,7 +1128,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -1138,7 +1139,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

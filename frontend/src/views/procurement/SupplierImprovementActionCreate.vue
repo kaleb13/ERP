@@ -263,7 +263,7 @@ const handleSave = () => {
 .accordion-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; overflow: hidden; }
 .card-accordion-header { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); }
 .card-accordion-header.is-collapsed { border-bottom: none; }
-.card-accordion-title { font-size: 15px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.card-accordion-title { font-size: var(--qmt-font-size-md, 16px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .req-star { color: var(--alias-color-icon-error, #e7000b); }
 .header-chevron { color: var(--alias-color-text-tertiary, #737373); }
 .card-accordion-body { padding: 20px 24px; }

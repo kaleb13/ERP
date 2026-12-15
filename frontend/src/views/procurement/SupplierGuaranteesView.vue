@@ -117,6 +117,7 @@ const sortOptions: SortOption[] = [
   { key: 'guarantee_number', label: 'Guarantee #' },
   { key: 'supplier_name', label: 'Supplier' },
   { key: 'guarantee_amount', label: 'Face Amount' },
+  { key: 'remaining_amount', label: 'Remaining' },
   { key: 'status', label: 'Status' }
 ];
 
@@ -399,7 +400,7 @@ const handleBatchDelete = async () => {
 const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'View Details',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/guarantees/${g.id}`)
   },
@@ -412,21 +413,21 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
   },
   {
     key: 'extend',
-    label: 'Extend Validity',
+    label: 'Extend',
     icon: CalendarPlus,
     disabled: !isInForce(g),
     onClick: () => openExtendModal(g)
   },
   {
     key: 'release',
-    label: 'Release Guarantee',
+    label: 'Release',
     icon: Unlock,
     disabled: !isInForce(g),
     onClick: () => openReleaseModal(g)
   },
   {
     key: 'forfeit',
-    label: 'Call / Forfeit Bond',
+    label: 'Call Bond',
     icon: AlertTriangle,
     destructive: true,
     disabled: !isInForce(g),
@@ -696,7 +697,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
             </td>
             <td v-if="isColVisible('remaining_amount')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(getGuaranteeRemainingAmount(g), g.currency_code) }}
+                <MoneyValue :value="formatCurrency(getGuaranteeRemainingAmount(g), g.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -709,17 +710,17 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
             </td>
             <td v-if="isColVisible('guarantee_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(g.guarantee_amount, g.currency_code) }}
+                <MoneyValue :value="formatCurrency(g.guarantee_amount, g.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('released_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(g.released_amount, g.currency_code) }}
+                <MoneyValue :value="formatCurrency(g.released_amount, g.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('forfeited_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(g.forfeited_amount, g.currency_code) }}
+                <MoneyValue :value="formatCurrency(g.forfeited_amount, g.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('linked_ref')">
@@ -820,7 +821,8 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
         />
         <FormCheckbox
           v-model="releaseForm.condition_verified"
-          :label="`Release condition satisfied: ${modalTarget.release_condition}`"
+          label="Release Condition Satisfied"
+          :description="modalTarget.release_condition || 'Confirm all contractual release requirements have been fulfilled.'"
         />
         <FormTextarea
           v-model="releaseForm.reason"
@@ -866,7 +868,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .metrics-grid {
@@ -919,9 +921,9 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -952,7 +954,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -977,7 +979,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -988,12 +990,12 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1073,7 +1075,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

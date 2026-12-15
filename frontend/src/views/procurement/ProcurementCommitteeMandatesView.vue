@@ -885,7 +885,7 @@ onUnmounted(() => {
                       @click="openInspectMandate(item)"
                     >
                       <Eye :size="14" />
-                      <span>View Details</span>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
@@ -893,20 +893,21 @@ onUnmounted(() => {
                       @click="goToEditMandate(item)"
                     >
                       <Edit2 :size="14" />
-                      <span>Edit Mandate</span>
+                      <span>Edit</span>
                     </button>
+                    <div class="action-dropdown-divider"></div>
                     <button
                       type="button"
-                      class="action-dropdown-item"
+                      class="action-dropdown-item qmt-menu-lifecycle"
+                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleState(item)"
                     >
                       <Check :size="14" />
                       <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="action-dropdown-divider"></div>
                     <button
                       type="button"
-                      class="action-dropdown-item danger"
+                      class="action-dropdown-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDeleteMandate(item)"
                     >
                       <Trash2 :size="14" />
@@ -1042,7 +1043,7 @@ onUnmounted(() => {
 .detail-code {
   display: inline-block;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1218,15 +1219,15 @@ onUnmounted(() => {
 }
 
 .secondary-text-cell {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Actions Kebab Menu ─── */
@@ -1286,7 +1287,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 6px;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1338,7 +1339,7 @@ onUnmounted(() => {
 
 .empty-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

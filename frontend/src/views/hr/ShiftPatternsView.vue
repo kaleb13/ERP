@@ -512,7 +512,7 @@ const handleSaveQuick = () => {
   width: 100%;
   height: 44px;
   padding: 10px 14px 10px 42px;
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   font-size: 15px;

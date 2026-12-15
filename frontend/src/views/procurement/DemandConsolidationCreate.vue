@@ -48,6 +48,9 @@ const existingWorksheet = computed(() =>
 );
 
 const isSaved = ref(isEditMode.value);
+const isDraftState = ref(
+  Boolean(existingWorksheet.value && existingWorksheet.value.consolidation_status_lookup_value_id === 'draft')
+);
 const activeTab = ref<'details' | 'lines'>('details');
 const isNotesOpen = ref(true);
 
@@ -221,6 +224,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Requisition Line',
     type: 'select',
     options: prLineSelectOptions.value,
+    unique: true,
     placeholder: 'Select Requisition Line',
     searchable: true,
     minWidth: '300px',
@@ -245,6 +249,10 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     type: 'number',
     min: 1,
     max: (row) => (Number(row.open_qty) > 0 ? Number(row.open_qty) : undefined),
+    error: (row) =>
+      Number(row.open_qty) > 0 && Number(row.consolidated_quantity) > Number(row.open_qty)
+        ? `Exceeds open qty (${Number(row.open_qty).toLocaleString()} ${row.uom || ''})`.trim()
+        : undefined,
     step: 1,
     minWidth: '145px'
   }
@@ -403,6 +411,7 @@ const handleSave = (isDraft = false) => {
       consolidation_status_lookup_value_id: nextStatus
     });
     persistLines(existingWorksheet.value.id);
+    isDraftState.value = isDraft;
     isSaved.value = true;
     toast.success(`${existingWorksheet.value.code} updated.`);
     router.push(`/procurement/demand-consolidation/${existingWorksheet.value.id}`);
@@ -430,6 +439,7 @@ const handleSave = (isDraft = false) => {
   });
 
   persistLines(newId);
+  isDraftState.value = isDraft;
   isSaved.value = true;
   toast.success(isDraft ? `${code} saved as draft.` : `${code} confirmed for sourcing.`);
   router.push(`/procurement/demand-consolidation/${newId}`);
@@ -442,7 +452,7 @@ const handleSave = (isDraft = false) => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -573,46 +583,8 @@ const handleSave = (isDraft = false) => {
           </div>
           <div class="total-badge-box">
             <span class="total-label">Combined Estimate:</span>
-            <span class="total-value">{{ formatMoney(combinedTotal, form.currency_id) }}</span>
-            <BaseBadge
-              v-if="qtyCapViolations.length > 0 || duplicateLineNumbers.length > 0"
-              color="error"
-              size="sm"
-            >
-              Action Required
-            </BaseBadge>
+            <span class="total-value"><MoneyValue :value="formatMoney(combinedTotal, form.currency_id)" /></span>
           </div>
-        </div>
-
-        <div
-          v-if="qtyCapViolations.length > 0 || duplicateLineNumbers.length > 0"
-          class="live-alert-stack"
-        >
-          <BaseAlert
-            v-if="qtyCapViolations.length > 0"
-            type="subtle"
-            status="error"
-            title="Consolidated Quantity Exceeds Open Approved Quantity"
-            :description="`Line #${qtyCapViolations[0].rowNum} (${qtyCapViolations[0].prNumber}): consolidated ${qtyCapViolations[0].qty.toLocaleString()} ${qtyCapViolations[0].uom} exceeds remaining open quantity of ${qtyCapViolations[0].openQty.toLocaleString()} ${qtyCapViolations[0].uom}${qtyCapViolations.length > 1 ? ` (+${qtyCapViolations.length - 1} more line${qtyCapViolations.length > 2 ? 's' : ''})` : ''}. Reduce quantity before saving.`"
-          >
-            <template #title-badge>
-              <BaseBadge color="error" size="sm">
-                {{ qtyCapViolations.length }} Over Cap
-              </BaseBadge>
-            </template>
-          </BaseAlert>
-
-          <BaseAlert
-            v-if="duplicateLineNumbers.length > 0"
-            type="subtle"
-            status="error"
-            title="Duplicate Requisition Line Selected"
-            :description="`Row${duplicateLineNumbers.length > 1 ? 's' : ''} #${duplicateLineNumbers.join(', #')} reference a requisition line already added to this worksheet. Each requisition line may only appear once.`"
-          >
-            <template #title-badge>
-              <BaseBadge color="error" size="sm">Duplicate</BaseBadge>
-            </template>
-          </BaseAlert>
         </div>
 
         <DynamicSubTable
@@ -623,14 +595,14 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="createDefaultRow"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
                 <FormSelect
                   v-model="row.purchase_requisition_line_id"
                   label="Requisition Line"
                   placeholder="Select Requisition Line"
-                  :options="prLineSelectOptions"
+                  :options="getRowOptions('purchase_requisition_line_id')"
                   :searchable="true"
                   required
                 />
@@ -641,24 +613,11 @@ const handleSave = (isDraft = false) => {
                   :min="1"
                   :max="row.open_qty > 0 ? row.open_qty : undefined"
                   :step="1"
+                  :error="row.open_qty > 0 && Number(row.consolidated_quantity) > row.open_qty ? `Cannot exceed open approved quantity (${row.open_qty.toLocaleString()} ${row.uom})` : ''"
                   :helper-text="row.open_qty > 0 ? `Maximum open quantity: ${row.open_qty} ${row.uom}` : ''"
                   required
                 />
               </div>
-
-              <BaseAlert
-                v-if="row.open_qty > 0 && Number(row.consolidated_quantity) > row.open_qty"
-                type="subtle"
-                status="error"
-                title="Exceeds Open Approved Quantity"
-                :description="`Consolidated quantity (${Number(row.consolidated_quantity).toLocaleString()} ${row.uom}) cannot exceed this line's remaining open approved quantity (${row.open_qty.toLocaleString()} ${row.uom}).`"
-              >
-                <template #title-badge>
-                  <BaseBadge color="error" size="sm">
-                    +{{ (Number(row.consolidated_quantity) - row.open_qty).toLocaleString() }} {{ row.uom }} Over
-                  </BaseBadge>
-                </template>
-              </BaseAlert>
 
               <div class="form-grid-2">
                 <FormInput
@@ -834,7 +793,7 @@ const handleSave = (isDraft = false) => {
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -842,14 +801,14 @@ const handleSave = (isDraft = false) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  padding: 6px 12px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .total-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -873,7 +832,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .modal-readonly-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -886,7 +845,7 @@ const handleSave = (isDraft = false) => {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

@@ -443,7 +443,7 @@ const handleSubmit = () => {
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -515,7 +515,7 @@ const handleSubmit = () => {
 }
 
 .form-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -555,7 +555,7 @@ const handleSubmit = () => {
 }
 
 .quota-total-value {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 42px;

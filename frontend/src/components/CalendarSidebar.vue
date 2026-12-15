@@ -535,7 +535,7 @@ const handleSelectYear = (year: number) => {
   pointer-events: none;
   user-select: none;
   z-index: 2;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 /* ─── Header Section (Figma 6328:120024: 171px with hairline border) ─── */
@@ -585,10 +585,10 @@ const handleSelectYear = (year: number) => {
 
 .sidebar-active-date {
   padding: 0 7px;
-  font-size: 23.57px;
+  font-size: var(--qmt-font-size-2xl, 24px);
   font-weight: 400;
   color: #ffffff;
-  line-height: 29.47px;
+  line-height: var(--qmt-line-height-2xl, 32px);
   margin-bottom: 4px;
   transition: opacity 0.2s ease;
 }
@@ -626,10 +626,10 @@ const handleSelectYear = (year: number) => {
 }
 
 .sidebar-picker-toggle-pill--days .pill-label-text {
-  font-size: 10.31px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
-  line-height: 14.73px;
-  letter-spacing: 0.07px;
+  line-height: var(--qmt-line-height-xs, 18px);
+  letter-spacing: 0;
 }
 
 .sidebar-picker-toggle-pill--months .pill-label-text,
@@ -690,8 +690,8 @@ const handleSelectYear = (year: number) => {
   flex: 1 0 0;
   min-width: 1px;
   text-align: center;
-  font-size: 11.79px;
-  line-height: 17.68px;
+  font-size: var(--qmt-font-size-xs, 12px);
+  line-height: var(--qmt-line-height-xs, 18px);
   font-weight: 400;
 }
 

@@ -123,6 +123,9 @@ const tableColumns = ref<ColumnDef[]>([
 const sortOptions: SortOption[] = [
   { key: 'priority', label: 'Priority (Highest First)' },
   { key: 'assigned_unit', label: 'Buying Desk' },
+  { key: 'category', label: 'Spend Category' },
+  { key: 'origin', label: 'Sourcing Origin' },
+  { key: 'requesting_entity', label: 'Requesting Branch' },
   { key: 'default_buyer', label: 'Default Buyer' },
   { key: 'floor_amount', label: 'Floor Amount' },
   { key: 'ceiling_amount', label: 'Ceiling Amount' },
@@ -666,12 +669,12 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
         <div class="detail-grid-3">
           <div class="detail-field">
             <span class="detail-label">Minimum Floor Requisition Value</span>
-            <span class="detail-value text-bold">{{ formatCurrency(inspectingRule.minimum_amount) }}</span>
+            <span class="detail-value text-bold"><MoneyValue :value="formatCurrency(inspectingRule.minimum_amount)" /></span>
           </div>
           <div class="detail-field">
             <span class="detail-label">Maximum Ceiling Requisition Value</span>
             <span class="detail-value text-bold">
-              {{ inspectingRule.maximum_amount !== null ? formatCurrency(inspectingRule.maximum_amount) : 'Unlimited (Open Ceiling)' }}
+              <MoneyValue :value="inspectingRule.maximum_amount !== null ? formatCurrency(inspectingRule.maximum_amount) : 'Unlimited (Open Ceiling)'" />
             </span>
           </div>
           <div class="detail-field">
@@ -1017,13 +1020,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
               <!-- Floor Amount -->
               <td v-if="isColumnVisible('floor_amount')">
-                <span class="td-amount-bold">{{ formatCurrency(item.minimum_amount) }}</span>
+                <span class="td-amount-bold"><MoneyValue :value="formatCurrency(item.minimum_amount)" /></span>
               </td>
 
               <!-- Ceiling Amount -->
               <td v-if="isColumnVisible('ceiling_amount')">
                 <span v-if="item.maximum_amount !== null" class="td-amount-bold">
-                  {{ formatCurrency(item.maximum_amount) }}
+                  <MoneyValue :value="formatCurrency(item.maximum_amount)" />
                 </span>
                 <BaseBadge v-else size="sm" color="blue">
                   Unlimited
@@ -1080,7 +1083,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="openDetailView(item)"
                     >
                       <Eye :size="14" class="menu-item-icon" />
-                      <span>View Rule Details</span>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
@@ -1088,7 +1091,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="openEditModal(item)"
                     >
                       <Edit2 :size="14" class="menu-item-icon" />
-                      <span>Quick Edit Rule</span>
+                      <span>Quick Edit</span>
                     </button>
                     <button
                       type="button"
@@ -1096,25 +1099,25 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="() => { closeActionMenu(); router.push({ path: '/procurement/assignment-rules/create', query: { editId: item.id } }); }"
                     >
                       <Layers :size="14" class="menu-item-icon" />
-                      <span>Full Editor Mode</span>
+                      <span>Full Editor</span>
                     </button>
                     <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-menu-item"
+                      class="dropdown-menu-item qmt-menu-lifecycle"
+                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleState(item)"
                     >
                       <Check :size="14" class="menu-item-icon" />
-                      <span>{{ item.state === 'active' ? 'Deactivate Rule' : 'Activate Rule' }}</span>
+                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-menu-item text-danger"
+                      class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDelete(item)"
                     >
                       <Trash2 :size="14" class="menu-item-icon" />
-                      <span>Delete Rule</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -1268,7 +1271,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table thead tr {
@@ -1281,7 +1284,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   font-size: 12px;
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   user-select: none;
 }
 
@@ -1350,13 +1353,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .table-name-primary {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .buyer-table-cell {
@@ -1368,18 +1371,18 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .table-buyer-name {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-category-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
 }
 
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .tertiary-italic {
@@ -1391,7 +1394,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .td-amount-bold {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   white-space: nowrap;
 }
 
@@ -1447,7 +1450,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -1506,7 +1509,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .empty-state-subtext {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1557,7 +1560,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .detail-code {
   font-size: 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .detail-badges {

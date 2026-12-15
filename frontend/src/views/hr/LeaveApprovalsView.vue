@@ -635,7 +635,7 @@ const formatDateRange = (start: string, end: string) => {
             @click="handleReject"
           >
             <X :size="14" />
-            <span>Reject Request</span>
+            <span>Reject</span>
           </button>
 
           <button
@@ -644,7 +644,7 @@ const formatDateRange = (start: string, end: string) => {
             @click="handleApprove"
           >
             <Check :size="14" />
-            <span>Approve Leave</span>
+            <span>Approve</span>
           </button>
         </div>
       </div>
@@ -724,17 +724,17 @@ const formatDateRange = (start: string, end: string) => {
 .table-emp-name {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-emp-code {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: 12.5px;
+  color: var(--alias-color-text-secondary, #404040) !important;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .workflow-stage-text {
@@ -773,10 +773,10 @@ const formatDateRange = (start: string, end: string) => {
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 1000;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .modal-container {
@@ -787,6 +787,7 @@ const formatDateRange = (start: string, end: string) => {
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
 }
 
 .modal-header-clean {
@@ -798,7 +799,7 @@ const formatDateRange = (start: string, end: string) => {
 
 .modal-title-clean {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -854,13 +855,13 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .candidate-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .candidate-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -872,12 +873,12 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .balance-badge-label {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .balance-badge-val {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -920,7 +921,7 @@ const formatDateRange = (start: string, end: string) => {
 
 .reason-quote-label {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 2px;
 }
@@ -962,7 +963,7 @@ const formatDateRange = (start: string, end: string) => {
   border: 1px solid #fee2e2;
   background-color: var(--alias-color-background-error-surface, #fef2f2);
   color: #e11d48;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -982,7 +983,7 @@ const formatDateRange = (start: string, end: string) => {
   border: none;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;

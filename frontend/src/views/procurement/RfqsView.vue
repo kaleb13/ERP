@@ -791,7 +791,7 @@ const bulkDelete = async () => {
   padding: 0 12px 0 36px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
   font-size: 13.5px;
   font-family: inherit;
@@ -1061,7 +1061,7 @@ const bulkDelete = async () => {
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-actions,

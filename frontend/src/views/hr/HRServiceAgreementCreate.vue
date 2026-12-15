@@ -566,7 +566,7 @@ const handleClear = () => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -587,7 +587,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -610,7 +610,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -668,14 +668,14 @@ const handleClear = () => {
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -749,7 +749,7 @@ const handleClear = () => {
   width: 100%;
   padding: 12px 14px;
   border: none;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
@@ -766,7 +766,7 @@ const handleClear = () => {
 }
 
 .char-counter {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

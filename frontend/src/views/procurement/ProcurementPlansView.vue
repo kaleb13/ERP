@@ -438,7 +438,7 @@ const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => 
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Plan & Versions',
+      label: 'View',
       icon: Eye,
       onClick: () => goToDetail(plan)
     }
@@ -447,7 +447,7 @@ const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => 
   if (isMutable) {
     items.push({
       key: 'edit',
-      label: 'Edit Plan',
+      label: 'Edit',
       icon: Edit2,
       onClick: () => goToEdit(plan)
     });
@@ -456,7 +456,7 @@ const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => 
   if (canRevise) {
     items.push({
       key: 'revise',
-      label: 'Update (New Version)',
+      label: 'New Version',
       icon: GitBranch,
       onClick: () => goToRevise(plan)
     });
@@ -472,7 +472,7 @@ const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => 
     { key: 'div', divider: true },
     {
       key: 'delete',
-      label: 'Delete Plan',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       onClick: () => handleDelete(plan)
@@ -664,7 +664,7 @@ const getFilterUnitOptions = computed(() => [
 
             <td v-if="isColumnVisible('estimated_total')" class="td-right">
               <span class="cell-amount-text">
-                {{ formatCurrencyETB(getPlanTotalEstimatedAmount(plan.id), plan.currency_id) }}
+                <MoneyValue :value="formatCurrencyETB(getPlanTotalEstimatedAmount(plan.id), plan.currency_id)" />
               </span>
             </td>
 
@@ -831,7 +831,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -865,7 +865,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -892,7 +892,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .cell-secondary-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -902,8 +902,8 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-stack {
@@ -913,7 +913,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .cell-amount-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -960,14 +960,14 @@ const getFilterUnitOptions = computed(() => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

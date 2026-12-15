@@ -1266,7 +1266,7 @@ const bankAccountsColumns: DynamicTableColumn[] = [
   { key: 'account_holder_name', label: 'Account Holder Name', type: 'text', minWidth: '160px' },
   { key: 'branch_name', label: 'Branch Name', type: 'text', minWidth: '140px' },
   { key: 'split_percent', label: 'Split Share (%)', type: 'number', width: '110px' },
-  { key: 'is_primary', label: 'Primary', type: 'checkbox', width: '80px', align: 'center' }
+  { key: 'is_primary', label: 'Primary', type: 'checkbox', width: '100px', align: 'center' }
 ];
 
 const fieldOfStudyOptions = [
@@ -1448,7 +1448,7 @@ const priorWorkExperiencesColumns: DynamicTableColumn[] = [
   },
   { key: 'start_date', label: 'Start Date', type: 'date', minWidth: '130px' },
   { key: 'end_date', label: 'End Date', type: 'date', minWidth: '130px' },
-  { key: 'is_relevant', label: 'Role Relevant', type: 'switch', width: '130px', align: 'center' }
+  { key: 'is_relevant', label: 'Role Relevant', type: 'checkbox', width: '130px', align: 'center' }
 ];
 
 const technicalSkillsColumns: DynamicTableColumn[] = [
@@ -1509,7 +1509,7 @@ const spokenLanguagesColumns: DynamicTableColumn[] = [
   { 
     key: 'is_native', 
     label: 'Mother Tongue', 
-    type: 'switch', 
+    type: 'checkbox', 
     width: '130px', 
     align: 'center' 
   }
@@ -3230,7 +3230,7 @@ onUnmounted(() => {
             <template #cell-amount="{ row }">
               <div class="relative flex items-center">
                 <input type="number" v-model="row.amount" class="cell-inline-input pr-9" />
-                <span class="absolute right-2 text-[11px] font-semibold text-neutral-400 select-none pointer-events-none">
+                <span class="absolute right-2 text-qmt-xs font-semibold text-neutral-400 select-none pointer-events-none">
                   {{ row.calc_type === 'Percentage of Basic' ? '%' : 'ETB' }}
                 </span>
               </div>
@@ -3817,7 +3817,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .bc-home-icon {
@@ -3902,7 +3902,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -3930,7 +3930,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -3950,7 +3950,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -3991,7 +3991,7 @@ onUnmounted(() => {
   cursor: pointer;
   user-select: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   transition: background-color 0.15s ease;
@@ -4031,14 +4031,14 @@ onUnmounted(() => {
 }
 
 .sub-section-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 2px;
 }
 
 .sub-section-desc {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 10px;
 }
@@ -4081,7 +4081,7 @@ onUnmounted(() => {
 }
 
 .no-media-text {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-top: 3px;
   font-weight: 500;
@@ -4104,7 +4104,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4144,7 +4144,7 @@ onUnmounted(() => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -4167,7 +4167,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4192,7 +4192,7 @@ onUnmounted(() => {
 }
 
 .section-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 12px;
@@ -4207,7 +4207,7 @@ onUnmounted(() => {
 }
 
 .field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   user-select: none;
@@ -4247,7 +4247,7 @@ onUnmounted(() => {
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   user-select: none;
   cursor: pointer;
@@ -4263,7 +4263,7 @@ onUnmounted(() => {
   border: none;
   outline: none;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   font-family: inherit;
@@ -4308,13 +4308,13 @@ onUnmounted(() => {
   height: 100%;
   border: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
 }
 
 .gc-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-hover, #f5f5f5);
@@ -4362,7 +4362,7 @@ onUnmounted(() => {
 }
 
 .child-sub-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
@@ -4518,12 +4518,12 @@ onUnmounted(() => {
 }
 
 .sig-upload-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-upload-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4540,7 +4540,7 @@ onUnmounted(() => {
 }
 
 .sig-replace-link {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
 }
@@ -4598,7 +4598,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   transition: all 0.1s ease;
 }
 .tb-btn:hover {
@@ -4616,7 +4616,7 @@ onUnmounted(() => {
   padding: 12px;
   border: none;
   outline: none;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -4624,7 +4624,7 @@ onUnmounted(() => {
 
 .wysiwyg-status-bar {
   padding: 6px 12px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
@@ -4643,7 +4643,7 @@ onUnmounted(() => {
 }
 
 .gross-package-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -4669,7 +4669,7 @@ onUnmounted(() => {
 }
 
 .benchmark-line-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4729,7 +4729,7 @@ onUnmounted(() => {
 .child-td-empty {
   padding: 34px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -4748,7 +4748,7 @@ onUnmounted(() => {
 
 .child-td {
   padding: 4px 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -4767,7 +4767,7 @@ onUnmounted(() => {
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .child-td-col-icon {
@@ -4842,7 +4842,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -4896,7 +4896,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -4945,7 +4945,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4998,7 +4998,7 @@ onUnmounted(() => {
   font-size: 12px;
   font-weight: 500;
   border-radius: 9999px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .btn-delete-address-card {
@@ -5039,7 +5039,7 @@ onUnmounted(() => {
 }
 
 .address-field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -5048,7 +5048,7 @@ onUnmounted(() => {
 .address-field-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5066,7 +5066,7 @@ onUnmounted(() => {
 .address-field-input {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5081,7 +5081,7 @@ onUnmounted(() => {
 }
 
 .address-field-hint {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
   line-height: 1.4;
@@ -5107,7 +5107,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -5130,7 +5130,7 @@ onUnmounted(() => {
 }
 
 .field-hint-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -5177,7 +5177,7 @@ onUnmounted(() => {
 }
 
 .safeguard-tile-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -5207,7 +5207,7 @@ onUnmounted(() => {
   height: 32px;
   padding: 0 14px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -5281,7 +5281,7 @@ onUnmounted(() => {
 }
 
 .compact-prompt-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -5291,7 +5291,7 @@ onUnmounted(() => {
 }
 
 .compact-format-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 7px;
@@ -5301,7 +5301,7 @@ onUnmounted(() => {
 }
 
 .compact-browse-pill {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -5323,7 +5323,7 @@ onUnmounted(() => {
 }
 
 .compact-attached-name {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
@@ -5340,7 +5340,7 @@ onUnmounted(() => {
 }
 
 .compact-action-btn {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: transparent;
@@ -5361,9 +5361,9 @@ onUnmounted(() => {
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .row-modal-container {
@@ -5371,7 +5371,7 @@ onUnmounted(() => {
   border-radius: 16px;
   width: 100%;
   max-width: 760px;
-  max-height: 88vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
@@ -5400,7 +5400,7 @@ onUnmounted(() => {
 
 .row-modal-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -5444,14 +5444,14 @@ onUnmounted(() => {
 }
 
 .modal-form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -5460,7 +5460,7 @@ onUnmounted(() => {
 .modal-form-input {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5476,7 +5476,7 @@ onUnmounted(() => {
 .modal-form-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5492,7 +5492,7 @@ onUnmounted(() => {
 
 .modal-form-textarea {
   padding: 8px 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5509,7 +5509,7 @@ onUnmounted(() => {
 }
 
 .modal-form-help {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }
@@ -5536,7 +5536,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -5596,7 +5596,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -5642,7 +5642,7 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -5711,7 +5711,7 @@ onUnmounted(() => {
 }
 
 .field-checkbox-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
@@ -5725,7 +5725,7 @@ onUnmounted(() => {
 
 /* ─── Dynamic Position Guarantee Requirement Alerts & Badges ─── */
 .tile-guarantee-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
@@ -5765,12 +5765,12 @@ onUnmounted(() => {
   gap: 8px;
 }
 .banner-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
 .banner-role-tag {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);

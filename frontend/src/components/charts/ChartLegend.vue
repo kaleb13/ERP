@@ -82,7 +82,7 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   cursor: default;

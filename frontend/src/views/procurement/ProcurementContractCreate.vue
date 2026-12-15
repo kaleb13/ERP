@@ -19,6 +19,7 @@ import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -98,6 +99,7 @@ type ContractCreateTab = 'details' | 'lines' | 'milestones' | 'clauses' | 'signa
 const activeTab = ref<ContractCreateTab>('details');
 const fieldErrors = ref<Record<string, string>>({});
 const isSaved = ref(Boolean(existingContract.value));
+const isDraftState = ref(Boolean(existingContract.value && existingContract.value.status === 'draft'));
 
 const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
@@ -952,7 +954,7 @@ const milestoneColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'is_payment_trigger',
     label: 'Payment Trigger',
-    type: 'switch',
+    type: 'checkbox',
     width: '135px',
     disabled: isLockedNonDraft.value
   }
@@ -968,14 +970,14 @@ const clauseColumns = computed<DynamicTableColumn[]>(() => [
     minWidth: '210px',
     disabled: (row) => isLockedNonDraft.value || isClauseRowMandatory(row)
   },
-  { key: 'is_modified', label: 'Modified', type: 'switch', width: '115px', disabled: true }
+  { key: 'is_modified', label: 'Modified', type: 'checkbox', width: '115px', disabled: true }
 ]);
 
 const signatoryColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'signer_name', label: 'Signer Name', type: 'text', disabled: isLockedNonDraft.value },
   { key: 'signer_title', label: 'Title / Role', type: 'text', disabled: isLockedNonDraft.value },
   { key: 'side', label: 'Side', type: 'select', options: signatorySideOptions, disabled: isLockedNonDraft.value },
-  { key: 'is_required', label: 'Required', type: 'switch', width: '115px', disabled: isLockedNonDraft.value }
+  { key: 'is_required', label: 'Required', type: 'checkbox', width: '115px', disabled: isLockedNonDraft.value }
 ]);
 
 // ─── Inline & Expand-Modal Sync Helpers ─────────────────────────────────────
@@ -1441,6 +1443,7 @@ const persistContract = (saveAsDraft: boolean) => {
     rec.clauses = builtClauses;
     rec.signatories = builtSignatories;
 
+    isDraftState.value = saveAsDraft;
     isSaved.value = true;
     toast.success(`Saved changes to ${rec.contract_number}.`);
     router.push(`/procurement/contracts/${rec.id}`);
@@ -1521,6 +1524,7 @@ const persistContract = (saveAsDraft: boolean) => {
   };
 
   procurementContractsStore.value.unshift(newContract);
+  isDraftState.value = saveAsDraft;
   isSaved.value = true;
   toast.success(
     saveAsDraft
@@ -1547,7 +1551,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" :is-draft="existingContract?.status === 'draft'" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1706,7 +1710,12 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :teleport="true"
             @update:model-value="clearError('contract_owner_employee_id')"
           />
+        </div>
+      </div>
 
+      <!-- Card 2: Important Commercial Terms, Contract Value & Schedule (3-Per-Row) -->
+      <div class="form-card">
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
@@ -1764,6 +1773,44 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           />
 
           <FormInput
+            :model-value="form.termination_notice_days"
+            type="number"
+            :min="0"
+            label="Termination Notice (Days)"
+            :disabled="isLockedNonDraft"
+            @update:model-value="(v) => (form.termination_notice_days = v === '' ? 0 : Number(v))"
+          />
+        </div>
+
+        <FormCheckboxCard
+          v-model="form.auto_renew"
+          :expand-when-checked="true"
+          label="Auto-Renew Contract"
+          description="Automatically renews at term expiry unless prior written notice is issued."
+          :disabled="isLockedNonDraft"
+        >
+          <FormInput
+            :model-value="form.renewal_notice_days"
+            type="number"
+            :min="1"
+            label="Renewal Notice Window (Days)"
+            :error="fieldErrors.renewal_notice_days"
+            :required="form.auto_renew"
+            :disabled="isLockedNonDraft"
+            @update:model-value="
+              (v) => {
+                form.renewal_notice_days = v === '' ? 0 : Number(v);
+                clearError('renewal_notice_days');
+              }
+            "
+          />
+        </FormCheckboxCard>
+      </div>
+
+      <!-- Collapsed by Default: Optional Advance, Retention & Defect Liability -->
+      <BaseCollapsible title="Advance Payment, Retention & Defect Liability" :default-open="false" radius="md">
+        <div class="form-grid-3">
+          <FormInput
             :model-value="form.advance_percent"
             type="number"
             :min="0"
@@ -1808,57 +1855,30 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             label="Defect Liability Ends"
             :disabled="true"
           />
-
-          <FormInput
-            :model-value="form.termination_notice_days"
-            type="number"
-            :min="0"
-            label="Termination Notice (Days)"
-            :disabled="isLockedNonDraft"
-            @update:model-value="(v) => (form.termination_notice_days = v === '' ? 0 : Number(v))"
-          />
         </div>
-
-        <FormCheckboxCard
-          v-model="form.auto_renew"
-          :expand-when-checked="true"
-          label="Auto-Renew Contract"
-          description="Automatically renews at term expiry unless prior written notice is issued."
-          :disabled="isLockedNonDraft"
-        >
-          <FormInput
-            :model-value="form.renewal_notice_days"
-            type="number"
-            :min="1"
-            label="Renewal Notice Window (Days)"
-            :error="fieldErrors.renewal_notice_days"
-            :required="form.auto_renew"
-            :disabled="isLockedNonDraft"
-            @update:model-value="
-              (v) => {
-                form.renewal_notice_days = v === '' ? 0 : Number(v);
-                clearError('renewal_notice_days');
-              }
-            "
-          />
-        </FormCheckboxCard>
-      </div>
+      </BaseCollapsible>
     </div>
 
     <!-- TAB 2: CONTRACT LINES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            {{
-              isAwardLinked
-                ? 'Lines inherited from Award Recommendation'
-                : 'Contracted items, rates, and lead times'
-            }}
-          </span>
-          <span class="subtable-total tabular-nums">
-            Lines Total: {{ formatCurrency(linesTotalValue, activeCurrencyCode) }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Contract Line Items</h2>
+            <p class="subtable-desc">
+              {{
+                isAwardLinked
+                  ? 'Lines inherited from Award Recommendation with agreed unit prices and schedules.'
+                  : 'Define contracted items, agreed unit rates, tax treatment, and delivery lead times.'
+              }}
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Lines Total</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatCurrency(linesTotalValue, activeCurrencyCode)" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -1873,7 +1893,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         >
           <template #cell-line_value="{ row }">
             <span class="cell-readonly-amount tabular-nums">
-              {{ formatCurrency(Number(row.line_value || 0), activeCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(Number(row.line_value || 0), activeCurrencyCode)" />
             </span>
           </template>
 
@@ -1969,12 +1989,18 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-show="activeTab === 'milestones'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">Payment-trigger and delivery milestones</span>
-          <span class="subtable-total tabular-nums">
-            Scheduled: {{ formatCurrency(milestonesTotalValue, activeCurrencyCode) }} ({{
-              milestonesTotalPercent
-            }}%)
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Payment &amp; Delivery Milestones</h2>
+            <p class="subtable-desc">
+              Define deliverable milestones, target completion dates, and payment-trigger percentages.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Scheduled</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatCurrency(milestonesTotalValue, activeCurrencyCode)" /> ({{ milestonesTotalPercent }}%)
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -2041,7 +2067,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
               <FormCheckbox
                 :model-value="Boolean(row.is_payment_trigger)"
-                label="Payment Trigger (Milestone acceptance permits supplier invoicing)"
+                label="Payment Trigger"
+                description="Milestone acceptance permits supplier invoicing against this contract."
                 :disabled="isLockedNonDraft"
                 @update:model-value="(v) => onChange('is_payment_trigger', Boolean(v))"
               />
@@ -2062,6 +2089,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- TAB 4: CLAUSES (Always ≥1 Default / Mandatory Row) -->
     <div v-show="activeTab === 'clauses'" class="tab-stack">
       <div class="subtable-card">
+        <div class="subtable-summary-bar">
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Contract Clauses</h2>
+            <p class="subtable-desc">
+              Standard legal library clauses and negotiated deviations governing this agreement.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Clauses</span>
+            <span class="subtable-stat-value tabular-nums">{{ clauses.length }}</span>
+          </div>
+        </div>
+
         <BaseAlert
           v-if="missingMandatoryClauses.length > 0"
           type="subtle"
@@ -2162,9 +2202,16 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-show="activeTab === 'signatories'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            Supplier representatives and witnesses required to execute this contract
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Contract Signatories</h2>
+            <p class="subtable-desc">
+              Authorized buyer and supplier representatives required to execute this contract.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Signatories</span>
+            <span class="subtable-stat-value tabular-nums">{{ signatories.length }}</span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -2204,7 +2251,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               </div>
               <FormCheckbox
                 :model-value="Boolean(row.is_required)"
-                label="Required Signatory (Must execute before contract activates)"
+                label="Required Signatory"
+                description="Signatory must execute the contract before it can activate."
                 :disabled="isLockedNonDraft"
                 @update:model-value="(v) => onChange('is_required', Boolean(v))"
               />
@@ -2222,7 +2270,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .create-header-bar {
@@ -2291,19 +2339,50 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-summary-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.subtable-caption {
-  font-size: 13px;
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-desc {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.subtable-total {
-  font-size: 13px;
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2311,7 +2390,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 .cell-readonly-amount {
   display: inline-block;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

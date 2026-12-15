@@ -248,30 +248,9 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </AppBreadcrumb>
 
       <div
-        v-if="scorecard && status !== 'cancelled'"
+        v-if="scorecard && (status === 'draft' || status === 'approved')"
         class="top-bar-actions"
       >
-        <template v-if="['calculated', 'reviewed', 'approved', 'published'].includes(status)">
-          <AppButton
-            v-if="linkedActions.length > 0"
-            variant="secondary-gray"
-            size="sm"
-            @click="router.push(`/procurement/improvement-actions/${linkedActions[0].id}`)"
-          >
-            Open {{ linkedActions[0].code }}
-            <template #icon-right><ExternalLink :size="14" /></template>
-          </AppButton>
-          <AppButton
-            v-else
-            variant="secondary-gray"
-            size="sm"
-            @click="showImprovementDrawer = true"
-          >
-            <template #icon-left><Plus :size="14" /></template>
-            Raise Improvement Action
-          </AppButton>
-        </template>
-
         <AppButton
           v-if="status === 'draft'"
           variant="primary"
@@ -343,18 +322,50 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             </div>
           </div>
 
-          <!-- Mandatory Low-Band Warning (Nested inside KPI card — never floating on canvas) -->
-          <div v-if="band?.requires_improvement_action" class="lines-alert-pad">
+          <!-- Mandatory Low-Band / Linked Improvement Action Alert (Action strictly inside #button) -->
+          <div v-if="band?.requires_improvement_action || linkedActions.length > 0" class="lines-alert-pad">
             <BaseAlert
               type="subtle"
               :status="linkedActions.length > 0 ? 'info' : 'warning'"
               :title="linkedActions.length > 0 ? 'Improvement Action Linked' : 'Mandatory Improvement Action Required'"
               :description="
                 linkedActions.length > 0
-                  ? `${linkedActions.map((a) => a.code).join(', ')} tracked for this rating band (${band.consequence}).`
-                  : band.consequence
+                  ? `${linkedActions.map((a) => a.code).join(', ')} tracked for this scorecard${band?.consequence ? ` (${band.consequence})` : ''}.`
+                  : band?.consequence || 'Raise a corrective improvement action for this rating band.'
               "
-            />
+            >
+              <template #title-badge>
+                <BaseBadge :color="linkedActions.length > 0 ? 'blue' : 'warning'" size="sm">
+                  {{ linkedActions.length > 0 ? linkedActions[0].code : 'Action Required' }}
+                </BaseBadge>
+              </template>
+              <template
+                v-if="
+                  linkedActions.length > 0 ||
+                  ['calculated', 'reviewed', 'approved', 'published'].includes(status)
+                "
+                #button
+              >
+                <AppButton
+                  v-if="linkedActions.length > 0"
+                  variant="secondary-gray"
+                  size="sm"
+                  @click="router.push(`/procurement/improvement-actions/${linkedActions[0].id}`)"
+                >
+                  Open {{ linkedActions[0].code }}
+                  <template #icon-right><ExternalLink :size="14" /></template>
+                </AppButton>
+                <AppButton
+                  v-else
+                  variant="secondary-gray"
+                  size="sm"
+                  @click="showImprovementDrawer = true"
+                >
+                  <template #icon-left><Plus :size="14" /></template>
+                  Raise Improvement Action
+                </AppButton>
+              </template>
+            </BaseAlert>
           </div>
 
           <table class="erp-table">
@@ -528,11 +539,11 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .detail-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 16px; overflow: hidden; }
 .empty-detail-card { padding: 48px 24px; text-align: center; }
 .empty-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.empty-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--alias-color-text-tertiary, #737373); }
+.empty-sub { margin: 6px 0 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .hero-card { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .hero-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hero-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.hero-meta { font-size: 13px; color: var(--alias-color-text-tertiary, #737373); }
+.hero-meta { font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .hero-right { display: flex; align-items: center; gap: 16px; }
 .hero-meta-grid { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .meta-pair { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
@@ -540,25 +551,25 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .meta-value { font-size: 14px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
 .meta-value-accent { color: var(--alias-color-text-brand-primary, #0b529c); }
 .card-heading { display: flex; flex-direction: column; gap: 4px; }
-.card-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.card-subtitle { margin: 0; font-size: 13px; color: var(--alias-color-text-tertiary, #737373); }
+.card-title { margin: 0; font-size: var(--qmt-font-size-md, 16px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.card-subtitle { margin: 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .detail-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; }
 .detail-field { display: flex; flex-direction: column; gap: 4px; }
 .detail-label { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
-.detail-value { font-size: 13.5px; font-weight: 500; color: var(--alias-color-text-secondary, #404040); }
+.detail-value { font-size: var(--qmt-font-size-sm, 14px); font-weight: 500; color: var(--alias-color-text-secondary, #404040); }
 .alert-stack { display: flex; flex-direction: column; gap: 12px; }
 .table-card-header { padding: 18px 20px 12px; }
 .lines-alert-pad { padding: 0 20px 14px; }
 .notes-stack { display: flex; flex-direction: column; gap: 10px; }
 .erp-table { width: 100%; border-collapse: collapse; }
 .erp-table th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
-.erp-table td { padding: 14px 16px; font-size: 13.5px; color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
+.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
 .erp-row:last-child td { border-bottom: none; }
-.th-right, .td-right { text-align: right; }
+.th-right, .td-right { text-align: left; }
 .cell-stack { display: flex; flex-direction: column; gap: 2px; }
-.cell-primary { font-size: 13.5px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.cell-primary { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .cell-sub { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
-.cell-muted { color: var(--alias-color-text-tertiary, #737373); }
+.cell-muted { color: var(--alias-color-text-secondary, #404040); }
 .numeric-cell { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--alias-color-text-secondary, #404040); }
 .card-accordion-header { padding: 16px 24px; display: flex; align-items: center; justify-content: flex-start; gap: 4px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); transition: background-color 0.15s ease; }
 .card-accordion-header:hover { background-color: var(--alias-color-background-primary, #fafafa); }
@@ -579,7 +590,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .timeline-dot.latest { background-color: var(--alias-color-icon-secondary, #404040); }
 .timeline-line { width: 1px; flex: 1; background-color: var(--alias-color-background-tertiary, #e5e5e5); margin: 8px 0; min-height: 24px; }
 .activity-body { flex: 1; min-width: 0; padding-bottom: 20px; }
-.activity-text { margin: 0; font-size: 15px; line-height: 25px; color: var(--alias-color-text-tertiary, #737373); }
+.activity-text { margin: 0; font-size: var(--qmt-font-size-md, 16px); line-height: 25px; color: var(--alias-color-text-tertiary, #737373); }
 .activity-text strong { color: var(--alias-color-text-secondary, #404040); font-weight: 600; }
 .activity-inline-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 .activity-row:hover .activity-inline-actions, .activity-row:focus-within .activity-inline-actions { opacity: 1; pointer-events: auto; }

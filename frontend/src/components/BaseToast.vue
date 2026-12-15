@@ -274,7 +274,7 @@ const toastClasses = computed(() => [
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -285,7 +285,7 @@ const toastClasses = computed(() => [
   border: none;
   background: transparent;
   color: var(--_toast-desc-fg);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
 }

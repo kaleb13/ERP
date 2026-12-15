@@ -429,17 +429,17 @@ const formatCurrency = (val: number) => {
                       <div v-if="activeActionMenuId === item.id" class="action-dropdown-popup">
                         <button type="button" class="action-item" @click="goToDetail(item.id)">
                           <Eye :size="13" />
-                          <span>View Encashment Details</span>
+                          <span>View</span>
                         </button>
 
                         <template v-if="item.request_state === 'pending'">
                           <button type="button" class="action-item text-green" @click="handleApprove(item)">
                             <Check :size="13" />
-                            <span>Approve Encashment</span>
+                            <span>Approve</span>
                           </button>
                           <button type="button" class="action-item text-red" @click="handleReject(item)">
                             <X :size="13" />
-                            <span>Reject Request</span>
+                            <span>Reject</span>
                           </button>
                         </template>
                       </div>
@@ -559,7 +559,7 @@ const formatCurrency = (val: number) => {
 .filter-select {
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -581,7 +581,7 @@ const formatCurrency = (val: number) => {
   padding: 0 16px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border: none;
   border-radius: 8px;
@@ -634,7 +634,7 @@ const formatCurrency = (val: number) => {
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -672,14 +672,14 @@ const formatCurrency = (val: number) => {
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 /* Text Hierarchy */
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373) !important;
+  color: var(--alias-color-text-secondary, #404040) !important;
 }
 .td-amount-bold {
   font-weight: 600;
@@ -749,7 +749,7 @@ const formatCurrency = (val: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -781,7 +781,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -813,16 +813,16 @@ const formatCurrency = (val: number) => {
   gap: 2px;
 }
 .quick-staff-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .quick-staff-role {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .quick-staff-quota {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 

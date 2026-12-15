@@ -11,11 +11,11 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import {
   Search, Filter, ArrowUpDown, ChevronDown,
   Maximize
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import BasePagination from './BasePagination.vue';
 import FormCheckbox from './FormCheckbox.vue';
 import IconColumnSolid from './IconColumnSolid.vue';
@@ -103,6 +103,15 @@ const showFilterPanel = ref(false);
 // Dropdowns
 const showSortDropdown = ref(false);
 const showColumnsDropdown = ref(false);
+const sortBtnRef = ref<HTMLElement | null>(null);
+const sortMenuRef = ref<HTMLElement | null>(null);
+const columnsBtnRef = ref<HTMLElement | null>(null);
+const columnsMenuRef = ref<HTMLElement | null>(null);
+const sortMenuStyle = ref<Record<string, string>>({});
+const columnsMenuStyle = ref<Record<string, string>>({});
+
+// Fallback to first sort option when caller omits an initial sort key
+const activeSortKey = computed(() => props.currentSort || props.sortOptions[0]?.key || '');
 
 // Fullscreen
 const isFullscreen = ref(false);
@@ -111,8 +120,57 @@ const toggleFullscreen = () => {
   isFullscreen.value = !isFullscreen.value;
 };
 
+const positionDropdown = (
+  triggerEl: HTMLElement | null,
+  menuEl: HTMLElement | null,
+  alignRight = false,
+  fallbackWidth = 210
+): Record<string, string> => {
+  if (!triggerEl || typeof window === 'undefined') return {};
+  const triggerRect = triggerEl.getBoundingClientRect();
+  const menuWidth = menuEl?.offsetWidth || fallbackWidth;
+  const menuHeight = menuEl?.offsetHeight || 220;
+  const gap = 6;
+  const edgePad = 8;
+
+  let left = alignRight ? triggerRect.right - menuWidth : triggerRect.left;
+  left = Math.max(edgePad, Math.min(left, window.innerWidth - menuWidth - edgePad));
+
+  let top = triggerRect.bottom + gap;
+  if (top + menuHeight > window.innerHeight - edgePad && triggerRect.top - gap - menuHeight >= edgePad) {
+    top = triggerRect.top - gap - menuHeight;
+  }
+
+  return {
+    position: 'fixed',
+    top: `${Math.round(top)}px`,
+    left: `${Math.round(left)}px`,
+    zIndex: '99999'
+  };
+};
+
+const openSortPopover = async () => {
+  const next = !showSortDropdown.value;
+  showColumnsDropdown.value = false;
+  showSortDropdown.value = next;
+  if (next) {
+    await nextTick();
+    sortMenuStyle.value = positionDropdown(sortBtnRef.value, sortMenuRef.value, false, 210);
+  }
+};
+
+const openColumnsPopover = async () => {
+  const next = !showColumnsDropdown.value;
+  showSortDropdown.value = false;
+  showColumnsDropdown.value = next;
+  if (next) {
+    await nextTick();
+    columnsMenuStyle.value = positionDropdown(columnsBtnRef.value, columnsMenuRef.value, true, 224);
+  }
+};
+
 const toggleSort = (key: string) => {
-  if (props.currentSort === key) {
+  if (activeSortKey.value === key) {
     emit('update:sortOrder', props.sortOrder === 'asc' ? 'desc' : 'asc');
   } else {
     emit('update:currentSort', key);
@@ -131,9 +189,34 @@ const closeAllPopovers = () => {
   showColumnsDropdown.value = false;
 };
 
-if (typeof window !== 'undefined') {
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+    closeAllPopovers();
+  }
+};
+
+const handleViewportChange = () => {
+  if (showSortDropdown.value) {
+    sortMenuStyle.value = positionDropdown(sortBtnRef.value, sortMenuRef.value, false, 210);
+  }
+  if (showColumnsDropdown.value) {
+    columnsMenuStyle.value = positionDropdown(columnsBtnRef.value, columnsMenuRef.value, true, 224);
+  }
+};
+
+onMounted(() => {
   window.addEventListener('click', closeAllPopovers);
-}
+  window.addEventListener('keydown', handleKeydown);
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('scroll', handleViewportChange, true);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('click', closeAllPopovers);
+  window.removeEventListener('keydown', handleKeydown);
+  window.removeEventListener('resize', handleViewportChange);
+  window.removeEventListener('scroll', handleViewportChange, true);
+});
 </script>
 
 <template>
@@ -181,31 +264,45 @@ if (typeof window !== 'undefined') {
         <!-- Sort Button & Dropdown -->
         <div v-if="props.showSort && props.sortOptions.length > 0" class="relative-dropdown">
           <button
+            ref="sortBtnRef"
             type="button"
             class="toolbar-btn"
             :class="{ 'btn-open': showSortDropdown }"
-            @click.stop="showSortDropdown = !showSortDropdown; showColumnsDropdown = false;"
+            :aria-expanded="showSortDropdown"
+            aria-haspopup="menu"
+            @click.stop="openSortPopover"
           >
             <ArrowUpDown :size="15" :stroke-width="2.5" class="icon-bold" />
             <span>Sort</span>
             <ChevronDown :size="12" :stroke-width="2.5" class="opacity-60 transition-transform icon-bold" :class="{ 'rotate-180': showSortDropdown }" />
           </button>
 
-          <div v-if="showSortDropdown" class="dropdown-popover sort-popover" @click.stop>
-            <div class="popover-title-text">Sort By</div>
-            <button
-              v-for="opt in props.sortOptions"
-              :key="opt.key"
-              type="button"
-              class="sort-option"
-              @click="toggleSort(opt.key)"
+          <Teleport to="body">
+            <div
+              v-if="showSortDropdown"
+              ref="sortMenuRef"
+              class="qmt-table-dropdown-panel sort-popover"
+              :style="sortMenuStyle"
+              role="menu"
+              @click.stop
             >
-              <span>{{ opt.label }}</span>
-              <span v-if="props.currentSort === opt.key" class="text-blue-600 font-bold ml-auto text-xs">
-                {{ props.sortOrder === 'asc' ? 'A-Z' : 'Z-A' }}
-              </span>
-            </button>
-          </div>
+              <div class="qmt-table-dropdown-section">Sort By</div>
+              <button
+                v-for="opt in props.sortOptions"
+                :key="opt.key"
+                type="button"
+                role="menuitem"
+                class="sort-option"
+                :class="{ 'is-selected': activeSortKey === opt.key }"
+                @click="toggleSort(opt.key)"
+              >
+                <span class="sort-option-label">{{ opt.label }}</span>
+                <span v-if="activeSortKey === opt.key" class="sort-option-dir">
+                  {{ props.sortOrder === 'asc' ? 'A-Z' : 'Z-A' }}
+                </span>
+              </button>
+            </div>
+          </Teleport>
         </div>
 
         <slot name="toolbar-left" />
@@ -215,33 +312,43 @@ if (typeof window !== 'undefined') {
         <!-- Columns Visibility Dropdown -->
         <div v-if="props.showColumns && props.columns.length > 0" class="relative-dropdown">
           <button
+            ref="columnsBtnRef"
             type="button"
             class="icon-toggle-btn"
             :class="{ 'btn-active': showColumnsDropdown }"
             title="Show / Hide Columns"
             aria-label="Show or hide columns"
-            @click.stop="showColumnsDropdown = !showColumnsDropdown; showSortDropdown = false;"
+            :aria-expanded="showColumnsDropdown"
+            @click.stop="openColumnsPopover"
           >
             <IconColumnSolid :size="16" />
           </button>
 
-          <div v-if="showColumnsDropdown" class="dropdown-popover columns-popover" @click.stop>
-            <div class="popover-title-text">Show / Hide Columns</div>
-            <div class="columns-list-container">
-              <div
-                v-for="col in hideableColumns"
-                :key="col.key"
-                class="column-option-item"
-              >
-                <FormCheckbox
-                  :model-value="col.visible !== false"
-                  :label="col.label"
-                  size="sm"
-                  @change="emit('toggleColumn', col.key)"
-                />
+          <Teleport to="body">
+            <div
+              v-if="showColumnsDropdown"
+              ref="columnsMenuRef"
+              class="qmt-table-dropdown-panel columns-popover"
+              :style="columnsMenuStyle"
+              @click.stop
+            >
+              <div class="qmt-table-dropdown-section">Show / Hide Columns</div>
+              <div class="columns-list-container">
+                <div
+                  v-for="col in hideableColumns"
+                  :key="col.key"
+                  class="column-option-item"
+                >
+                  <FormCheckbox
+                    :model-value="col.visible !== false"
+                    :label="col.label"
+                    size="sm"
+                    @change="emit('toggleColumn', col.key)"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </Teleport>
         </div>
 
         <!-- Fullscreen Button -->
@@ -335,10 +442,10 @@ if (typeof window !== 'undefined') {
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 .table-block-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -392,10 +499,10 @@ if (typeof window !== 'undefined') {
   width: 100%;
   height: 40px;
   padding: 0 14px 0 40px;
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: all 0.15s ease;
@@ -413,7 +520,7 @@ if (typeof window !== 'undefined') {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;
@@ -448,7 +555,7 @@ if (typeof window !== 'undefined') {
 .filter-count-badge {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 700;
   padding: 1px 7px;
   border-radius: var(--alias-radius-full, 9999px);
@@ -480,20 +587,18 @@ if (typeof window !== 'undefined') {
   position: relative;
 }
 
-.dropdown-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
-  padding: 12px;
-  z-index: 100;
+.qmt-table-dropdown-panel {
+  position: fixed;
+  background: var(--qmt-dropdown-panel-bg, #ffffff);
+  border: 1px solid var(--qmt-dropdown-panel-border, #e5e5e5);
+  border-radius: var(--qmt-dropdown-panel-radius, 14px);
+  box-shadow: 0 12px 24px -4px var(--qmt-color-shadow-medium, rgba(10, 13, 18, 0.14)), 0 4px 8px -2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
+  padding: var(--qmt-dropdown-panel-padding, 6px);
+  z-index: 99999;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  animation: popIn 0.15s ease-out;
+  gap: var(--qmt-dropdown-item-spacing, 2px);
+  animation: popIn 0.14s ease-out;
 }
 
 @keyframes popIn {
@@ -502,45 +607,72 @@ if (typeof window !== 'undefined') {
 }
 
 .sort-popover {
-  width: 170px;
-  padding: 8px;
+  min-width: 210px;
+  max-width: 280px;
+}
+
+.qmt-table-dropdown-section {
+  padding: 6px var(--qmt-dropdown-item-padding-x, 10px) 4px;
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--qmt-dropdown-section-fg, #737373);
 }
 
 .sort-option {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: var(--qmt-dropdown-item-padding-y, 8px) var(--qmt-dropdown-item-padding-x, 10px);
+  border-radius: var(--qmt-dropdown-item-radius, 8px);
   border: none;
-  background: none;
-  font-size: 13px;
-  color: var(--alias-color-text-secondary, #404040);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--qmt-dropdown-item-fg, #404040);
+  text-align: left;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.sort-option:hover {
-  background: var(--alias-color-background-primary, #fafafa);
-  color: var(--alias-color-text-secondary, #404040);
+.sort-option:hover,
+.sort-option:focus-visible {
+  background: var(--qmt-dropdown-item-bg-hover, #f5f5f5);
+  color: var(--qmt-dropdown-item-fg, #404040);
+  outline: none;
+}
+
+.sort-option.is-selected {
+  background: var(--qmt-dropdown-item-bg-selected, #f5f5f5);
+  font-weight: 600;
+}
+
+.sort-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sort-option-dir {
+  flex: 0 0 auto;
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--qmt-dropdown-item-check, #0b529c);
 }
 
 .columns-popover {
-  right: 0;
-  left: auto !important;
-  width: 220px;
-  padding: 12px 14px;
-}
-
-.popover-title-text {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  min-width: 224px;
+  max-width: 280px;
 }
 
 .columns-list-container {
@@ -574,7 +706,7 @@ if (typeof window !== 'undefined') {
 }
 
 .column-option-item :deep(.qmt-checkbox-label) {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 400;
 }
@@ -647,7 +779,7 @@ if (typeof window !== 'undefined') {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 :deep(.erp-table th) {
@@ -655,7 +787,7 @@ if (typeof window !== 'undefined') {
   padding: var(--qmt-table-head-compact-padding-y, 8px) 16px;
   font-size: var(--qmt-font-size-xs, 12px);
   font-weight: var(--qmt-font-weight-semibold, 600);
-  line-height: var(--qmt-font-line-height-xs, 18px);
+  line-height: var(--qmt-line-height-xs, 18px);
   letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -697,24 +829,24 @@ if (typeof window !== 'undefined') {
 
 :deep(.col-no) {
   width: 50px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 :deep(.col-primary-title) {
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 :deep(.col-secondary-desc) {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.25;
 }
 
 :deep(.col-secondary-text) {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 :deep(.status-pill) {

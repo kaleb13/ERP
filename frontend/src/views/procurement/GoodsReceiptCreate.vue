@@ -57,7 +57,8 @@ const isLockedReceipt = computed(() =>
   Boolean(existingReceipt.value && existingReceipt.value.status !== 'draft')
 );
 
-const isSaved = ref(false);
+const isSaved = ref(Boolean(existingReceipt.value));
+const isDraftState = ref(Boolean(existingReceipt.value && existingReceipt.value.status === 'draft'));
 const activeTab = ref<'details' | 'lines'>('details');
 const docsOpen = ref(false);
 const notesOpen = ref(false);
@@ -558,7 +559,7 @@ watch(
 );
 
 watch([form, linesList, uploadedFiles], () => {
-  isSaved.value = false;
+  if (!isHydrating) isSaved.value = false;
 }, { deep: true });
 
 // ─── 5 Scanning Columns in DynamicSubTable (+ #expand-modal for Secondary Fields) ───
@@ -568,7 +569,8 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     label: 'PO Line',
     type: 'select',
     options: poLineOptions.value,
-    placeholder: 'Select PO line',
+    unique: true,
+    placeholder: 'Select PO Line',
     disabled: isLockedReceipt.value || isDeliveryNoticeSelected.value,
     minWidth: '220px'
   },
@@ -861,6 +863,7 @@ const handleSave = (requestedStatus: 'draft' | 'received') => {
     if (linkedNotice && finalStatus !== 'draft' && ['announced', 'in_transit', 'arrived'].includes(linkedNotice.status)) {
       linkedNotice.status = 'receiving';
     }
+    isDraftState.value = finalStatus === 'draft';
     isSaved.value = true;
     toast.success(`Updated ${r.receipt_number}.`);
     router.push(`/procurement/receipts/${r.id}`);
@@ -924,6 +927,7 @@ const handleSave = (requestedStatus: 'draft' | 'received') => {
   if (linkedNotice && finalStatus !== 'draft' && ['announced', 'in_transit', 'arrived'].includes(linkedNotice.status)) {
     linkedNotice.status = 'receiving';
   }
+  isDraftState.value = finalStatus === 'draft';
   isSaved.value = true;
   toast.success(
     finalStatus === 'draft'
@@ -945,7 +949,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1125,26 +1129,44 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             :disabled="isLockedReceipt"
           />
         </div>
-
-        <FormTextarea
-          v-if="hasOutOfTolerance || form.tolerance_exception_note"
-          v-model="form.tolerance_exception_note"
-          label="Tolerance Exception Note"
-          :rows="2"
-          :required="hasOutOfTolerance"
-          :disabled="isLockedReceipt"
-          :error="fieldErrors.tolerance_exception_note"
-        />
       </section>
 
-      <!-- Collapsed-by-Default Title-Only Collapsibles -->
+      <section v-if="hasOutOfTolerance" class="form-card">
+        <FormRichText
+          v-model="form.tolerance_exception_note"
+          label="Tolerance Exception Note"
+          required
+          placeholder=""
+          :max-length="5000"
+          :disabled="isLockedReceipt"
+          :error="fieldErrors.tolerance_exception_note"
+          @update:model-value="delete fieldErrors.tolerance_exception_note"
+        />
+      </section>
+      <BaseCollapsible
+        v-else-if="form.tolerance_exception_note"
+        title="Tolerance Exception Note"
+        :default-open="false"
+        radius="md"
+      >
+        <FormRichText
+          v-model="form.tolerance_exception_note"
+          placeholder=""
+          :max-length="5000"
+          :disabled="isLockedReceipt"
+          :error="fieldErrors.tolerance_exception_note"
+          @update:model-value="delete fieldErrors.tolerance_exception_note"
+        />
+      </BaseCollapsible>
+
+      <!-- Collapsed-by-Default Optional Sections -->
       <BaseCollapsible
         v-model="docsOpen"
         title="Supporting Documents"
         :default-open="false"
         radius="md"
       >
-        <template #header-right>
+        <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">
             {{ uploadedFiles.length }} {{ uploadedFiles.length === 1 ? 'file' : 'files' }}
           </span>
@@ -1173,6 +1195,19 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 
     <!-- TAB 2: Receipt Lines (5 Scanning Columns + #expand-modal) -->
     <section v-else class="form-card">
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Receipt Line Items</h2>
+          <p class="dynamic-subtitle">
+            Record delivered, received, accepted, quarantined, and rejected quantities per PO line. Expand any row for batch, serial, and storage details.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Receipt Lines</span>
+          <span class="subtable-stat-value tabular-nums">{{ linesList.length }}</span>
+        </div>
+      </div>
+
       <DynamicSubTable
         v-model="linesList"
         :columns="lineColumns"
@@ -1185,12 +1220,12 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         :default-initial-row="true"
         :new-row-factory="makeEmptyLineRow"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="expand-grid">
             <FormSelect
               v-model="row.purchase_order_line_id"
               label="PO Line"
-              :options="poLineOptions"
+              :options="getRowOptions('purchase_order_line_id')"
               placeholder="Select PO Line"
               :disabled="isLockedReceipt || isDeliveryNoticeSelected"
             />
@@ -1359,6 +1394,56 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
   gap: 20px;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dynamic-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dynamic-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.dynamic-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1366,7 +1451,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 }
 
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

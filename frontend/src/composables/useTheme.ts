@@ -1,8 +1,10 @@
 import { ref, computed } from 'vue';
 
 export type ThemeMode = 'light' | 'dark';
+export type ContrastMode = 'normal' | 'high';
 
 const STORAGE_KEY = 'haleta-theme';
+const CONTRAST_STORAGE_KEY = 'haleta-contrast';
 const SWITCHING_CLASS = 'qmt-theme-switching';
 
 let rafOuter: number | null = null;
@@ -64,11 +66,39 @@ function applyTheme(mode: ThemeMode, unified = false) {
   }
 }
 
+function getInitialContrast(): ContrastMode {
+  if (typeof window === 'undefined') return 'normal';
+  try {
+    const saved = window.localStorage.getItem(CONTRAST_STORAGE_KEY);
+    if (saved === 'high' || saved === 'normal') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  const attr = document.documentElement.getAttribute('data-contrast');
+  return attr === 'high' ? 'high' : 'normal';
+}
+
+const contrast = ref<ContrastMode>(getInitialContrast());
+
+function applyContrast(mode: ContrastMode) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (mode === 'high') {
+    root.setAttribute('data-contrast', 'high');
+  } else {
+    root.removeAttribute('data-contrast');
+  }
+}
+
 // Synchronize DOM immediately on module load (no transition flash)
 applyTheme(theme.value, false);
+applyContrast(contrast.value);
 
 export function useTheme() {
   const isDark = computed(() => theme.value === 'dark');
+  const isHighContrast = computed(() => contrast.value === 'high');
 
   const setTheme = (mode: ThemeMode) => {
     if (theme.value === mode && document.documentElement.getAttribute('data-theme') === mode) {
@@ -87,10 +117,28 @@ export function useTheme() {
     setTheme(theme.value === 'dark' ? 'light' : 'dark');
   };
 
+  const setContrast = (mode: ContrastMode) => {
+    contrast.value = mode;
+    applyContrast(mode);
+    try {
+      window.localStorage.setItem(CONTRAST_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage write errors
+    }
+  };
+
+  const toggleContrast = () => {
+    setContrast(contrast.value === 'high' ? 'normal' : 'high');
+  };
+
   return {
     theme,
     isDark,
     setTheme,
     toggleTheme,
+    contrast,
+    isHighContrast,
+    setContrast,
+    toggleContrast,
   };
 }

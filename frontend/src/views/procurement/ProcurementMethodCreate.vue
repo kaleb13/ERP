@@ -48,7 +48,7 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
-const isSaved = ref(false);
+const isSaved = ref(Boolean(editingId.value));
 const isDescriptionOpen = ref(true);
 const fieldErrors = ref<{
   name?: string;
@@ -488,11 +488,17 @@ const handleSave = () => {
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'bands'" class="tab-pane">
       <div class="clean-card subtable-card">
-        <div class="subtable-header-box">
-          <h3 class="section-title">Threshold Bands</h3>
-          <p class="section-subtitle">
-            Order value thresholds that force or permit this procurement procedure across currencies, entities, categories, and buying desks.
-          </p>
+        <div class="subtable-header-row">
+          <div class="subtable-header-box">
+            <h3 class="section-title">Threshold Bands</h3>
+            <p class="section-subtitle">
+              Order value thresholds that force or permit this procurement procedure across currencies, entities, categories, and buying desks.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Bands</span>
+            <span class="subtable-stat-value tabular-nums">{{ bandsList.length }}</span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -676,15 +682,47 @@ const handleSave = () => {
 
 .section-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Collapsible Description Section (Accordion Card) ─── */

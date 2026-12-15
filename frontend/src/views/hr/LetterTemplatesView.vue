@@ -718,7 +718,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   outline: none;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .search-input:focus {

@@ -86,7 +86,8 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 type CreateTab = 'details' | 'lines' | 'schedules';
 const activeTab = ref<CreateTab>('details');
-const isSaved = ref(false);
+const isSaved = ref(Boolean(existingOrder.value));
+const isDraftState = ref(Boolean(existingOrder.value && existingOrder.value.status === 'draft'));
 const fieldErrors = reactive<Record<string, string>>({});
 
 function clearError(key: string) {
@@ -658,6 +659,7 @@ function handleSave(asDraft = false) {
     po.delivery_schedules = mappedSchedules;
     po.status = targetStatus;
     recalculatePurchaseOrderTotals(po);
+    isDraftState.value = asDraft;
     isSaved.value = true;
     toast.success(`Updated ${po.order_number}.`);
     router.push(`/procurement/orders/${po.id}`);
@@ -748,6 +750,7 @@ function handleSave(asDraft = false) {
     category: 'lifecycle'
   });
 
+  isDraftState.value = asDraft;
   isSaved.value = true;
   toast.success(
     asDraft
@@ -825,6 +828,7 @@ watch(
               location_id: s.location_id ? String(s.location_id) : '40'
             }))
           : [createDefaultSchedule(1)];
+      isDraftState.value = o.status === 'draft';
       isSaved.value = true;
     } else if (route.query.replacePoId) {
       form.order_basis = 'replacement_cancelled_po';
@@ -851,7 +855,7 @@ watch([form, orderLines, deliverySchedules], () => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="true" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1153,7 +1157,8 @@ watch([form, orderLines, deliverySchedules], () => {
         <div class="controls-checkbox-grid">
           <FormCheckbox
             v-model="form.requires_inspection"
-            label="Requires quality inspection before receipt acceptance"
+            label="Requires Quality Inspection"
+            description="Deliveries on this order must pass quality inspection before receipt acceptance."
             :disabled="isLockedNonDraft"
           />
         </div>
@@ -1162,24 +1167,24 @@ watch([form, orderLines, deliverySchedules], () => {
         <div class="totals-strip">
           <div class="total-cell">
             <span class="total-label">Subtotal</span>
-            <span class="total-val">{{ formatCurrency(totals.subtotal, form.currency_code) }}</span>
+            <span class="total-val"><MoneyValue :value="formatCurrency(totals.subtotal, form.currency_code)" /></span>
           </div>
           <div class="total-cell">
             <span class="total-label">Discount</span>
-            <span class="total-val">{{ formatCurrency(totals.discount, form.currency_code) }}</span>
+            <span class="total-val"><MoneyValue :value="formatCurrency(totals.discount, form.currency_code)" /></span>
           </div>
           <div class="total-cell">
             <span class="total-label">Tax</span>
-            <span class="total-val">{{ formatCurrency(totals.tax, form.currency_code) }}</span>
+            <span class="total-val"><MoneyValue :value="formatCurrency(totals.tax, form.currency_code)" /></span>
           </div>
           <div class="total-cell">
             <span class="total-label">Withholding (Info)</span>
-            <span class="total-val">{{ formatCurrency(totals.withholding, form.currency_code) }}</span>
+            <span class="total-val"><MoneyValue :value="formatCurrency(totals.withholding, form.currency_code)" /></span>
           </div>
           <div class="total-cell">
             <span class="total-label">Grand Total</span>
             <span class="total-val total-val--strong">
-              {{ formatCurrency(totals.grandTotal, form.currency_code) }}
+              <MoneyValue :value="formatCurrency(totals.grandTotal, form.currency_code)" />
             </span>
           </div>
         </div>
@@ -1205,11 +1210,19 @@ watch([form, orderLines, deliverySchedules], () => {
 
     <!-- TAB 2: 1:N ORDER LINES (`DynamicSubTable`, + Add Row Only) -->
     <section v-else-if="activeTab === 'lines'" class="form-card">
-      <div class="card-head">
-        <h2 class="card-title">Order Lines</h2>
-        <p class="card-subtitle">
-          Enter ordered items, quantities, and unit prices. Expand any row for product catalog, tax, budget line, and specifications.
-        </p>
+      <div class="card-head-row">
+        <div class="card-head">
+          <h2 class="card-title">Order Lines</h2>
+          <p class="card-subtitle">
+            Enter ordered items, quantities, and unit prices. Expand any row for product catalog, tax, budget line, and specifications.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Grand Total</span>
+          <span class="subtable-stat-value tabular-nums">
+            <MoneyValue :value="formatCurrency(totals.grandTotal, form.currency_code)" />
+          </span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -1224,7 +1237,7 @@ watch([form, orderLines, deliverySchedules], () => {
       >
         <template #cell-line_total="{ row }">
           <span class="cell-readonly-num">
-            {{ formatCurrency(computeLineAmounts(row as EditableLineRow).total, form.currency_code) }}
+            <MoneyValue :value="formatCurrency(computeLineAmounts(row as EditableLineRow).total, form.currency_code)" />
           </span>
         </template>
 
@@ -1299,7 +1312,8 @@ watch([form, orderLines, deliverySchedules], () => {
           <div class="expand-checkbox-row">
             <FormCheckbox
               v-model="(row as EditableLineRow).is_free_of_charge"
-              label="Free of charge (samples or bonus goods excluded from invoice matching)"
+              label="Free of Charge"
+              description="Samples or bonus goods excluded from supplier invoice matching."
             />
           </div>
           <FormTextarea
@@ -1313,11 +1327,17 @@ watch([form, orderLines, deliverySchedules], () => {
 
     <!-- TAB 3: 1:N DELIVERY SCHEDULE (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="card-head">
-        <h2 class="card-title">Delivery Schedule</h2>
-        <p class="card-subtitle">
-          Optionally split ordered line quantities across phased delivery instalments and locations.
-        </p>
+      <div class="card-head-row">
+        <div class="card-head">
+          <h2 class="card-title">Delivery Schedule</h2>
+          <p class="card-subtitle">
+            Optionally split ordered line quantities across phased delivery instalments and locations.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Instalments</span>
+          <span class="subtable-stat-value tabular-nums">{{ deliverySchedules.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -1370,6 +1390,37 @@ watch([form, orderLines, deliverySchedules], () => {
   gap: 20px;
 }
 
+.card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .card-head {
   display: flex;
   flex-direction: column;
@@ -1385,7 +1436,7 @@ watch([form, orderLines, deliverySchedules], () => {
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1436,7 +1487,7 @@ watch([form, orderLines, deliverySchedules], () => {
 }
 
 .cell-readonly-num {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

@@ -671,7 +671,7 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: 13px;
   color: var(--alias-color-text-secondary, #404040);
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
   width: 220px;
   transition: all 0.15s ease;

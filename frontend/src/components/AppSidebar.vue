@@ -50,7 +50,7 @@ const subscribedModulesList: ERPModuleItem[] = [
     iconColor: 'var(--alias-color-icon-success, #009966)',
     iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
     subscribed: true,
-    route: '/procurement/categories'
+    route: '/procurement/dashboard'
   },
   {
     id: 'hr',
@@ -68,7 +68,7 @@ const subscribedModulesList: ERPModuleItem[] = [
     iconColor: 'var(--alias-color-icon-brand, #0B529C)',
     iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
     subscribed: true,
-    route: '/pms'
+    route: '/pms/periods'
   }
 ];
 
@@ -340,6 +340,7 @@ const activeModule = computed(() => {
       iconColor: 'var(--alias-color-icon-success, #009966)',
       iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
       menu: [
+        { to: '/procurement/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
         { isHeader: true, label: 'SOURCE-TO-AWARD' },
         {
           isGroup: true,
@@ -451,7 +452,24 @@ const activeModule = computed(() => {
       icon: 'Target',
       iconColor: 'var(--alias-color-icon-brand, #0B529C)',
       iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
-      menu: []
+      menu: [
+        { isHeader: true, label: 'PLANNING & CASCADING' },
+        { to: '/pms/periods', label: 'Performance Periods', icon: 'CalendarRange' },
+        { to: '/pms/scorecards', label: 'Scorecards', icon: 'Target' },
+        { to: '/pms/agreements', label: 'Performance Agreements', icon: 'FileText' },
+        { isHeader: true, label: 'EXECUTION & REPORTING' },
+        { to: '/pms/action-plans', label: 'Action Plans', icon: 'ClipboardList' },
+        { to: '/pms/measure-actuals', label: 'Measure Actuals', icon: 'Activity' },
+        { to: '/pms/progress-reports', label: 'Progress Reports', icon: 'BarChart3' },
+        { isHeader: true, label: 'MONITORING & REVIEW' },
+        { to: '/pms/reviews', label: 'Performance Reviews', icon: 'ClipboardCheck' },
+        { to: '/pms/monthly-results', label: 'Monthly Results', icon: 'PieChart' },
+        { to: '/pms/feedback', label: 'Performance Feedback', icon: 'Megaphone' },
+        { isHeader: true, label: 'MONITORING SETUP & GROUPS' },
+        { to: '/pms/teams', label: 'Performance Teams', icon: 'Users' },
+        { to: '/pms/stakeholder-groups', label: 'Stakeholder Groups', icon: 'Globe' },
+        { to: '/pms/monitoring-setup', label: 'Monitoring Setup', icon: 'Sliders' }
+      ]
     };
   } else if (path.startsWith('/hr')) {
     return {
@@ -865,10 +883,10 @@ onUnmounted(() => {
   width: 100%;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-xl, 12px);
-  box-shadow: 0 10px 25px -5px rgba(10, 13, 18, 0.08), 0 8px 10px -6px rgba(10, 13, 18, 0.04);
+  border-radius: var(--qmt-dropdown-panel-radius, 14px);
+  box-shadow: 0 12px 24px -4px rgba(10, 13, 18, 0.12), 0 4px 8px -2px rgba(10, 13, 18, 0.05);
   z-index: 999;
-  padding: var(--alias-spacing-xs, 4px);
+  padding: var(--qmt-dropdown-panel-padding, 6px);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -898,11 +916,20 @@ onUnmounted(() => {
   margin: 4px 6px;
 }
 
-:deep(.logout-nav-item:hover) {
-  background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
-  color: var(--alias-color-icon-error, #e7000b) !important;
+:deep(.logout-nav-item) {
+  color: var(--alias-color-text-secondary, #404040) !important;
 }
-:deep(.logout-nav-item:hover .qmt-nav-item__icon) {
+:deep(.logout-nav-item .qmt-nav-item__icon) {
+  color: var(--qmt-dropdown-item-icon-lifecycle, var(--alias-color-icon-tertiary, #737373)) !important;
+  transition: color 0.14s ease;
+}
+:deep(.logout-nav-item:hover),
+:deep(.logout-nav-item:focus-visible) {
+  background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
+  color: var(--alias-color-text-error, #c10007) !important;
+}
+:deep(.logout-nav-item:hover .qmt-nav-item__icon),
+:deep(.logout-nav-item:focus-visible .qmt-nav-item__icon) {
   color: var(--alias-color-icon-error, #e7000b) !important;
 }
 
@@ -917,7 +944,7 @@ onUnmounted(() => {
   overflow-x: hidden;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-xl, 12px);
+  border-radius: var(--qmt-dropdown-panel-radius, 14px);
   box-shadow: 0 10px 25px -5px rgba(10, 13, 18, 0.08), 0 8px 10px -6px rgba(10, 13, 18, 0.04);
   z-index: 1000;
   padding: 6px;
@@ -974,7 +1001,7 @@ onUnmounted(() => {
 }
 
 .submenu-module-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -988,7 +1015,7 @@ onUnmounted(() => {
 }
 
 .submenu-module-pill {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.2;
 }
@@ -1036,7 +1063,7 @@ onUnmounted(() => {
   color: var(--alias-color-text-tertiary, #737373); 
   padding: var(--alias-spacing-md, 8px) var(--alias-spacing-md, 8px) 6px var(--alias-spacing-md, 8px); 
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   margin: 0;
   transition: opacity 0.3s ease;
 }

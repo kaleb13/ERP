@@ -666,7 +666,7 @@ const filteredActivityEntries = computed(() => {
 }
 
 .table-count-note {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -694,7 +694,7 @@ const filteredActivityEntries = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -756,7 +756,7 @@ const filteredActivityEntries = computed(() => {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -795,12 +795,12 @@ const filteredActivityEntries = computed(() => {
 }
 
 .cell-muted {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .transition-from {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-right: 4px;
 }

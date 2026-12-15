@@ -111,6 +111,7 @@ const memberTableColumns: DynamicTableColumn[] = [
     minWidth: '240px',
     type: 'select',
     options: employeeOptions,
+    unique: true,
     placeholder: 'Select Employee',
     searchable: true
   },
@@ -512,6 +513,10 @@ const handleSave = () => {
               Personnel authorized to request demands, place orders, approve purchase commitments, or receive goods for this unit.
             </p>
           </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Members</span>
+            <span class="subtable-stat-value tabular-nums">{{ membersList.length }}</span>
+          </div>
         </div>
 
         <div class="subtable-body">
@@ -526,12 +531,12 @@ const handleSave = () => {
             :new-row-factory="newMemberFactory"
           >
             <!-- Expand Modal Slot (Full Edit Form) -->
-            <template #expand-modal="{ row }">
+            <template #expand-modal="{ row, getRowOptions }">
               <div class="expand-modal-form">
                 <FormSelect
                   v-model="row.member_employee_id"
                   label="Employee / Person"
-                  :options="employeeOptions"
+                  :options="getRowOptions('member_employee_id')"
                   placeholder="Select Employee"
                   :searchable="true"
                   required
@@ -676,7 +681,7 @@ const handleSave = () => {
 }
 
 .section-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
   line-height: 18px;
@@ -697,6 +702,30 @@ const handleSave = () => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 600px) {

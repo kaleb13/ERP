@@ -486,13 +486,13 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/period-locks/${l.id}`)
     },
     {
       key: 'edit',
-      label: 'Edit Period Lock',
+      label: 'Edit',
       icon: Edit2,
       disabled: !isActive || l.status === 'permanently_closed',
       onClick: () => router.push(`/procurement/period-locks/${l.id}/edit`)
@@ -502,7 +502,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
   if (isActive && (l.status === 'open' || l.status === 'closing')) {
     items.push({
       key: 'lock',
-      label: 'Lock Period',
+      label: 'Lock',
       icon: Lock,
       onClick: () => openTransitionModal(l, 'locked')
     });
@@ -511,13 +511,13 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
     items.push(
       {
         key: 'reopen',
-        label: 'Temporarily Reopen',
+        label: 'Reopen',
         icon: Unlock,
         onClick: () => openTransitionModal(l, 'temporarily_reopened')
       },
       {
         key: 'perm-close',
-        label: 'Permanently Close',
+        label: 'Close Permanently',
         icon: ShieldAlert,
         destructive: true,
         onClick: () => openTransitionModal(l, 'permanently_closed')
@@ -527,7 +527,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
   if (isActive && l.status === 'temporarily_reopened') {
     items.push({
       key: 'relock',
-      label: 'Re-Lock Now',
+      label: 'Re-Lock',
       icon: Lock,
       onClick: () => openTransitionModal(l, 'locked')
     });
@@ -545,7 +545,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
     { key: 'div-delete', divider: true },
     {
       key: 'delete',
-      label: 'Delete Period Lock',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: l.status !== 'open',
@@ -1033,7 +1033,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -1083,7 +1083,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -1106,7 +1106,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .cell-primary-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
@@ -1118,14 +1118,14 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .cell-secondary-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -1170,14 +1170,14 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

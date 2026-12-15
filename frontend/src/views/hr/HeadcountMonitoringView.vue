@@ -378,7 +378,7 @@ const paginatedRecords = computed(() => {
 
             <!-- Fiscal Period -->
             <td v-if="isColumnVisible('fiscal_year')" class="col-fy">
-              <span class="text-tertiary font-mono">{{ row.fiscal_year }}</span>
+              <span class="text-tertiary tabular-nums">{{ row.fiscal_year }}</span>
             </td>
 
             <!-- Open Requisitions -->
@@ -390,8 +390,8 @@ const paginatedRecords = computed(() => {
             <td v-if="isColumnVisible('filled_headcount')" class="col-filled">
               <div class="progress-cell-wrap">
                 <div class="progress-numbers-row">
-                  <span class="numbers-ratio font-mono">{{ row.filled_headcount }} / {{ row.approved_headcount }}</span>
-                  <span class="numbers-pct font-mono">{{ getFillPercentage(row) }}%</span>
+                  <span class="numbers-ratio tabular-nums">{{ row.filled_headcount }} / {{ row.approved_headcount }}</span>
+                  <span class="numbers-pct tabular-nums">{{ getFillPercentage(row) }}%</span>
                 </div>
                 <div class="progress-bar-track">
                   <div 
@@ -528,7 +528,7 @@ const paginatedRecords = computed(() => {
 .filter-select {
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -575,7 +575,7 @@ const paginatedRecords = computed(() => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -637,7 +637,7 @@ const paginatedRecords = computed(() => {
 .table-name-primary {
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .text-tertiary {
@@ -667,7 +667,7 @@ const paginatedRecords = computed(() => {
 
 .numbers-pct {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .progress-bar-track {
@@ -740,7 +740,7 @@ const paginatedRecords = computed(() => {
   gap: 8px;
   width: 100%;
   padding: 6px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -760,7 +760,7 @@ const paginatedRecords = computed(() => {
   justify-content: space-between;
   padding: 12px 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   gap: 12px;
@@ -854,7 +854,7 @@ const paginatedRecords = computed(() => {
 }
 
 .empty-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

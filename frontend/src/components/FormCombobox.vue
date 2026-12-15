@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--qmt-input-label, #404040);
   user-select: none;
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-display-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
   padding: 0 12px 0 32px;
   border: 1px solid var(--qmt-input-border, #d4d4d4);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   background: var(--qmt-input-bg, #ffffff);
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-item-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-item-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   padding: 1px 6px;
   border-radius: 4px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
 .combobox-empty-state {
   padding: 12px 10px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
   padding: 9px 12px;
   margin-top: 6px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   border-radius: 8px;
@@ -542,14 +542,14 @@ onBeforeUnmount(() => {
 
 /* Helper & Error */
 .helper-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint, #737373);
   margin: 2px 0 0 0;
   line-height: 1.35;
 }
 
 .error-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint-error, #c10007);
   margin: 2px 0 0 0;
   line-height: 1.35;

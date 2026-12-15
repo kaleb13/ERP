@@ -406,7 +406,7 @@ const handleBatchDelete = async () => {
 const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'View Details',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/claims/${c.id}`)
   },
@@ -677,12 +677,12 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
             </td>
             <td v-if="isColVisible('claimed_total')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(getClaimTotalAmount(c), c.currency_code) }}
+                <MoneyValue :value="formatCurrency(getClaimTotalAmount(c), c.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('recovered_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(c.recovered_amount, c.currency_code) }}
+                <MoneyValue :value="formatCurrency(c.recovered_amount, c.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -692,7 +692,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
             </td>
             <td v-if="isColVisible('agreed_total')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(getClaimAgreedAmount(c), c.currency_code) }}
+                <MoneyValue :value="formatCurrency(getClaimAgreedAmount(c), c.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('recovery_method')">
@@ -794,7 +794,11 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
           :rows="3"
           :required="true"
         />
-        <FormCheckbox v-model="negotiateForm.mark_disputed" label="Flag as Disputed" />
+        <FormCheckbox
+          v-model="negotiateForm.mark_disputed"
+          label="Flag as Disputed"
+          description="Escalate this claim as contested and require a formal dispute note."
+        />
         <FormTextarea
           v-if="negotiateForm.mark_disputed"
           v-model="negotiateForm.dispute_note"
@@ -860,7 +864,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .metrics-grid {
@@ -913,9 +917,9 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -946,7 +950,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -971,7 +975,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -982,12 +986,12 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1067,7 +1071,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

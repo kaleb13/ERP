@@ -75,6 +75,7 @@ import HRServiceAgreementsView from '../views/hr/HRServiceAgreementsView.vue';
 import HRServiceAgreementCreate from '../views/hr/HRServiceAgreementCreate.vue';
 import ClientAssignmentsView from '../views/hr/ClientAssignmentsView.vue';
 import ClientAssignmentCreate from '../views/hr/ClientAssignmentCreate.vue';
+import ProcurementDashboardView from '../views/procurement/ProcurementDashboardView.vue';
 import ProcurementCategoriesView from '../views/procurement/ProcurementCategoriesView.vue';
 import ProcurementCategoryCreate from '../views/procurement/ProcurementCategoryCreate.vue';
 import ProcurementUnitsView from '../views/procurement/ProcurementUnitsView.vue';
@@ -118,7 +119,40 @@ import DemandConsolidationDetail from '../views/procurement/DemandConsolidationD
 import ProcurementPolicyExceptionsView from '../views/procurement/ProcurementPolicyExceptionsView.vue';
 import ProcurementPolicyExceptionCreate from '../views/procurement/ProcurementPolicyExceptionCreate.vue';
 import ProcurementPolicyExceptionDetail from '../views/procurement/ProcurementPolicyExceptionDetail.vue';
-import PmsBlankView from '../views/pms/PmsBlankView.vue';
+import PerformancePeriodsView from '../views/pms/PerformancePeriodsView.vue';
+import PerformancePeriodCreate from '../views/pms/PerformancePeriodCreate.vue';
+import PerformancePeriodDetail from '../views/pms/PerformancePeriodDetail.vue';
+import ScorecardsView from '../views/pms/ScorecardsView.vue';
+import ScorecardCreate from '../views/pms/ScorecardCreate.vue';
+import ScorecardDetail from '../views/pms/ScorecardDetail.vue';
+import PerformanceAgreementsView from '../views/pms/PerformanceAgreementsView.vue';
+import PerformanceAgreementCreate from '../views/pms/PerformanceAgreementCreate.vue';
+import PerformanceAgreementDetail from '../views/pms/PerformanceAgreementDetail.vue';
+import ActionPlansView from '../views/pms/ActionPlansView.vue';
+import ActionPlanCreate from '../views/pms/ActionPlanCreate.vue';
+import ActionPlanDetail from '../views/pms/ActionPlanDetail.vue';
+import MeasureActualsView from '../views/pms/MeasureActualsView.vue';
+import MeasureActualCreate from '../views/pms/MeasureActualCreate.vue';
+import MeasureActualDetail from '../views/pms/MeasureActualDetail.vue';
+import ProgressReportsView from '../views/pms/ProgressReportsView.vue';
+import ProgressReportCreate from '../views/pms/ProgressReportCreate.vue';
+import ProgressReportDetail from '../views/pms/ProgressReportDetail.vue';
+import PerformanceReviewsView from '../views/pms/PerformanceReviewsView.vue';
+import PerformanceReviewCreate from '../views/pms/PerformanceReviewCreate.vue';
+import PerformanceReviewDetail from '../views/pms/PerformanceReviewDetail.vue';
+import MonthlyResultsView from '../views/pms/MonthlyResultsView.vue';
+import MonthlyResultCreate from '../views/pms/MonthlyResultCreate.vue';
+import PerformanceFeedbackView from '../views/pms/PerformanceFeedbackView.vue';
+import PerformanceFeedbackCreate from '../views/pms/PerformanceFeedbackCreate.vue';
+import PerformanceTeamsView from '../views/pms/PerformanceTeamsView.vue';
+import PerformanceTeamCreate from '../views/pms/PerformanceTeamCreate.vue';
+import PerformanceTeamDetail from '../views/pms/PerformanceTeamDetail.vue';
+import StakeholderGroupsView from '../views/pms/StakeholderGroupsView.vue';
+import StakeholderGroupCreate from '../views/pms/StakeholderGroupCreate.vue';
+import StakeholderGroupDetail from '../views/pms/StakeholderGroupDetail.vue';
+import MonitoringSetupView from '../views/pms/MonitoringSetupView.vue';
+import CadenceRuleCreate from '../views/pms/CadenceRuleCreate.vue';
+import FormTemplateCreate from '../views/pms/FormTemplateCreate.vue';
 import RfqsView from '../views/procurement/RfqsView.vue';
 import RfqCreate from '../views/procurement/RfqCreate.vue';
 import RfqDetail from '../views/procurement/RfqDetail.vue';
@@ -247,7 +281,12 @@ const router = createRouter({
     },
     {
       path: '/procurement',
-      redirect: '/procurement/categories'
+      redirect: '/procurement/dashboard'
+    },
+    {
+      path: '/procurement/dashboard',
+      name: 'procurementDashboard',
+      component: ProcurementDashboardView
     },
     // Human Resources (HR) Module Routes
     {
@@ -1460,15 +1499,244 @@ const router = createRouter({
         `/procurement/supplier-portal/${activePortalSupplierId.value}/tenders/${to.params.id}`
     },
 
-    // ── PMS Module ──
+    // ── PMS Module (HR Section 14.5 — Performance Periods & Scorecards) ──
     {
       path: '/pms',
-      name: 'pmsHome',
-      component: PmsBlankView
+      redirect: '/pms/periods'
+    },
+    {
+      path: '/pms/periods',
+      name: 'pmsPeriods',
+      component: PerformancePeriodsView
+    },
+    {
+      path: '/pms/periods/create',
+      name: 'pmsPeriodCreate',
+      component: PerformancePeriodCreate
+    },
+    {
+      path: '/pms/periods/:id',
+      name: 'pmsPeriodDetail',
+      component: PerformancePeriodDetail
+    },
+    {
+      path: '/pms/periods/:id/edit',
+      name: 'pmsPeriodEdit',
+      component: PerformancePeriodCreate
+    },
+    {
+      path: '/pms/scorecards',
+      name: 'pmsScorecards',
+      component: ScorecardsView
+    },
+    {
+      path: '/pms/scorecards/create',
+      name: 'pmsScorecardCreate',
+      component: ScorecardCreate
+    },
+    {
+      path: '/pms/scorecards/:id',
+      name: 'pmsScorecardDetail',
+      component: ScorecardDetail
+    },
+    {
+      path: '/pms/scorecards/:id/edit',
+      name: 'pmsScorecardEdit',
+      component: ScorecardCreate
+    },
+    {
+      path: '/pms/agreements',
+      name: 'pmsAgreements',
+      component: PerformanceAgreementsView
+    },
+    {
+      path: '/pms/agreements/create',
+      name: 'pmsAgreementCreate',
+      component: PerformanceAgreementCreate
+    },
+    {
+      path: '/pms/agreements/:id',
+      name: 'pmsAgreementDetail',
+      component: PerformanceAgreementDetail
+    },
+    {
+      path: '/pms/agreements/:id/edit',
+      name: 'pmsAgreementEdit',
+      component: PerformanceAgreementCreate
+    },
+    {
+      path: '/pms/action-plans',
+      name: 'pmsActionPlans',
+      component: ActionPlansView
+    },
+    {
+      path: '/pms/action-plans/create',
+      name: 'pmsActionPlanCreate',
+      component: ActionPlanCreate
+    },
+    {
+      path: '/pms/action-plans/:id',
+      name: 'pmsActionPlanDetail',
+      component: ActionPlanDetail
+    },
+    {
+      path: '/pms/action-plans/:id/edit',
+      name: 'pmsActionPlanEdit',
+      component: ActionPlanCreate
+    },
+    {
+      path: '/pms/measure-actuals',
+      name: 'pmsMeasureActuals',
+      component: MeasureActualsView
+    },
+    {
+      path: '/pms/measure-actuals/create',
+      name: 'pmsMeasureActualCreate',
+      component: MeasureActualCreate
+    },
+    {
+      path: '/pms/measure-actuals/:id',
+      name: 'pmsMeasureActualDetail',
+      component: MeasureActualDetail
+    },
+    {
+      path: '/pms/measure-actuals/:id/edit',
+      name: 'pmsMeasureActualEdit',
+      component: MeasureActualCreate
+    },
+    {
+      path: '/pms/progress-reports',
+      name: 'pmsProgressReports',
+      component: ProgressReportsView
+    },
+    {
+      path: '/pms/progress-reports/create',
+      name: 'pmsProgressReportCreate',
+      component: ProgressReportCreate
+    },
+    {
+      path: '/pms/progress-reports/:id',
+      name: 'pmsProgressReportDetail',
+      component: ProgressReportDetail
+    },
+    {
+      path: '/pms/progress-reports/:id/edit',
+      name: 'pmsProgressReportEdit',
+      component: ProgressReportCreate
+    },
+    {
+      path: '/pms/reviews',
+      name: 'pmsReviews',
+      component: PerformanceReviewsView
+    },
+    {
+      path: '/pms/reviews/create',
+      name: 'pmsReviewCreate',
+      component: PerformanceReviewCreate
+    },
+    {
+      path: '/pms/reviews/:id',
+      name: 'pmsReviewDetail',
+      component: PerformanceReviewDetail
+    },
+    {
+      path: '/pms/reviews/:id/edit',
+      name: 'pmsReviewEdit',
+      component: PerformanceReviewCreate
+    },
+    {
+      path: '/pms/monthly-results',
+      name: 'pmsMonthlyResults',
+      component: MonthlyResultsView
+    },
+    {
+      path: '/pms/monthly-results/create',
+      name: 'pmsMonthlyResultCreate',
+      component: MonthlyResultCreate
+    },
+    {
+      path: '/pms/monthly-results/:id/edit',
+      name: 'pmsMonthlyResultEdit',
+      component: MonthlyResultCreate
+    },
+    {
+      path: '/pms/feedback',
+      name: 'pmsFeedback',
+      component: PerformanceFeedbackView
+    },
+    {
+      path: '/pms/feedback/create',
+      name: 'pmsFeedbackCreate',
+      component: PerformanceFeedbackCreate
+    },
+    {
+      path: '/pms/teams',
+      name: 'pmsTeams',
+      component: PerformanceTeamsView
+    },
+    {
+      path: '/pms/teams/create',
+      name: 'pmsTeamCreate',
+      component: PerformanceTeamCreate
+    },
+    {
+      path: '/pms/teams/:id',
+      name: 'pmsTeamDetail',
+      component: PerformanceTeamDetail
+    },
+    {
+      path: '/pms/teams/:id/edit',
+      name: 'pmsTeamEdit',
+      component: PerformanceTeamCreate
+    },
+    {
+      path: '/pms/stakeholder-groups',
+      name: 'pmsStakeholderGroups',
+      component: StakeholderGroupsView
+    },
+    {
+      path: '/pms/stakeholder-groups/create',
+      name: 'pmsStakeholderGroupCreate',
+      component: StakeholderGroupCreate
+    },
+    {
+      path: '/pms/stakeholder-groups/:id',
+      name: 'pmsStakeholderGroupDetail',
+      component: StakeholderGroupDetail
+    },
+    {
+      path: '/pms/stakeholder-groups/:id/edit',
+      name: 'pmsStakeholderGroupEdit',
+      component: StakeholderGroupCreate
+    },
+    {
+      path: '/pms/monitoring-setup',
+      name: 'pmsMonitoringSetup',
+      component: MonitoringSetupView
+    },
+    {
+      path: '/pms/monitoring-setup/cadence-rules/create',
+      name: 'pmsCadenceRuleCreate',
+      component: CadenceRuleCreate
+    },
+    {
+      path: '/pms/monitoring-setup/cadence-rules/:id/edit',
+      name: 'pmsCadenceRuleEdit',
+      component: CadenceRuleCreate
+    },
+    {
+      path: '/pms/monitoring-setup/form-templates/create',
+      name: 'pmsFormTemplateCreate',
+      component: FormTemplateCreate
+    },
+    {
+      path: '/pms/monitoring-setup/form-templates/:id/edit',
+      name: 'pmsFormTemplateEdit',
+      component: FormTemplateCreate
     },
     {
       path: '/pms/:pathMatch(.*)*',
-      redirect: '/pms'
+      redirect: '/pms/periods'
     }
   ]
 });

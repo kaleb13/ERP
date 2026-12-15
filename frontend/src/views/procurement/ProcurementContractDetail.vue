@@ -547,7 +547,7 @@ const handleConfirmTerminate = () => {
 const getLineRowActions = (line: ProcurementContractLineRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Inspect Line',
+    label: 'View',
     icon: Eye,
     onClick: () => openInspector({ kind: 'line', data: line })
   }
@@ -556,7 +556,7 @@ const getLineRowActions = (line: ProcurementContractLineRecord): DropdownMenuIte
 const getMilestoneRowActions = (m: ContractMilestoneRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Inspect Milestone',
+    label: 'View',
     icon: Eye,
     onClick: () => openInspector({ kind: 'milestone', data: m })
   },
@@ -564,7 +564,7 @@ const getMilestoneRowActions = (m: ContractMilestoneRecord): DropdownMenuItem[] 
     ? [
         {
           key: 'accept',
-          label: 'Accept Milestone',
+          label: 'Accept',
           icon: Check,
           onClick: () => handleAcceptMilestone(m)
         }
@@ -575,7 +575,7 @@ const getMilestoneRowActions = (m: ContractMilestoneRecord): DropdownMenuItem[] 
 const getAmendmentRowActions = (am: ContractAmendmentRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Inspect Amendment',
+    label: 'View',
     icon: Eye,
     onClick: () => openInspector({ kind: 'amendment', data: am })
   },
@@ -601,7 +601,7 @@ const getAmendmentRowActions = (am: ContractAmendmentRecord): DropdownMenuItem[]
 const getClauseRowActions = (cl: ProcurementContractClauseRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Read Full Clause',
+    label: 'View',
     icon: Eye,
     onClick: () => openInspector({ kind: 'clause', data: cl })
   }
@@ -610,7 +610,7 @@ const getClauseRowActions = (cl: ProcurementContractClauseRecord): DropdownMenuI
 const getSignatoryRowActions = (sig: ProcurementContractSignatoryRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Inspect Signatory',
+    label: 'View',
     icon: Eye,
     onClick: () => openInspector({ kind: 'signatory', data: sig })
   },
@@ -914,7 +914,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Current Value</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(currentValue, contract.currency_code) }}
+                <MoneyValue :value="formatCurrency(currentValue, contract.currency_code)" />
               </span>
               <span class="meta-sub tabular-nums">
                 {{
@@ -927,7 +927,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Consumed Value</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(consumedValue, contract.currency_code) }} ({{ utilizationPct }}%)
+                <MoneyValue :value="formatCurrency(consumedValue, contract.currency_code)" /> ({{ utilizationPct }}%)
               </span>
               <span class="meta-sub tabular-nums">
                 {{ contract.lines.length }} {{ contract.lines.length === 1 ? 'line' : 'lines' }}
@@ -936,7 +936,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Retention &amp; Advance</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(retentionHeld, contract.currency_code) }} held
+                <MoneyValue :value="formatCurrency(retentionHeld, contract.currency_code)" /> held
               </span>
               <span class="meta-sub tabular-nums">
                 {{
@@ -1037,17 +1037,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     }}
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{
-                      line.unit_price !== null
-                        ? formatCurrency(line.unit_price, contract.currency_code)
-                        : '—'
-                    }}
+                    <MoneyValue :value="line.unit_price !== null ? formatCurrency(line.unit_price, contract.currency_code) : '—'" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(line.consumed_value, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(line.consumed_value, contract.currency_code)" />
                   </td>
                   <td class="td-num td-amount cell-nowrap tabular-nums">
-                    {{ formatCurrency(line.line_value, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(line.line_value, contract.currency_code)" />
                   </td>
                   <td class="td-actions" @click.stop>
                     <BaseDropdownMenu :items="getLineRowActions(line)" align="right" minWidth="168px">
@@ -1115,10 +1111,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   </td>
                   <td class="cell-nowrap tabular-nums">{{ formatDisplayDate(m.planned_date) }}</td>
                   <td class="td-num td-amount cell-nowrap tabular-nums">
-                    {{ formatCurrency(m.milestone_value, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(m.milestone_value, contract.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(m.accepted_value, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(m.accepted_value, contract.currency_code)" />
                   </td>
                   <td class="cell-nowrap">
                     <BaseBadge :color="getMilestoneStatusBadgeColor(m.status)" size="sm">
@@ -1200,10 +1196,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     {{ formatDisplayDate(am.effective_from) }}
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(am.value_before, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(am.value_before, contract.currency_code)" />
                   </td>
                   <td class="td-num td-amount cell-nowrap tabular-nums">
-                    {{ formatCurrency(am.value_after, contract.currency_code) }}
+                    <MoneyValue :value="formatCurrency(am.value_after, contract.currency_code)" />
                   </td>
                   <td class="cell-nowrap">
                     <BaseBadge :color="getAmendmentStatusBadgeColor(am.status)" size="sm">
@@ -1505,23 +1501,19 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Unit Price</span>
             <span class="meta-value tabular-nums">
-              {{
-                drawerTarget.data.unit_price !== null
-                  ? formatCurrency(drawerTarget.data.unit_price, contract.currency_code)
-                  : '—'
-              }}
+              <MoneyValue :value="drawerTarget.data.unit_price !== null ? formatCurrency(drawerTarget.data.unit_price, contract.currency_code) : '—'" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Line Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.line_value, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.line_value, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Consumed Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.consumed_value, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.consumed_value, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1561,13 +1553,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Milestone Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.milestone_value, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.milestone_value, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Accepted Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.accepted_value, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.accepted_value, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1600,13 +1592,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Value Before</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.value_before, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.value_before, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Value After</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(drawerTarget.data.value_after, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(drawerTarget.data.value_after, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1697,13 +1689,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Current Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(currentValue, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(currentValue, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Original Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(contract.contract_value, contract.currency_code) }}
+              <MoneyValue :value="formatCurrency(contract.contract_value, contract.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1847,7 +1839,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .detail-top-bar {
@@ -1971,7 +1963,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2060,9 +2052,9 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -2087,7 +2079,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .td-amount {
@@ -2109,7 +2101,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { X, MoreVertical, Save, FileText, List } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
@@ -12,7 +12,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+import FormRichText from '../../components/FormRichText.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import {
@@ -78,7 +78,16 @@ type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
 const fieldErrors = ref<Record<string, string>>({});
 const isSaved = ref(Boolean(existingClaim.value));
+const isDraftState = ref(Boolean(existingClaim.value && existingClaim.value.status === 'draft'));
+const isHydrating = ref(false);
 const isDocumentsOpen = ref(false);
+
+const stripRichHtml = (html: string | null | undefined): string =>
+  String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
@@ -156,7 +165,7 @@ const totalClaimedAmount = computed(() =>
 
 const documentsNote = computed(() => {
   const n = uploadedFiles.value.length;
-  return n === 0 ? 'Optional' : `${n} ${n === 1 ? 'file' : 'files'}`;
+  return `${n} ${n === 1 ? 'file' : 'files'}`;
 });
 
 watch(
@@ -174,7 +183,7 @@ watch(
 watch(
   [form, lines, uploadedFiles],
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
   },
   { deep: true }
 );
@@ -239,6 +248,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
 const hydrateEdit = () => {
   const c = existingClaim.value;
   if (!c) return;
+  isHydrating.value = true;
   form.value = {
     claim_type: c.claim_type,
     supplier_id: String(c.supplier_id),
@@ -269,7 +279,11 @@ const hydrateEdit = () => {
         }))
       : [makeDefaultLine(1)];
   uploadedFiles.value = c.document_files ? c.document_files.map((f) => ({ ...f })) : [];
+  isDraftState.value = c.status === 'draft';
   isSaved.value = true;
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 };
 
 onMounted(() => {
@@ -299,7 +313,7 @@ const clearForm = () => {
 const validateForm = (isDraftOnly: boolean): boolean => {
   fieldErrors.value = {};
   if (!form.value.supplier_id) fieldErrors.value.supplier_id = 'Select a supplier.';
-  if (!form.value.description.trim()) {
+  if (!stripRichHtml(form.value.description)) {
     fieldErrors.value.description = 'Claim justification is required.';
   }
   if (Object.keys(fieldErrors.value).length > 0) {
@@ -389,10 +403,11 @@ const persistClaim = (saveAsDraft: boolean) => {
     rec.supplier_return_number = rtv ? rtv.return_number : null;
     rec.supplier_invoice_reference_id = inv ? inv.id : null;
     rec.supplier_invoice_number = inv ? inv.supplier_invoice_number : null;
-    rec.description = form.value.description.trim();
+    rec.description = stripRichHtml(form.value.description);
     rec.status = saveAsDraft ? 'draft' : 'raised';
     rec.lines = buildLines(rec.id);
     rec.document_files = uploadedFiles.value.map((f) => ({ ...f }));
+    isDraftState.value = saveAsDraft;
     isSaved.value = true;
     toast.success(`Saved ${rec.claim_number}.`);
     router.push(`/procurement/claims/${rec.id}`);
@@ -413,7 +428,7 @@ const persistClaim = (saveAsDraft: boolean) => {
     resolved_at: null,
     dispute_note: null,
     escalation_level: Number(form.value.escalation_level || 0) as 0 | 1 | 2 | 3,
-    description: form.value.description.trim(),
+    description: stripRichHtml(form.value.description),
     resolution_note: null,
     claim_type: form.value.claim_type,
     recovery_method: null,
@@ -454,6 +469,7 @@ const persistClaim = (saveAsDraft: boolean) => {
   };
 
   supplierClaimsStore.value.unshift(created);
+  isDraftState.value = saveAsDraft;
   isSaved.value = true;
   toast.success(
     saveAsDraft ? `Saved ${created.claim_number} as Draft.` : `Raised ${created.claim_number}.`
@@ -477,7 +493,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" :is-draft="existingClaim?.status === 'draft'" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -634,13 +650,16 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :teleport="true"
           />
         </div>
+      </div>
 
-        <FormTextarea
+      <div class="form-card">
+        <FormRichText
           v-model="form.description"
           label="Claim Description & Evidence Summary"
-          :rows="3"
+          required
+          placeholder=""
+          :max-length="5000"
           :error="fieldErrors.description"
-          :required="true"
           :disabled="isLocked"
           @update:model-value="clearError('description')"
         />
@@ -652,7 +671,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         :default-open="false"
         radius="md"
       >
-        <template #header-right>
+        <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">{{ documentsNote }}</span>
         </template>
 
@@ -670,10 +689,18 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">Itemized defect, shortage, or penalty charges</span>
-          <span class="subtable-total tabular-nums">
-            Claimed Total: {{ formatCurrency(totalClaimedAmount, activeCurrencyCode) }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Claim Line Items</h2>
+            <p class="subtable-desc">
+              Itemize defect, shortage, SLA penalty, or liquidated-damages charges to claim against the supplier.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Claimed Total</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatCurrency(totalClaimedAmount, activeCurrencyCode)" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -751,7 +778,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .create-header-bar {
@@ -826,19 +853,50 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-summary-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.subtable-caption {
-  font-size: 13px;
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-desc {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.subtable-total {
-  font-size: 13px;
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

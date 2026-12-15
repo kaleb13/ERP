@@ -1225,7 +1225,7 @@ const handleClearForm = () => {
   border-radius: 8px;
   height: 38px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1244,7 +1244,7 @@ const handleClearForm = () => {
   border-radius: 8px;
   height: 38px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1297,7 +1297,7 @@ const handleClearForm = () => {
   margin: 0;
 }
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -1320,7 +1320,7 @@ const handleClearForm = () => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -1341,7 +1341,7 @@ const handleClearForm = () => {
   align-items: center;
 }
 .tab-nav-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1388,7 +1388,7 @@ const handleClearForm = () => {
   width: 44px;
   text-align: center;
   font-size: 12px;
-  color: var(--alias-color-text-tertiary, #a1a1a1);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .child-th-check, .child-td-check {
@@ -1427,7 +1427,7 @@ const handleClearForm = () => {
 .child-td-empty {
   text-align: center;
   padding: 24px 16px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -1447,7 +1447,7 @@ const handleClearForm = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1469,7 +1469,7 @@ const handleClearForm = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1495,7 +1495,7 @@ const handleClearForm = () => {
 .inline-unit-pct {
   position: absolute;
   right: 8px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
@@ -1525,7 +1525,7 @@ const handleClearForm = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1549,9 +1549,9 @@ const handleClearForm = () => {
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .row-modal-container {
@@ -1559,7 +1559,7 @@ const handleClearForm = () => {
   border-radius: 16px;
   width: 100%;
   max-width: 720px;
-  max-height: 88vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
@@ -1588,7 +1588,7 @@ const handleClearForm = () => {
 
 .row-modal-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1632,14 +1632,14 @@ const handleClearForm = () => {
 }
 
 .modal-form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -1669,7 +1669,7 @@ const handleClearForm = () => {
 .modal-form-input {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1685,7 +1685,7 @@ const handleClearForm = () => {
 .modal-form-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1715,7 +1715,7 @@ const handleClearForm = () => {
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1761,7 +1761,7 @@ const handleClearForm = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

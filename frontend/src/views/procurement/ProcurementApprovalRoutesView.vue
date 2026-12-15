@@ -604,12 +604,12 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
         <div class="detail-grid-3">
           <div class="detail-field">
             <span class="detail-label">Minimum Floor Amount</span>
-            <span class="detail-value text-bold">{{ formatCurrency(inspectingRoute.minimum_amount) }}</span>
+            <span class="detail-value text-bold"><MoneyValue :value="formatCurrency(inspectingRoute.minimum_amount)" /></span>
           </div>
           <div class="detail-field">
             <span class="detail-label">Maximum Ceiling Amount</span>
             <span class="detail-value text-bold">
-              {{ inspectingRoute.maximum_amount !== null ? formatCurrency(inspectingRoute.maximum_amount) : 'Unlimited (Open Ceiling)' }}
+              <MoneyValue :value="inspectingRoute.maximum_amount !== null ? formatCurrency(inspectingRoute.maximum_amount) : 'Unlimited (Open Ceiling)'" />
             </span>
           </div>
           <div class="detail-field">
@@ -904,13 +904,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
               <!-- Minimum Floor -->
               <td v-if="isColumnVisible('floor_amount')">
-                <span class="td-amount-bold">{{ formatCurrency(item.minimum_amount) }}</span>
+                <span class="td-amount-bold"><MoneyValue :value="formatCurrency(item.minimum_amount)" /></span>
               </td>
 
               <!-- Maximum Ceiling -->
               <td v-if="isColumnVisible('ceiling_amount')">
                 <span v-if="item.maximum_amount !== null" class="td-amount-bold">
-                  {{ formatCurrency(item.maximum_amount) }}
+                  <MoneyValue :value="formatCurrency(item.maximum_amount)" />
                 </span>
                 <BaseBadge v-else size="sm" color="blue">
                   Unlimited
@@ -980,7 +980,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="openDetailView(item)"
                     >
                       <Eye :size="14" class="menu-item-icon" />
-                      <span>View Route Details</span>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
@@ -988,7 +988,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="openEditModal(item)"
                     >
                       <Edit2 :size="14" class="menu-item-icon" />
-                      <span>Quick Edit Route</span>
+                      <span>Quick Edit</span>
                     </button>
                     <button
                       type="button"
@@ -996,25 +996,25 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                       @click="() => { closeActionMenu(); router.push({ path: '/procurement/approval-routes/create', query: { editId: item.id } }); }"
                     >
                       <Layers :size="14" class="menu-item-icon" />
-                      <span>Full Editor Mode</span>
+                      <span>Full Editor</span>
                     </button>
                     <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-menu-item"
+                      class="dropdown-menu-item qmt-menu-lifecycle"
+                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleState(item)"
                     >
                       <Check :size="14" class="menu-item-icon" />
-                      <span>{{ item.state === 'active' ? 'Deactivate Route' : 'Activate Route' }}</span>
+                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-menu-item text-danger"
+                      class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDelete(item)"
                     >
                       <Trash2 :size="14" class="menu-item-icon" />
-                      <span>Delete Route</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -1162,7 +1162,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table thead tr {
@@ -1175,7 +1175,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   font-size: 12px;
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   user-select: none;
 }
 
@@ -1244,18 +1244,18 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .table-name-primary {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .table-workflow-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   max-width: 280px;
   display: inline-block;
@@ -1265,13 +1265,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .td-amount-bold {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Scope Rule Pill Badges */
@@ -1289,7 +1289,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .scope-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
@@ -1350,7 +1350,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -1409,7 +1409,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .empty-state-subtext {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1467,7 +1467,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .detail-code {
   font-size: 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .detail-badges {

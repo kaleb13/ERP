@@ -495,9 +495,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         </template>
       </AppBreadcrumb>
 
-      <div v-if="!showApprovalRail" class="top-actions">
+      <div v-if="!showApprovalRail && operationalMoreMenuItems.length > 0" class="top-actions">
         <BaseDropdownMenu
-          v-if="operationalMoreMenuItems.length > 0"
           :items="operationalMoreMenuItems"
           align="right"
           minWidth="220px"
@@ -508,16 +507,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             </AppButton>
           </template>
         </BaseDropdownMenu>
-
-        <AppButton
-          v-if="acceptance.status === 'approved'"
-          variant="primary"
-          size="sm"
-          @click="router.push(`/procurement/orders/${acceptance.purchase_order_id}`)"
-        >
-          <template #icon-left><ShoppingCart :size="15" /></template>
-          Open Purchase Order
-        </AppButton>
       </div>
     </div>
 
@@ -659,10 +648,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="kv-item">
               <span class="kv-label">Net Payable</span>
               <span class="kv-value kv-strong tabular-nums">
-                {{ formatCurrency(netAmount, currencyCode) }}
+                <MoneyValue :value="formatCurrency(netAmount, currencyCode)" />
               </span>
               <span class="kv-sub tabular-nums">
-                Gross {{ formatCurrency(grossAmount, currencyCode) }}
+                Gross <MoneyValue :value="formatCurrency(grossAmount, currencyCode)" />
               </span>
             </div>
 
@@ -787,7 +776,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
                     <span class="cell-tertiary">
-                      {{ formatCurrency(line.accepted_amount, currencyCode) }}
+                      <MoneyValue :value="formatCurrency(line.accepted_amount, currencyCode)" />
                     </span>
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
@@ -801,7 +790,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
                     <span class="cell-primary">
-                      {{ formatCurrency(getLineNetAmount(line), currencyCode) }}
+                      <MoneyValue :value="formatCurrency(getLineNetAmount(line), currencyCode)" />
                     </span>
                   </td>
                 </tr>
@@ -1022,7 +1011,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="kv-item">
             <span class="kv-label">Gross Accepted</span>
             <span class="kv-value tabular-nums">
-              {{ formatCurrency(inspectedLine.accepted_amount, currencyCode) }}
+              <MoneyValue :value="formatCurrency(inspectedLine.accepted_amount, currencyCode)" />
             </span>
           </div>
           <div class="kv-item">
@@ -1038,7 +1027,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="kv-item">
             <span class="kv-label">Net Line Payable</span>
             <span class="kv-value kv-strong tabular-nums">
-              {{ formatCurrency(getLineNetAmount(inspectedLine), currencyCode) }}
+              <MoneyValue :value="formatCurrency(getLineNetAmount(inspectedLine), currencyCode)" />
             </span>
           </div>
         </div>
@@ -1183,7 +1172,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .table-count-note,
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1219,7 +1208,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1314,7 +1303,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table thead th {
@@ -1346,7 +1335,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -1384,7 +1373,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .cell-tertiary {
   font-size: 14px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {
@@ -1398,7 +1387,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 .empty-table-cell {
   padding: 28px 24px !important;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -370,7 +370,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               </div>
               <div class="meta-pair">
                 <span class="meta-label">Awarded Total</span>
-                <span class="meta-value meta-value-accent">{{ formatMoney(totalAwarded, award.currency_id) }}</span>
+                <span class="meta-value meta-value-accent"><MoneyValue :value="formatMoney(totalAwarded, award.currency_id)" /></span>
               </div>
             </div>
           </div>
@@ -457,10 +457,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <span class="numeric-cell">{{ item.line.awarded_quantity }} {{ item.quotationLine?.measurement_id || '' }}</span>
                 </td>
                 <td class="td-right">
-                  <span class="numeric-cell">{{ formatMoney(item.line.awarded_unit_price, award.currency_id) }}</span>
+                  <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_unit_price, award.currency_id)" /></span>
                 </td>
                 <td class="td-right">
-                  <span class="numeric-cell">{{ formatMoney(item.line.awarded_amount, award.currency_id) }}</span>
+                  <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_amount, award.currency_id)" /></span>
                 </td>
                 <td class="td-right">
                   <BaseBadge :color="item.line.converted_quantity >= item.line.awarded_quantity ? 'success' : 'blue'" size="sm">
@@ -679,7 +679,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -731,7 +731,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-code,
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -799,7 +799,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -878,7 +878,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -890,7 +890,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .cell-stack {
@@ -900,7 +900,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -920,7 +920,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .numeric-cell {
@@ -933,7 +933,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   padding: 28px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .card-accordion-header {
@@ -950,7 +950,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .card-accordion-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1091,7 +1091,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-time {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

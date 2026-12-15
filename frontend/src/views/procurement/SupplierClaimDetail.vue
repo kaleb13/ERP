@@ -584,19 +584,19 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Claimed Total</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(totalClaimed, claim.currency_code) }}
+                <MoneyValue :value="formatCurrency(totalClaimed, claim.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Agreed Settlement</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(totalAgreed, claim.currency_code) }}
+                <MoneyValue :value="formatCurrency(totalAgreed, claim.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Recovered to Date</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(claim.recovered_amount, claim.currency_code) }}
+                <MoneyValue :value="formatCurrency(claim.recovered_amount, claim.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
@@ -657,10 +657,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     }}
                   </td>
                   <td class="td-num td-amount cell-nowrap tabular-nums">
-                    {{ formatCurrency(line.claimed_amount, claim.currency_code) }}
+                    <MoneyValue :value="formatCurrency(line.claimed_amount, claim.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(line.agreed_amount, claim.currency_code) }}
+                    <MoneyValue :value="formatCurrency(line.agreed_amount, claim.currency_code)" />
                   </td>
                   <td class="td-actions" @click.stop>
                     <button
@@ -864,13 +864,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Claimed Amount</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(inspectedLine.claimed_amount, claim.currency_code) }}
+              <MoneyValue :value="formatCurrency(inspectedLine.claimed_amount, claim.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Agreed Amount</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(inspectedLine.agreed_amount, claim.currency_code) }}
+              <MoneyValue :value="formatCurrency(inspectedLine.agreed_amount, claim.currency_code)" />
             </span>
           </div>
         </div>
@@ -912,7 +912,11 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           :rows="3"
           :required="true"
         />
-        <FormCheckbox v-model="negotiateForm.mark_disputed" label="Flag as Disputed" />
+        <FormCheckbox
+          v-model="negotiateForm.mark_disputed"
+          label="Flag as Disputed"
+          description="Escalate this claim as contested and require a formal dispute note."
+        />
         <FormTextarea
           v-if="negotiateForm.mark_disputed"
           v-model="negotiateForm.dispute_note"
@@ -985,7 +989,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .detail-top-bar {
@@ -1109,7 +1113,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1209,8 +1213,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1235,7 +1239,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .td-amount {
@@ -1257,7 +1261,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

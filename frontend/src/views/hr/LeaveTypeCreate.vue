@@ -312,7 +312,7 @@ const handleSave = () => {
   border-radius: 8px;
   height: 38px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -331,7 +331,7 @@ const handleSave = () => {
   border-radius: 8px;
   height: 38px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -363,7 +363,7 @@ const handleSave = () => {
   margin: 0;
 }
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -385,7 +385,7 @@ const handleSave = () => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;

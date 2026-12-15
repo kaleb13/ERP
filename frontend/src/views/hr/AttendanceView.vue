@@ -557,7 +557,7 @@ const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Daily Breakdown',
+      label: 'View',
       icon: Eye,
       onClick: () => handleInspectDay(item)
     }
@@ -566,7 +566,7 @@ const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
   if (item.day_status === 'late') {
     items.push({
       key: 'create_exception',
-      label: 'Create Attendance Exception',
+      label: 'Add Exception',
       icon: AlertTriangle,
       onClick: () => router.push(`/hr/attendance/${item.id}?createException=1`)
     });
@@ -575,7 +575,7 @@ const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
   items.push({ key: 'div-lock', divider: true });
   items.push({
     key: 'toggle_lock',
-    label: item.is_locked ? 'Unlock Record' : 'Lock for Payroll',
+    label: item.is_locked ? 'Unlock' : 'Lock',
     icon: item.is_locked ? Unlock : Lock,
     onClick: () => {
       item.is_locked = !item.is_locked;
@@ -591,7 +591,7 @@ const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
 const getExceptionRowMenuItems = (ex: AttendanceExceptionRecord): DropdownMenuItem[] => [
   {
     key: 'regularize',
-    label: ex.exception_state === 'open' ? 'Review / Regularize' : 'View Exception Details',
+    label: ex.exception_state === 'open' ? 'Regularize' : 'View',
     icon: ex.exception_state === 'open' ? CheckCircle2 : Eye,
     onClick: () => openRegularizeModal(ex)
   }
@@ -1531,7 +1531,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .filter-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1539,7 +1539,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .filter-select {
   height: 34px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1575,7 +1575,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   text-align: left;
 }
 
@@ -1640,7 +1640,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1686,7 +1686,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .avatar-initials {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1698,7 +1698,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .employee-name-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1715,7 +1715,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .shift-name-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1732,24 +1732,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .punch-time-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .device-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .variance-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Status Pills (Figma QMT System) */
@@ -1804,7 +1804,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   gap: 4px;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
 }
 
@@ -1824,7 +1824,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   align-items: center;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -1876,10 +1876,10 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 2000;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .details-modal-box {
@@ -1890,6 +1890,9 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   max-width: 640px;
   overflow: hidden;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 .columns-modal-box {
@@ -1944,7 +1947,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .column-check-item {
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1956,7 +1959,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .column-check-item :deep(.qmt-checkbox-label) {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1977,19 +1980,19 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .info-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
 .info-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2001,7 +2004,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .info-justification {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -2019,7 +2022,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .review-box-title {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
@@ -2038,7 +2041,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .form-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2046,7 +2049,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .modal-input {
   height: 36px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
@@ -2056,7 +2059,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .modal-textarea {
   width: 100%;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;

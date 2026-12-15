@@ -171,28 +171,29 @@ onUnmounted(() => {
               <span>Change status</span>
             </button>
 
-            <!-- Status Dropdown Popover (Image 2) -->
+            <!-- Status Dropdown Popover -->
             <Transition name="popover-fade">
               <div v-if="showStatusPopover" class="floating-popover-menu status-popover">
-                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Approved')">
-                  <CheckCircle2 :size="15" class="icon-success flex-shrink-0" />
+                <button type="button" class="popover-item popover-item--lifecycle popover-item--success" @click="handleSelectStatus('Approved')">
+                  <CheckCircle2 :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Approve</span>
                 </button>
-                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Rejected')">
-                  <XCircle :size="15" class="icon-error flex-shrink-0" />
-                  <span>Reject</span>
-                </button>
-                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Pending')">
-                  <Clock :size="15" class="icon-warning flex-shrink-0" />
+                <button type="button" class="popover-item popover-item--lifecycle popover-item--warning" @click="handleSelectStatus('Pending')">
+                  <Clock :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Pending</span>
                 </button>
-                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Locked')">
-                  <Lock :size="15" class="icon-tertiary flex-shrink-0" />
+                <button type="button" class="popover-item popover-item--lifecycle" @click="handleSelectStatus('Locked')">
+                  <Lock :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Locked</span>
                 </button>
-                <button type="button" class="popover-item text-qmt-text-secondary" @click="handleSelectStatus('Expired')">
-                  <History :size="15" class="icon-tertiary flex-shrink-0" />
+                <button type="button" class="popover-item popover-item--lifecycle" @click="handleSelectStatus('Expired')">
+                  <History :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Expired</span>
+                </button>
+                <div class="popover-divider" role="separator" />
+                <button type="button" class="popover-item popover-item--lifecycle popover-item--danger" @click="handleSelectStatus('Rejected')">
+                  <XCircle :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Reject</span>
                 </button>
               </div>
             </Transition>
@@ -202,10 +203,10 @@ onUnmounted(() => {
           <button
             v-if="props.showActivate"
             type="button"
-            class="floating-btn"
+            class="floating-btn btn-activate"
             @click="$emit('activate')"
           >
-            <ToggleRight :size="14" class="icon-success" />
+            <ToggleRight :size="14" class="floating-btn-icon-svg" />
             <span>Activate</span>
           </button>
 
@@ -237,15 +238,15 @@ onUnmounted(() => {
             <span>Edit</span>
           </button>
 
-          <!-- 4. Delete (Red) -->
+          <!-- 4. Delete (Calm Secondary/Tertiary at rest; Error Red bg, text & icon on hover) -->
           <button 
             v-if="props.showDelete" 
             type="button" 
             class="floating-btn btn-delete" 
             @click="$emit('delete')"
           >
-            <Trash2 :size="14" class="icon-error" />
-            <span class="icon-error font-medium">Delete</span>
+            <Trash2 :size="14" class="floating-btn-icon-svg" />
+            <span>Delete</span>
           </button>
 
           <div v-if="props.showMore && (props.showExport || props.showDeactivate)" class="floating-sep" />
@@ -266,12 +267,13 @@ onUnmounted(() => {
             <!-- More Popover -->
             <Transition name="popover-fade">
               <div v-if="showMorePopover" class="floating-popover-menu more-popover">
-                <button v-if="props.showExport" type="button" class="popover-item text-qmt-text-secondary" @click="handleExport">
-                  <Download :size="15" class="icon-secondary flex-shrink-0" />
+                <button v-if="props.showExport" type="button" class="popover-item" @click="handleExport">
+                  <Download :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Export</span>
                 </button>
-                <button v-if="props.showDeactivate" type="button" class="popover-item text-qmt-text-secondary" @click="handleDeactivate">
-                  <ToggleLeft :size="15" class="icon-secondary flex-shrink-0" />
+                <div v-if="props.showExport && props.showDeactivate" class="popover-divider" role="separator" />
+                <button v-if="props.showDeactivate" type="button" class="popover-item popover-item--lifecycle popover-item--warning" @click="handleDeactivate">
+                  <ToggleLeft :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Deactivate</span>
                 </button>
               </div>
@@ -344,7 +346,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -356,7 +358,7 @@ onUnmounted(() => {
 
 .count-divider {
   color: var(--alias-color-text-disabled, #a1a1a1);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .count-select-all {
@@ -364,7 +366,7 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   text-decoration: underline;
   cursor: pointer;
@@ -389,7 +391,7 @@ onUnmounted(() => {
   border-radius: 9999px;
   background: transparent;
   border: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -416,8 +418,35 @@ onUnmounted(() => {
   color: var(--qmt-icon-tertiary, #737373);
 }
 
-.btn-delete:hover {
+.floating-btn-icon-svg {
+  color: var(--qmt-dropdown-item-icon-lifecycle, var(--qmt-icon-tertiary, #737373));
+  transition: color 0.14s ease;
+}
+
+.btn-delete {
+  color: var(--alias-color-text-secondary, #404040);
+}
+.btn-delete:hover,
+.btn-delete:focus-visible {
   background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
+}
+.btn-delete:hover .floating-btn-icon-svg,
+.btn-delete:focus-visible .floating-btn-icon-svg {
+  color: var(--alias-color-icon-error, #e7000b);
+}
+
+.btn-activate {
+  color: var(--alias-color-text-secondary, #404040);
+}
+.btn-activate:hover,
+.btn-activate:focus-visible {
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
+}
+.btn-activate:hover .floating-btn-icon-svg,
+.btn-activate:focus-visible .floating-btn-icon-svg {
+  color: var(--alias-color-icon-success, #009966);
 }
 
 .floating-btn-icon {
@@ -465,10 +494,10 @@ onUnmounted(() => {
   bottom: calc(100% + 12px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 14px;
+  border-radius: var(--qmt-dropdown-panel-radius, 14px);
   box-shadow: 0 18px 30px -4px rgba(0, 0, 0, 0.14), 0 6px 14px -3px rgba(0, 0, 0, 0.08);
-  padding: 6px;
-  min-width: 148px;
+  padding: var(--qmt-dropdown-panel-padding, 6px);
+  min-width: 156px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -483,24 +512,70 @@ onUnmounted(() => {
   right: 0;
 }
 
+.popover-divider {
+  height: 1px;
+  background-color: var(--qmt-dropdown-separator-color, var(--alias-color-border-subtle, #e5e5e5));
+  margin: var(--qmt-dropdown-separator-margin-y, 5px) 4px;
+}
+
 .popover-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 12px;
-  border-radius: 8px;
+  padding: 8px 10px;
+  border-radius: var(--qmt-dropdown-item-radius, 8px);
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
   width: 100%;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
+
+.popover-item-icon {
+  color: var(--qmt-dropdown-item-icon, var(--alias-color-icon-secondary, #404040));
+  transition: color 0.14s ease;
+}
+
 .popover-item:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+}
+
+.popover-item--lifecycle .popover-item-icon {
+  color: var(--qmt-dropdown-item-icon-lifecycle, var(--alias-color-icon-tertiary, #737373));
+}
+
+.popover-item--danger:hover,
+.popover-item--danger:focus-visible {
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  color: var(--alias-color-text-error, #c10007);
+}
+.popover-item--danger:hover .popover-item-icon,
+.popover-item--danger:focus-visible .popover-item-icon {
+  color: var(--alias-color-icon-error, #e7000b);
+}
+
+.popover-item--warning:hover,
+.popover-item--warning:focus-visible {
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-text-warning, #bb4d00);
+}
+.popover-item--warning:hover .popover-item-icon,
+.popover-item--warning:focus-visible .popover-item-icon {
+  color: var(--alias-color-icon-warning, #e17100);
+}
+
+.popover-item--success:hover,
+.popover-item--success:focus-visible {
+  background-color: var(--alias-color-background-success-surface, #ecfdf5);
+  color: var(--alias-color-text-success, #007a55);
+}
+.popover-item--success:hover .popover-item-icon,
+.popover-item--success:focus-visible .popover-item-icon {
+  color: var(--alias-color-icon-success, #009966);
 }
 
 /* ─── Tooltip Prompt (Image 2) ─── */
@@ -513,7 +588,7 @@ onUnmounted(() => {
   color: #ffffff;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   line-height: 1.35;
   box-shadow: 0 10px 18px -2px rgba(3, 82, 160, 0.35);
   pointer-events: none;

@@ -11,8 +11,8 @@ import DynamicSubTable, { type DynamicTableColumn } from '../../components/Dynam
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
+import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
 import {
@@ -53,7 +53,7 @@ const existingRecord = computed(() =>
 );
 
 const activeTab = ref<'details' | 'lines'>('details');
-const isSaved = ref(true);
+const isSaved = ref(Boolean(existingRecord.value));
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Supplier Invoices', to: '/procurement/invoices' },
@@ -264,14 +264,12 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     key: 'invoiced_quantity',
     label: 'Qty',
     type: 'number',
-    align: 'right',
     width: '100px'
   },
   {
     key: 'unit_price',
     label: 'Unit Price',
     type: 'number',
-    align: 'right',
     width: '125px'
   },
   {
@@ -285,7 +283,6 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     key: 'line_total',
     label: 'Line Total',
     type: 'custom',
-    align: 'right',
     width: '140px'
   }
 ]);
@@ -403,7 +400,7 @@ function recomputeDueDate() {
 function handleClearForm() {
   form.value = buildInitialForm();
   errors.value = {};
-  isSaved.value = true;
+  isSaved.value = false;
   toast.info('Form reset to defaults.');
 }
 
@@ -490,7 +487,12 @@ function handleSave() {
     supplier_tin: form.value.supplier_tin.trim() || null,
     supplier_vat_number: form.value.supplier_vat_number.trim() || null,
     is_vat_registered_claimed: form.value.is_vat_registered_claimed,
-    notes: form.value.notes.trim() || null,
+    notes:
+      String(form.value.notes || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || null,
     invoice_type: form.value.invoice_type,
     channel: form.value.channel,
     purchase_order_id: poFound ? poFound.id : null,
@@ -543,7 +545,7 @@ function handleSave() {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="false" />
         </template>
       </AppBreadcrumb>
       <div class="top-bar-actions">
@@ -562,8 +564,9 @@ function handleSave() {
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
     </div>
 
-    <!-- TAB 1: INVOICE DETAILS (Zero Section Titles Inside Card) -->
+    <!-- TAB 1: INVOICE DETAILS (3-Per-Row Grids Split Across Clean Cards + Collapsibles) -->
     <div v-show="activeTab === 'details'" class="tab-stack">
+      <!-- Card 1: Core Invoice Identification, Parties & Schedule -->
       <div class="form-card">
         <!-- Duplicate Detection Alerts (Nested inside Form Card) -->
         <BaseAlert
@@ -592,7 +595,7 @@ function handleSave() {
           :description="`Matches ${suspectedDuplicate.supplier_invoice_number} (${suspectedDuplicate.reference_number}) with identical supplier, invoice date, and total.`"
         />
 
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.invoice_type"
             label="Invoice Type"
@@ -607,7 +610,6 @@ function handleSave() {
             :required="true"
             :teleport="true"
           />
-
           <FormSelect
             v-model="form.purchase_order_id"
             label="Linked Purchase Order"
@@ -616,6 +618,7 @@ function handleSave() {
             :teleport="true"
             @update:model-value="onSelectPo"
           />
+
           <FormSelect
             v-model="form.supplier_id"
             label="Supplier"
@@ -626,7 +629,6 @@ function handleSave() {
             :teleport="true"
             @update:model-value="onSelectSupplier"
           />
-
           <FormInput
             v-model="form.supplier_invoice_number"
             label="Supplier Invoice Number"
@@ -653,8 +655,13 @@ function handleSave() {
             :teleport="true"
             @update:model-value="recomputeDueDate"
           />
-
           <FormInput v-model="form.due_date" label="Payment Due Date" type="date" />
+        </div>
+      </div>
+
+      <!-- Card 2: Important Currency, Tax & Fiscal Compliance -->
+      <div class="form-card">
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
@@ -662,7 +669,6 @@ function handleSave() {
             :required="true"
             :teleport="true"
           />
-
           <FormInput
             v-if="currentCurrencyCode !== 'ETB'"
             v-model="form.exchange_rate"
@@ -684,7 +690,6 @@ function handleSave() {
             v-model="form.fiscal_machine_number"
             label="Fiscal Machine (MRC) Number"
           />
-
           <FormInput
             v-model="form.supplier_tin"
             label="Supplier TIN (Printed on Invoice)"
@@ -697,19 +702,14 @@ function handleSave() {
 
         <FormCheckbox
           v-model="form.is_vat_registered_claimed"
-          label="Invoice claims VAT registration (verified against supplier master during matching)"
-        />
-
-        <FormTextarea
-          v-model="form.notes"
-          label="Invoice Remarks & Verification Notes"
-          :rows="3"
+          label="Invoice Claims VAT Registration"
+          description="Verified against the supplier master VAT profile during invoice matching."
         />
       </div>
 
       <BaseCollapsible title="Contract, Additional Charges & Supporting Files" :default-open="false" radius="md">
         <div class="collapsible-inner-stack">
-          <div class="form-grid-2">
+          <div class="form-grid-3">
             <FormSelect
               v-model="form.procurement_contract_id"
               label="Linked Procurement Contract"
@@ -732,18 +732,28 @@ function handleSave() {
           />
         </div>
       </BaseCollapsible>
+
+      <BaseCollapsible title="Invoice Remarks & Verification Notes" :default-open="false" radius="md">
+        <FormRichText v-model="form.notes" placeholder="" :max-length="5000" />
+      </BaseCollapsible>
     </div>
 
     <!-- TAB 2: INVOICE LINES -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            Line quantities and unit prices are reconciled against the PO and accepted receipts during matching
-          </span>
-          <span class="subtable-total tabular-nums">
-            Grand Total: {{ formatCurrency(totals.grandTotal, currentCurrencyCode) }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Invoice Line Items</h2>
+            <p class="subtable-desc">
+              Line quantities and unit prices are reconciled against the PO and accepted receipts during matching.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Grand Total</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatCurrency(totals.grandTotal, currentCurrencyCode)" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -755,7 +765,7 @@ function handleSave() {
         >
           <template #cell-line_total="{ row }">
             <span class="tabular-nums cell-secondary-num">
-              {{ formatCurrency(computeLineTotal(row), currentCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(computeLineTotal(row), currentCurrencyCode)" />
             </span>
           </template>
 
@@ -811,28 +821,28 @@ function handleSave() {
           <div class="total-cell">
             <span class="total-label">Lines Subtotal</span>
             <span class="total-val tabular-nums">
-              {{ formatCurrency(totals.subtotal, currentCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(totals.subtotal, currentCurrencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">VAT & Header Charges</span>
             <span class="total-val tabular-nums">
-              {{ formatCurrency(totals.vat + totals.extraCharges, currentCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(totals.vat + totals.extraCharges, currentCurrencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">Withholding Tax</span>
             <span class="total-val tabular-nums">
-              {{ formatCurrency(totals.withholding, currentCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(totals.withholding, currentCurrencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">Grand Total (Net Payable)</span>
             <span class="total-val total-anchor tabular-nums">
-              {{ formatCurrency(totals.grandTotal, currentCurrencyCode) }}
+              <MoneyValue :value="formatCurrency(totals.grandTotal, currentCurrencyCode)" />
             </span>
             <span class="total-sub tabular-nums">
-              Net payable: {{ formatCurrency(totals.netPayable, currentCurrencyCode) }}
+              Net payable: <MoneyValue :value="formatCurrency(totals.netPayable, currentCurrencyCode)" />
             </span>
           </div>
         </div>
@@ -890,24 +900,60 @@ function handleSave() {
 
 .subtable-summary-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.subtable-caption {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.subtable-total {
-  font-size: 13px;
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.form-grid-2,
+.subtable-desc {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
 .modal-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -919,7 +965,10 @@ function handleSave() {
 }
 
 .cell-secondary-num {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -967,8 +1016,14 @@ function handleSave() {
   }
 }
 
+@media (max-width: 1024px) {
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
-  .form-grid-2,
+  .form-grid-3,
   .modal-grid-2 {
     grid-template-columns: 1fr;
   }

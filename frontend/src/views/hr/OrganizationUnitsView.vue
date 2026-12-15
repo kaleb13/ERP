@@ -824,7 +824,7 @@ onUnmounted(() => {
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="name-cell-stack">
                   <span class="table-name-primary">{{ item.name }}</span>
-                  <span class="table-code-subtext font-mono">{{ item.code }}</span>
+                  <span class="table-code-subtext tabular-nums">{{ item.code }}</span>
                 </div>
               </td>
 
@@ -850,11 +850,11 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('org_structure')" class="col-struct">
-                <span class="struct-tag font-mono">{{ item.org_structure_code }}</span>
+                <span class="struct-tag tabular-nums">{{ item.org_structure_code }}</span>
               </td>
 
               <td v-if="isColumnVisible('order')" class="col-order">
-                <span class="font-mono text-xs text-tertiary">{{ item.order }}</span>
+                <span class="tabular-nums text-xs text-tertiary">{{ item.order }}</span>
               </td>
 
               <td v-if="isColumnVisible('is_visible')" class="col-visible">
@@ -867,11 +867,11 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('path')" class="col-path">
-                <span class="font-mono text-xs text-slate-500">{{ item.path }}</span>
+                <span class="tabular-nums text-xs text-slate-500">{{ item.path }}</span>
               </td>
 
               <td v-if="isColumnVisible('effective_from')" class="col-effective">
-                <span class="font-mono text-xs">{{ item.effective_from }}</span>
+                <span class="tabular-nums text-xs">{{ item.effective_from }}</span>
               </td>
 
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
@@ -888,11 +888,11 @@ onUnmounted(() => {
                   <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
                     <button class="action-menu-item" @click="viewUnitDetail(item)">
                       <Eye :size="13" />
-                      <span>View Unit & Leadership</span>
+                      <span>View</span>
                     </button>
                     <button class="action-menu-item text-primary" @click="openAppointModal(item)">
                       <UserPlus :size="13" />
-                      <span>Appoint New Head</span>
+                      <span>Appoint Head</span>
                     </button>
                   </div>
                 </div>
@@ -937,7 +937,7 @@ onUnmounted(() => {
       <div class="unit-master-card">
         <div class="unit-card-left">
           <div class="unit-header-title-row">
-            <span class="unit-code-tag font-mono">{{ selectedUnit.code }}</span>
+            <span class="unit-code-tag tabular-nums">{{ selectedUnit.code }}</span>
             <h1 class="unit-title">{{ selectedUnit.name }}</h1>
             <span class="type-pill capitalize">{{ selectedUnit.organization_unit_type_lookup_value_id }}</span>
           </div>
@@ -947,7 +947,7 @@ onUnmounted(() => {
           <div class="unit-meta-grid">
             <div class="meta-item">
               <span class="meta-label">Org Blueprint:</span>
-              <span class="meta-value font-mono font-medium">{{ selectedUnit.org_structure_name }} ({{ selectedUnit.org_structure_code }})</span>
+              <span class="meta-value tabular-nums font-medium">{{ selectedUnit.org_structure_name }} ({{ selectedUnit.org_structure_code }})</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Parent Unit:</span>
@@ -955,11 +955,11 @@ onUnmounted(() => {
             </div>
             <div class="meta-item">
               <span class="meta-label">Ancestor Path:</span>
-              <span class="meta-value font-mono text-xs">{{ selectedUnit.path }}</span>
+              <span class="meta-value tabular-nums text-xs">{{ selectedUnit.path }}</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Effective Date:</span>
-              <span class="meta-value font-mono">{{ selectedUnit.effective_from }}</span>
+              <span class="meta-value tabular-nums">{{ selectedUnit.effective_from }}</span>
             </div>
           </div>
         </div>
@@ -972,7 +972,7 @@ onUnmounted(() => {
             <div class="incumbent-info">
               <span class="incumbent-name">{{ selectedUnit.current_head.employee_name }}</span>
               <span class="incumbent-role">{{ selectedUnit.current_head.job_title }}</span>
-              <span class="incumbent-tenure font-mono text-xs">Since {{ selectedUnit.current_head.start_date }}</span>
+              <span class="incumbent-tenure tabular-nums text-xs">Since {{ selectedUnit.current_head.start_date }}</span>
             </div>
           </div>
         </div>
@@ -1051,23 +1051,23 @@ onUnmounted(() => {
                   />
                 </td>
 
-                <td class="child-th-no font-mono text-xs text-slate-500">{{ idx + 1 }}</td>
+                <td class="child-th-no tabular-nums text-xs text-slate-500">{{ idx + 1 }}</td>
 
                 <td class="child-th-head">
                   <div class="head-profile-cell">
                     <img :src="head.employee_avatar" class="head-avatar" alt="" />
                     <div class="head-meta">
                       <span class="head-name font-medium">{{ head.employee_name }}</span>
-                      <span class="head-sub text-xs text-slate-500 font-mono">{{ head.employee_number }} · {{ head.job_title }}</span>
+                      <span class="head-sub text-xs text-slate-500 tabular-nums">{{ head.employee_number }} · {{ head.job_title }}</span>
                     </div>
                   </div>
                 </td>
 
-                <td class="child-th-start font-mono text-xs">{{ head.start_date }}</td>
+                <td class="child-th-start tabular-nums text-xs">{{ head.start_date }}</td>
 
                 <td class="child-th-end">
                   <span v-if="!head.end_date" class="current-head-badge">Current Incumbent</span>
-                  <span v-else class="font-mono text-xs text-slate-600">{{ head.end_date }}</span>
+                  <span v-else class="tabular-nums text-xs text-slate-600">{{ head.end_date }}</span>
                 </td>
 
                 <td class="child-th-tenure text-xs text-slate-700">{{ head.tenure }}</td>
@@ -1092,17 +1092,18 @@ onUnmounted(() => {
                     </button>
 
                     <div v-if="activeHeadMenuId === head.id" class="action-dropdown-menu">
+                      <button class="action-menu-item" @click="closeMenus()">
+                        <Edit2 :size="13" />
+                        <span>Edit</span>
+                      </button>
+                      <div v-if="!head.end_date" class="dropdown-divider"></div>
                       <button 
                         v-if="!head.end_date" 
-                        class="action-menu-item text-rose-700" 
+                        class="action-menu-item qmt-menu-lifecycle qmt-menu-danger" 
                         @click="head.end_date = new Date().toISOString().split('T')[0]; closeMenus(); showToast('Appointment ended.');"
                       >
                         <Clock :size="13" />
-                        <span>Conclude Tenure (End Date)</span>
-                      </button>
-                      <button class="action-menu-item" @click="closeMenus()">
-                        <Edit2 :size="13" />
-                        <span>Edit Record</span>
+                        <span>End Tenure</span>
                       </button>
                     </div>
                   </div>
@@ -1330,8 +1331,8 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 6px 14px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for all subsequent columns */
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040); /* Tertiary color for all subsequent columns */
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1360,14 +1361,14 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary color for the primary identity */
   line-height: 1.25;
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for metadata */
   line-height: 1.2;
 }
@@ -1397,7 +1398,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 12px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-info, #0069a8);
@@ -1405,7 +1406,7 @@ onUnmounted(() => {
 }
 
 .struct-tag {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   padding: 1.5px 6px;
   border-radius: 4px;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1429,13 +1430,13 @@ onUnmounted(() => {
   flex-direction: column;
 }
 .head-name {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color */
 }
 
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .unassigned-pill {
@@ -1470,7 +1471,7 @@ onUnmounted(() => {
   padding: 0 12px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border: none;
   border-radius: 8px;
@@ -1572,7 +1573,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1641,7 +1642,7 @@ onUnmounted(() => {
 }
 
 .unit-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   max-width: 650px;
   margin: 0;
@@ -1667,7 +1668,7 @@ onUnmounted(() => {
   gap: 6px;
 }
 .incumbent-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1688,12 +1689,12 @@ onUnmounted(() => {
   flex-direction: column;
 }
 .incumbent-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .incumbent-role {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1705,7 +1706,7 @@ onUnmounted(() => {
   background: transparent;
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   padding: 3px 8px;
   border-radius: 4px;
@@ -1751,7 +1752,7 @@ onUnmounted(() => {
 
 .child-erp-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .child-th-check { width: 36px; text-align: center; }
@@ -1764,7 +1765,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
 }
 

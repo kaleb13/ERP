@@ -257,6 +257,7 @@ const supplierColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Supplier',
     type: 'select',
     options: performanceSupplierOptions,
+    unique: true,
     placeholder: 'Select Supplier',
     searchable: true,
     minWidth: '280px'
@@ -476,7 +477,6 @@ const handleSave = () => {
           <FormInput
             v-model="scopeForm.name"
             label="KPI Group Name"
-            placeholder="e.g. Strategic Import KPIs"
             :error="errors.name"
             required
           />
@@ -530,7 +530,7 @@ const handleSave = () => {
         <div v-show="isDescriptionOpen" class="card-accordion-body">
           <FormRichText
             v-model="scopeForm.description"
-            placeholder="Describe which suppliers use this KPI group, evaluation guidance, and scoring expectations..."
+            placeholder=""
             :max-length="5000"
           />
         </div>
@@ -539,6 +539,19 @@ const handleSave = () => {
 
     <!-- TAB 2: KPI Lines DynamicSubTable (SupplierKpiGroupLine) -->
     <div v-else-if="activeTab === 'lines'" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">KPI Criteria Lines</h3>
+          <p class="subtable-subtitle">
+            Define weighted evaluation criteria, data sources, target benchmarks, and floor thresholds summing to 100%.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Total Weight</span>
+          <span class="subtable-stat-value tabular-nums">{{ totalWeight }}% / 100%</span>
+        </div>
+      </div>
+
       <BaseAlert
         type="subtle"
         :status="weightAlertStatus"
@@ -596,6 +609,19 @@ const handleSave = () => {
 
     <!-- TAB 3: Assigned Suppliers DynamicSubTable (SupplierQualification.supplier_kpi_group_id) -->
     <div v-else-if="activeTab === 'suppliers'" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Assigned Suppliers</h3>
+          <p class="subtable-subtitle">
+            Link suppliers whose periodic scorecards should automatically inherit this KPI criteria group.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Assigned</span>
+          <span class="subtable-stat-value tabular-nums">{{ validAssignedSupplierIds.length }}</span>
+        </div>
+      </div>
+
       <BaseAlert
         type="subtle"
         status="info"
@@ -617,13 +643,13 @@ const handleSave = () => {
         :defaultInitialRow="true"
         :newRowFactory="createNewSupplierRow"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
             <FormSelect
               v-model="row.supplier_id"
               label="Supplier"
               placeholder="Select Supplier"
-              :options="performanceSupplierOptions"
+              :options="getRowOptions('supplier_id')"
               searchable
               required
             />
@@ -732,6 +758,57 @@ const handleSave = () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .form-grid-3 {

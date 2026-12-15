@@ -295,13 +295,13 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => goToDetail(row)
     },
     {
       key: 'edit',
-      label: 'Edit Consolidation',
+      label: 'Edit',
       icon: Edit2,
       disabled: !isEditable(row),
       onClick: () => goToEdit(row)
@@ -313,13 +313,13 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
       { key: 'div-lifecycle', divider: true },
       {
         key: 'confirm',
-        label: 'Confirm Worksheet',
+        label: 'Confirm',
         icon: CheckCircle2,
         onClick: () => handleConfirmWorksheet(row)
       },
       {
         key: 'cancel',
-        label: 'Cancel Worksheet',
+        label: 'Cancel',
         icon: XCircle,
         destructive: true,
         onClick: () => handleCancelWorksheet(row)
@@ -342,7 +342,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
       },
       {
         key: 'cancel',
-        label: 'Cancel Worksheet',
+        label: 'Cancel',
         icon: XCircle,
         destructive: true,
         onClick: () => handleCancelWorksheet(row)
@@ -361,7 +361,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
     { key: 'divider', divider: true },
     {
       key: 'delete',
-      label: 'Delete Consolidation',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: row.consolidation_status_lookup_value_id === 'converted',
@@ -551,7 +551,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
             </td>
             <td v-if="isColVisible('estimated_total')" class="td-right">
               <span class="cell-amount-text">
-                {{ formatMoney(getConsolidationEstimatedTotal(row.id), row.currency_id) }}
+                <MoneyValue :value="formatMoney(getConsolidationEstimatedTotal(row.id), row.currency_id)" />
               </span>
             </td>
             <td v-if="isColVisible('rfq')">
@@ -651,7 +651,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -685,7 +685,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -718,13 +718,13 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -772,14 +772,14 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

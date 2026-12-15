@@ -497,7 +497,7 @@ const handleBatchDelete = () => {
                     <div v-if="activeActionMenuId === shift.id" class="action-dropdown">
                       <button type="button" class="action-item" @click="activeActionMenuId = null">
                         <Edit2 :size="14" />
-                        <span>Edit Shift</span>
+                        <span>Edit</span>
                       </button>
                       <button type="button" class="action-item" @click="activeActionMenuId = null">
                         <Copy :size="14" />
@@ -730,7 +730,7 @@ const handleBatchDelete = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -773,7 +773,7 @@ const handleBatchDelete = () => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -807,24 +807,24 @@ const handleBatchDelete = () => {
 }
 
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 1px;
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .plain-cell-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .window-cell {
@@ -834,7 +834,7 @@ const handleBatchDelete = () => {
 }
 
 .overnight-badge {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -849,12 +849,12 @@ const handleBatchDelete = () => {
 }
 
 .break-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .night-cell-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-accent-indigo, #432dd7);
 }
@@ -908,7 +908,7 @@ const handleBatchDelete = () => {
   gap: 0.5rem;
   width: 100%;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
@@ -959,20 +959,20 @@ const handleBatchDelete = () => {
 }
 
 .shift-card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .shift-card-code {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .category-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 8px;
   background: var(--alias-color-background-hover, #f5f5f5);
@@ -1028,7 +1028,7 @@ const handleBatchDelete = () => {
 }
 
 .overnight-tag {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -1067,7 +1067,7 @@ const handleBatchDelete = () => {
   background: var(--alias-color-background-primary, #fafafa);
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .grace-lbl {
@@ -1087,7 +1087,7 @@ const handleBatchDelete = () => {
   color: #5b21b6;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 

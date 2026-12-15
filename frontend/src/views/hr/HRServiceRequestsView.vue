@@ -856,7 +856,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   width: 100%;
   height: 38px;
   padding: 0 12px 0 34px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   font-size: 13px;
@@ -940,7 +940,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373); /* Rule 5/9: Tertiary for right columns */
+  color: var(--alias-color-text-secondary, #404040); /* Rule 5/9: Tertiary for right columns */
 }
 
 .table-sub-tertiary {

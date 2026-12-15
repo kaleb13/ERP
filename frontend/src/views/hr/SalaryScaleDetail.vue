@@ -266,7 +266,7 @@ const tabs = computed(() => [
           <div class="entity-info-block">
             <h1 class="entity-title">{{ currentScale.entity_name }}</h1>
             <div class="entity-sub-row">
-              <span class="entity-code font-mono">Code-{{ currentScale.code }} - </span>
+              <span class="entity-code tabular-nums">Code-{{ currentScale.code }} - </span>
               <BaseBadge :color="currentScale.state === 'active' ? 'success' : 'gray'" size="sm">
                 {{ currentScale.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
@@ -306,7 +306,7 @@ const tabs = computed(() => [
 
         <div class="metric-card-box">
           <div class="metric-top-label">MINIMUM ENTRY PAY</div>
-          <div class="metric-main-val font-mono">
+          <div class="metric-main-val tabular-nums">
             {{ formatCurrency(minEntryPay) }} <span class="val-currency">{{ currentScale.currency_code }}</span>
           </div>
           <div class="metric-sub-label">Dec 2024 Evaluation</div>
@@ -314,7 +314,7 @@ const tabs = computed(() => [
 
         <div class="metric-card-box">
           <div class="metric-top-label">MAXIMUM GRADE CEILING</div>
-          <div class="metric-main-val font-mono">
+          <div class="metric-main-val tabular-nums">
             {{ formatCurrency(maxCeilingPay) }} <span class="val-currency">{{ currentScale.currency_code }}</span>
           </div>
           <div class="metric-sub-label">Monthly base &amp; allowances</div>
@@ -395,7 +395,7 @@ const tabs = computed(() => [
               <td class="td-name">{{ grade.name }}</td>
 
               <!-- Base Salary (Tertiary Color #737373) -->
-              <td class="td-amount font-mono">
+              <td class="td-amount tabular-nums">
                 {{ formatCurrency(grade.base_salary) }} {{ currentScale.currency_code }}
               </td>
 
@@ -403,13 +403,13 @@ const tabs = computed(() => [
               <td 
                 v-for="step in grade.steps" 
                 :key="'step-' + grade.id + '-' + step.step_number" 
-                class="td-amount font-mono"
+                class="td-amount tabular-nums"
               >
                 {{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}
               </td>
 
               <!-- Ceiling Salary (Tertiary Color #737373) -->
-              <td class="td-amount font-mono">
+              <td class="td-amount tabular-nums">
                 {{ formatCurrency(grade.ceiling_salary) }} {{ currentScale.currency_code }}
               </td>
 
@@ -482,11 +482,11 @@ const tabs = computed(() => [
           <div class="spec-guardrails-row">
             <div class="guardrail-box">
               <span class="guardrail-label">Starting Base</span>
-              <span class="guardrail-value font-mono">{{ formatCurrency(grade.base_salary) }} {{ currentScale.currency_code }}</span>
+              <span class="guardrail-value tabular-nums">{{ formatCurrency(grade.base_salary) }} {{ currentScale.currency_code }}</span>
             </div>
             <div class="guardrail-box">
               <span class="guardrail-label">Ceiling Salary</span>
-              <span class="guardrail-value font-mono font-bold">{{ formatCurrency(grade.ceiling_salary) }} {{ currentScale.currency_code }}</span>
+              <span class="guardrail-value tabular-nums font-bold">{{ formatCurrency(grade.ceiling_salary) }} {{ currentScale.currency_code }}</span>
             </div>
             <div class="guardrail-box">
               <span class="guardrail-label">Steps Ladder</span>
@@ -517,11 +517,11 @@ const tabs = computed(() => [
           <div class="view-summary-grid">
             <div class="summary-item">
               <span class="summary-label">Starting Base Salary</span>
-              <span class="summary-val font-mono">{{ formatCurrency(selectedGradeForView.base_salary) }} {{ currentScale.currency_code }}</span>
+              <span class="summary-val tabular-nums">{{ formatCurrency(selectedGradeForView.base_salary) }} {{ currentScale.currency_code }}</span>
             </div>
             <div class="summary-item">
               <span class="summary-label">Maximum Ceiling Salary</span>
-              <span class="summary-val font-mono font-bold">{{ formatCurrency(selectedGradeForView.ceiling_salary) }} {{ currentScale.currency_code }}</span>
+              <span class="summary-val tabular-nums font-bold">{{ formatCurrency(selectedGradeForView.ceiling_salary) }} {{ currentScale.currency_code }}</span>
             </div>
             <div class="summary-item">
               <span class="summary-label">Attached Seats</span>
@@ -550,7 +550,7 @@ const tabs = computed(() => [
               <tbody>
                 <tr v-for="step in selectedGradeForView.steps" :key="step.step_number">
                   <td class="font-semibold">Step {{ step.step_number }}</td>
-                  <td class="font-mono">{{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}</td>
+                  <td class="tabular-nums">{{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}</td>
                   <td>{{ step.step_number === 1 ? 'Entry Baseline' : (step.increment_years ? step.increment_years + ' Years' : '2 Years') }}</td>
                   <td>{{ step.description || (step.step_number === 1 ? 'Entry starting step' : step.step_number === selectedGradeForView.steps.length ? 'Grade ceiling maximum salary' : 'Standard advancement step') }}</td>
                 </tr>
@@ -614,7 +614,7 @@ const tabs = computed(() => [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -675,7 +675,7 @@ const tabs = computed(() => [
 }
 
 .entity-title {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -685,7 +685,7 @@ const tabs = computed(() => [
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -704,7 +704,7 @@ const tabs = computed(() => [
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -749,10 +749,10 @@ const tabs = computed(() => [
 }
 
 .metric-top-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
 }
 
 .metric-main-val {
@@ -781,7 +781,7 @@ const tabs = computed(() => [
 }
 
 .info-narrative-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.6;
   margin: 0;
@@ -817,14 +817,14 @@ const tabs = computed(() => [
 }
 
 .matrix-sheet-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .matrix-sheet-hint {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -836,7 +836,7 @@ const tabs = computed(() => [
   background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border-radius: 9999px;
   white-space: nowrap;
@@ -859,7 +859,7 @@ const tabs = computed(() => [
   padding: 10px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-align: left;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -868,14 +868,14 @@ const tabs = computed(() => [
 .compensation-matrix-table td {
   height: 48px;
   padding: 10px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
 .td-level {
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-name {
@@ -885,14 +885,14 @@ const tabs = computed(() => [
 
 .td-amount {
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-view-detail-link {
   border: none;
   background: transparent;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
@@ -944,7 +944,7 @@ const tabs = computed(() => [
   padding: 2px 9px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
 }
@@ -956,14 +956,14 @@ const tabs = computed(() => [
 }
 
 .spec-grade-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .spec-grade-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0 0 16px;
@@ -985,14 +985,14 @@ const tabs = computed(() => [
 }
 
 .guardrail-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
 }
 
 .guardrail-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1003,10 +1003,10 @@ const tabs = computed(() => [
   background-color: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 999;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .modal-dialog-box {
@@ -1017,6 +1017,9 @@ const tabs = computed(() => [
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   overflow: hidden;
   animation: modalPop 0.18s ease-out;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 @keyframes modalPop {
@@ -1040,7 +1043,7 @@ const tabs = computed(() => [
 }
 
 .modal-dialog-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
   display: block;
@@ -1090,14 +1093,14 @@ const tabs = computed(() => [
 }
 
 .summary-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
 }
 
 .summary-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1108,13 +1111,13 @@ const tabs = computed(() => [
 }
 
 .desc-card-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .desc-card-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1127,7 +1130,7 @@ const tabs = computed(() => [
 }
 
 .steps-block-header {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1145,7 +1148,7 @@ const tabs = computed(() => [
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: #555555;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1154,7 +1157,7 @@ const tabs = computed(() => [
 .view-steps-table td {
   height: 36px;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -1180,7 +1183,7 @@ const tabs = computed(() => [
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1190,7 +1193,9 @@ const tabs = computed(() => [
 }
 
 /* Helpers */
-.font-mono { font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace); }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 .font-semibold { font-weight: 600; }
 .font-bold { font-weight: 700; }
 

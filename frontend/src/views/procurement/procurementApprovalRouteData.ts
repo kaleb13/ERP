@@ -263,13 +263,16 @@ export const initialApprovalRoutes: ProcurementApprovalRouteRecord[] = [
 export const approvalRoutesStore = ref<ProcurementApprovalRouteRecord[]>([...initialApprovalRoutes]);
 
 // ─── Formatting & Helper Functions ───
-export function formatCurrency(amount: number | null | undefined): string {
+export function formatCurrency(amount: number | null | undefined, currency = 'ETB'): string {
   if (amount === null || amount === undefined) return 'Unlimited (Open)';
-  return new Intl.NumberFormat('en-ET', {
-    style: 'decimal',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(amount) + ' ETB';
+  return (
+    `${currency} ` +
+    new Intl.NumberFormat('en-US', {
+      style: 'decimal',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount)
+  );
 }
 
 export function getDocumentTypeLabel(code: string): string {

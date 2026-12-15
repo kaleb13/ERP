@@ -360,7 +360,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/receipts/${row.id}`)
     }
@@ -369,7 +369,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
   if (row.status === 'draft') {
     items.push({
       key: 'edit',
-      label: 'Edit Draft',
+      label: 'Edit',
       icon: Pencil,
       onClick: () => router.push(`/procurement/receipts/${row.id}/edit`)
     });
@@ -387,7 +387,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
       { key: 'div-del', divider: true },
       {
         key: 'delete',
-        label: 'Delete Receipt',
+        label: 'Delete',
         icon: Trash2,
         destructive: true,
         onClick: () => handleDeleteRow(row)
@@ -681,7 +681,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             </td>
 
             <td v-if="isColVisible('accepted_value')" class="td-num cell-nowrap tabular-nums">
-              <span class="cell-text">{{ formatCurrency(getAcceptedValue(row), 'ETB') }}</span>
+              <span class="cell-text"><MoneyValue :value="formatCurrency(getAcceptedValue(row), 'ETB')" /></span>
             </td>
 
             <td class="td-actions" @click.stop>
@@ -763,7 +763,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 
 .erp-table th.th-num,
 .erp-table td.td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table th.th-sortable {
@@ -858,17 +858,17 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 }
 
 .cell-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-muted {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .variance-late {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-warning, #e17100);
   font-weight: 500;
 }
@@ -887,7 +887,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
   padding: 0;
   color: var(--alias-color-text-brand-primary, #0b529c);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -921,7 +921,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

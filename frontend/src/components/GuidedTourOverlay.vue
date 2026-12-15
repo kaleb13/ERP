@@ -626,7 +626,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
   inset: 0;
   z-index: 160000;
   pointer-events: none;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .qmt-tour-backdrop-full {
@@ -771,7 +771,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
 
 .qmt-tour-desc {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -790,7 +790,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -813,7 +813,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-brand-blue-primary, #0b529c);
 }
@@ -840,7 +840,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
   padding: 6px 8px;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;

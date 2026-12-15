@@ -1007,7 +1007,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <div class="kv-item">
           <span class="kv-label">Accepted Value</span>
-          <span class="kv-value tabular-nums">{{ formatCurrency(acceptedValue, currencyCode) }}</span>
+          <span class="kv-value tabular-nums"><MoneyValue :value="formatCurrency(acceptedValue, currencyCode)" /></span>
           <span class="kv-sub">{{ receipt.lines.length }} receipt line(s)</span>
         </div>
 
@@ -1190,7 +1190,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <td class="cell-nowrap"><span class="cell-muted">{{ formatStatusLabel(rtv.return_type) }}</span></td>
               <td class="cell-nowrap"><span class="cell-muted">{{ formatDisplayDate(rtv.returned_at) }}</span></td>
               <td class="td-num cell-nowrap tabular-nums">
-                {{ formatCurrency(rtv.total_return_value, currencyCode) }}
+                <MoneyValue :value="formatCurrency(rtv.total_return_value, currencyCode)" />
               </td>
               <td class="cell-nowrap">
                 <BaseBadge :color="getReturnStatusBadgeColor(rtv.status)" size="sm">
@@ -1630,7 +1630,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .table-count-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1666,7 +1666,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1751,7 +1751,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table th.th-num,
 .erp-table td.td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody tr {
@@ -1773,7 +1773,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table td {
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -1785,7 +1785,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1800,7 +1800,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {
@@ -1818,7 +1818,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1871,7 +1871,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .doc-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

@@ -50,7 +50,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-const isSaved = ref(false);
+const isSaved = ref(Boolean(existingLock.value));
 const fieldErrors = reactive<Record<string, string>>({});
 
 function clearFieldError(key: string) {
@@ -337,7 +337,8 @@ watch(
       <div class="controls-checkbox-grid">
         <FormCheckbox
           v-model="form.allows_backdated_receipt"
-          label="Allow backdated goods receipts (permits keying GRNs for goods that physically arrived earlier)"
+          label="Allow Backdated Goods Receipts"
+          description="Permits keying goods receipt notes for stock that physically arrived earlier."
           :disabled="isLockedPermanent"
         />
       </div>

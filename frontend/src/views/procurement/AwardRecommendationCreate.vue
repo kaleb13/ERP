@@ -50,6 +50,9 @@ const existing = computed(() =>
 );
 
 const isSaved = ref(isEditMode.value);
+const isDraftState = ref(
+  Boolean(existing.value && existing.value.award_status_lookup_value_id === 'draft')
+);
 const activeTab = ref<'details' | 'lines'>('details');
 const isJustificationOpen = ref(true);
 const isNegotiationOpen = ref(!!existing.value?.negotiation_note);
@@ -227,17 +230,42 @@ const isSplitAllocation = computed(() => {
   return suppliers.size > 1;
 });
 
+const getRowAwardQtyError = (row: Record<string, any>): string | undefined => {
+  if (!selectedRfqNum.value || !row.supplier_quotation_line_id) return undefined;
+  const ql = supplierQuotationLinesStore.value.find((x) => x.id === Number(row.supplier_quotation_line_id));
+  if (!ql) return undefined;
+  const rfqLine = getRfqLines(selectedRfqNum.value).find((l) => l.id === ql.rfq_line_id);
+  if (!rfqLine) return undefined;
+  const totalForLine = lineRows.value.reduce((sum, r) => {
+    const rQl = supplierQuotationLinesStore.value.find((x) => x.id === Number(r.supplier_quotation_line_id));
+    return rQl && rQl.rfq_line_id === ql.rfq_line_id ? sum + Number(r.awarded_quantity || 0) : sum;
+  }, 0);
+  if (totalForLine > rfqLine.quantity) {
+    return `Exceeds RFQ qty (${rfqLine.quantity})`;
+  }
+  return undefined;
+};
+
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'supplier_quotation_line_id',
     label: 'Winning Quotation Line',
     type: 'select',
     options: quotationLineOptions.value,
+    unique: true,
     placeholder: 'Select Quotation Line',
     searchable: true,
     minWidth: '300px'
   },
-  { key: 'awarded_quantity', label: 'Awarded Qty', type: 'number', min: 0, step: 1, minWidth: '120px' },
+  {
+    key: 'awarded_quantity',
+    label: 'Awarded Qty',
+    type: 'number',
+    min: 0,
+    error: getRowAwardQtyError,
+    step: 1,
+    minWidth: '120px'
+  },
   { key: 'awarded_unit_price', label: 'Agreed Unit Price', type: 'number', min: 0, step: 1, minWidth: '140px' },
   { key: 'awarded_amount_display', label: 'Awarded Amount', type: 'readonly', minWidth: '140px' }
 ]);
@@ -391,6 +419,7 @@ const persistAward = (targetStatus: AwardStatus) => {
     });
   });
 
+  isDraftState.value = targetStatus === 'draft';
   isSaved.value = true;
   toast.success(
     targetStatus === 'draft'
@@ -434,7 +463,7 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
@@ -506,7 +535,7 @@ const topMoreMenu: DropdownMenuItem[] = [
         >
           <template #title-badge>
             <BaseBadge color="warning" size="sm">
-              +{{ formatMoney(awardEstimateExcess.diff, form.currency_id) }} (+{{ awardEstimateExcess.pct }}%)
+              +<MoneyValue :value="formatMoney(awardEstimateExcess.diff, form.currency_id)" /> (+{{ awardEstimateExcess.pct }}%)
             </BaseBadge>
           </template>
         </BaseAlert>
@@ -562,17 +591,25 @@ const topMoreMenu: DropdownMenuItem[] = [
 
     <!-- TAB 2: Awarded Lines (DynamicSubTable with Split-Award & Qty-Cap Guardrails) -->
     <div v-else-if="activeTab === 'lines'" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Awarded Line Items</h3>
+          <p class="subtable-subtitle">
+            Allocate winning supplier quantities and unit prices per RFQ line. Expand any row for tax and justification notes.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Award Total</span>
+          <span class="subtable-stat-value tabular-nums">
+            <MoneyValue :value="formatMoney(totalAwardAmount, form.currency_id)" />
+          </span>
+        </div>
+      </div>
+
       <div
-        v-if="quantityCapViolations.length > 0 || awardEstimateExcess || isSplitAllocation"
+        v-if="awardEstimateExcess || isSplitAllocation"
         class="lines-alert-stack"
       >
-        <BaseAlert
-          v-if="quantityCapViolations.length > 0"
-          type="subtle"
-          status="error"
-          title="Awarded Quantity Exceeds RFQ Requirement"
-          :description="quantityCapViolations[0]"
-        />
         <BaseAlert
           v-if="awardEstimateExcess"
           type="subtle"
@@ -582,7 +619,7 @@ const topMoreMenu: DropdownMenuItem[] = [
         >
           <template #title-badge>
             <BaseBadge color="warning" size="sm">
-              +{{ formatMoney(awardEstimateExcess.diff, form.currency_id) }} (+{{ awardEstimateExcess.pct }}%)
+              +<MoneyValue :value="formatMoney(awardEstimateExcess.diff, form.currency_id)" /> (+{{ awardEstimateExcess.pct }}%)
             </BaseBadge>
           </template>
         </BaseAlert>
@@ -603,18 +640,25 @@ const topMoreMenu: DropdownMenuItem[] = [
         :defaultInitialRow="true"
         :newRowFactory="createDefaultLine"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
             <FormSelect
               v-model="row.supplier_quotation_line_id"
               label="Winning Quotation Line"
               placeholder="Select Quotation Line"
-              :options="quotationLineOptions"
+              :options="getRowOptions('supplier_quotation_line_id')"
               searchable
               required
               @update:modelValue="onSelectQuotationLine(row)"
             />
-            <FormInput v-model.number="row.awarded_quantity" type="number" label="Awarded Quantity" :min="0" required />
+            <FormInput
+              v-model.number="row.awarded_quantity"
+              type="number"
+              label="Awarded Quantity"
+              :min="0"
+              :error="getRowAwardQtyError(row)"
+              required
+            />
             <FormInput v-model.number="row.awarded_unit_price" type="number" label="Agreed Unit Price" :min="0" required />
             <FormInput
               :modelValue="formatMoney(Number(row.awarded_quantity || 0) * Number(row.awarded_unit_price || 0), form.currency_id)"
@@ -680,6 +724,57 @@ const topMoreMenu: DropdownMenuItem[] = [
   gap: 16px;
 }
 
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
+}
+
 .lines-alert-stack {
   display: flex;
   flex-direction: column;
@@ -701,7 +796,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -725,7 +820,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 .rich-sub-label {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -751,7 +846,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 }
 
 .card-accordion-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

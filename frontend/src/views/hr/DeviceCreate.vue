@@ -395,7 +395,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -416,7 +416,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -451,14 +451,14 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 3px;
 }
@@ -484,7 +484,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
 .form-custom-label {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -504,7 +504,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .strip-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -611,7 +611,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .radar-distance-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: var(--alias-color-background-surface-elevated, #ffffff);

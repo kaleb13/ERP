@@ -11,9 +11,9 @@ Always read the authoritative SQL schema before designing interfaces, fields, fi
 
 Never isolate a `[LINE]` / 1:N child table (e.g., `PurchaseMethodThreshold`, `ProcurementUnitMember`) into a standalone flat directory page detached from its `[REF]` / `[DIST]` Aggregate Root (`PurchaseMethod`, `ProcurementUnit`).
 
-- **Unified Multi-Tab Directory (`<BaseTabs type="rounded" />`)**:
-  - **Tab 1**: Master Aggregate Root (showing statutory flags, governance badges, summary counts).
-  - **Tab 2**: Cross-entity Child Line Matrix (rosters, threshold bands, schedules across parents).
+- **Clean Single-Table Operational Directories vs. Multi-Root Setup Hubs**:
+  - Keep operational workflow directories (`Performance Periods`, `Scorecards`, `Performance Agreements`, `Procurement Plans`, etc.) as **clean single-table pages** (4 `<MetricCard>`s bare on `#FAFAFA` canvas + `<AppDataTable>`) whenever `[LINE]` child tables (`ScorecardObjectiveLink`, `ScorecardMeasureAssignment`, `ProcurementPlanLine`) are already inspected inside each parent record's detail dossier — **NEVER** invent redundant secondary directory tabs (`Cascade Matrix`, `Deadlines Calendar`).
+  - Use `<BaseTabs type="rounded" />` on a directory **only** when a setup/hub page intentionally consolidates multiple peer setup tables (e.g., `Monitoring Setup`, `Approval & Assignment Rules`) or an explicit action-required inbox queue.
   - **No Artificial Type Tabs**: Never split one SQL table into multiple directory tabs by a lookup column (`type_lookup_value_id`); keep a single directory table with a `Type` column and Filter selector.
 - **Tabular Create / Edit Forms (`<BaseTabs />` + `<DynamicSubTable />`)**:
   - **Tab 1**: Master entity details.
@@ -51,7 +51,7 @@ Count **required `NOT NULL` user inputs** (excluding backend-managed columns):
    - **Never invent synthetic booleans** for nullable columns (`minimum_amount`, `maximum_amount`, `expires_at`, `document_fee`) — render nullable columns directly as plain optional inputs.
    - **Plain standalone SQL booleans** without dependent inputs go in a dedicated bottom 2-column `.controls-checkbox-grid` (`gap: 20px 16px`) directly on the white card surface (no `#FAFAFA` box), never squeezed inline beside text/date inputs.
 5. **Narratives vs Notes**:
-   - Full Create pages: ALWAYS put narrative/description columns inside a separate collapsed/collapsible accordion card below (`overflow: hidden; border-radius: 12px;`) using `<FormRichText />` **with NO `label` prop, NO placeholder text inside the box, and keeping `0 / 5,000 Characters` intact**. Header title is a single explanatory phrase (`Description`, `Mandate Guidelines`).
+   - Full Create pages: NEVER use `<FormTextarea>` on header cards — always use `<FormRichText placeholder="" :max-length="5000" />`. Render **optional** narrative/description columns inside a separate collapsed `<BaseCollapsible :default-open="false" radius="md">` (title-only, e.g. `Commentary`, `Verification`, with **zero `'Optional'`/`'Added'` `#header-right` text** and no inner `label`); render **required** (or conditionally required) narratives **uncollapsed inside a normal `.form-card` with `label="..." required`**.
    - Modals / `#expand-modal`: ALWAYS use `<FormTextarea />` with zero placeholder, placed **at the bottom** below structured inputs/checkboxes.
 6. **Action Button Vocabulary (`Create` + `Save` | `Submit` | `Request`)**:
    - Always name entity creation buttons **`Create [Entity]`** (never `"Add [Entity]"` — `"Add Row"` is valid **only** below `<DynamicSubTable />`).

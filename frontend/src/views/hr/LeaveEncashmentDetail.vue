@@ -296,7 +296,7 @@ onUnmounted(() => {
               </p>
               <p class="meta-line">
                 <span class="meta-label">Encashment ID: </span>
-                <span class="meta-value font-mono">{{ currentItem.code }}</span>
+                <span class="meta-value tabular-nums">{{ currentItem.code }}</span>
               </p>
               <div class="meta-leave-type-row">
                 <span class="meta-label">Leave Type: </span>
@@ -313,7 +313,7 @@ onUnmounted(() => {
               <Wallet :size="16" class="pool-icon-award" />
               <span class="pool-title">Disbursement Account:</span>
               <strong class="pool-number">{{ currentItem.bank_name }}</strong>
-              <span class="pool-formula font-mono">({{ currentItem.bank_account }})</span>
+              <span class="pool-formula tabular-nums">({{ currentItem.bank_account }})</span>
             </div>
             <div class="pool-right">
               <span class="period-window-badge">
@@ -379,7 +379,7 @@ onUnmounted(() => {
 
           <div class="justification-meta-strip">
             <span class="meta-submitted">Submitted by employee on {{ formatDate(currentItem.created_at) }}</span>
-            <span class="meta-currency font-mono">Disbursement Currency: {{ currentItem.currency }}</span>
+            <span class="meta-currency tabular-nums">Disbursement Currency: {{ currentItem.currency }}</span>
           </div>
         </div>
 
@@ -399,7 +399,7 @@ onUnmounted(() => {
 
             <div class="param-item">
               <span class="param-label">Ledger Transaction</span>
-              <span class="param-val font-mono">{{ currentItem.leave_transaction_id || 'Pending Ledger Commit' }}</span>
+              <span class="param-val tabular-nums">{{ currentItem.leave_transaction_id || 'Pending Ledger Commit' }}</span>
               <span class="param-sub">Signed quota audit debit row</span>
             </div>
 
@@ -492,7 +492,7 @@ onUnmounted(() => {
                 </div>
                 <div class="modify-calc-feedback">
                   <span class="calc-label">Recalculated Payout:</span>
-                  <strong class="calc-value font-mono">ETB {{ formatCurrency(computedAdjustedPayout) }}</strong>
+                  <strong class="calc-value tabular-nums">ETB {{ formatCurrency(computedAdjustedPayout) }}</strong>
                   <span class="calc-sub">({{ adjustedDaysInput || 0 }}d &times; ETB {{ formatCurrency(currentItem.daily_rate) }})</span>
                 </div>
               </div>
@@ -796,11 +796,11 @@ onUnmounted(() => {
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Daily Rate Basis</span>
-              <span class="cell-val font-mono">{{ formatCurrency(currentItem.daily_rate) }} / day</span>
+              <span class="cell-val tabular-nums">{{ formatCurrency(currentItem.daily_rate) }} / day</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Gross Encashment Pay</span>
-              <span class="cell-val font-mono font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</span>
+              <span class="cell-val tabular-nums font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Payroll Cycle Batch</span>
@@ -825,18 +825,18 @@ onUnmounted(() => {
               <tr>
                 <td class="font-medium">Gross Statutory Encashment Value</td>
                 <td>{{ currentItem.days_requested }} days × {{ formatCurrency(currentItem.daily_rate) }}</td>
-                <td class="text-success font-mono">+{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
-                <td class="font-mono font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
+                <td class="text-success tabular-nums">+{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
+                <td class="tabular-nums font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
               </tr>
               <tr>
                 <td class="font-medium">Statutory Income Tax Withholding</td>
                 <td>Marginal income tax bracket (35%)</td>
-                <td class="text-danger font-mono">-{{ formatCurrency(currentItem.tax_deduction_amount) }}</td>
-                <td class="font-mono font-bold text-brand">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
+                <td class="text-danger tabular-nums">-{{ formatCurrency(currentItem.tax_deduction_amount) }}</td>
+                <td class="tabular-nums font-bold text-brand">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
               </tr>
               <tr class="table-row-highlight">
                 <td colspan="3" class="font-bold text-right">Net Payable Settlement:</td>
-                <td class="font-bold text-brand font-mono">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
+                <td class="font-bold text-brand tabular-nums">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
               </tr>
             </tbody>
           </table>
@@ -1007,7 +1007,7 @@ onUnmounted(() => {
 }
 
 .card-desc {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
   margin: 0;
@@ -1079,7 +1079,7 @@ onUnmounted(() => {
 }
 
 .hero-dept {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1093,7 +1093,7 @@ onUnmounted(() => {
 }
 
 .meta-line {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   margin: 0;
   line-height: 18px;
 }
@@ -1133,7 +1133,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .pool-icon-award {
@@ -1155,7 +1155,7 @@ onUnmounted(() => {
 }
 
 .period-window-badge {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -1189,7 +1189,7 @@ onUnmounted(() => {
 }
 
 .kpi-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -1228,7 +1228,7 @@ onUnmounted(() => {
 }
 
 .statement-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1265,20 +1265,20 @@ onUnmounted(() => {
 }
 
 .param-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
 .param-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .param-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 16px;
 }
@@ -1439,13 +1439,13 @@ onUnmounted(() => {
 }
 
 .calc-value {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   color: var(--alias-color-icon-success, #009966);
 }
 
 .calc-sub {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .remark-textarea {
@@ -1527,13 +1527,13 @@ onUnmounted(() => {
 }
 
 .seal-heading {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1560,13 +1560,13 @@ onUnmounted(() => {
 }
 
 .signatory-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1749,12 +1749,12 @@ onUnmounted(() => {
 }
 
 .step-actor {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-time {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1786,7 +1786,7 @@ onUnmounted(() => {
 }
 
 .print-setting-toggle-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -1855,14 +1855,14 @@ onUnmounted(() => {
 }
 
 .cell-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
@@ -1939,13 +1939,13 @@ onUnmounted(() => {
 }
 
 .sig-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

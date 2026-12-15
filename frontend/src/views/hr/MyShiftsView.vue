@@ -501,7 +501,7 @@ const navigateToSwaps = () => {
   padding: 3px 10px;
   border-radius: 9999px;
   background-color: rgba(255, 255, 255, 0.15);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: #ffffff;
 }
@@ -515,7 +515,7 @@ const navigateToSwaps = () => {
 }
 
 .shift-category-tag {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 9999px;
@@ -532,18 +532,18 @@ const navigateToSwaps = () => {
 }
 
 .hero-time-heading {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 32px);
   font-weight: 700;
   color: #ffffff;
   margin: 0;
-  letter-spacing: -0.5px;
+  letter-spacing: 0;
 }
 
 .hero-meta-row {
   display: flex;
   align-items: center;
   gap: 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: rgba(255, 255, 255, 0.85);
   flex-wrap: wrap;
 }
@@ -587,7 +587,7 @@ const navigateToSwaps = () => {
 }
 
 .cs-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -598,7 +598,7 @@ const navigateToSwaps = () => {
 }
 
 .cs-state {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #4ade80;
   font-weight: 500;
 }
@@ -613,7 +613,7 @@ const navigateToSwaps = () => {
   color: var(--alias-color-text-brand-primary, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s, background-color 0.15s;
@@ -654,7 +654,7 @@ const navigateToSwaps = () => {
 }
 
 .rest-sub {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -683,13 +683,13 @@ const navigateToSwaps = () => {
 }
 
 .pm-value {
-  font-size: 22px;
+  font-size: var(--qmt-font-size-xl, 20px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .pm-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -726,7 +726,7 @@ const navigateToSwaps = () => {
 }
 
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -760,7 +760,7 @@ const navigateToSwaps = () => {
 }
 
 .week-range-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -770,7 +770,7 @@ const navigateToSwaps = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
@@ -838,18 +838,18 @@ const navigateToSwaps = () => {
 }
 
 .day-name-bold {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date-sub {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .today-chip {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 700;
   text-transform: uppercase;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
@@ -896,7 +896,7 @@ const navigateToSwaps = () => {
 }
 
 .sp-hours {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -905,12 +905,12 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .sp-status {
   margin-top: 4px;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
 }
 
@@ -963,14 +963,14 @@ const navigateToSwaps = () => {
 }
 
 .rest-sub-text {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .unassigned-slot {
   padding: 16px 8px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #cbd5e1;
 }
 
@@ -991,7 +991,7 @@ const navigateToSwaps = () => {
   background: transparent;
   border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;

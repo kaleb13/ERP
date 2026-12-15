@@ -447,7 +447,7 @@ const formatCurrency = (val: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -466,7 +466,7 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   display: flex;
@@ -483,7 +483,7 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border-radius: 8px;
   display: flex;
@@ -530,7 +530,7 @@ const formatCurrency = (val: number) => {
   gap: 8px;
 }
 .requester-name {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -548,7 +548,7 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   gap: 2px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: transparent;
   border: none;
@@ -572,7 +572,7 @@ const formatCurrency = (val: number) => {
 }
 .picker-header {
   padding: 8px 12px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -613,7 +613,7 @@ const formatCurrency = (val: number) => {
   color: var(--alias-color-text-secondary, #404040);
 }
 .picker-item-sub {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -629,7 +629,7 @@ const formatCurrency = (val: number) => {
   gap: 1px;
 }
 .kpi-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -656,7 +656,7 @@ const formatCurrency = (val: number) => {
   gap: 1px;
 }
 .kpi-column-lbl {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .kpi-column-val {
@@ -701,7 +701,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -716,7 +716,7 @@ const formatCurrency = (val: number) => {
   justify-content: space-between;
 }
 .btn-quick-max {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -749,7 +749,7 @@ const formatCurrency = (val: number) => {
   gap: 2px;
 }
 .calc-lbl {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -761,7 +761,7 @@ const formatCurrency = (val: number) => {
   font-size: 16px;
 }
 .calc-sub {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 .calc-output-divider {
@@ -774,7 +774,7 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -783,7 +783,7 @@ const formatCurrency = (val: number) => {
   line-height: 1.4;
 }
 .payroll-feeder-hint code {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
   background-color: var(--alias-color-background-tertiary, #e5e5e5);
   padding: 1px 4px;
   border-radius: 3px;
@@ -843,7 +843,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .toolbar-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   padding: 0 4px;
@@ -873,7 +873,7 @@ const formatCurrency = (val: number) => {
   padding: 10px 12px;
   border: none;
   outline: none;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -889,13 +889,13 @@ const formatCurrency = (val: number) => {
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .counter-text {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .autosave-tag {
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .dropdown-fade-enter-active, .dropdown-fade-leave-active { transition: opacity 0.15s, transform 0.15s; }

@@ -322,7 +322,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/invoices/${row.id}`)
     },
@@ -335,7 +335,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
     },
     {
       key: 'match',
-      label: 'Run Invoice Match',
+      label: 'Run Match',
       icon: GitCompare,
       disabled: !canEditOrMatch,
       onClick: () => handleQuickRunMatch(row)
@@ -618,7 +618,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
             <td v-if="isColVisible('grand_total')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(row.grand_total, row.currency_code) }}
+                <MoneyValue :value="formatCurrency(row.grand_total, row.currency_code)" />
               </span>
             </td>
 
@@ -644,13 +644,13 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
             <td v-if="isColVisible('withholding_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(row.withholding_amount, row.currency_code) }}
+                <MoneyValue :value="formatCurrency(row.withholding_amount, row.currency_code)" />
               </span>
             </td>
 
             <td v-if="isColVisible('net_payable')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(computeInvoicePayableAmount(row), row.currency_code) }}
+                <MoneyValue :value="formatCurrency(computeInvoicePayableAmount(row), row.currency_code)" />
               </span>
             </td>
 
@@ -758,9 +758,9 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -791,7 +791,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -822,7 +822,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -833,12 +833,12 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -918,7 +918,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -657,7 +657,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -678,7 +678,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .upload-panel-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -748,13 +748,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .upload-cta-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .upload-sub-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

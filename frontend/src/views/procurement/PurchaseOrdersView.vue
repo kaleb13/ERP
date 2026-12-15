@@ -357,13 +357,13 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/orders/${po.id}`)
     },
     {
       key: 'edit',
-      label: 'Edit Purchase Order',
+      label: 'Edit',
       icon: Edit2,
       disabled: !isDraft || po.state !== 'active',
       onClick: () => router.push(`/procurement/orders/${po.id}/edit`)
@@ -373,7 +373,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
   if (isDraft && po.state === 'active') {
     items.push({
       key: 'submit',
-      label: 'Submit for Approval',
+      label: 'Submit',
       icon: FileCheck2,
       onClick: () => submitOrderForApproval(po)
     });
@@ -381,7 +381,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
   if (po.status === 'approved' && po.state === 'active') {
     items.push({
       key: 'issue',
-      label: 'Issue to Supplier',
+      label: 'Issue',
       icon: Send,
       onClick: () => issueOrderToSupplier(po)
     });
@@ -397,7 +397,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
     { key: 'div-del', divider: true },
     {
       key: 'delete',
-      label: 'Delete Purchase Order',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: !isDraft,
@@ -644,7 +644,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             </td>
             <td v-if="isColVisible('grand_total')" class="td-right">
               <span class="cell-amount-text">
-                {{ formatCurrency(po.grand_total, po.currency_code) }}
+                <MoneyValue :value="formatCurrency(po.grand_total, po.currency_code)" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -764,7 +764,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -818,7 +818,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -841,7 +841,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -855,7 +855,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 
 .cell-secondary-text {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -867,7 +867,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -876,8 +876,8 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 
 .tertiary-plain-text {
   display: block;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -922,14 +922,14 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

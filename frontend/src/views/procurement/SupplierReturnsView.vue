@@ -363,7 +363,7 @@ const handleBatchDelete = async () => {
 const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'View Details',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/returns/${rtv.id}`)
   },
@@ -376,7 +376,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
   },
   {
     key: 'open-grn',
-    label: 'Open Source GRN',
+    label: 'Open GRN',
     icon: Receipt,
     onClick: () => router.push(`/procurement/receipts/${rtv.goods_receipt_id}`)
   },
@@ -666,7 +666,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
             </td>
             <td v-if="isColVisible('total_return_value')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(rtv.total_return_value, 'ETB') }}
+                <MoneyValue :value="formatCurrency(rtv.total_return_value, 'ETB')" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -822,7 +822,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table thead th {
@@ -840,9 +840,9 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -873,7 +873,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -899,7 +899,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 /* Lead column primary = Secondary (#404040); subtext & standard columns = Tertiary (#737373) */
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -911,13 +911,13 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1002,7 +1002,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

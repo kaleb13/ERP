@@ -3,9 +3,11 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Box, ShoppingCart, DollarSign, ShoppingBag, Users, Tag, 
-  Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Languages, 
+  Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, MessageCircleQuestion, Compass, Keyboard, HelpCircle,
   Bell, ChevronDown, Check, Lock, X, Receipt, Target
 } from 'lucide-vue-next';
+import usFlagUrl from '../assets/flag-us.svg';
+import etFlagUrl from '../assets/flag-et.svg';
 import BaseTabs from '../components/BaseTabs.vue';
 import BaseBadge, { type BadgeColor } from '../components/BaseBadge.vue';
 import BaseAvatar from '../components/BaseAvatar.vue';
@@ -16,7 +18,9 @@ import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
 import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
 import { useTheme } from '../composables/useTheme';
 import { useFullscreen, useLocale } from '../composables/useFullscreen';
+import { useGuidedTour } from '../composables/useGuidedTour';
 import { useToast } from '../composables/useToast';
+import { useCalendarSystem } from '../utils/dateFormat';
 import {
   searchGlobalCatalog,
   type GlobalSearchItem
@@ -24,9 +28,11 @@ import {
 import { evaluateCalculator, type CalculationResult } from '../utils/quickCalculator';
 
 const router = useRouter();
-const { isDark, toggleTheme } = useTheme();
+const { isDark, toggleTheme, isHighContrast, toggleContrast } = useTheme();
 const { isFullscreen, toggleFullscreen } = useFullscreen();
 const { locale, setLocale } = useLocale();
+const { calendarSystem, setCalendarSystem } = useCalendarSystem();
+const { startTour } = useGuidedTour();
 const { toast } = useToast();
 
 const handleToggleFullscreen = async () => {
@@ -36,11 +42,53 @@ const handleToggleFullscreen = async () => {
   }
 };
 
+const handleToggleContrast = () => {
+  toggleContrast();
+  toast.info(isHighContrast.value ? 'High contrast mode enabled.' : 'Standard contrast restored.');
+};
+
+const hasUnreadHelpTip = ref(true);
+const helpMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-help', sectionLabel: 'Help & Onboarding' },
+  {
+    key: 'tour',
+    label: 'Guided Tour',
+    icon: Compass,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      startTour('home-portal-v1', 0);
+    }
+  },
+  {
+    key: 'shortcuts',
+    label: 'Quick Search (⌘K)',
+    icon: Keyboard,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      heroSearchInputRef.value?.focus();
+      isHeroSearchOpen.value = true;
+      activeHeroSearchIdx.value = 0;
+    }
+  },
+  {
+    key: 'center',
+    label: 'Help Center',
+    icon: HelpCircle,
+    onClick: () => {
+      hasUnreadHelpTip.value = false;
+      toast.info('Haleta ERP Help Center — select any module card below or press ⌘K / Ctrl+K to search.');
+    }
+  }
+]);
+
+const currentLanguageLabel = computed(() => (locale.value === 'am' ? 'Amharic' : 'English'));
+const currentLanguageFlag = computed(() => (locale.value === 'am' ? etFlagUrl : usFlagUrl));
 const languageMenuItems = computed<DropdownMenuItem[]>(() => [
   { key: 'sec-lang', sectionLabel: 'Display Language' },
   {
     key: 'en',
     label: 'English (US)',
+    iconSrc: usFlagUrl,
     selected: locale.value === 'en',
     onClick: () => {
       setLocale('en');
@@ -49,11 +97,34 @@ const languageMenuItems = computed<DropdownMenuItem[]>(() => [
   },
   {
     key: 'am',
-    label: 'አማርኛ (Amharic)',
+    label: 'Amharic',
+    iconSrc: etFlagUrl,
     selected: locale.value === 'am',
     onClick: () => {
       setLocale('am');
       toast.info('Language set to Amharic (preview).');
+    }
+  }
+]);
+
+const calendarMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-cal', sectionLabel: 'Calendar System' },
+  {
+    key: 'gc',
+    label: 'Gregorian (GC)',
+    selected: calendarSystem.value === 'GC',
+    onClick: () => {
+      setCalendarSystem('GC');
+      toast.info('Calendar switched to Gregorian (GC).');
+    }
+  },
+  {
+    key: 'ec',
+    label: 'Ethiopian (EC)',
+    selected: calendarSystem.value === 'EC',
+    onClick: () => {
+      setCalendarSystem('EC');
+      toast.info('Calendar switched to Ethiopian (EC).');
     }
   }
 ]);
@@ -192,7 +263,7 @@ const sections = ref([
         iconColor: 'var(--alias-color-icon-success, #009966)',
         iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
         subscribed: true,
-        route: '/procurement/categories'
+        route: '/procurement/dashboard'
       },
       { 
         id: 'buying', 
@@ -227,7 +298,7 @@ const sections = ref([
         iconColor: 'var(--alias-color-icon-brand, #0B529C)',
         iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
         subscribed: true,
-        route: '/pms' 
+        route: '/pms/periods' 
       }
     ]
   },
@@ -391,6 +462,22 @@ const handleModuleClick = (mod: any) => {
         </div>
 
         <div class="topbar-right" data-tour="home-topbar-tools">
+          <BaseDropdownMenu :items="helpMenuItems" align="right" min-width="204px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="btn-icon-portal relative"
+                :class="{ 'is-active': isOpen }"
+                title="Help & Guided Tour"
+                aria-label="Open Help and Guided Tour"
+                :aria-expanded="isOpen"
+                @click="hasUnreadHelpTip = false; toggle()"
+              >
+                <MessageCircleQuestion :size="18" />
+                <span v-if="hasUnreadHelpTip" class="portal-help-dot" aria-hidden="true"></span>
+              </button>
+            </template>
+          </BaseDropdownMenu>
           <button
             type="button"
             class="btn-icon-portal"
@@ -414,18 +501,46 @@ const handleModuleClick = (mod: any) => {
             <Sun v-if="isDark" :size="18" />
             <Moon v-else :size="18" />
           </button>
+          <button
+            type="button"
+            class="btn-icon-portal"
+            :class="{ 'is-active': isHighContrast }"
+            :title="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
+            :aria-label="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
+            :aria-pressed="isHighContrast"
+            @click="handleToggleContrast"
+          >
+            <Contrast :size="18" />
+          </button>
           <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px">
             <template #trigger="{ toggle, isOpen }">
               <button
                 type="button"
-                class="btn-icon-portal"
+                class="btn-lang-portal"
                 :class="{ 'is-active': isOpen }"
                 title="Language"
                 aria-label="Select display language"
                 :aria-expanded="isOpen"
                 @click="toggle"
               >
-                <Languages :size="18" />
+                <img :src="currentLanguageFlag" alt="" class="portal-lang-flag" />
+                <span>{{ currentLanguageLabel }}</span>
+              </button>
+            </template>
+          </BaseDropdownMenu>
+          <BaseDropdownMenu :items="calendarMenuItems" align="right" min-width="184px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="btn-icon-portal relative mr-1"
+                :class="{ 'is-active': isOpen }"
+                :title="calendarSystem === 'GC' ? 'Calendar: Gregorian (GC)' : 'Calendar: Ethiopian (EC)'"
+                aria-label="Select calendar system"
+                :aria-expanded="isOpen"
+                @click="toggle"
+              >
+                <CalendarDays :size="18" />
+                <span class="portal-calendar-badge">{{ calendarSystem }}</span>
               </button>
             </template>
           </BaseDropdownMenu>
@@ -721,7 +836,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .brand-title-portal {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 700;
   color: #ffffff;
   margin: 0;
@@ -729,7 +844,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .brand-subtitle-portal {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 400;
   color: rgba(255, 255, 255, 0.8);
   margin: 0;
@@ -801,6 +916,66 @@ const handleModuleClick = (mod: any) => {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
+.portal-help-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+}
+
+.btn-lang-portal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-lang-portal:hover,
+.btn-lang-portal.is-active {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.portal-lang-flag {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.portal-calendar-badge {
+  position: absolute;
+  top: 1px;
+  right: -4px;
+  min-width: 20px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--alias-color-background-brand-blue, #0b529c);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .avatar-container-portal {
   position: relative;
   display: flex;
@@ -831,7 +1006,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .profile-name-text-portal {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
 }
@@ -860,7 +1035,7 @@ const handleModuleClick = (mod: any) => {
   right: 4px;
   background: var(--alias-color-icon-error, #e7000b);
   color: #ffffff;
-  font-size: 9px;
+  font-size: var(--qmt-font-size-xs, 12px);
   min-width: 15px;
   height: 15px;
   display: flex;
@@ -884,12 +1059,12 @@ const handleModuleClick = (mod: any) => {
 .welcome-title {
   font-size: 32px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   margin-bottom: 8px;
 }
 
 .welcome-subtitle {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   color: rgba(255, 255, 255, 0.9);
   font-weight: 400;
   margin-bottom: 24px;
@@ -984,7 +1159,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .subscribed-summary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -1008,7 +1183,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   display: flex;
@@ -1017,7 +1192,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .category-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
@@ -1105,7 +1280,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -1163,7 +1338,7 @@ const handleModuleClick = (mod: any) => {
   color: var(--alias-color-border-primary, #d4d4d4);
 }
 
-/* MODAL OVERLAY */
+/* MODAL OVERLAY (Common Top Anchor) */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -1174,9 +1349,9 @@ const handleModuleClick = (mod: any) => {
   backdrop-filter: blur(4px);
   z-index: 1100;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 20px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
   animation: modalFadeIn 0.2s ease-out;
 }
 
@@ -1190,6 +1365,8 @@ const handleModuleClick = (mod: any) => {
   border-radius: 14px;
   width: 100%;
   max-width: 460px;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  overflow-y: auto;
   padding: 28px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   position: relative;
@@ -1199,8 +1376,8 @@ const handleModuleClick = (mod: any) => {
 }
 
 @keyframes modalSlideUp {
-  from { transform: translateY(16px) scale(0.96); }
-  to { transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal-close-wrap {
@@ -1243,11 +1420,11 @@ const handleModuleClick = (mod: any) => {
 }
 
 .modal-subtitle {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 700;
   color: var(--alias-color-text-warning, #bb4d00);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   padding: 2px 8px;
   border-radius: 12px;
@@ -1256,7 +1433,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .modal-description {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.6;
   margin-bottom: 20px;

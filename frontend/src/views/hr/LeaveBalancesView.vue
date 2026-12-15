@@ -1164,7 +1164,7 @@ const formatTransactionType = (t: string) => {
 }
 
 .table-text-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 

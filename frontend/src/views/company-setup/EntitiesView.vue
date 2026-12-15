@@ -593,8 +593,8 @@ const bulkDelete = async () => {
 };
 
 const getEntityActionItems = (row: CompanyEntityRecord): DropdownMenuItem[] => [
-  { key: 'view', label: 'View Details', icon: Eye, onClick: () => goToDetail(row) },
-  { key: 'edit', label: 'Edit Entity', icon: Edit2, onClick: () => goToEdit(row) },
+  { key: 'view', label: 'View', icon: Eye, onClick: () => goToDetail(row) },
+  { key: 'edit', label: 'Edit', icon: Edit2, onClick: () => goToEdit(row) },
   {
     key: 'state',
     label: row.state === 'active' ? 'Deactivate' : 'Activate',
@@ -621,7 +621,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
   { key: 'div', divider: true },
   {
     key: 'delete',
-    label: 'Delete Outlet',
+    label: 'Delete',
     icon: Trash2,
     destructive: true,
     onClick: () => handleDeleteOutlet(row)
@@ -1302,8 +1302,8 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -1351,7 +1351,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 
 .empty-state-subtext {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

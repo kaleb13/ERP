@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
   border-radius: var(--qmt-tooltip-radius, 8px);
   padding: var(--qmt-tooltip-padding-y, 8px) var(--qmt-tooltip-padding-x, 12px);
   box-shadow: 0px 12px 16px -4px rgba(10, 13, 18, 0.08), 0px 4px 6px -2px rgba(10, 13, 18, 0.03);
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
   pointer-events: none;
   box-sizing: border-box;
   max-width: 280px;
@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
 }
 
 .qmt-tooltip-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   line-height: 18px;
   white-space: normal;

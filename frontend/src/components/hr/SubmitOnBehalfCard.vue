@@ -123,14 +123,14 @@ const showPreviewCard = computed(
 
 .behalf-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .behalf-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -172,7 +172,7 @@ const showPreviewCard = computed(
 }
 
 .behalf-emp-name {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -186,7 +186,7 @@ const showPreviewCard = computed(
 
 .behalf-emp-code,
 .behalf-emp-sep {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

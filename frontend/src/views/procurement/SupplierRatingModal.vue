@@ -171,13 +171,13 @@ const handleSave = () => {
 }
 
 .rating-supplier-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .rating-supplier-code {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -188,7 +188,7 @@ const handleSave = () => {
 }
 
 .rating-field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -200,7 +200,7 @@ const handleSave = () => {
 }
 
 .modal-star-count {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

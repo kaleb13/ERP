@@ -987,18 +987,23 @@ onUnmounted(() => {
                   <div v-if="activeActionMenuId === item.id" class="action-dropdown" @click.stop>
                     <button type="button" class="dropdown-item" @click="openDetailView(item)">
                       <Eye :size="14" class="dropdown-icon" />
-                      <span>View Details</span>
+                      <span>View</span>
                     </button>
                     <button type="button" class="dropdown-item" @click="openEditModal(item)">
                       <Edit2 :size="14" class="dropdown-icon" />
-                      <span>Edit Category</span>
+                      <span>Edit</span>
                     </button>
-                    <button type="button" class="dropdown-item" @click="handleToggleState(item)">
+                    <div class="dropdown-divider"></div>
+                    <button
+                      type="button"
+                      class="dropdown-item qmt-menu-lifecycle"
+                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
+                      @click="handleToggleState(item)"
+                    >
                       <Check :size="14" class="dropdown-icon" />
                       <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="dropdown-divider"></div>
-                    <button type="button" class="dropdown-item dropdown-item-danger" @click="handleDelete(item)">
+                    <button type="button" class="dropdown-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDelete(item)">
                       <Trash2 :size="14" class="dropdown-icon" />
                       <span>Delete</span>
                     </button>
@@ -1199,7 +1204,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1226,18 +1231,18 @@ onUnmounted(() => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Action 3-dots & Dropdown (Rule 8) */
@@ -1289,7 +1294,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1350,7 +1355,7 @@ onUnmounted(() => {
 }
 
 .empty-state-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1368,7 +1373,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-error-surface, #fef2f2);
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   color: var(--alias-color-text-error, #c10007);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .modal-grid-2 {
@@ -1420,7 +1425,7 @@ onUnmounted(() => {
   margin-top: 2px;
   font-size: 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .detail-badges {
@@ -1493,14 +1498,14 @@ onUnmounted(() => {
 }
 
 .detail-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-description {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
 }
@@ -1527,12 +1532,12 @@ onUnmounted(() => {
 .nested-mini-table td {
   height: 38px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 @media (max-width: 768px) {

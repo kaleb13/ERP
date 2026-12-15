@@ -965,20 +965,20 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => {
 const getLineActionItems = (line: ProcurementPlanVersionLineRecord): DropdownMenuItem[] => [
   {
     key: 'approve',
-    label: 'Approve Line',
+    label: 'Approve',
     icon: Check,
     onClick: () => updateLineStatus(line, 'approved')
   },
   {
     key: 'hold',
-    label: 'Place On Hold',
+    label: 'Hold',
     icon: PauseCircle,
     onClick: () => openLineDecisionModal(line, 'on_hold')
   },
   { key: 'div', divider: true },
   {
     key: 'reject',
-    label: 'Reject Line',
+    label: 'Reject',
     icon: XCircle,
     destructive: true,
     onClick: () => openLineDecisionModal(line, 'rejected')
@@ -1212,7 +1212,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   Spent ({{ spentPercent }}%)
                 </span>
                 <span v-if="totalOpenPipeline > 0" class="legend-item">
-                  Open Pipeline: {{ formatCurrencyETB(totalOpenPipeline, plan.currency_id) }}
+                  Open Pipeline: <MoneyValue :value="formatCurrencyETB(totalOpenPipeline, plan.currency_id)" />
                 </span>
                 <span class="legend-item">
                   <span class="legend-dot dot-remaining"></span>
@@ -1220,7 +1220,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                 </span>
               </div>
               <span v-if="linkedBudgetCeiling !== null" class="legend-ceiling">
-                Budget Ceiling: {{ formatCurrencyETB(linkedBudgetCeiling, plan.currency_id) }}
+                Budget Ceiling: <MoneyValue :value="formatCurrencyETB(linkedBudgetCeiling, plan.currency_id)" />
               </span>
             </div>
           </div>
@@ -1324,10 +1324,10 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   </div>
                   <div class="breakdown-row-amounts">
                     <span class="breakdown-row-spent">
-                      {{ formatCurrencyETB(item.spentAmount, plan.currency_id) }}
+                      <MoneyValue :value="formatCurrencyETB(item.spentAmount, plan.currency_id)" />
                     </span>
                     <span v-if="!item.isDrawdownOnly" class="breakdown-row-planned">
-                      / {{ formatCurrencyETB(item.plannedAmount, plan.currency_id) }}
+                      / <MoneyValue :value="formatCurrencyETB(item.plannedAmount, plan.currency_id)" />
                     </span>
                     <span class="breakdown-row-pct">
                       {{ item.isDrawdownOnly ? `${item.pct}% of drawn` : `${item.pct}%` }}
@@ -1356,10 +1356,10 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                       Click to view requisitions from {{ item.label }}
                     </template>
                     <template v-else-if="item.remainingAmount >= 0">
-                      Remaining: {{ formatCurrencyETB(item.remainingAmount, plan.currency_id) }}
+                      Remaining: <MoneyValue :value="formatCurrencyETB(item.remainingAmount, plan.currency_id)" />
                     </template>
                     <template v-else>
-                      Over by {{ formatCurrencyETB(Math.abs(item.remainingAmount), plan.currency_id) }}
+                      Over by <MoneyValue :value="formatCurrencyETB(Math.abs(item.remainingAmount), plan.currency_id)" />
                     </template>
                   </span>
                 </div>
@@ -1441,7 +1441,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   </td>
                   <td class="td-right">
                     <span class="cell-primary">
-                      {{ formatCurrencyETB(line.actual_amount, plan.currency_id) }} / {{ line.estimated_amount.toLocaleString() }}
+                      <MoneyValue :value="formatCurrencyETB(line.actual_amount, plan.currency_id)" /> / {{ line.estimated_amount.toLocaleString() }}
                     </span>
                   </td>
                   <td class="td-progress">
@@ -1537,7 +1537,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                     <span class="cell-primary">{{ draw.qtyTaken.toLocaleString() }} {{ draw.uom }}</span>
                   </td>
                   <td class="td-right">
-                    <span class="cell-primary">{{ formatCurrencyETB(draw.amount, plan.currency_id) }}</span>
+                    <span class="cell-primary"><MoneyValue :value="formatCurrencyETB(draw.amount, plan.currency_id)" /></span>
                   </td>
                   <td>
                     <BaseBadge size="sm" :color="getRequisitionStatusColor(draw.status)">
@@ -1580,7 +1580,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
               <div class="hero-meta-pair">
                 <span class="hero-meta-label">Total</span>
                 <span class="hero-meta-value hero-meta-value--accent">
-                  {{ formatCurrencyETB(totalEstimated, plan.currency_id) }}
+                  <MoneyValue :value="formatCurrencyETB(totalEstimated, plan.currency_id)" />
                 </span>
               </div>
               <div class="hero-meta-pair">
@@ -1676,7 +1676,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                       </td>
                       <td class="td-right">
                         <span class="cell-primary">
-                          {{ formatCurrencyETB(line.estimated_amount, plan.currency_id) }}
+                          <MoneyValue :value="formatCurrencyETB(line.estimated_amount, plan.currency_id)" />
                         </span>
                       </td>
                       <td>
@@ -1712,7 +1712,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                           <div class="line-spec-item">
                             <span class="detail-label">Est. Unit Price</span>
                             <span class="detail-value">
-                              {{ formatCurrencyETB(line.estimated_unit_price, plan.currency_id) }}
+                              <MoneyValue :value="formatCurrencyETB(line.estimated_unit_price, plan.currency_id)" />
                             </span>
                           </div>
                           <div class="line-spec-item">
@@ -1792,12 +1792,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
               <div class="detail-field">
                 <span class="detail-label">Budget Ceiling</span>
                 <span class="detail-value">
-                  {{ linkedBudgetCeiling !== null ? formatCurrencyETB(linkedBudgetCeiling, plan.currency_id) : 'Not Linked' }}
+                  <MoneyValue :value="linkedBudgetCeiling !== null ? formatCurrencyETB(linkedBudgetCeiling, plan.currency_id) : 'Not Linked'" />
                 </span>
               </div>
               <div class="detail-field">
                 <span class="detail-label">Actual Receipt Value</span>
-                <span class="detail-value">{{ formatCurrencyETB(totalActual, plan.currency_id) }}</span>
+                <span class="detail-value"><MoneyValue :value="formatCurrencyETB(totalActual, plan.currency_id)" /></span>
               </div>
               <div class="detail-field detail-field--span3">
                 <span class="detail-label">Approval Route (Document Workflow)</span>
@@ -1975,7 +1975,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   'delta-negative': previewTotalDelta < 0
                 }"
               >
-                {{ previewTotalDelta >= 0 ? '+' : '' }}{{ formatCurrencyETB(previewTotalDelta, plan.currency_id) }}
+                {{ previewTotalDelta >= 0 ? '+' : '' }}<MoneyValue :value="formatCurrencyETB(previewTotalDelta, plan.currency_id)" />
               </span>
             </div>
           </div>
@@ -2017,13 +2017,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   </td>
                   <td class="td-right">
                     <span v-if="diff.prevQty !== null" class="cell-sub">
-                      {{ diff.prevQty.toLocaleString() }} × {{ formatCurrencyETB(diff.prevPrice || 0, plan.currency_id) }}
+                      {{ diff.prevQty.toLocaleString() }} × <MoneyValue :value="formatCurrencyETB(diff.prevPrice || 0, plan.currency_id)" />
                     </span>
                     <span v-else class="cell-sub">—</span>
                   </td>
                   <td class="td-right">
                     <span v-if="diff.currQty !== null" class="cell-primary">
-                      {{ diff.currQty.toLocaleString() }} × {{ formatCurrencyETB(diff.currPrice || 0, plan.currency_id) }}
+                      {{ diff.currQty.toLocaleString() }} × <MoneyValue :value="formatCurrencyETB(diff.currPrice || 0, plan.currency_id)" />
                     </span>
                     <span v-else class="cell-sub">—</span>
                   </td>
@@ -2035,7 +2035,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                         'delta-negative': diff.deltaAmount < 0
                       }"
                     >
-                      {{ diff.deltaAmount >= 0 ? '+' : '' }}{{ formatCurrencyETB(diff.deltaAmount, plan.currency_id) }}
+                      {{ diff.deltaAmount >= 0 ? '+' : '' }}<MoneyValue :value="formatCurrencyETB(diff.deltaAmount, plan.currency_id)" />
                     </span>
                   </td>
                 </tr>
@@ -2189,7 +2189,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2207,12 +2207,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .hero-meta-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .hero-meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -2241,7 +2241,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2271,7 +2271,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 .detail-code {
   display: inline-block;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2335,7 +2335,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .progress-pct-value {
-  font-size: 22px;
+  font-size: var(--qmt-font-size-xl, 20px);
   font-weight: 600;
   line-height: 1.2;
   color: var(--alias-color-text-brand-primary, #0b529c);
@@ -2452,7 +2452,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .breakdown-empty {
   padding: 20px 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   text-align: center;
 }
@@ -2522,18 +2522,18 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .breakdown-row-spent {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .breakdown-row-planned {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .breakdown-row-pct {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   margin-left: 4px;
@@ -2607,7 +2607,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -2618,7 +2618,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .progress-metric-val {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2701,7 +2701,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .section-subtitle {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2722,12 +2722,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .meta-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2761,7 +2761,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -2790,13 +2790,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .erp-table tbody td.td-seq {
   padding-left: 24px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -2815,14 +2815,14 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
 .cell-secondary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2887,7 +2887,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .cell-execution {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
@@ -2896,7 +2896,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   padding: 36px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .btn-action-dots {
@@ -2969,7 +2969,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .version-inline-tag {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -3085,22 +3085,22 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   pointer-events: auto;
 }
 
-/* Change Preview Modal */
+/* Change Preview Modal (Common Top Anchor) */
 .preview-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 120;
   background-color: rgba(15, 23, 42, 0.4);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .preview-modal-card {
   width: 100%;
   max-width: 820px;
-  max-height: 85vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
@@ -3121,7 +3121,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .preview-modal-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3134,7 +3134,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .preview-modal-subtitle {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

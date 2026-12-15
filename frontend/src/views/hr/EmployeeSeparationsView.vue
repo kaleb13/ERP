@@ -570,7 +570,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                   <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
                     <button type="button" class="popup-item" @click="handleInspectDetails(item.id)">
                       <Eye :size="13" />
-                      <span>View Details</span>
+                      <span>View</span>
                     </button>
                     <button type="button" class="popup-item" @click="openTerminationNoticeModal(item)">
                       <Clock :size="13" />
@@ -583,7 +583,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                       @click="handleApproveRow(item)"
                     >
                       <Check :size="13" />
-                      <span>Approve Exit</span>
+                      <span>Approve</span>
                     </button>
                     <button 
                       v-if="item.separation_state === 'approved'"
@@ -601,7 +601,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                       @click="handleNavigateToClearance(item.id, false)"
                     >
                       <CheckSquare :size="13" />
-                      <span>View Exit Clearance</span>
+                      <span>Clearance</span>
                     </button>
                     <button 
                       v-if="item.separation_state !== 'settled' && item.separation_state !== 'cancelled'"
@@ -610,7 +610,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                       @click="handleCancelRow(item)"
                     >
                       <X :size="13" />
-                      <span>Cancel Request</span>
+                      <span>Cancel</span>
                     </button>
                   </div>
                 </div>
@@ -854,7 +854,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -869,7 +869,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table th {
@@ -923,18 +923,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .metric-clickable-wrapper {
@@ -1000,7 +1000,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -1049,7 +1049,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .compact-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1074,7 +1074,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 0 42px 0 34px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1101,7 +1101,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 2px 6px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
   pointer-events: none;
@@ -1114,9 +1114,10 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   background-color: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 1000;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .inspector-card {
@@ -1126,6 +1127,9 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   max-width: 90vw;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   overflow: hidden;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 .inspector-header {
@@ -1141,14 +1145,14 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 2px 8px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
   margin-bottom: 4px;
 }
 
 .inspector-title {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1177,12 +1181,12 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
 .section-label {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 6px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .timeline-row {
@@ -1201,18 +1205,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .node-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .node-val {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .narrative-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1225,7 +1229,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .meta-sub {
@@ -1253,7 +1257,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   cursor: pointer;
 }
 
@@ -1265,7 +1269,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   text-decoration: none;
 }

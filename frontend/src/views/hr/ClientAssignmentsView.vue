@@ -693,7 +693,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   gap: 8px;
   height: 34px;
   padding: 0 10px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   width: 320px;

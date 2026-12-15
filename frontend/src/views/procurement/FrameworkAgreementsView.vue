@@ -359,7 +359,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/agreements/${fa.id}`)
     }
@@ -368,7 +368,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
   if (fa.status === 'draft') {
     items.push({
       key: 'edit',
-      label: 'Edit Draft',
+      label: 'Edit',
       icon: Pencil,
       onClick: () => router.push(`/procurement/agreements/${fa.id}/edit`)
     });
@@ -377,7 +377,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
   if (fa.status === 'active' && fa.state === 'active') {
     items.push({
       key: 'call-off',
-      label: 'Create Call-Off PO',
+      label: 'Create Call-Off',
       icon: ShoppingCart,
       onClick: () =>
         router.push({ path: '/procurement/orders/create', query: { agreementId: String(fa.id) } })
@@ -396,7 +396,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
       { key: 'div-del', divider: true },
       {
         key: 'delete',
-        label: 'Delete Agreement',
+        label: 'Delete',
         icon: Trash2,
         destructive: true,
         onClick: () => handleDeleteRow(fa)
@@ -736,7 +736,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -752,7 +752,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 
 .th-num,
 .td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .th-actions,
@@ -831,7 +831,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {
@@ -867,7 +867,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

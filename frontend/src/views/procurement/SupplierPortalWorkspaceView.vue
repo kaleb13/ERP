@@ -56,7 +56,6 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
-import FormToggle from '../../components/FormToggle.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -435,8 +434,8 @@ const acknowledgeInvitation = (item: (typeof myTenders.value)[number]) => {
 
 const getTenderRowActions = (item: (typeof myTenders.value)[number]): DropdownMenuItem[] => [
   { key: 'open', label: 'Open Bid', icon: FileText, onClick: () => openTenderDetail(item.rfq.id) },
-  ...(item.needsAck ? [{ key: 'ack', label: 'Acknowledge Invitation', icon: Check, onClick: () => acknowledgeInvitation(item) }] : []),
-  ...(item.isOpen ? [{ key: 'ask', label: 'Open Clarifications', icon: MessageSquare, onClick: () => openTenderDetail(item.rfq.id, 'clarifications') }] : [])
+  ...(item.needsAck ? [{ key: 'ack', label: 'Acknowledge', icon: Check, onClick: () => acknowledgeInvitation(item) }] : []),
+  ...(item.isOpen ? [{ key: 'ask', label: 'Clarifications', icon: MessageSquare, onClick: () => openTenderDetail(item.rfq.id, 'clarifications') }] : [])
 ];
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -585,10 +584,10 @@ const confirmRaiseFromOrder = () => {
 };
 
 const getDeliveryActions = (dn: SupplierDeliveryNotice): DropdownMenuItem[] => [
-  { key: 'edit', label: 'Edit Notice', icon: Edit2, disabled: dn.status === 'received', onClick: () => openEditDeliveryPage(dn) },
+  { key: 'edit', label: 'Edit', icon: Edit2, disabled: dn.status === 'received', onClick: () => openEditDeliveryPage(dn) },
   {
     key: 'transit',
-    label: 'Mark In Transit',
+    label: 'In Transit',
     icon: Truck,
     disabled: dn.status === 'in_transit' || dn.status === 'received',
     onClick: () => {
@@ -634,8 +633,8 @@ const flagReturnDisputed = (ret: SupplierReturnRecord) => {
 };
 const getReturnActions = (ret: SupplierReturnRecord): DropdownMenuItem[] => [
   { key: 'credit', label: ret.credit_note_ref ? 'Update Credit Note' : 'Attach Credit Note', icon: FileCheck2, onClick: () => openCreditNoteModal(ret) },
-  { key: 'pickup', label: 'Mark Picked Up', icon: Check, disabled: ret.status === 'picked_up' || ret.status === 'credited', onClick: () => markReturnPickedUp(ret) },
-  { key: 'dispute', label: 'Flag Disputed', icon: AlertTriangle, disabled: ret.status === 'disputed' || ret.status === 'credited', onClick: () => flagReturnDisputed(ret) }
+  { key: 'pickup', label: 'Picked Up', icon: Check, disabled: ret.status === 'picked_up' || ret.status === 'credited', onClick: () => markReturnPickedUp(ret) },
+  { key: 'dispute', label: 'Dispute', icon: AlertTriangle, disabled: ret.status === 'disputed' || ret.status === 'credited', onClick: () => flagReturnDisputed(ret) }
 ];
 
 // Imports (#10) — courier tracking & customs flags
@@ -834,7 +833,7 @@ const priceListColumns: DynamicTableColumn[] = [
   {
     key: 'is_available',
     label: 'Available',
-    type: 'switch',
+    type: 'checkbox',
     width: '115px',
     modalLabel: 'Available',
     modalDescription: 'Include this line as currently supplyable on the active price list.'
@@ -1147,8 +1146,8 @@ const buildDetailView = (kind: DetailKind, id: number): DetailView | null => {
       ],
       note: dn.notes || undefined,
       actions: [
-        ...(dn.status !== 'received' ? [{ label: 'Edit Notice', variant: 'primary' as const, run: () => openEditDeliveryPage(dn) }] : []),
-        ...(dn.status === 'dispatched' ? [{ label: 'Mark In Transit', variant: 'secondary-gray' as const, run: () => { dn.status = 'in_transit'; toast.info(`${dn.notice_number} marked in transit.`); } }] : [])
+        ...(dn.status !== 'received' ? [{ label: 'Edit', variant: 'primary' as const, run: () => openEditDeliveryPage(dn) }] : []),
+        ...(dn.status === 'dispatched' ? [{ label: 'In Transit', variant: 'secondary-gray' as const, run: () => { dn.status = 'in_transit'; toast.info(`${dn.notice_number} marked in transit.`); } }] : [])
       ]
     };
   }
@@ -1157,8 +1156,8 @@ const buildDetailView = (kind: DetailKind, id: number): DetailView | null => {
     if (!ret) return null;
     const actions: DetailAction[] = [];
     if (ret.status !== 'credited') actions.push({ label: ret.credit_note_ref ? 'Update Credit Note' : 'Attach Credit Note', variant: 'primary', run: () => openCreditNoteModal(ret) });
-    if (ret.status === 'issued') actions.push({ label: 'Mark Picked Up', variant: 'secondary-gray', run: () => markReturnPickedUp(ret) });
-    if (ret.status === 'issued' || ret.status === 'picked_up') actions.push({ label: 'Flag Disputed', variant: 'secondary-gray', run: () => flagReturnDisputed(ret) });
+    if (ret.status === 'issued') actions.push({ label: 'Picked Up', variant: 'secondary-gray', run: () => markReturnPickedUp(ret) });
+    if (ret.status === 'issued' || ret.status === 'picked_up') actions.push({ label: 'Dispute', variant: 'secondary-gray', run: () => flagReturnDisputed(ret) });
     return {
       surface: 'modal',
       modalWidth: 'md',
@@ -2008,7 +2007,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 </div>
               </div>
               <div class="progress-track"><div class="progress-fill" :style="{ width: `${frameworkPct(fw.utilized_amount, fw.ceiling_amount)}%` }" /></div>
-              <span class="ov-sub">{{ frameworkPct(fw.utilized_amount, fw.ceiling_amount) }}% used, {{ formatCurrency(fw.utilized_amount, fw.currency_id) }} of {{ formatCurrency(fw.ceiling_amount, fw.currency_id) }}</span>
+              <span class="ov-sub">{{ frameworkPct(fw.utilized_amount, fw.ceiling_amount) }}% used, <MoneyValue :value="formatCurrency(fw.utilized_amount, fw.currency_id)" /> of <MoneyValue :value="formatCurrency(fw.ceiling_amount, fw.currency_id)" /></span>
             </div>
           </div>
 
@@ -2236,7 +2235,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
               <td class="td-single">{{ formatDisplayDate(po.issued_at) }}</td>
               <td class="td-single">{{ formatDisplayDate(po.supplier_promised_date || po.expected_delivery_date) }}</td>
               <td class="td-single">{{ po.delivery_location }}</td>
-              <td class="td-single td-num">{{ formatCurrency(po.total_amount, po.currency_id) }}</td>
+              <td class="td-single td-num"><MoneyValue :value="formatCurrency(po.total_amount, po.currency_id)" /></td>
               <td class="td-single td-num">{{ po.received_pct }}%</td>
               <td><BaseBadge size="sm" :color="poStatusMeta(po.status).color">{{ poStatusMeta(po.status).label }}</BaseBadge></td>
               <td class="td-actions" @click.stop>
@@ -2328,7 +2327,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
               <td class="td-single">{{ ret.purchase_order_number }}</td>
               <td class="td-single">{{ formatDisplayDate(ret.return_date) }}</td>
               <td class="td-single td-num">{{ ret.returned_qty }} {{ ret.uom }}</td>
-              <td class="td-single td-num">{{ formatCurrency(ret.return_value, ret.currency_id) }}</td>
+              <td class="td-single td-num"><MoneyValue :value="formatCurrency(ret.return_value, ret.currency_id)" /></td>
               <td class="td-single">{{ ret.credit_note_ref || 'Pending' }}</td>
               <td><BaseBadge size="sm" :color="returnStatusMeta(ret.status).color">{{ returnStatusMeta(ret.status).label }}</BaseBadge></td>
               <td class="td-actions" @click.stop>
@@ -2454,7 +2453,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 <td class="td-single">{{ inv.purchase_order_number }}</td>
                 <td class="td-single">{{ inv.fiscal_invoice_number || '—' }}</td>
                 <td class="td-single">{{ formatDisplayDate(inv.due_date) }}</td>
-                <td class="td-single td-num">{{ formatCurrency(inv.amount, inv.currency_id) }}</td>
+                <td class="td-single td-num"><MoneyValue :value="formatCurrency(inv.amount, inv.currency_id)" /></td>
                 <td><BaseBadge size="sm" :color="invoiceMatchMeta(inv.match_verdict).color">{{ invoiceMatchMeta(inv.match_verdict).label }}</BaseBadge></td>
                 <td class="td-single">{{ invoicePaymentLabel(inv.payment_status) }}</td>
               </tr>
@@ -2485,7 +2484,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 </td>
                 <td class="td-single">{{ contractTypeLabel(con.contract_type) }}</td>
                 <td class="td-single">{{ rangeText(con.start_date, con.end_date) }}</td>
-                <td class="td-single td-num">{{ formatCurrency(con.total_value, con.currency_id) }}</td>
+                <td class="td-single td-num"><MoneyValue :value="formatCurrency(con.total_value, con.currency_id)" /></td>
                 <td class="td-single">{{ milestoneProgress(con.milestones) }}</td>
                 <td><BaseBadge size="sm" :color="con.status === 'active' ? 'success' : 'warning'">{{ con.status === 'active' ? 'Active' : con.status === 'expiring_soon' ? 'Expiring Soon' : 'Pending Signature' }}</BaseBadge></td>
               </tr>
@@ -2515,9 +2514,9 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                   </div>
                 </td>
                 <td class="td-single">{{ cl.source_ref }}</td>
-                <td class="td-single td-num">{{ formatCurrency(cl.claimed_amount, cl.currency_id) }}</td>
-                <td class="td-single td-num">{{ cl.agreed_amount !== null ? formatCurrency(cl.agreed_amount, cl.currency_id) : 'Not agreed' }}</td>
-                <td class="td-single td-num">{{ formatCurrency(cl.recovered_amount, cl.currency_id) }}</td>
+                <td class="td-single td-num"><MoneyValue :value="formatCurrency(cl.claimed_amount, cl.currency_id)" /></td>
+                <td class="td-single td-num"><MoneyValue :value="cl.agreed_amount !== null ? formatCurrency(cl.agreed_amount, cl.currency_id) : 'Not agreed'" /></td>
+                <td class="td-single td-num"><MoneyValue :value="formatCurrency(cl.recovered_amount, cl.currency_id)" /></td>
                 <td><BaseBadge size="sm" :color="claimStatusColor(cl.status)">{{ claimStatusLabel(cl.status) }}</BaseBadge></td>
               </tr>
             </tbody>
@@ -2565,7 +2564,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 </td>
                 <td class="td-single">{{ g.issuing_bank }}</td>
                 <td class="td-single">{{ g.reference_doc }}</td>
-                <td class="td-single td-num">{{ formatCurrency(g.amount, g.currency_id) }}</td>
+                <td class="td-single td-num"><MoneyValue :value="formatCurrency(g.amount, g.currency_id)" /></td>
                 <td class="td-single">{{ formatDisplayDate(g.valid_to) }}</td>
                 <td><BaseBadge size="sm" :color="g.status === 'active' ? 'success' : g.status === 'expiring_soon' ? 'warning' : 'blue'">{{ g.status === 'active' ? 'Active' : g.status === 'expiring_soon' ? 'Expiring Soon' : 'Released' }}</BaseBadge></td>
               </tr>
@@ -3092,8 +3091,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 <tr v-for="doc in shipmentDetail.documents" :key="doc.id" class="erp-row--static">
                   <td class="td-single">{{ doc.doc_type }}</td>
                   <td class="td-single">{{ doc.reference }}</td>
-                  <td><FormToggle size="sm" :modelValue="doc.scan_uploaded" :label="doc.scan_uploaded ? 'Uploaded' : 'Pending'" @change="toggleImportDocFlag(doc, 'scan_uploaded')" /></td>
-                  <td><FormToggle size="sm" :modelValue="doc.original_received" :label="doc.original_received ? 'Received' : 'Pending'" @change="toggleImportDocFlag(doc, 'original_received')" /></td>
+                  <td><FormCheckbox size="sm" :model-value="doc.scan_uploaded" :label="doc.scan_uploaded ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'scan_uploaded')" /></td>
+                  <td><FormCheckbox size="sm" :model-value="doc.original_received" :label="doc.original_received ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'original_received')" /></td>
                   <td class="td-single">{{ doc.courier_tracking || 'Not dispatched' }}</td>
                   <td class="td-actions">
                     <button type="button" class="btn-dots" aria-label="Edit courier reference" @click="openCourierModal(doc)"><Edit2 :size="15" /></button>
@@ -3293,7 +3292,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       @save="saveClaimResponse"
     >
       <div class="modal-stack">
-        <p v-if="activeClaimRecord" class="ov-sub">Claimed amount: {{ formatCurrency(activeClaimRecord.claimed_amount, activeClaimRecord.currency_id) }}</p>
+        <p v-if="activeClaimRecord" class="ov-sub">Claimed amount: <MoneyValue :value="formatCurrency(activeClaimRecord.claimed_amount, activeClaimRecord.currency_id)" /></p>
         <FormSelect
           v-model="claimForm.decision"
           label="Decision"
@@ -3433,7 +3432,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   display: flex;
   flex-wrap: wrap;
   column-gap: 14px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3522,19 +3521,19 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .section-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-block-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3546,13 +3545,13 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 /* Compact type used across overview, drawers and modals — Medium (500) weight keeps #404040 balanced */
 .ov-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ov-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3628,9 +3627,9 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .group-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -3689,14 +3688,14 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .score-value {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 32px);
   font-weight: 600;
   line-height: 1;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .score-denom {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3772,19 +3771,19 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .cell-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-single {
-  font-size: 12.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-xs, 12px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -3803,7 +3802,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 .td-empty {
   padding: 32px 24px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3833,7 +3832,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .progress-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
@@ -3895,7 +3894,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .pl-meta-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3983,7 +3982,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3994,7 +3993,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-message {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -4003,7 +4002,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-date {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   flex-shrink: 0;
@@ -4017,7 +4016,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .alert-modal-message {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4039,22 +4038,22 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   gap: 10px;
 }
 
-/* Centered Detail Modal (Surface Escalation Law — concise records) */
+/* Detail Modal (Surface Escalation Law — concise records, Common Top Anchor) */
 .detail-modal-backdrop {
   position: fixed;
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(3px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
   z-index: 9999;
 }
 
 .detail-modal-card {
   width: 100%;
-  max-height: 88vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
@@ -4212,12 +4211,12 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .kv-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-val {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4271,7 +4270,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 .empty-panel {
   padding: 32px 24px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4327,7 +4326,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .form-error-text {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-error-primary, #e7000b);
 }
 

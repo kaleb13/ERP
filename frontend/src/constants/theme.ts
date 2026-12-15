@@ -96,10 +96,10 @@ export const QmtColors = {
     900: '#024A70',
     950: '#052F4A',
   },
-  // Semantic Icon Colors (Figma 3328:3)
+  // Semantic Icon Colors (Figma 3328:3 — Secondary #404040 is darkest allowed)
   icon: {
     brand: '#0B529C',
-    primary: '#262626',
+    primary: '#404040',
     secondary: '#404040',
     tertiary: '#737373',
     disabled: '#A1A1A1',
@@ -109,11 +109,11 @@ export const QmtColors = {
     info: '#0084D1',
     inverse: '#F5F5F5',
     onBrand: '#FFFFFF',
-    onSurface: '#262626',
+    onSurface: '#404040',
   },
-  // Semantic Text Colors
+  // Semantic Text Colors (Secondary #404040 is darkest allowed)
   text: {
-    primary: '#262626',
+    primary: '#404040',
     secondary: '#404040',
     tertiary: '#737373',
     disabled: '#A1A1A1',

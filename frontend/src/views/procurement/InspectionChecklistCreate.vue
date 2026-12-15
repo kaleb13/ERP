@@ -345,7 +345,7 @@ const itemColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'is_mandatory',
     label: 'Mandatory',
-    type: 'switch',
+    type: 'checkbox',
     width: '120px',
     disabled: isLockedInUse.value
   }
@@ -668,7 +668,8 @@ const handleSave = () => {
         <div class="checkbox-row">
           <FormCheckbox
             v-model="form.is_mandatory"
-            label="Mandatory quality gate — receipts in this category must pass this checklist before stock release"
+            label="Mandatory Quality Gate"
+            description="Receipts in this category must pass this checklist before stock release."
             :disabled="isLockedInUse"
           />
         </div>
@@ -691,11 +692,17 @@ const handleSave = () => {
 
     <!-- TAB 2: 1:N CHECKLIST ITEMS (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Checklist Verification Items</h2>
-        <p class="dynamic-subtitle">
-          Define each check criterion, method, and pass threshold. Expand any row for measurement units, min/max bounds, and expected results.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Checklist Verification Items</h2>
+          <p class="dynamic-subtitle">
+            Define each check criterion, method, and pass threshold. Expand any row for measurement units, min/max bounds, and expected results.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Checklist Items</span>
+          <span class="subtable-stat-value tabular-nums">{{ itemsList.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -776,7 +783,8 @@ const handleSave = () => {
           <div class="checkbox-row">
             <FormCheckbox
               v-model="(row as ChecklistItemDraft).is_mandatory"
-              label="Mandatory criterion — failing this check automatically fails the inspected line"
+              label="Mandatory Criterion"
+              description="Failing this check automatically fails the inspected line."
               :disabled="isLockedInUse"
             />
           </div>
@@ -839,6 +847,37 @@ const handleSave = () => {
   align-items: center;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .dynamic-head {
   display: flex;
   flex-direction: column;
@@ -854,7 +893,7 @@ const handleSave = () => {
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

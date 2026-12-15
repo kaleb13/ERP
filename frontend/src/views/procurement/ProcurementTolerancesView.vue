@@ -871,7 +871,7 @@ const strictBlockCount = computed(
           <div class="tolerance-stat-box">
             <span class="meta-label">Price Variance Limit</span>
             <span class="tolerance-stat-value">±{{ inspectingMatchingRule.price_variance_percent.toFixed(2) }}%</span>
-            <span class="tolerance-stat-caption">Cap: {{ formatEtb(inspectingMatchingRule.price_variance_amount) }}</span>
+            <span class="tolerance-stat-caption">Cap: <MoneyValue :value="formatEtb(inspectingMatchingRule.price_variance_amount)" /></span>
           </div>
           <div class="tolerance-stat-box">
             <span class="meta-label">Quantity Variance Limit</span>
@@ -880,7 +880,7 @@ const strictBlockCount = computed(
           </div>
           <div class="tolerance-stat-box">
             <span class="meta-label">Invoice Total Cap</span>
-            <span class="tolerance-stat-value">{{ formatEtb(inspectingMatchingRule.total_variance_amount) }}</span>
+            <span class="tolerance-stat-value"><MoneyValue :value="formatEtb(inspectingMatchingRule.total_variance_amount)" /></span>
             <span class="tolerance-stat-caption">Maximum absolute variance</span>
           </div>
           <div class="tolerance-stat-box">
@@ -1243,7 +1243,7 @@ const strictBlockCount = computed(
                       @click="handleInspect(rule)"
                     >
                       <Eye :size="14" />
-                      <span>View Details</span>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
@@ -1251,7 +1251,7 @@ const strictBlockCount = computed(
                       @click="handleEdit(rule.id)"
                     >
                       <Edit2 :size="14" />
-                      <span>Edit Rule</span>
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
@@ -1259,12 +1259,13 @@ const strictBlockCount = computed(
                       @click="handleDuplicate(rule)"
                     >
                       <Copy :size="14" />
-                      <span>Duplicate Rule</span>
+                      <span>Duplicate</span>
                     </button>
                     <div class="dropdown-menu-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-menu-item"
+                      class="dropdown-menu-item qmt-menu-lifecycle"
+                      :class="rule.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleState(rule)"
                     >
                       <component :is="rule.state === 'active' ? X : Check" :size="14" />
@@ -1272,11 +1273,11 @@ const strictBlockCount = computed(
                     </button>
                     <button
                       type="button"
-                      class="dropdown-menu-item item-danger"
+                      class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDelete(rule.id)"
                     >
                       <Trash2 :size="14" />
-                      <span>Delete Rule</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -1476,14 +1477,14 @@ const strictBlockCount = computed(
               <td v-if="isMatchColVisible('price_variance')">
                 <div class="variance-cell-stack">
                   <span class="variance-primary">±{{ item.price_variance_percent.toFixed(1) }}%</span>
-                  <span class="variance-action-subtext">Cap {{ formatEtb(item.price_variance_amount) }}</span>
+                  <span class="variance-action-subtext">Cap <MoneyValue :value="formatEtb(item.price_variance_amount)" /></span>
                 </div>
               </td>
 
               <td v-if="isMatchColVisible('qty_total')">
                 <div class="variance-cell-stack">
                   <span class="variance-primary">±{{ item.quantity_variance_percent.toFixed(1) }}% Qty</span>
-                  <span class="variance-action-subtext">Total {{ formatEtb(item.total_variance_amount) }}</span>
+                  <span class="variance-action-subtext">Total <MoneyValue :value="formatEtb(item.total_variance_amount)" /></span>
                 </div>
               </td>
 
@@ -1529,15 +1530,15 @@ const strictBlockCount = computed(
                   <div v-if="activeMatchMenuId === item.id" class="action-popover">
                     <button type="button" class="popover-item" @click="handleInspectMatch(item)">
                       <Eye :size="14" />
-                      <span>View Details</span>
+                      <span>View</span>
                     </button>
                     <button type="button" class="popover-item" @click="handleEditMatch(item.id)">
                       <Edit2 :size="14" />
-                      <span>Edit Rule</span>
+                      <span>Edit</span>
                     </button>
                     <button type="button" class="popover-item" @click="handleDuplicateMatch(item)">
                       <Copy :size="14" />
-                      <span>Duplicate Rule</span>
+                      <span>Duplicate</span>
                     </button>
                     <button type="button" class="popover-item" @click="handleToggleMatchState(item)">
                       <component :is="item.state === 'active' ? X : Check" :size="14" />
@@ -1667,7 +1668,7 @@ const strictBlockCount = computed(
 }
 
 .dossier-sub {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1752,15 +1753,15 @@ const strictBlockCount = computed(
 }
 
 .meta-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .meta-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1775,7 +1776,7 @@ const strictBlockCount = computed(
 }
 
 .detail-notes-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   margin: 0;
@@ -1785,7 +1786,7 @@ const strictBlockCount = computed(
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   text-align: left;
 }
 
@@ -1870,13 +1871,13 @@ const strictBlockCount = computed(
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1887,18 +1888,18 @@ const strictBlockCount = computed(
 }
 
 .td-amount-bold {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tertiary-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-cell-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

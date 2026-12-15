@@ -96,7 +96,7 @@ const getLineActions = (item: ResolvedConsolidationLine): DropdownMenuItem[] =>
     ? [
         {
           key: 'restore',
-          label: 'Restore to Worksheet',
+          label: 'Restore',
           icon: RotateCcw,
           onClick: () => restoreLine(item)
         }
@@ -104,7 +104,7 @@ const getLineActions = (item: ResolvedConsolidationLine): DropdownMenuItem[] =>
     : [
         {
           key: 'exclude',
-          label: 'Exclude Line',
+          label: 'Exclude',
           icon: Ban,
           destructive: true,
           onClick: () => openExcludeModal(item)
@@ -267,7 +267,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
             <div class="meta-pair">
               <span class="meta-label">Combined Estimate</span>
               <span class="meta-value meta-value-accent">
-                {{ formatMoney(combinedTotal, worksheet.currency_id) }}
+                <MoneyValue :value="formatMoney(combinedTotal, worksheet.currency_id)" />
               </span>
             </div>
           </div>
@@ -329,7 +329,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
               </td>
               <td class="td-right">
                 <span class="numeric-cell">
-                  {{ formatMoney(item.estimated_amount, worksheet.currency_id) }}
+                  <MoneyValue :value="formatMoney(item.estimated_amount, worksheet.currency_id)" />
                 </span>
               </td>
               <td>
@@ -407,7 +407,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
           <div class="detail-field">
             <span class="detail-label">Combined Estimate</span>
             <span class="detail-value detail-value-accent">
-              {{ formatMoney(combinedTotal, worksheet.currency_id) }}
+              <MoneyValue :value="formatMoney(combinedTotal, worksheet.currency_id)" />
             </span>
           </div>
         </div>
@@ -464,7 +464,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -499,7 +499,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-code,
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -533,7 +533,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -677,7 +677,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -707,13 +707,13 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td.td-seq {
   padding-left: 24px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -728,7 +728,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -745,13 +745,13 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .numeric-cell {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -783,7 +783,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
 .empty-lines-cell {
   padding: 36px 24px !important;
   text-align: center;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

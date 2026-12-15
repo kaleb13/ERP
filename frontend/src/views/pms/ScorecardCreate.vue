@@ -1,0 +1,1777 @@
+<script setup lang="ts">
+import { ref, reactive, computed, watch, nextTick } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  Target, Layers, ClipboardList, Award, MoreVertical, Save, X
+} from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import AppButton from '../../components/AppButton.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormRichText from '../../components/FormRichText.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useToast } from '../../composables/useToast';
+import {
+  performancePeriodsStore,
+  pmsEntitiesCatalog,
+  getEntityById,
+  getFrameworkById
+} from './performancePeriodData';
+import {
+  scorecardsStore,
+  scorecardPerspectivesStore,
+  scorecardObjectivesStore,
+  scorecardMeasuresStore,
+  scorecardApprovalsStore,
+  pmsPerspectivesCatalog,
+  pmsScorecardLevelsCatalog,
+  pmsMeasuresDictionary,
+  pmsOrgUnitsCatalog,
+  pmsEmployeesCatalog,
+  pmsCommitteesCatalog,
+  pmsTeamsCatalog,
+  pmsInitiativesCatalog,
+  pmsThemesCatalog,
+  pmsEvaluationSchemesCatalog,
+  pmsFormTemplatesCatalog,
+  objectiveOriginOptions,
+  measureUnitOptions,
+  measurePolarityOptions,
+  measureScoringOptions,
+  measureFrequencyOptions,
+  rollupRelationOptions,
+  getScorecardLevelById,
+  getScorecardPerspectives,
+  getScorecardObjectives,
+  getScorecardMeasures,
+  generateScorecardCode,
+  type ScorecardObjectiveOrigin,
+  type MeasureUnitType,
+  type MeasurePolarity,
+  type MeasureScoringMethod,
+  type MeasureFrequency,
+  type MeasureRollupRelation
+} from './scorecardData';
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+const route = useRoute();
+const router = useRouter();
+const { toast } = useToast();
+
+const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
+const reviseId = computed(() => (route.query.reviseId ? Number(route.query.reviseId) : null));
+const isEditMode = computed(() => editId.value !== null);
+const isReviseMode = computed(() => reviseId.value !== null);
+
+const sourceScorecard = computed(() => {
+  const id = editId.value ?? reviseId.value;
+  return id !== null ? scorecardsStore.value.find((s) => s.id === id) || null : null;
+});
+
+type TabId = 'details' | 'perspectives' | 'objectives' | 'measures';
+const activeTab = ref<TabId>('details');
+
+const isSaved = ref(false);
+const isDraft = ref(false);
+const isHydrating = ref(false);
+
+const fieldErrors = reactive<Record<string, string>>({});
+function clearFieldError(key: string) {
+  if (fieldErrors[key]) delete fieldErrors[key];
+}
+
+function stripRichHtml(html: string | null | undefined): string {
+  return (html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const form = reactive({
+  name: '',
+  entity_id: '',
+  performance_period_id: '',
+  scorecard_level_id: '',
+  parent_id: '',
+  organization_unit_id: '',
+  employee_id: '',
+  performance_team_id: '',
+  committee_id: '',
+  strategic_initiative_id: '',
+  strategic_theme_id: '',
+  supervisor_employee_id: '',
+  evaluation_scheme_id: '',
+  performance_form_template_id: '',
+  monitoring_modality: '',
+  revision_reason: ''
+});
+
+interface PerspectiveDraftRow {
+  id: number;
+  perspective_id: string;
+  weight_percent: number;
+}
+
+interface ObjectiveDraftRow {
+  id: number;
+  perspective_id: string;
+  code: string;
+  name: string;
+  weight_percent: number;
+  origin: ScorecardObjectiveOrigin;
+  is_mandatory: boolean;
+  statement: string;
+}
+
+interface MeasureDraftRow {
+  id: number;
+  objective_code: string;
+  measure_id: string;
+  name: string;
+  unit: MeasureUnitType;
+  polarity: MeasurePolarity;
+  scoring_method: MeasureScoringMethod;
+  frequency: MeasureFrequency;
+  weight_percent: number;
+  baseline_value: number;
+  target_value: number;
+  rollup_relation: MeasureRollupRelation;
+  requires_evidence: boolean;
+  is_bonus: boolean;
+  remark: string;
+}
+
+const selectedPeriod = computed(
+  () =>
+    performancePeriodsStore.value.find((p) => String(p.id) === form.performance_period_id) ||
+    performancePeriodsStore.value[0]
+);
+
+const pinnedFramework = computed(() =>
+  getFrameworkById(selectedPeriod.value?.performance_framework_id || 1)
+);
+
+const usesPerspectives = computed(() => pinnedFramework.value.id !== 4);
+
+const selectedLevel = computed(() =>
+  form.scorecard_level_id ? getScorecardLevelById(Number(form.scorecard_level_id)) : null
+);
+
+const availablePerspectives = computed(() =>
+  pmsPerspectivesCatalog.filter((p) => p.performance_framework_id === pinnedFramework.value.id)
+);
+
+const createDefaultPerspectiveRow = (): PerspectiveDraftRow => {
+  const first = availablePerspectives.value[0];
+  return {
+    id: Date.now() + Math.random(),
+    perspective_id: first ? String(first.id) : '1',
+    weight_percent: first ? first.default_weight_percent : 25
+  };
+};
+
+const createDefaultObjectiveRow = (): ObjectiveDraftRow => {
+  const firstPersp = availablePerspectives.value[0];
+  const nextNum = objectiveRows.value.length + 1;
+  return {
+    id: Date.now() + Math.random(),
+    perspective_id: firstPersp ? String(firstPersp.id) : '',
+    code: `OBJ-${nextNum}`,
+    name: '',
+    weight_percent: 25,
+    origin: 'planned',
+    is_mandatory: false,
+    statement: ''
+  };
+};
+
+const createDefaultMeasureRow = (): MeasureDraftRow => {
+  const firstObj = objectiveRows.value[0];
+  return {
+    id: Date.now() + Math.random(),
+    objective_code: firstObj?.code || 'OBJ-1',
+    measure_id: '',
+    name: '',
+    unit: 'percent',
+    polarity: 'higher_is_better',
+    scoring_method: 'capped_linear',
+    frequency: 'monthly',
+    weight_percent: 25,
+    baseline_value: 0,
+    target_value: 100,
+    rollup_relation: 'cascaded',
+    requires_evidence: true,
+    is_bonus: false,
+    remark: ''
+  };
+};
+
+const perspectiveRows = ref<PerspectiveDraftRow[]>([]);
+const objectiveRows = ref<ObjectiveDraftRow[]>([]);
+const measureRows = ref<MeasureDraftRow[]>([]);
+
+const tabs = computed<BaseTabItem<TabId>[]>(() => {
+  const list: BaseTabItem<TabId>[] = [
+    { id: 'details', label: 'Details', icon: Target }
+  ];
+  if (usesPerspectives.value) {
+    list.push({
+      id: 'perspectives',
+      label: 'Perspectives',
+      icon: Layers,
+      count: perspectiveRows.value.length
+    });
+  }
+  list.push(
+    {
+      id: 'objectives',
+      label: 'Objectives',
+      icon: ClipboardList,
+      count: objectiveRows.value.length
+    },
+    {
+      id: 'measures',
+      label: 'Measures',
+      icon: Award,
+      count: measureRows.value.length
+    }
+  );
+  return list;
+});
+
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
+  const label = isReviseMode.value
+    ? `New Version (${sourceScorecard.value?.code || 'Scorecard'})`
+    : isEditMode.value
+    ? `Edit ${sourceScorecard.value?.code || 'Scorecard'}`
+    : 'Create Scorecard';
+  return [{ label: 'Scorecards', to: '/pms/scorecards' }, { label }];
+});
+
+// ─── Select Options ──────────────────────────────────────────────────────────
+
+const entityOptions = computed(() =>
+  pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
+);
+
+const periodOptions = computed(() =>
+  performancePeriodsStore.value
+    .filter((p) => !form.entity_id || String(p.entity_id) === form.entity_id)
+    .map((p) => ({ value: String(p.id), label: `${p.name} (${p.code})` }))
+);
+
+const levelOptions = computed(() =>
+  pmsScorecardLevelsCatalog
+    .filter(
+      (l) =>
+        !form.performance_period_id ||
+        l.performance_framework_id === pinnedFramework.value.id
+    )
+    .map((l) => ({ value: String(l.id), label: l.name }))
+);
+
+const parentScorecardOptions = computed(() =>
+  scorecardsStore.value
+    .filter(
+      (s) =>
+        s.id !== editId.value &&
+        (!form.entity_id || String(s.entity_id) === form.entity_id)
+    )
+    .map((s) => ({ value: String(s.id), label: `${s.name} (${s.code})` }))
+);
+
+const orgUnitOptions = computed(() =>
+  pmsOrgUnitsCatalog
+    .filter((u) => !form.entity_id || String(u.entity_id) === form.entity_id)
+    .map((u) => ({ value: String(u.id), label: `${u.name} (${u.code})` }))
+);
+
+const employeeOptions = computed(() =>
+  pmsEmployeesCatalog
+    .filter((e) => !form.entity_id || String(e.entity_id) === form.entity_id)
+    .map((e) => ({ value: String(e.id), label: `${e.name} (${e.code})` }))
+);
+
+const supervisorOptions = computed(() =>
+  pmsEmployeesCatalog
+    .filter((e) => !form.entity_id || String(e.entity_id) === form.entity_id)
+    .map((e) => ({ value: String(e.id), label: `${e.name} — ${e.title}` }))
+);
+
+const teamOptions = computed(() =>
+  pmsTeamsCatalog
+    .filter((t) => !form.entity_id || String(t.entity_id) === form.entity_id)
+    .map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` }))
+);
+
+const committeeOptions = computed(() =>
+  pmsCommitteesCatalog
+    .filter((c) => !form.entity_id || String(c.entity_id) === form.entity_id)
+    .map((c) => ({ value: String(c.id), label: `${c.name} (${c.code})` }))
+);
+
+const initiativeOptions = computed(() =>
+  pmsInitiativesCatalog
+    .filter((i) => !form.entity_id || String(i.entity_id) === form.entity_id)
+    .map((i) => ({ value: String(i.id), label: `${i.name} (${i.code})` }))
+);
+
+const themeOptions = computed(() =>
+  pmsThemesCatalog
+    .filter((t) => !form.entity_id || String(t.entity_id) === form.entity_id)
+    .map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` }))
+);
+
+const schemeOptions = computed(() =>
+  pmsEvaluationSchemesCatalog
+    .filter(
+      (s) =>
+        !form.performance_period_id ||
+        s.performance_framework_id === pinnedFramework.value.id
+    )
+    .map((s) => ({ value: String(s.id), label: `${s.name} (${s.code})` }))
+);
+
+const templateOptions = computed(() =>
+  pmsFormTemplatesCatalog
+    .filter(
+      (t) =>
+        !form.performance_period_id ||
+        t.performance_framework_id === pinnedFramework.value.id
+    )
+    .map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` }))
+);
+
+const perspectiveSelectOptions = computed(() =>
+  availablePerspectives.value.map((p) => ({
+    value: String(p.id),
+    label:
+      p.min_weight_percent !== null && p.max_weight_percent !== null
+        ? `${p.name} (${p.min_weight_percent}%–${p.max_weight_percent}%)`
+        : p.name
+  }))
+);
+
+const objectiveCodeOptions = computed(() =>
+  objectiveRows.value.map((o, idx) => ({
+    value: o.code || `OBJ-${idx + 1}`,
+    label: `${o.code || `OBJ-${idx + 1}`} — ${o.name || 'Untitled Objective'}`
+  }))
+);
+
+const dictionaryMeasureOptions = computed(() =>
+  pmsMeasuresDictionary.map((m) => ({
+    value: String(m.id),
+    label: `${m.code} — ${m.name}`
+  }))
+);
+
+// ─── DynamicSubTable Column Definitions (3–5 Left-Aligned Scanning Columns) ──
+
+const perspectiveColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'perspective_id',
+    label: 'Perspective',
+    minWidth: '280px',
+    type: 'select',
+    options: perspectiveSelectOptions.value,
+    placeholder: 'Select Perspective',
+    unique: true
+  },
+  {
+    key: 'weight_percent',
+    label: 'Weight (%)',
+    minWidth: '160px',
+    type: 'number',
+    min: 0,
+    max: 100,
+    step: 0.5,
+    disabled: () => selectedLevel.value.perspectives_locked
+  }
+]);
+
+const objectiveColumns = computed<DynamicTableColumn[]>(() => {
+  const cols: DynamicTableColumn[] = [
+    {
+      key: 'code',
+      label: 'Code',
+      minWidth: '110px',
+      type: 'text'
+    },
+    {
+      key: 'name',
+      label: 'Objective',
+      minWidth: '240px',
+      type: 'text'
+    }
+  ];
+  if (usesPerspectives.value) {
+    cols.push({
+      key: 'perspective_id',
+      label: 'Perspective',
+      minWidth: '200px',
+      type: 'select',
+      options: perspectiveSelectOptions.value,
+      placeholder: 'Select Perspective'
+    });
+  }
+  cols.push(
+    {
+      key: 'weight_percent',
+      label: 'Weight (%)',
+      minWidth: '130px',
+      type: 'number',
+      min: 0,
+      max: 100,
+      step: 0.5
+    },
+    {
+      key: 'is_mandatory',
+      label: 'Mandatory',
+      minWidth: '120px',
+      type: 'checkbox',
+      modalLabel: 'Mandatory Objective',
+      modalDescription: 'Pushed to scorecards at this tier and cannot be removed.'
+    }
+  );
+  return cols;
+});
+
+const measureColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'objective_code',
+    label: 'Objective',
+    minWidth: '200px',
+    type: 'select',
+    options: objectiveCodeOptions.value,
+    placeholder: 'Select Objective'
+  },
+  {
+    key: 'name',
+    label: 'Measure',
+    minWidth: '230px',
+    type: 'text'
+  },
+  {
+    key: 'unit',
+    label: 'Unit',
+    minWidth: '140px',
+    type: 'select',
+    options: measureUnitOptions,
+    placeholder: 'Select Unit'
+  },
+  {
+    key: 'target_value',
+    label: 'Target',
+    minWidth: '120px',
+    type: 'number',
+    step: 0.5
+  },
+  {
+    key: 'weight_percent',
+    label: 'Weight (%)',
+    minWidth: '120px',
+    type: 'number',
+    min: 0,
+    max: 100,
+    step: 0.5
+  }
+]);
+
+// ─── Weight Totals (Rule 7: Live Balance Meter; Submit Requires 100%) ────────
+
+const totalPerspectiveWeight = computed(() =>
+  Number(
+    perspectiveRows.value.reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0).toFixed(2)
+  )
+);
+
+const totalObjectiveWeight = computed(() =>
+  Number(
+    objectiveRows.value.reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0).toFixed(2)
+  )
+);
+
+const totalMeasureWeight = computed(() =>
+  Number(
+    measureRows.value
+      .filter((r) => !r.is_bonus)
+      .reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0)
+      .toFixed(2)
+  )
+);
+
+function seedDefaultPerspectivesForFramework() {
+  const list = availablePerspectives.value;
+  if (list.length === 0) {
+    perspectiveRows.value = [createDefaultPerspectiveRow()];
+    return;
+  }
+  perspectiveRows.value = list.map((p, idx) => ({
+    id: Date.now() + idx,
+    perspective_id: String(p.id),
+    weight_percent: p.default_weight_percent
+  }));
+}
+
+function seedDefaultNewRows() {
+  seedDefaultPerspectivesForFramework();
+  const firstPerspId = perspectiveRows.value[0]?.perspective_id || '1';
+  objectiveRows.value = [
+    {
+      id: Date.now() + 10,
+      perspective_id: firstPerspId,
+      code: 'C1',
+      name: 'Raise Citizen Satisfaction',
+      weight_percent: 50,
+      origin: 'planned',
+      is_mandatory: true,
+      statement: 'Meet statutory service delivery standards across assigned workload.'
+    },
+    {
+      id: Date.now() + 11,
+      perspective_id: perspectiveRows.value[1]?.perspective_id || firstPerspId,
+      code: 'IP1',
+      name: 'Shorten Process Turnaround',
+      weight_percent: 50,
+      origin: 'planned',
+      is_mandatory: false,
+      statement: 'Reduce cycle time and maintain verified records.'
+    }
+  ];
+  measureRows.value = [
+    {
+      id: Date.now() + 20,
+      objective_code: 'C1',
+      measure_id: '1',
+      name: 'Citizen Satisfaction',
+      unit: 'percent',
+      polarity: 'higher_is_better',
+      scoring_method: 'capped_linear',
+      frequency: 'quarterly',
+      weight_percent: 50,
+      baseline_value: 68,
+      target_value: 80,
+      rollup_relation: 'cascaded',
+      requires_evidence: true,
+      is_bonus: false,
+      remark: ''
+    },
+    {
+      id: Date.now() + 21,
+      objective_code: 'IP1',
+      measure_id: '2',
+      name: 'Licence Turnaround',
+      unit: 'days',
+      polarity: 'lower_is_better',
+      scoring_method: 'capped_linear',
+      frequency: 'monthly',
+      weight_percent: 50,
+      baseline_value: 8,
+      target_value: 5,
+      rollup_relation: 'cascaded',
+      requires_evidence: true,
+      is_bonus: false,
+      remark: ''
+    }
+  ];
+}
+
+function onEntityChanged() {
+  clearFieldError('entity_id');
+  form.performance_period_id = '';
+  form.scorecard_level_id = '';
+  form.parent_id = '';
+  form.organization_unit_id = '';
+  form.employee_id = '';
+  form.performance_team_id = '';
+  form.committee_id = '';
+  form.strategic_initiative_id = '';
+  form.strategic_theme_id = '';
+  form.supervisor_employee_id = '';
+}
+
+function onPeriodChanged() {
+  clearFieldError('performance_period_id');
+  form.scorecard_level_id = '';
+  form.evaluation_scheme_id = '';
+  form.performance_form_template_id = '';
+  if (!isEditMode.value && !isReviseMode.value) {
+    seedDefaultPerspectivesForFramework();
+  }
+}
+
+function onEmployeeSubjectChanged(val: string | number | null) {
+  clearFieldError('subject');
+  const emp = pmsEmployeesCatalog.find((e) => String(e.id) === String(val || ''));
+  if (emp) {
+    form.organization_unit_id = String(emp.organization_unit_id);
+  }
+}
+
+function onDictionaryMeasurePicked(row: MeasureDraftRow, val: string | number | null) {
+  const dict = pmsMeasuresDictionary.find((m) => String(m.id) === String(val || ''));
+  if (!dict) return;
+  row.name = dict.name;
+  row.unit = dict.unit;
+  row.polarity = dict.polarity;
+  row.frequency = dict.frequency;
+  row.scoring_method = dict.scoring_method;
+}
+
+function hydrateForm() {
+  isHydrating.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+
+  if (sourceScorecard.value) {
+    const s = sourceScorecard.value;
+    form.name = s.name;
+    form.entity_id = String(s.entity_id);
+    form.performance_period_id = String(s.performance_period_id);
+    form.scorecard_level_id = String(s.scorecard_level_id);
+    form.parent_id = s.parent_id ? String(s.parent_id) : '';
+    form.organization_unit_id = s.organization_unit_id ? String(s.organization_unit_id) : '';
+    form.employee_id = s.employee_id ? String(s.employee_id) : '';
+    form.performance_team_id = s.performance_team_id ? String(s.performance_team_id) : '';
+    form.committee_id = s.committee_id ? String(s.committee_id) : '';
+    form.strategic_initiative_id = s.strategic_initiative_id
+      ? String(s.strategic_initiative_id)
+      : '';
+    form.strategic_theme_id = s.strategic_theme_id ? String(s.strategic_theme_id) : '';
+    form.supervisor_employee_id = s.supervisor_employee_id
+      ? String(s.supervisor_employee_id)
+      : '';
+    form.evaluation_scheme_id = s.evaluation_scheme_id ? String(s.evaluation_scheme_id) : '';
+    form.performance_form_template_id = s.performance_form_template_id
+      ? String(s.performance_form_template_id)
+      : '';
+    form.monitoring_modality = s.monitoring_modality || '';
+    form.revision_reason = isReviseMode.value ? '' : s.revision_reason || '';
+
+    const persps = getScorecardPerspectives(s.id);
+    perspectiveRows.value =
+      persps.length > 0
+        ? persps.map((p) => ({
+            id: p.id,
+            perspective_id: String(p.perspective_id),
+            weight_percent: p.weight_percent
+          }))
+        : [createDefaultPerspectiveRow()];
+
+    const objs = getScorecardObjectives(s.id);
+    const perspIdByCardPersp = new Map(persps.map((p) => [p.id, String(p.perspective_id)]));
+    objectiveRows.value =
+      objs.length > 0
+        ? objs.map((o) => ({
+            id: o.id,
+            perspective_id: o.scorecard_perspective_id
+              ? perspIdByCardPersp.get(o.scorecard_perspective_id) || ''
+              : '',
+            code: o.code,
+            name: o.name,
+            weight_percent: o.weight_percent,
+            origin: o.origin,
+            is_mandatory: o.is_mandatory,
+            statement: o.statement
+          }))
+        : [createDefaultObjectiveRow()];
+
+    const objCodeById = new Map(objs.map((o) => [o.id, o.code]));
+    const meas = getScorecardMeasures(s.id);
+    measureRows.value =
+      meas.length > 0
+        ? meas.map((m) => ({
+            id: m.id,
+            objective_code: objCodeById.get(m.scorecard_objective_id) || 'OBJ-1',
+            measure_id: m.measure_id ? String(m.measure_id) : '',
+            name: m.name,
+            unit: m.unit,
+            polarity: m.polarity,
+            scoring_method: m.scoring_method,
+            frequency: m.frequency,
+            weight_percent: m.weight_percent,
+            baseline_value: m.baseline_value ?? 0,
+            target_value: m.target_value ?? 0,
+            rollup_relation: m.rollup_relation,
+            requires_evidence: m.requires_evidence,
+            is_bonus: m.is_bonus,
+            remark: m.remark || ''
+          }))
+        : [createDefaultMeasureRow()];
+
+    if (isReviseMode.value) {
+      isDraft.value = false;
+      isSaved.value = false;
+    } else {
+      isDraft.value = s.scorecard_state === 'draft';
+      isSaved.value = true;
+    }
+  } else {
+    form.name = '';
+    form.entity_id = '';
+    form.performance_period_id = '';
+    form.scorecard_level_id = '';
+    form.parent_id = '';
+    form.organization_unit_id = '';
+    form.employee_id = '';
+    form.performance_team_id = '';
+    form.committee_id = '';
+    form.strategic_initiative_id = '';
+    form.strategic_theme_id = '';
+    form.supervisor_employee_id = '';
+    form.evaluation_scheme_id = '';
+    form.performance_form_template_id = '';
+    form.monitoring_modality = '';
+    form.revision_reason = '';
+    seedDefaultNewRows();
+    isDraft.value = false;
+    isSaved.value = false;
+  }
+
+  nextTick(() => {
+    isHydrating.value = false;
+  });
+}
+
+watch([editId, reviseId], hydrateForm, { immediate: true });
+
+watch(
+  [form, perspectiveRows, objectiveRows, measureRows],
+  () => {
+    if (!isHydrating.value) {
+      isSaved.value = false;
+    }
+  },
+  { deep: true }
+);
+
+function clearForm() {
+  isHydrating.value = true;
+  form.name = '';
+  form.entity_id = '';
+  form.performance_period_id = '';
+  form.scorecard_level_id = '';
+  form.parent_id = '';
+  form.organization_unit_id = '';
+  form.employee_id = '';
+  form.performance_team_id = '';
+  form.committee_id = '';
+  form.strategic_initiative_id = '';
+  form.strategic_theme_id = '';
+  form.supervisor_employee_id = '';
+  form.evaluation_scheme_id = '';
+  form.performance_form_template_id = '';
+  form.monitoring_modality = '';
+  form.revision_reason = '';
+  seedDefaultNewRows();
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  activeTab.value = 'details';
+  isSaved.value = false;
+  isDraft.value = false;
+  nextTick(() => {
+    isHydrating.value = false;
+  });
+  toast.info('Form cleared.');
+}
+
+const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
+  {
+    key: 'save-draft',
+    label: 'Save as Draft',
+    icon: Save,
+    onClick: () => persistScorecard(true)
+  }
+]);
+
+function validateHeader(asDraft: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+
+  if (!form.name.trim()) fieldErrors.name = 'Scorecard title is required.';
+  if (!form.entity_id) fieldErrors.entity_id = 'Operating entity is required.';
+  if (!form.performance_period_id) fieldErrors.performance_period_id = 'Performance period is required.';
+  if (!form.scorecard_level_id) fieldErrors.scorecard_level_id = 'Scorecard level is required.';
+
+  const subj = selectedLevel.value?.subject;
+  if (subj === 'organization_unit' && !form.organization_unit_id) {
+    fieldErrors.subject = 'Select an organization unit.';
+  } else if (subj === 'employee' && !form.employee_id) {
+    fieldErrors.subject = 'Select an employee.';
+  } else if (subj === 'team' && !form.performance_team_id) {
+    fieldErrors.subject = 'Select a performance team.';
+  } else if (subj === 'committee' && !form.committee_id) {
+    fieldErrors.subject = 'Select a committee.';
+  } else if (subj === 'initiative' && !form.strategic_initiative_id) {
+    fieldErrors.subject = 'Select a strategic initiative.';
+  } else if (subj === 'strategic_theme' && !form.strategic_theme_id) {
+    fieldErrors.subject = 'Select a strategic theme.';
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    activeTab.value = 'details';
+    toast.error('Please complete the required scorecard details.');
+    return false;
+  }
+
+  if (isReviseMode.value && !asDraft && !stripRichHtml(form.revision_reason)) {
+    activeTab.value = 'details';
+    fieldErrors.revision_reason = 'Revision reason is required when submitting a mid-period revision.';
+    toast.error('Provide a revision reason before submitting.');
+    return false;
+  }
+
+  // Rule 7: Drafts may have incomplete weights; Submit enforces 100.00% balance
+  if (!asDraft) {
+    if (usesPerspectives.value && Math.abs(totalPerspectiveWeight.value - 100) > 0.01) {
+      activeTab.value = 'perspectives';
+      toast.error(`Perspective weights must total 100% before submitting (currently ${totalPerspectiveWeight.value}%).`);
+      return false;
+    }
+    const nonEmptyObjectives = objectiveRows.value.filter((o) => o.name.trim());
+    if (nonEmptyObjectives.length === 0) {
+      activeTab.value = 'objectives';
+      toast.error('Add at least one objective before submitting.');
+      return false;
+    }
+    if (Math.abs(totalObjectiveWeight.value - 100) > 0.01) {
+      activeTab.value = 'objectives';
+      toast.error(`Objective weights must total 100% before submitting (currently ${totalObjectiveWeight.value}%).`);
+      return false;
+    }
+    const nonEmptyMeasures = measureRows.value.filter((m) => m.name.trim());
+    if (nonEmptyMeasures.length === 0) {
+      activeTab.value = 'measures';
+      toast.error('Add at least one measure before submitting.');
+      return false;
+    }
+    if (Math.abs(totalMeasureWeight.value - 100) > 0.01) {
+      activeTab.value = 'measures';
+      toast.error(`Non-bonus measure weights must total 100% before submitting (currently ${totalMeasureWeight.value}%).`);
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function persistScorecard(asDraft: boolean) {
+  if (!validateHeader(asDraft)) return;
+
+  const subj = selectedLevel.value.subject;
+  const emp = subj === 'employee'
+    ? pmsEmployeesCatalog.find((e) => String(e.id) === form.employee_id) || null
+    : null;
+  const team = subj === 'team'
+    ? pmsTeamsCatalog.find((t) => String(t.id) === form.performance_team_id) || null
+    : null;
+
+  const resolvedOrgUnitId =
+    subj === 'organization_unit'
+      ? Number(form.organization_unit_id)
+      : subj === 'employee'
+      ? emp?.organization_unit_id ?? null
+      : subj === 'team'
+      ? team?.organization_unit_id ?? null
+      : null;
+
+  const targetState = asDraft ? 'draft' : 'submitted';
+  let cardId: number;
+  let cardCode: string;
+
+  if (isEditMode.value && sourceScorecard.value && sourceScorecard.value.scorecard_state !== 'returned') {
+    const existing = sourceScorecard.value;
+    cardId = existing.id;
+    cardCode = existing.code;
+    existing.name = form.name.trim();
+    existing.entity_id = Number(form.entity_id);
+    existing.performance_period_id = Number(form.performance_period_id);
+    existing.scorecard_level_id = Number(form.scorecard_level_id);
+    existing.parent_id = form.parent_id ? Number(form.parent_id) : null;
+    existing.organization_unit_id = resolvedOrgUnitId;
+    existing.employee_id = subj === 'employee' ? Number(form.employee_id) : null;
+    existing.job_position_id = emp?.job_position_id ?? null;
+    existing.performance_team_id = subj === 'team' ? Number(form.performance_team_id) : null;
+    existing.committee_id = subj === 'committee' ? Number(form.committee_id) : null;
+    existing.strategic_initiative_id =
+      subj === 'initiative' ? Number(form.strategic_initiative_id) : null;
+    existing.strategic_theme_id =
+      subj === 'strategic_theme' ? Number(form.strategic_theme_id) : null;
+    existing.supervisor_employee_id = form.supervisor_employee_id
+      ? Number(form.supervisor_employee_id)
+      : null;
+    existing.evaluation_scheme_id = form.evaluation_scheme_id
+      ? Number(form.evaluation_scheme_id)
+      : null;
+    existing.performance_form_template_id = form.performance_form_template_id
+      ? Number(form.performance_form_template_id)
+      : null;
+    existing.monitoring_modality = stripRichHtml(form.monitoring_modality) || null;
+    existing.scorecard_state = targetState;
+    existing.logs.unshift({
+      id: Date.now(),
+      category: 'workflow',
+      actor: 'Marta Tadesse',
+      action: asDraft ? `saved draft changes on ${cardCode}.` : `submitted ${cardCode} for approval.`,
+      changed_at: todayIso()
+    });
+  } else {
+    // New scorecard OR new version (returned plan resubmitted or mid-period revision per SQL lines 2080-2081)
+    cardId = Math.max(0, ...scorecardsStore.value.map((s) => s.id)) + 1;
+    const isNewVersion = isReviseMode.value || sourceScorecard.value?.scorecard_state === 'returned';
+    cardCode = isNewVersion && sourceScorecard.value
+      ? sourceScorecard.value.code
+      : generateScorecardCode(Number(form.performance_period_id));
+    const nextVersion = isNewVersion && sourceScorecard.value ? sourceScorecard.value.version + 1 : 1;
+
+    if (isReviseMode.value && sourceScorecard.value) {
+      sourceScorecard.value.scorecard_state = 'closed';
+    }
+
+    scorecardsStore.value.unshift({
+      id: cardId,
+      code: cardCode,
+      name: form.name.trim(),
+      entity_id: Number(form.entity_id),
+      performance_period_id: Number(form.performance_period_id),
+      scorecard_level_id: Number(form.scorecard_level_id),
+      strategic_plan_id: selectedPeriod.value?.strategic_plan_id ?? null,
+      parent_id: form.parent_id ? Number(form.parent_id) : null,
+      organization_unit_id: resolvedOrgUnitId,
+      committee_id: subj === 'committee' ? Number(form.committee_id) : null,
+      performance_team_id: subj === 'team' ? Number(form.performance_team_id) : null,
+      strategic_initiative_id: subj === 'initiative' ? Number(form.strategic_initiative_id) : null,
+      strategic_theme_id: subj === 'strategic_theme' ? Number(form.strategic_theme_id) : null,
+      employee_id: subj === 'employee' ? Number(form.employee_id) : null,
+      job_position_id: emp?.job_position_id ?? null,
+      supervisor_employee_id: form.supervisor_employee_id
+        ? Number(form.supervisor_employee_id)
+        : null,
+      evaluation_scheme_id: form.evaluation_scheme_id
+        ? Number(form.evaluation_scheme_id)
+        : null,
+      scorecard_state: targetState,
+      version: nextVersion,
+      revised_from_id: isNewVersion && sourceScorecard.value ? sourceScorecard.value.id : null,
+      revision_reason: isReviseMode.value ? stripRichHtml(form.revision_reason) || null : null,
+      performance_form_template_id: form.performance_form_template_id
+        ? Number(form.performance_form_template_id)
+        : null,
+      plan_adequacy: 'not_checked',
+      adequacy_note: null,
+      adequacy_checked_at: null,
+      adequacy_checked_by_employee_id: null,
+      monitoring_modality: stripRichHtml(form.monitoring_modality) || null,
+      locked_at: null,
+      locked_by_employee_id: null,
+      reviewed_by_employee_id: null,
+      reviewed_at: null,
+      returned_reason: null,
+      approved_by_employee_id: null,
+      approved_at: null,
+      state: 'active',
+      logs: [
+        {
+          id: Date.now(),
+          category: isNewVersion ? 'revision' : 'workflow',
+          actor: 'Marta Tadesse',
+          action: asDraft
+            ? `saved ${cardCode} (v${nextVersion}) as Draft.`
+            : `submitted ${cardCode} (v${nextVersion}) for adequacy check and approval.`,
+          changed_at: todayIso()
+        }
+      ]
+    });
+  }
+
+  // Persist child Perspectives
+  scorecardPerspectivesStore.value = scorecardPerspectivesStore.value.filter(
+    (p) => p.scorecard_id !== cardId
+  );
+  const perspRecordIdByRefId = new Map<string, number>();
+  let nextPerspId = Math.max(0, ...scorecardPerspectivesStore.value.map((p) => p.id)) + 1;
+  if (usesPerspectives.value) {
+    perspectiveRows.value.forEach((p, idx) => {
+      const recId = nextPerspId++;
+      perspRecordIdByRefId.set(p.perspective_id, recId);
+      scorecardPerspectivesStore.value.push({
+        id: recId,
+        scorecard_id: cardId,
+        perspective_id: Number(p.perspective_id),
+        weight_percent: Number(p.weight_percent) || 0,
+        order: idx + 1
+      });
+    });
+  }
+
+  // Persist child Objectives & Measures
+  const oldObjIds = new Set(
+    scorecardObjectivesStore.value.filter((o) => o.scorecard_id === cardId).map((o) => o.id)
+  );
+  scorecardMeasuresStore.value = scorecardMeasuresStore.value.filter(
+    (m) => !oldObjIds.has(m.scorecard_objective_id)
+  );
+  scorecardObjectivesStore.value = scorecardObjectivesStore.value.filter(
+    (o) => o.scorecard_id !== cardId
+  );
+
+  let nextObjId = Math.max(0, ...scorecardObjectivesStore.value.map((o) => o.id)) + 1;
+  const objIdByCode = new Map<string, number>();
+  objectiveRows.value
+    .filter((o) => o.name.trim() || asDraft)
+    .forEach((o, idx) => {
+      const recId = nextObjId++;
+      const code = o.code.trim() || `OBJ-${idx + 1}`;
+      objIdByCode.set(code, recId);
+      scorecardObjectivesStore.value.push({
+        id: recId,
+        scorecard_id: cardId,
+        scorecard_perspective_id: o.perspective_id
+          ? perspRecordIdByRefId.get(o.perspective_id) ?? null
+          : null,
+        parent_id: null,
+        objective_level_id: 1,
+        code,
+        name: o.name.trim() || `Draft Objective ${idx + 1}`,
+        statement: o.statement.trim(),
+        weight_percent: Number(o.weight_percent) || 0,
+        absolute_weight_percent: Number(o.weight_percent) || 0,
+        rollup_method: 'average',
+        realignment_required: false,
+        realignment_note: null,
+        origin: o.origin,
+        committee_id: null,
+        is_mandatory: o.is_mandatory,
+        order: idx + 1
+      });
+    });
+
+  const fallbackObjId = Array.from(objIdByCode.values())[0] || nextObjId;
+  let nextMeasId = Math.max(0, ...scorecardMeasuresStore.value.map((m) => m.id)) + 1;
+  measureRows.value
+    .filter((m) => m.name.trim() || asDraft)
+    .forEach((m, idx) => {
+      scorecardMeasuresStore.value.push({
+        id: nextMeasId++,
+        scorecard_objective_id: objIdByCode.get(m.objective_code) ?? fallbackObjId,
+        measure_id: m.measure_id ? Number(m.measure_id) : null,
+        name: m.name.trim() || `Draft Indicator ${idx + 1}`,
+        description: '',
+        unit: m.unit,
+        polarity: m.polarity,
+        scoring_method: m.scoring_method,
+        frequency: m.frequency,
+        parent_scorecard_measure_id: null,
+        weight_percent: Number(m.weight_percent) || 0,
+        baseline_value: Number(m.baseline_value) || 0,
+        target_operator: m.polarity === 'lower_is_better' ? 'at_most' : 'at_least',
+        target_value: Number(m.target_value) || 0,
+        threshold_value: null,
+        stretch_value: null,
+        target_text: null,
+        rollup_relation: m.rollup_relation,
+        excluded_from_rollup: m.rollup_relation === 'supporting',
+        requires_evidence: m.requires_evidence,
+        is_bonus: m.is_bonus,
+        remark: m.remark.trim() || null,
+        order: idx + 1
+      });
+    });
+
+  // Seed pending workflow approval step when submitted
+  if (!asDraft) {
+    scorecardApprovalsStore.value = scorecardApprovalsStore.value.filter(
+      (a) => a.scorecard_id !== cardId
+    );
+    const sup = pmsEmployeesCatalog.find((e) => String(e.id) === form.supervisor_employee_id);
+    scorecardApprovalsStore.value.push({
+      id: Date.now(),
+      scorecard_id: cardId,
+      step_order: 1,
+      step_name: 'Supervisor Adequacy & Plan Approval',
+      approver_name: sup ? sup.name : 'Plan Approval Committee',
+      approver_role: sup ? sup.title : 'Approving Authority',
+      approval_state: 'pending',
+      approved_at: null,
+      remarks: null
+    });
+  }
+
+  isHydrating.value = true;
+  isDraft.value = asDraft;
+  isSaved.value = true;
+  nextTick(() => {
+    isHydrating.value = false;
+  });
+
+  toast.success(
+    asDraft ? `Saved ${cardCode} as Draft.` : `Submitted ${cardCode} for approval.`
+  );
+  router.push(`/pms/scorecards/${cardId}`);
+}
+</script>
+
+<template>
+  <div class="create-page">
+    <!-- Transparent Canvas Top Bar -->
+    <div class="create-header-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraft" />
+        </template>
+      </AppBreadcrumb>
+
+      <div class="header-actions">
+        <BaseDropdownMenu :items="topMoreMenuItems" align="right" minWidth="184px">
+          <template #trigger="{ toggle }">
+            <AppButton
+              variant="secondary-gray"
+              size="md"
+              :iconOnly="true"
+              aria-label="More save options"
+              @click="toggle"
+            >
+              <MoreVertical :size="18" />
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+
+        <AppButton
+          v-if="!isEditMode && !isReviseMode"
+          variant="secondary-gray"
+          size="md"
+          @click="clearForm"
+        >
+          <template #icon-left><X :size="15" /></template>
+          Clear Form
+        </AppButton>
+
+        <AppButton variant="primary" size="md" @click="persistScorecard(false)">
+          Submit
+        </AppButton>
+      </div>
+    </div>
+
+    <div class="tabs-row">
+      <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" :showCount="true" />
+    </div>
+
+    <!-- TAB 1: SCORECARD DETAILS (Zero Section Titles, Strict 3-Column Grid) -->
+    <div v-if="activeTab === 'details'" class="form-stack">
+      <section class="form-card">
+        <BaseAlert
+          v-if="isReviseMode && sourceScorecard"
+          type="subtle"
+          status="info"
+          :title="`New Version v${sourceScorecard.version + 1} (${sourceScorecard.code})`"
+          description="Submitting this revision closes the previous version and preserves all historical evaluation snapshots."
+        >
+          <template #title-badge>
+            <BaseBadge color="blue" size="sm">Version v{{ sourceScorecard.version + 1 }}</BaseBadge>
+          </template>
+        </BaseAlert>
+
+        <div class="form-grid-3">
+          <!-- Row 1: Entity-First Cascading Order -->
+          <FormInput
+            v-model="form.name"
+            label="Title"
+            :error="fieldErrors.name"
+            required
+            @update:model-value="clearFieldError('name')"
+          />
+
+          <FormSelect
+            v-model="form.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :error="fieldErrors.entity_id"
+            :teleport="true"
+            required
+            @update:model-value="onEntityChanged"
+          />
+
+          <FormSelect
+            v-model="form.performance_period_id"
+            label="Period"
+            placeholder="Select Period"
+            :options="periodOptions"
+            :error="fieldErrors.performance_period_id"
+            :teleport="true"
+            required
+            @update:model-value="onPeriodChanged"
+          />
+
+          <!-- Row 2: Scorecard Level, Dynamic Subject Picker (All 6 Subjects), Parent -->
+          <FormSelect
+            v-model="form.scorecard_level_id"
+            label="Level"
+            placeholder="Select Level"
+            :options="levelOptions"
+            :error="fieldErrors.scorecard_level_id"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('scorecard_level_id'); clearFieldError('subject')"
+          />
+
+          <FormSelect
+            v-if="!selectedLevel"
+            model-value=""
+            label="Subject"
+            placeholder="Select Subject"
+            :options="[]"
+            disabled
+          />
+          <FormInput
+            v-else-if="selectedLevel.subject === 'entity'"
+            :model-value="getEntityById(Number(form.entity_id))?.name || 'Selected Entity'"
+            label="Subject"
+            disabled
+          />
+          <FormSelect
+            v-else-if="selectedLevel.subject === 'organization_unit'"
+            v-model="form.organization_unit_id"
+            label="Unit"
+            placeholder="Select Unit"
+            :options="orgUnitOptions"
+            :error="fieldErrors.subject"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('subject')"
+          />
+          <FormSelect
+            v-else-if="selectedLevel.subject === 'employee'"
+            v-model="form.employee_id"
+            label="Employee"
+            placeholder="Select Employee"
+            :options="employeeOptions"
+            :error="fieldErrors.subject"
+            :searchable="true"
+            :teleport="true"
+            required
+            @update:model-value="onEmployeeSubjectChanged"
+          />
+          <FormSelect
+            v-else-if="selectedLevel.subject === 'team'"
+            v-model="form.performance_team_id"
+            label="Team"
+            placeholder="Select Team"
+            :options="teamOptions"
+            :error="fieldErrors.subject"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('subject')"
+          />
+          <FormSelect
+            v-else-if="selectedLevel.subject === 'committee'"
+            v-model="form.committee_id"
+            label="Committee"
+            placeholder="Select Committee"
+            :options="committeeOptions"
+            :error="fieldErrors.subject"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('subject')"
+          />
+          <FormSelect
+            v-else-if="selectedLevel.subject === 'initiative'"
+            v-model="form.strategic_initiative_id"
+            label="Initiative"
+            placeholder="Select Initiative"
+            :options="initiativeOptions"
+            :error="fieldErrors.subject"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('subject')"
+          />
+          <FormSelect
+            v-else
+            v-model="form.strategic_theme_id"
+            label="Theme"
+            placeholder="Select Theme"
+            :options="themeOptions"
+            :error="fieldErrors.subject"
+            :teleport="true"
+            required
+            @update:model-value="clearFieldError('subject')"
+          />
+
+          <FormSelect
+            v-model="form.parent_id"
+            label="Parent"
+            placeholder="Select Scorecard"
+            :options="parentScorecardOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <!-- Row 3: Governance & Print Template -->
+          <FormSelect
+            v-model="form.supervisor_employee_id"
+            label="Supervisor"
+            placeholder="Select Supervisor"
+            :options="supervisorOptions"
+            :searchable="true"
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormSelect
+            v-model="form.evaluation_scheme_id"
+            label="Scheme"
+            placeholder="Select Scheme"
+            :options="schemeOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormSelect
+            v-model="form.performance_form_template_id"
+            label="Template"
+            placeholder="Select Template"
+            :options="templateOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+        </div>
+      </section>
+
+      <!-- Mid-Period Revision Reason (Required only when isReviseMode) -->
+      <section v-if="isReviseMode" class="form-card">
+        <FormRichText
+          v-model="form.revision_reason"
+          label="Revision Reason"
+          required
+          :error="fieldErrors.revision_reason"
+          placeholder=""
+          :max-length="5000"
+          @update:model-value="clearFieldError('revision_reason')"
+        />
+      </section>
+
+      <!-- Collapsed-by-Default Monitoring Narrative -->
+      <BaseCollapsible title="Monitoring" :default-open="false" radius="md">
+        <FormRichText
+          v-model="form.monitoring_modality"
+          placeholder=""
+          :max-length="5000"
+        />
+      </BaseCollapsible>
+    </div>
+
+    <!-- TAB 2: PERSPECTIVES (ScorecardPerspective DynamicSubTable) -->
+    <section v-else-if="activeTab === 'perspectives'" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Perspectives</h3>
+          <p class="subtable-subtitle">
+            Allocate weights across the pinned framework perspectives within their statutory ranges.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Total Weight</span>
+          <span class="subtable-stat-value tabular-nums">{{ totalPerspectiveWeight }}%</span>
+        </div>
+      </div>
+
+      <BaseAlert
+        v-if="Math.abs(totalPerspectiveWeight - 100) > 0.01"
+        type="subtle"
+        status="warning"
+        :title="`Perspective Weight Gap (${totalPerspectiveWeight}% / 100%)`"
+        description="Drafts may be saved with incomplete weights, but perspective weights must total 100% before submitting."
+      >
+        <template #title-badge>
+          <BaseBadge color="warning" size="sm">
+            Gap {{ (100 - totalPerspectiveWeight).toFixed(1) }}%
+          </BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <BaseAlert
+        v-else-if="selectedLevel?.perspectives_locked"
+        type="subtle"
+        status="info"
+        title="Locked Perspective Weights"
+        description="This scorecard tier inherits locked institutional perspective weights from the framework."
+      >
+        <template #title-badge>
+          <BaseBadge color="blue" size="sm">Locked Tier</BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <DynamicSubTable
+        v-model="perspectiveRows"
+        :columns="perspectiveColumns"
+        entityName="Perspective"
+        entityNamePlural="Perspectives"
+        :defaultInitialRow="true"
+        :canAddRow="!selectedLevel?.perspectives_locked"
+        :canDelete="!selectedLevel?.perspectives_locked"
+        :newRowFactory="createDefaultPerspectiveRow"
+      >
+        <template #expand-modal="{ row, getRowOptions }">
+          <div class="modal-grid-2">
+            <FormSelect
+              v-model="row.perspective_id"
+              label="Perspective"
+              placeholder="Select Perspective"
+              :options="getRowOptions('perspective_id')"
+              :disabled="Boolean(selectedLevel?.perspectives_locked)"
+              :teleport="true"
+              required
+            />
+            <FormInput
+              v-model="row.weight_percent"
+              type="number"
+              label="Weight (%)"
+              :disabled="Boolean(selectedLevel?.perspectives_locked)"
+              required
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </section>
+
+    <!-- TAB 3: OBJECTIVES (ScorecardObjective DynamicSubTable) -->
+    <section v-else-if="activeTab === 'objectives'" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Objectives</h3>
+          <p class="subtable-subtitle">
+            Define cascaded, committee, or operational goals and distribute 100% objective weight.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Total Weight</span>
+          <span class="subtable-stat-value tabular-nums">{{ totalObjectiveWeight }}%</span>
+        </div>
+      </div>
+
+      <BaseAlert
+        v-if="Math.abs(totalObjectiveWeight - 100) > 0.01"
+        type="subtle"
+        status="warning"
+        :title="`Objective Weight Gap (${totalObjectiveWeight}% / 100%)`"
+        description="Drafts may be saved incomplete, but objective weights must reconcile to 100% on submission."
+      >
+        <template #title-badge>
+          <BaseBadge color="warning" size="sm">
+            Gap {{ (100 - totalObjectiveWeight).toFixed(1) }}%
+          </BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <DynamicSubTable
+        v-model="objectiveRows"
+        :columns="objectiveColumns"
+        entityName="Objective"
+        entityNamePlural="Objectives"
+        :defaultInitialRow="true"
+        :newRowFactory="createDefaultObjectiveRow"
+      >
+        <template #expand-modal="{ row }">
+          <div class="modal-form-stack">
+            <div class="modal-grid-2">
+              <FormInput v-model="row.code" label="Code" required />
+              <FormInput v-model="row.name" label="Objective" required />
+              <FormSelect
+                v-if="usesPerspectives"
+                v-model="row.perspective_id"
+                label="Perspective"
+                placeholder="Select Perspective"
+                :options="perspectiveSelectOptions"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.origin"
+                label="Origin"
+                placeholder="Select Origin"
+                :options="objectiveOriginOptions"
+                :teleport="true"
+              />
+              <FormInput
+                v-model="row.weight_percent"
+                type="number"
+                label="Weight (%)"
+                required
+              />
+            </div>
+
+            <FormCheckbox
+              v-model="row.is_mandatory"
+              label="Mandatory Objective"
+              description="Pushed to scorecards at this tier and cannot be removed."
+            />
+
+            <FormTextarea
+              v-model="row.statement"
+              label="Statement"
+              :rows="3"
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </section>
+
+    <!-- TAB 4: MEASURES & TARGETS (ScorecardMeasure DynamicSubTable) -->
+    <section v-else class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Measures</h3>
+          <p class="subtable-subtitle">
+            Place dictionary KPIs or ad-hoc indicators under each objective with baseline, target, and weight.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Total Weight</span>
+          <span class="subtable-stat-value tabular-nums">{{ totalMeasureWeight }}%</span>
+        </div>
+      </div>
+
+      <BaseAlert
+        v-if="Math.abs(totalMeasureWeight - 100) > 0.01"
+        type="subtle"
+        status="warning"
+        :title="`Measure Weight Gap (${totalMeasureWeight}% / 100%)`"
+        description="Non-bonus measurement rows must reconcile to 100% before submitting the scorecard."
+      >
+        <template #title-badge>
+          <BaseBadge color="warning" size="sm">
+            Gap {{ (100 - totalMeasureWeight).toFixed(1) }}%
+          </BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <DynamicSubTable
+        v-model="measureRows"
+        :columns="measureColumns"
+        entityName="Measure"
+        entityNamePlural="Measures"
+        :defaultInitialRow="true"
+        :newRowFactory="createDefaultMeasureRow"
+      >
+        <template #expand-modal="{ row }">
+          <div class="modal-form-stack">
+            <div class="modal-grid-2">
+              <FormSelect
+                v-model="row.objective_code"
+                label="Objective"
+                placeholder="Select Objective"
+                :options="objectiveCodeOptions"
+                :teleport="true"
+                required
+              />
+              <FormSelect
+                v-model="row.measure_id"
+                label="Dictionary KPI"
+                placeholder="Select Measure"
+                :options="dictionaryMeasureOptions"
+                :searchable="true"
+                :clearable="true"
+                :teleport="true"
+                @update:model-value="(v) => onDictionaryMeasurePicked(row, v)"
+              />
+              <FormInput v-model="row.name" label="Measure" required />
+              <FormSelect
+                v-model="row.unit"
+                label="Unit"
+                placeholder="Select Unit"
+                :options="measureUnitOptions"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.polarity"
+                label="Polarity"
+                placeholder="Select Polarity"
+                :options="measurePolarityOptions"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.scoring_method"
+                label="Method"
+                placeholder="Select Method"
+                :options="measureScoringOptions"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.frequency"
+                label="Frequency"
+                placeholder="Select Frequency"
+                :options="measureFrequencyOptions"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.rollup_relation"
+                label="Rollup"
+                placeholder="Select Relation"
+                :options="rollupRelationOptions"
+                :teleport="true"
+              />
+              <FormInput v-model="row.baseline_value" type="number" label="Baseline" />
+              <FormInput v-model="row.target_value" type="number" label="Target" required />
+              <FormInput v-model="row.weight_percent" type="number" label="Weight (%)" required />
+            </div>
+
+            <div class="modal-checkbox-grid">
+              <FormCheckbox
+                v-model="row.requires_evidence"
+                label="Requires Evidence"
+                description="Readings must attach documentary proof before sign-off."
+              />
+              <FormCheckbox
+                v-model="row.is_bonus"
+                label="Bonus Measure"
+                description="Weight sits outside the 100% total and adds capped bonus points."
+              />
+            </div>
+
+            <FormTextarea
+              v-model="row.remark"
+              label="Remark"
+              :rows="2"
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.create-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.create-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: transparent;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tabs-row {
+  display: flex;
+  align-items: center;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card,
+.subtable-card {
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 16px);
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+/* Unified Top-Right White Outlined Stat Pill */
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.modal-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+@media (max-width: 900px) {
+  .form-grid-3,
+  .modal-grid-2,
+  .modal-checkbox-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

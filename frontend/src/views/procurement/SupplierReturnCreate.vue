@@ -83,8 +83,8 @@ const deepLinkedGrn = computed(() => {
 const isGrnLockedFromLink = computed(() => Boolean(queryGrn && deepLinkedGrn.value));
 
 const isSaved = ref(Boolean(existingReturn.value));
+const isDraftState = ref(Boolean(existingReturn.value && existingReturn.value.status === 'draft'));
 const isHydrating = ref(false);
-const isReasonOpen = ref(false);
 const isDocumentsOpen = ref(false);
 
 const uploadedFiles = ref<DocumentFileEntry[]>(
@@ -444,13 +444,9 @@ const totalReturnValue = computed(() =>
   )
 );
 
-const reasonStatusNote = computed(() =>
-  stripRichHtml(form.value.reason) ? 'Added' : 'Required on save'
-);
-
 const documentsStatusNote = computed(() => {
   const count = uploadedFiles.value.length;
-  return count === 0 ? 'Optional' : `${count} ${count === 1 ? 'file' : 'files'}`;
+  return `${count} ${count === 1 ? 'file' : 'files'}`;
 });
 
 // ─── Reactive Cascade Handlers ──────────────────────────────────────────────
@@ -626,6 +622,7 @@ const lineTableColumns = computed<DynamicTableColumn[]>(() => [
     label: 'GRN Line / Item',
     type: 'select',
     options: grnLineOptions.value,
+    unique: true,
     placeholder: 'Select GRN Line',
     minWidth: '240px',
     align: 'left',
@@ -636,6 +633,7 @@ const lineTableColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Returned Qty',
     type: 'number',
     min: 0,
+    error: getReturnQtyError,
     width: '125px',
     align: 'left',
     disabled: isLockedReturn.value
@@ -703,7 +701,6 @@ const validateForm = (isDraftOnly: boolean): boolean => {
   }
   if (!isDraftOnly && !stripRichHtml(form.value.reason)) {
     fieldErrors.value.reason = 'Return justification is required.';
-    isReasonOpen.value = true;
   }
 
   if (Object.keys(fieldErrors.value).length > 0) {
@@ -826,6 +823,7 @@ const persistReturn = (isQuickDraft = false) => {
     rec.total_return_value = computedTotal;
     rec.lines = builtLines(rec.id);
 
+    isDraftState.value = true;
     isSaved.value = true;
     toast.success(`Saved draft changes to ${rec.return_number}.`);
     router.push(`/procurement/returns/${rec.id}`);
@@ -909,6 +907,7 @@ const persistReturn = (isQuickDraft = false) => {
   };
 
   supplierReturnsStore.value.unshift(newReturn);
+  isDraftState.value = true;
   isSaved.value = true;
   toast.success(`Created ${newReturn.return_number} (Draft).`);
   router.push(`/procurement/returns/${newReturn.id}`);
@@ -931,7 +930,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" :is-draft="existingReturn?.status === 'draft'" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1090,29 +1089,25 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <FormCheckbox
             v-model="form.expects_credit_note"
             label="Expects Supplier Credit Note"
+            description="Track an incoming supplier credit note to offset payable balances for returned items."
             :disabled="isLockedReturn"
           />
         </div>
       </div>
 
-      <!-- Collapsed by Default: Return Justification (`reason`) -->
-      <BaseCollapsible
-        v-model="isReasonOpen"
-        title="Return Justification"
-        :default-open="false"
-        radius="md"
-      >
-        <template #header-right>
-          <span class="collapsible-note">{{ reasonStatusNote }}</span>
-        </template>
-
+      <!-- Return Justification (`reason`) -->
+      <div class="form-card">
         <FormRichText
           v-model="form.reason"
+          label="Return Justification"
+          required
+          placeholder=""
+          :max-length="5000"
           :error="fieldErrors.reason"
           :disabled="isLockedReturn"
           @update:model-value="clearError('reason')"
         />
-      </BaseCollapsible>
+      </div>
 
       <!-- Collapsed by Default: Supporting Documents (`document_id`) -->
       <BaseCollapsible
@@ -1121,7 +1116,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         :default-open="false"
         radius="md"
       >
-        <template #header-right>
+        <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">{{ documentsStatusNote }}</span>
         </template>
 
@@ -1140,16 +1135,22 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            {{
-              form.goods_receipt_id
-                ? `Source Receipt: ${form.goods_receipt_number}`
-                : 'Select a Goods Receipt in Return Details to load returnable lines'
-            }}
-          </span>
-          <span class="subtable-total tabular-nums">
-            Return Total: {{ formatCurrency(totalReturnValue, currencyCode) }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Returned Line Items</h2>
+            <p class="subtable-desc">
+              {{
+                form.goods_receipt_id
+                  ? `Select quantities and reasons to return from ${form.goods_receipt_number}.`
+                  : 'Select a Goods Receipt in Return Details to load returnable lines.'
+              }}
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Return Total</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatCurrency(totalReturnValue, currencyCode)" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -1162,40 +1163,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :can-delete="!isLockedReturn"
           :can-duplicate="!isLockedReturn"
         >
-          <template #expand-modal="{ row, onChange }">
+          <template #expand-modal="{ row, onChange, getRowOptions }">
             <div class="expand-modal-stack">
-              <div class="expand-computed-strip">
-                <div class="computed-chip">
-                  <span class="chip-label">Available Returnable</span>
-                  <span class="chip-val tabular-nums">
-                    {{ row.available_qty || 0 }} {{ row.unit || '' }}
-                  </span>
-                </div>
-                <div class="computed-chip">
-                  <span class="chip-label">Stock Qty Reversed</span>
-                  <span class="chip-val tabular-nums">
-                    {{ Number(row.returned_quantity || 0) * Number(row.conversion_factor || 1) }}
-                  </span>
-                </div>
-                <div class="computed-chip">
-                  <span class="chip-label">Line Return Value</span>
-                  <span class="chip-val tabular-nums">
-                    {{
-                      formatCurrency(
-                        Number(row.returned_quantity || 0) * Number(row.unit_price || 0),
-                        currencyCode
-                      )
-                    }}
-                  </span>
-                </div>
-              </div>
-
               <div class="modal-grid-2">
                 <FormSelect
                   :model-value="row.goods_receipt_line_id"
                   label="GRN Line / Item"
                   placeholder="Select GRN Line"
-                  :options="grnLineOptions"
+                  :options="getRowOptions('goods_receipt_line_id')"
                   :required="true"
                   :disabled="isLockedReturn || !form.goods_receipt_id"
                   :teleport="true"
@@ -1291,7 +1266,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .create-header-bar {
@@ -1372,19 +1347,50 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-summary-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.subtable-caption {
-  font-size: 13px;
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-desc {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.subtable-total {
-  font-size: 13px;
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1395,34 +1401,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   gap: 20px;
 }
 
-.expand-computed-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.computed-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  background: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
-}
-
-.chip-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.chip-val {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
 .modal-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1430,7 +1408,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 @media (max-width: 640px) {
-  .expand-computed-strip,
   .modal-grid-2 {
     grid-template-columns: 1fr;
   }

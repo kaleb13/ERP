@@ -1113,7 +1113,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .table-count-note,
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1150,7 +1150,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1250,7 +1250,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table .th-num,
 .erp-table .td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .clickable-row {
@@ -1284,7 +1284,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {
@@ -1351,7 +1351,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .doc-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   overflow: hidden;

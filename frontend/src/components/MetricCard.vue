@@ -12,9 +12,12 @@
 -->
 <script setup lang="ts">
 import type { Component } from 'vue';
+import { computed } from 'vue';
 import { MoreVertical, TrendingUp, TrendingDown } from 'lucide-vue-next';
+import MoneyValue from './MoneyValue.vue';
+import { splitCurrencyValue } from '../utils/currencyFormat';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     label: string;
     value: string | number;
@@ -37,6 +40,8 @@ withDefaults(
 defineEmits<{
   'menuClick': [];
 }>();
+
+const isCurrencyValue = computed(() => Boolean(splitCurrencyValue(props.value)));
 </script>
 
 <template>
@@ -58,7 +63,10 @@ defineEmits<{
     </div>
 
     <div class="metric-card-body">
-      <span class="metric-value">{{ value }}</span>
+      <span class="metric-value">
+        <MoneyValue v-if="isCurrencyValue" :value="value" />
+        <template v-else>{{ value }}</template>
+      </span>
     </div>
 
     <div v-if="subtext || trend || $slots.bottom" class="metric-card-bottom">
@@ -134,7 +142,7 @@ defineEmits<{
 
 /* Top text: #737373 and medium weight */
 .metric-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.2;
@@ -168,12 +176,12 @@ defineEmits<{
   font-size: 24px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   line-height: 1.15;
 }
 
 .metric-card--lg .metric-value {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 32px);
 }
 
 /* BOTTOM TEXT: #737373 and medium weight */
@@ -198,7 +206,7 @@ defineEmits<{
   gap: 3px;
   padding: 2px 7px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   line-height: 1.2;
 }

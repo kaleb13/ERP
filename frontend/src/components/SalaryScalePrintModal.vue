@@ -168,17 +168,17 @@ const maxPay = computed(() => {
               <td class="td-lvl font-bold">{{ grade.roman_level || ('LV ' + grade.level) }}</td>
               <td class="td-name font-medium">
                 <span class="grade-title-text">{{ grade.name }}</span>
-                <span class="grade-code-pill font-mono">{{ grade.code }}</span>
+                <span class="grade-code-pill tabular-nums">{{ grade.code }}</span>
               </td>
-              <td class="td-amt font-mono">{{ formatCurrency(grade.base_salary) }}</td>
+              <td class="td-amt tabular-nums">{{ formatCurrency(grade.base_salary) }}</td>
               <td 
                 v-for="step in grade.steps" 
                 :key="'step-' + grade.id + '-' + step.step_number" 
-                class="td-amt font-mono"
+                class="td-amt tabular-nums"
               >
                 {{ formatCurrency(step.amount) }}
               </td>
-              <td class="td-amt font-mono font-bold">{{ formatCurrency(grade.ceiling_salary) }}</td>
+              <td class="td-amt tabular-nums font-bold">{{ formatCurrency(grade.ceiling_salary) }}</td>
             </tr>
           </tbody>
         </table>
@@ -197,11 +197,11 @@ const maxPay = computed(() => {
           </div>
           <div class="summary-stat-box">
             <span class="stat-lbl">Minimum Starting Floor</span>
-            <span class="stat-num font-mono">{{ formatCurrency(minPay) }} {{ scale.currency_code }}</span>
+            <span class="stat-num tabular-nums">{{ formatCurrency(minPay) }} {{ scale.currency_code }}</span>
           </div>
           <div class="summary-stat-box">
             <span class="stat-lbl">Maximum Ceiling Cap</span>
-            <span class="stat-num font-mono">{{ formatCurrency(maxPay) }} {{ scale.currency_code }}</span>
+            <span class="stat-num tabular-nums">{{ formatCurrency(maxPay) }} {{ scale.currency_code }}</span>
           </div>
         </div>
 
@@ -218,8 +218,8 @@ const maxPay = computed(() => {
             <tr v-for="grade in scale.grades" :key="'sum-' + grade.id">
               <td class="font-bold">Level {{ grade.level }}</td>
               <td>{{ grade.name }}</td>
-              <td class="font-mono">{{ formatCurrency(grade.base_salary) }} {{ scale.currency_code }}</td>
-              <td class="font-mono font-bold">{{ formatCurrency(grade.ceiling_salary) }} {{ scale.currency_code }}</td>
+              <td class="tabular-nums">{{ formatCurrency(grade.base_salary) }} {{ scale.currency_code }}</td>
+              <td class="tabular-nums font-bold">{{ formatCurrency(grade.ceiling_salary) }} {{ scale.currency_code }}</td>
             </tr>
           </tbody>
         </table>
@@ -284,7 +284,7 @@ const maxPay = computed(() => {
 }
 
 .setting-toggle-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -301,12 +301,12 @@ const maxPay = computed(() => {
 }
 
 .selector-section-label {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 12px;
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .layout-radio-option {
@@ -340,7 +340,7 @@ const maxPay = computed(() => {
 }
 
 .amharic-table-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 700;
   color: #0b529c;
   background: #e1eefd;
@@ -349,7 +349,7 @@ const maxPay = computed(() => {
 }
 
 .amharic-doc-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 700;
   color: #404040;
   margin: 0;
@@ -378,14 +378,14 @@ const maxPay = computed(() => {
 }
 
 .meta-item-lbl {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 400;
   color: #737373; /* Tertiary */
 }
 
 .meta-item-val {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 16px;
   font-weight: 600;
   color: #404040; /* Secondary */
@@ -422,7 +422,7 @@ const maxPay = computed(() => {
 }
 
 .sub-th {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 400;
   color: #737373;
 }
@@ -456,7 +456,7 @@ const maxPay = computed(() => {
 
 .grade-code-pill {
   display: inline-block;
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #737373;
 }
 
@@ -489,7 +489,7 @@ const maxPay = computed(() => {
 }
 
 .stat-lbl {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #737373;
 }
 
@@ -564,13 +564,13 @@ const maxPay = computed(() => {
 }
 
 .sig-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: #404040;
 }
 
 .sig-note {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #737373;
 }
 </style>

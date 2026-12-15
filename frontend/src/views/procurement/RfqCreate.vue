@@ -531,7 +531,20 @@ watch(
 );
 
 const supplierColumns: DynamicTableColumn[] = [
-  { key: 'supplier_id', label: 'Qualified Supplier', type: 'select', options: sourcingSupplierOptions, placeholder: 'Select Supplier', searchable: true, minWidth: '260px' },
+  {
+    key: 'supplier_id',
+    label: 'Qualified Supplier',
+    type: 'select',
+    options: sourcingSupplierOptions,
+    unique: true,
+    warning: (row) =>
+      row.supplier_id && !String(row.supplier_qualification_id || '').trim()
+        ? 'Unqualified supplier — waiver required'
+        : undefined,
+    placeholder: 'Select Supplier',
+    searchable: true,
+    minWidth: '260px'
+  },
   { key: 'invitation_method_lookup_value_id', label: 'Invitation Method', type: 'select', options: invitationMethodOptions, placeholder: 'Select Method', minWidth: '170px' },
   { key: 'document_fee_reference', label: 'Doc Fee Receipt', type: 'text', minWidth: '160px' }
 ];
@@ -699,10 +712,10 @@ const loadCategoryDefaultCriteria = () => {
 };
 
 const rubricColumns = computed<DynamicTableColumn[]>(() => [
-  { key: 'evaluation_criterion_id', label: 'Evaluation Criterion', type: 'select', options: criterionOptions.value, placeholder: 'Select Criterion', searchable: true, minWidth: '250px' },
+  { key: 'evaluation_criterion_id', label: 'Evaluation Criterion', type: 'select', options: criterionOptions.value, unique: true, placeholder: 'Select Criterion', searchable: true, minWidth: '250px' },
   { key: 'weight_percent', label: 'Weight (%)', type: 'number', min: 0, max: 100, step: 1, minWidth: '120px' },
   { key: 'maximum_score', label: 'Max Score', type: 'number', min: 1, step: 1, minWidth: '120px' },
-  { key: 'is_knockout', label: 'Knockout', type: 'switch', minWidth: '120px' }
+  { key: 'is_knockout', label: 'Knockout', type: 'checkbox', minWidth: '120px' }
 ]);
 
 // ─── Tab 5: RfqRequiredDocument DynamicSubTable ──────────────────────────────
@@ -766,10 +779,10 @@ const rfqDocs = ref<RfqDocDraft[]>(
 );
 
 const docColumns = computed<DynamicTableColumn[]>(() => [
-  { key: 'document_type_lookup_value_id', label: 'Document Type', type: 'select', options: requiredDocumentTypeOptions, placeholder: 'Select Document', searchable: true, minWidth: '240px' },
+  { key: 'document_type_lookup_value_id', label: 'Document Type', type: 'select', options: requiredDocumentTypeOptions, unique: true, placeholder: 'Select Document', searchable: true, minWidth: '240px' },
   { key: 'envelope_type_lookup_value_id', label: 'Envelope', type: 'select', options: docEnvelopeOptions.value, placeholder: 'Select Envelope', minWidth: '160px' },
-  { key: 'is_mandatory', label: 'Mandatory', type: 'switch', minWidth: '120px' },
-  { key: 'is_knockout', label: 'Knockout', type: 'switch', minWidth: '120px' }
+  { key: 'is_mandatory', label: 'Mandatory', type: 'checkbox', minWidth: '120px' },
+  { key: 'is_knockout', label: 'Knockout', type: 'checkbox', minWidth: '120px' }
 ]);
 
 watch(
@@ -832,7 +845,7 @@ const rfqPublications = ref<RfqPubDraft[]>(
 );
 
 const pubColumns: DynamicTableColumn[] = [
-  { key: 'channel_lookup_value_id', label: 'Publication Channel', type: 'select', options: publicationChannelOptions, placeholder: 'Select Channel', minWidth: '210px' },
+  { key: 'channel_lookup_value_id', label: 'Publication Channel', type: 'select', options: publicationChannelOptions, unique: true, placeholder: 'Select Channel', minWidth: '210px' },
   { key: 'publication_reference', label: 'Publication Reference', type: 'text', minWidth: '210px' },
   { key: 'scheduled_at', label: 'Scheduled Date', type: 'date', minWidth: '150px' },
   { key: 'advertisement_cost', label: 'Ad Cost', type: 'number', min: 0, step: 1, minWidth: '130px' }
@@ -1379,7 +1392,7 @@ const handleSave = (isDraft = false) => {
           </div>
           <div class="total-badge-box">
             <span class="total-label">Internal Estimate:</span>
-            <span class="total-value">{{ formatMoney(totalEstimatedValue, form.currency_id) }}</span>
+            <span class="total-value"><MoneyValue :value="formatMoney(totalEstimatedValue, form.currency_id)" /></span>
             <BaseBadge v-if="methodThresholdAlert" color="warning" size="sm">
               Threshold Mismatch
             </BaseBadge>
@@ -1455,24 +1468,8 @@ const handleSave = (isDraft = false) => {
           </div>
         </div>
 
-        <div
-          v-if="duplicateSupplierRows.length > 0 || belowMinimumInvited || unqualifiedSupplierRows.length > 0"
-          class="live-alert-stack"
-        >
+        <div v-if="belowMinimumInvited" class="live-alert-stack">
           <BaseAlert
-            v-if="duplicateSupplierRows.length > 0"
-            type="subtle"
-            status="error"
-            title="Duplicate Invited Supplier"
-            :description="`Row${duplicateSupplierRows.length > 1 ? 's' : ''} #${duplicateSupplierRows.join(', #')} repeat an already invited supplier. Remove duplicates before issuing.`"
-          >
-            <template #title-badge>
-              <BaseBadge color="error" size="sm">Duplicate</BaseBadge>
-            </template>
-          </BaseAlert>
-
-          <BaseAlert
-            v-if="belowMinimumInvited"
             type="subtle"
             status="warning"
             title="Invited Suppliers Below Minimum Quotations"
@@ -1482,18 +1479,6 @@ const handleSave = (isDraft = false) => {
               <BaseBadge color="warning" size="sm">
                 {{ uniqueInvitedSupplierIds.length }} of {{ form.minimum_quotations }}
               </BaseBadge>
-            </template>
-          </BaseAlert>
-
-          <BaseAlert
-            v-if="unqualifiedSupplierRows.length > 0"
-            type="subtle"
-            status="warning"
-            title="Unqualified Supplier Selected"
-            :description="`Row${unqualifiedSupplierRows.length > 1 ? 's' : ''} #${unqualifiedSupplierRows.map((r) => r.rowNum).join(', #')} ${unqualifiedSupplierRows.length > 1 ? 'do' : 'does'} not have a verified active qualification record. Inviting an unqualified supplier requires an Unqualified Supplier Waiver Policy Exception.`"
-          >
-            <template #title-badge>
-              <BaseBadge color="warning" size="sm">Waiver Required</BaseBadge>
             </template>
           </BaseAlert>
         </div>
@@ -1507,10 +1492,18 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="createDefaultSupplier"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
-                <FormSelect v-model="row.supplier_id" label="Supplier" placeholder="Select Supplier" :options="sourcingSupplierOptions" searchable required />
+                <FormSelect
+                  v-model="row.supplier_id"
+                  label="Supplier"
+                  placeholder="Select Supplier"
+                  :options="getRowOptions('supplier_id')"
+                  :hint="row.supplier_id && !String(row.supplier_qualification_id || '').trim() ? 'Unqualified supplier — inviting requires a policy waiver.' : ''"
+                  searchable
+                  required
+                />
                 <FormSelect v-model="row.invitation_method_lookup_value_id" label="Invitation Method" placeholder="Select Method" :options="invitationMethodOptions" required />
               </div>
               <div class="form-grid-2">
@@ -1559,10 +1552,10 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="() => createDefaultCriterion(rfqCriteria.length + 1)"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
-                <FormSelect v-model="row.evaluation_criterion_id" label="Evaluation Criterion" placeholder="Select Criterion" :options="criterionOptions" searchable required />
+                <FormSelect v-model="row.evaluation_criterion_id" label="Evaluation Criterion" placeholder="Select Criterion" :options="getRowOptions('evaluation_criterion_id')" searchable required />
                 <FormInput v-model.number="row.display_order" type="number" label="Display Order" :min="1" />
               </div>
               <div class="form-grid-2">
@@ -1598,6 +1591,10 @@ const handleSave = (isDraft = false) => {
             <h3 class="subtable-heading">Required Bidder Documents</h3>
             <p class="subtable-subheading">Defines the statutory responsiveness checklist verified during bid opening and evaluation.</p>
           </div>
+          <div class="total-badge-box">
+            <span class="total-label">Documents:</span>
+            <span class="total-value">{{ rfqDocs.length }}</span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -1608,10 +1605,10 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="() => createDefaultDoc(rfqDocs.length + 1)"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
-                <FormSelect v-model="row.document_type_lookup_value_id" label="Document Type" placeholder="Select Document" :options="requiredDocumentTypeOptions" searchable required />
+                <FormSelect v-model="row.document_type_lookup_value_id" label="Document Type" placeholder="Select Document" :options="getRowOptions('document_type_lookup_value_id')" searchable required />
                 <FormSelect v-model="row.envelope_type_lookup_value_id" label="Target Envelope" placeholder="Select Envelope" :options="docEnvelopeOptions" />
               </div>
               <div class="form-grid-2">
@@ -1636,6 +1633,10 @@ const handleSave = (isDraft = false) => {
             <h3 class="subtable-heading">Publication Channels</h3>
             <p class="subtable-subheading">Track bid announcements across portals, newspapers, and notice boards with advertising costs.</p>
           </div>
+          <div class="total-badge-box">
+            <span class="total-label">Channels:</span>
+            <span class="total-value">{{ rfqPublications.length }}</span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -1646,10 +1647,10 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="createDefaultPub"
         >
-          <template #expand-modal="{ row }">
+          <template #expand-modal="{ row, getRowOptions }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
-                <FormSelect v-model="row.channel_lookup_value_id" label="Channel" placeholder="Select Channel" :options="publicationChannelOptions" required />
+                <FormSelect v-model="row.channel_lookup_value_id" label="Channel" placeholder="Select Channel" :options="getRowOptions('channel_lookup_value_id')" required />
                 <FormInput v-model="row.publication_reference" label="Publication Reference" />
               </div>
               <div class="form-grid-2">
@@ -1811,7 +1812,7 @@ const handleSave = (isDraft = false) => {
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1819,21 +1820,23 @@ const handleSave = (isDraft = false) => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
+  padding: 6px 12px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .total-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
-  color: var(--alias-color-text-brand-primary, #0b529c);
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-expand-grid {

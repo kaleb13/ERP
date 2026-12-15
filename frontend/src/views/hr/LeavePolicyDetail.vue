@@ -1066,7 +1066,7 @@ const simProgressionRows = computed(() => {
   width: 68px;
   min-width: 68px;
   max-width: 68px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1090,7 +1090,7 @@ const simProgressionRows = computed(() => {
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-text-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-actions, .td-actions {

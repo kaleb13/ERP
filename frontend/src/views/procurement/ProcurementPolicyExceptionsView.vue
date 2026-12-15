@@ -228,13 +228,13 @@ const handleBatchDelete = async () => {
 const getRowActions = (row: ProcurementPolicyExceptionRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'View Details',
+    label: 'View',
     icon: Eye,
     onClick: () => goToDetail(row)
   },
   {
     key: 'edit',
-    label: 'Edit Exception',
+    label: 'Edit',
     icon: Edit2,
     disabled: !isEditable(row),
     onClick: () => goToEdit(row)
@@ -248,7 +248,7 @@ const getRowActions = (row: ProcurementPolicyExceptionRecord): DropdownMenuItem[
   { key: 'divider', divider: true },
   {
     key: 'delete',
-    label: 'Delete Exception',
+    label: 'Delete',
     icon: Trash2,
     destructive: true,
     onClick: () => handleDelete(row)
@@ -429,12 +429,12 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
             </td>
             <td v-if="isColVisible('requested')" class="td-right">
               <span class="cell-amount-text">
-                {{ row.requested_amount !== null ? formatMoney(row.requested_amount, row.currency_id) : '—' }}
+                <MoneyValue :value="row.requested_amount !== null ? formatMoney(row.requested_amount, row.currency_id) : '—'" />
               </span>
             </td>
             <td v-if="isColVisible('available')" class="td-right">
               <span class="tertiary-plain-text">
-                {{ row.available_amount !== null ? formatMoney(row.available_amount, row.currency_id) : '—' }}
+                <MoneyValue :value="row.available_amount !== null ? formatMoney(row.available_amount, row.currency_id) : '—'" />
               </span>
             </td>
             <td v-if="isColVisible('expires_at')">
@@ -542,7 +542,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -576,7 +576,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -615,13 +615,13 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -669,14 +669,14 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

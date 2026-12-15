@@ -397,12 +397,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .detail-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 16px; overflow: hidden; }
 .empty-detail-card { padding: 48px 24px; text-align: center; }
 .empty-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.empty-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--alias-color-text-tertiary, #737373); }
+.empty-sub { margin: 6px 0 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .hero-card { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .hero-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hero-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hero-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.hero-meta { font-size: 13px; color: var(--alias-color-text-tertiary, #737373); }
+.hero-meta { font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .remediation-stack { display: flex; flex-direction: column; gap: 14px; }
 .remediation-block { background-color: var(--alias-color-background-primary, #fafafa); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 .notes-stack { display: flex; flex-direction: column; gap: 10px; }
@@ -415,7 +415,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .blueprint-card { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .card-heading { display: flex; flex-direction: column; gap: 4px; }
 .card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.card-subtitle { margin: 0; font-size: 13px; color: var(--alias-color-text-tertiary, #737373); }
+.card-subtitle { margin: 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .detail-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; }
 .detail-field { display: flex; flex-direction: column; gap: 4px; }
 .detail-label { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
@@ -424,7 +424,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .detail-link-btn:hover { text-decoration: underline; }
 .card-accordion-header { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); }
 .card-accordion-header.is-collapsed { border-bottom: none; }
-.card-accordion-title { font-size: 15px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.card-accordion-title { font-size: var(--qmt-font-size-md, 16px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .header-chevron { color: var(--alias-color-text-tertiary, #737373); }
 .card-accordion-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; }
 .detail-description { margin: 0; font-size: 14px; line-height: 1.6; color: var(--alias-color-text-secondary, #404040); }
@@ -440,7 +440,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .timeline-dot.latest { background-color: var(--alias-color-icon-secondary, #404040); }
 .timeline-line { width: 1px; flex: 1; background-color: var(--alias-color-background-tertiary, #e5e5e5); margin: 8px 0; min-height: 24px; }
 .activity-body { flex: 1; min-width: 0; padding-bottom: 20px; }
-.activity-text { margin: 0; font-size: 15px; line-height: 25px; color: var(--alias-color-text-tertiary, #737373); }
+.activity-text { margin: 0; font-size: var(--qmt-font-size-md, 16px); line-height: 25px; color: var(--alias-color-text-tertiary, #737373); }
 .activity-text strong { color: var(--alias-color-text-secondary, #404040); font-weight: 600; }
 .activity-inline-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 .activity-row:hover .activity-inline-actions, .activity-row:focus-within .activity-inline-actions { opacity: 1; pointer-events: auto; }

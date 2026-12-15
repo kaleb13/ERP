@@ -195,7 +195,7 @@ const handleQuickSave = () => {
 const getRowActions = (row: EvaluationCriterionRecord): DropdownMenuItem[] => [
   {
     key: 'edit',
-    label: 'Edit Criterion',
+    label: 'Edit',
     icon: Edit2,
     onClick: () => router.push(`/procurement/evaluation-criteria/${row.id}/edit`)
   },
@@ -536,7 +536,7 @@ const bulkDelete = async () => {
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-actions,

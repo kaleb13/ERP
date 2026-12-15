@@ -655,7 +655,7 @@ const approvalResolutionOptions = computed<ApprovalResolutionOption[]>(() => {
   if (!po) return [];
   if (po.status === 'draft') {
     return [
-      { value: 'pending_approval', label: 'Submit for Approval' },
+      { value: 'pending_approval', label: 'Submit' },
       { value: 'cancel_modal', label: 'Cancel Draft Order' }
     ];
   }
@@ -951,7 +951,7 @@ const getAmendmentRowActions = (a: PurchaseOrderAmendmentRecord): DropdownMenuIt
   if (a.status === 'draft') {
     items.push({
       key: 'submit',
-      label: 'Submit for Approval',
+      label: 'Submit',
       icon: Check,
       onClick: () => {
         a.status = 'submitted';
@@ -985,7 +985,7 @@ const getAmendmentRowActions = (a: PurchaseOrderAmendmentRecord): DropdownMenuIt
   if (a.status === 'approved' && a.requires_supplier_consent && !a.supplier_consented_at) {
     items.push({
       key: 'consent',
-      label: 'Record Supplier Consent',
+      label: 'Supplier Consent',
       icon: Check,
       onClick: () => {
         a.supplier_consented_at = new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -1468,18 +1468,18 @@ function handleConfirmCancel() {
             <div class="kv-item">
               <span class="kv-label">Grand Total</span>
               <span class="kv-value kv-strong tabular-nums">
-                {{ formatCurrency(order.grand_total, order.currency_code) }}
+                <MoneyValue :value="formatCurrency(order.grand_total, order.currency_code)" />
               </span>
               <span class="kv-sub tabular-nums">
-                Sub {{ formatCurrency(order.subtotal, order.currency_code) }} · Tax
-                {{ formatCurrency(order.tax_total, order.currency_code) }}
+                Sub <MoneyValue :value="formatCurrency(order.subtotal, order.currency_code)" /> · Tax
+                <MoneyValue :value="formatCurrency(order.tax_total, order.currency_code)" />
               </span>
             </div>
 
             <div class="kv-item">
               <span class="kv-label">Received Value</span>
               <span class="kv-value tabular-nums">
-                {{ formatCurrency(rolledReceivedAmount, order.currency_code) }}
+                <MoneyValue :value="formatCurrency(rolledReceivedAmount, order.currency_code)" />
               </span>
               <span class="kv-sub">
                 {{ order.requires_inspection ? 'Quality Inspection Required' : 'Direct Receipt' }}
@@ -1489,10 +1489,10 @@ function handleConfirmCancel() {
             <div class="kv-item">
               <span class="kv-label">Invoiced / Returned</span>
               <span class="kv-value tabular-nums">
-                {{ formatCurrency(rolledInvoicedAmount, order.currency_code) }}
+                <MoneyValue :value="formatCurrency(rolledInvoicedAmount, order.currency_code)" />
               </span>
               <span v-if="rolledReturnedAmount > 0" class="kv-sub tabular-nums">
-                Returned {{ formatCurrency(rolledReturnedAmount, order.currency_code) }}
+                Returned <MoneyValue :value="formatCurrency(rolledReturnedAmount, order.currency_code)" />
               </span>
             </div>
 
@@ -1582,14 +1582,10 @@ function handleConfirmCancel() {
                     {{ formatNumber(line.accepted_quantity) }} {{ line.measurement_unit }}
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{
-                      line.is_free_of_charge
-                        ? 'FOC'
-                        : formatCurrency(line.unit_price, order.currency_code)
-                    }}
+                    <MoneyValue :value="line.is_free_of_charge ? 'FOC' : formatCurrency(line.unit_price, order.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums cell-strong">
-                    {{ formatCurrency(line.line_total, order.currency_code) }}
+                    <MoneyValue :value="formatCurrency(line.line_total, order.currency_code)" />
                   </td>
                   <td class="cell-nowrap">
                     <BaseBadge :color="getLineStatusColor(line.status)" size="sm">
@@ -1698,10 +1694,10 @@ function handleConfirmCancel() {
                     <span class="cell-muted">{{ formatEnumText(a.amendment_type) }}</span>
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(a.total_after, order.currency_code) }}
+                    <MoneyValue :value="formatCurrency(a.total_after, order.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ a.variance_amount >= 0 ? '+' : '' }}{{ formatCurrency(a.variance_amount, order.currency_code) }}
+                    {{ a.variance_amount >= 0 ? '+' : '' }}<MoneyValue :value="formatCurrency(a.variance_amount, order.currency_code)" />
                   </td>
                   <td class="cell-nowrap">
                     <BaseBadge :color="getAmendmentStatusColor(a.status)" size="sm">
@@ -1786,7 +1782,7 @@ function handleConfirmCancel() {
                           Qty {{ formatNumber(el.proposed_quantity) }}
                         </template>
                         <template v-if="el.proposed_unit_price != null">
-                          · Price {{ formatCurrency(el.proposed_unit_price, order.currency_code) }}
+                          · Price <MoneyValue :value="formatCurrency(el.proposed_unit_price, order.currency_code)" />
                         </template>
                         <template v-if="el.proposed_delivery_date">
                           · Date {{ formatDisplayDate(el.proposed_delivery_date) }}
@@ -1979,25 +1975,19 @@ function handleConfirmCancel() {
           <div class="kv-item">
             <span class="kv-label">Unit Price</span>
             <span class="kv-value tabular-nums">
-              {{
-                inspectedLine.is_free_of_charge
-                  ? 'Free of Charge (FOC)'
-                  : formatCurrency(inspectedLine.unit_price, order.currency_code)
-              }}
+              <MoneyValue :value="inspectedLine.is_free_of_charge ? 'Free of Charge (FOC)' : formatCurrency(inspectedLine.unit_price, order.currency_code)" />
             </span>
           </div>
           <div class="kv-item">
             <span class="kv-label">Discount &amp; Tax</span>
             <span class="kv-value tabular-nums">
-              -{{ formatCurrency(inspectedLine.discount_amount, order.currency_code) }} / +{{
-                formatCurrency(inspectedLine.tax_amount, order.currency_code)
-              }}
+              -<MoneyValue :value="formatCurrency(inspectedLine.discount_amount, order.currency_code)" /> / +<MoneyValue :value="formatCurrency(inspectedLine.tax_amount, order.currency_code)" />
             </span>
           </div>
           <div class="kv-item">
             <span class="kv-label">Line Total</span>
             <span class="kv-value kv-strong tabular-nums">
-              {{ formatCurrency(inspectedLine.line_total, order.currency_code) }}
+              <MoneyValue :value="formatCurrency(inspectedLine.line_total, order.currency_code)" />
             </span>
           </div>
         </div>
@@ -2410,7 +2400,7 @@ function handleConfirmCancel() {
 
 .table-count-note,
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary);
 }
 
@@ -2448,7 +2438,7 @@ function handleConfirmCancel() {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary);
 }
 
@@ -2472,7 +2462,7 @@ function handleConfirmCancel() {
 }
 
 .fulfillment-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary);
 }
@@ -2583,7 +2573,7 @@ function handleConfirmCancel() {
 
 .erp-table .th-num,
 .erp-table .td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table .th-actions,
@@ -2646,7 +2636,7 @@ function handleConfirmCancel() {
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary);
+  color: var(--alias-color-text-secondary);
 }
 
 .cell-nowrap {

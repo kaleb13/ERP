@@ -221,7 +221,7 @@ defineExpose({
   flex-direction: column;
   z-index: 9999;
   text-align: left;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .qmt-search-results-body {
@@ -319,14 +319,14 @@ defineExpose({
 }
 
 .calc-value {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-brand-blue-primary, #0b529c);
   font-variant-numeric: tabular-nums;
 }
 
 .calc-expression {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -380,19 +380,19 @@ defineExpose({
 }
 
 .search-result-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .search-result-section {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .search-result-empty {
   padding: 18px 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -405,10 +405,10 @@ defineExpose({
 }
 
 .help-section-title {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -433,7 +433,7 @@ defineExpose({
 }
 
 .help-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -452,7 +452,7 @@ defineExpose({
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;

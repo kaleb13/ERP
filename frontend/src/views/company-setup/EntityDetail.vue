@@ -417,7 +417,7 @@ const tabs = computed<BaseTabItem<'overview' | 'children'>[]>(() => {
 
 .dossier-hero-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -469,13 +469,13 @@ const tabs = computed<BaseTabItem<'overview' | 'children'>[]>(() => {
 
 .dossier-section-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dossier-section-hint {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -573,7 +573,7 @@ const tabs = computed<BaseTabItem<'overview' | 'children'>[]>(() => {
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -584,8 +584,8 @@ const tabs = computed<BaseTabItem<'overview' | 'children'>[]>(() => {
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-cell {

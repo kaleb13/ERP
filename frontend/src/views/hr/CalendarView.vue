@@ -1209,7 +1209,7 @@ const selectDate = (d: Date) => {
 
 .week-time-label-cell {
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
@@ -1375,13 +1375,13 @@ const selectDate = (d: Date) => {
 }
 
 .day-label-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .day-hours-hint {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   font-weight: 500;
 }
@@ -1424,7 +1424,7 @@ const selectDate = (d: Date) => {
 .event-pill {
   padding: 3px 6px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -1603,7 +1603,7 @@ const selectDate = (d: Date) => {
 }
 
 .popover-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1617,7 +1617,7 @@ const selectDate = (d: Date) => {
   color: var(--alias-color-text-brand-primary, #0b529c);
   border-radius: 9999px;
   padding: 3px 10px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 
@@ -1634,7 +1634,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-success, #007a55);
   background: var(--alias-color-background-success-surface, #ecfdf5);
   padding: 6px 10px;
@@ -1646,7 +1646,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin-bottom: 6px;
@@ -1656,7 +1656,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }

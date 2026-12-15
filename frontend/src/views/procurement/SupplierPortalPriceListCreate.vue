@@ -109,21 +109,33 @@ const createLineRow = (count = 0): SupplierPriceListItemRow => ({
 
 const items = ref<SupplierPriceListItemRow[]>([createLineRow(0)]);
 
-// Table columns: scanning attributes only; Available uses toggle switch in column & FormCheckbox in expand modal
-const lineColumns: DynamicTableColumn[] = [
-  { key: 'product_name', label: 'Item or Service Name', type: 'text', minWidth: '220px' },
-  { key: 'unit_price', label: 'Unit Price', type: 'number', width: '130px', min: 0 },
+const lineColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'product_name',
+    label: 'Item or Service Name',
+    type: 'text',
+    minWidth: '220px',
+    error: (row) => (fieldErrors.value.lines && !String(row.product_name || '').trim() ? 'Item name required' : undefined)
+  },
+  {
+    key: 'unit_price',
+    label: 'Unit Price',
+    type: 'number',
+    width: '130px',
+    min: 0,
+    error: (row) => (fieldErrors.value.lines && Number(row.unit_price || 0) <= 0 ? 'Price must be > 0' : undefined)
+  },
   { key: 'measurement_id', label: 'Unit', type: 'text', width: '100px' },
   { key: 'lead_time_days', label: 'Lead Days', type: 'number', width: '115px', min: 0 },
   {
     key: 'is_available',
     label: 'Available',
-    type: 'switch',
+    type: 'checkbox',
     width: '115px',
     modalLabel: 'Available',
     modalDescription: 'Uncheck if this item is temporarily out of stock or paused for ordering.'
   }
-];
+]);
 
 const tabs = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'details', label: 'Price List Details', icon: FileSpreadsheet },
@@ -358,13 +370,18 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
     <!-- TAB 2: PRICE LIST LINES -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
       <div class="clean-card lines-card-body">
-        <BaseAlert
-          v-if="fieldErrors.lines"
-          type="subtle"
-          status="error"
-          title="Add at least one valid line"
-          :description="fieldErrors.lines"
-        />
+        <div class="subtable-header-row">
+          <div class="subtable-heading">
+            <h3 class="subtable-title">Price List Items</h3>
+            <p class="subtable-subtitle">
+              Specify offered unit prices, minimum order quantities, lead times, and tax rates for each catalog item.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Items</span>
+            <span class="subtable-stat-value tabular-nums">{{ items.length }}</span>
+          </div>
+        </div>
 
         <DynamicSubTable
           v-model="items"
@@ -459,6 +476,57 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .form-grid-3 {

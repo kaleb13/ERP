@@ -348,7 +348,7 @@ const handlePDF = () => {
 }
 
 .drawer-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
@@ -357,7 +357,7 @@ const handlePDF = () => {
 }
 
 .drawer-subtitle {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
@@ -417,7 +417,7 @@ const handlePDF = () => {
 }
 
 .setting-label {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -501,7 +501,7 @@ const handlePDF = () => {
 }
 
 .sheet-main-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
@@ -510,7 +510,7 @@ const handlePDF = () => {
 }
 
 .sheet-subtitle {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
@@ -527,7 +527,7 @@ const handlePDF = () => {
 }
 
 .sheet-code-tag {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 600;
   color: #0b529c;
@@ -538,7 +538,7 @@ const handlePDF = () => {
 
 .sheet-date-text,
 .sheet-meta-text {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
@@ -564,7 +564,7 @@ const handlePDF = () => {
   border-radius: 9999px;
   padding: 8px 18px;
   box-shadow: 0px 1px 2px 0px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #414651);

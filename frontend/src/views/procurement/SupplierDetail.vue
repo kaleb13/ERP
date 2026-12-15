@@ -502,7 +502,7 @@ const riskEventDecisionStatusOptions = [
   { value: 'under_review', label: 'Under Review' },
   { value: 'mitigated', label: 'Mitigated (Action Verified)' },
   { value: 'accepted', label: 'Accept Residual Risk' },
-  { value: 'closed', label: 'Close Risk Event' }
+  { value: 'closed', label: 'Close' }
 ];
 
 const riskLevelSelectOptions = [
@@ -560,14 +560,14 @@ const getRiskEventActions = (ev: SupplierRiskEventItem): DropdownMenuItem[] => [
   },
   {
     key: 'edit_mitigation',
-    label: 'Update Mitigation & Evidence',
+    label: 'Update Mitigation',
     icon: Edit2,
     disabled: ev.status === 'closed',
     onClick: () => openEditRiskEventModal(ev)
   },
   {
     key: 'under_review',
-    label: 'Mark Under Review',
+    label: 'Under Review',
     icon: Eye,
     disabled: ev.status === 'under_review' || ev.status === 'closed',
     onClick: () => {
@@ -579,7 +579,7 @@ const getRiskEventActions = (ev: SupplierRiskEventItem): DropdownMenuItem[] => [
   },
   {
     key: 'mitigated',
-    label: 'Mark as Mitigated',
+    label: 'Mitigated',
     icon: Check,
     disabled: ev.status === 'mitigated' || ev.status === 'closed',
     onClick: () => {
@@ -603,7 +603,7 @@ const getRiskEventActions = (ev: SupplierRiskEventItem): DropdownMenuItem[] => [
   },
   {
     key: 'close',
-    label: 'Close Risk Event',
+    label: 'Close',
     icon: CheckCircle2,
     disabled: ev.status === 'closed',
     onClick: () => {
@@ -834,7 +834,7 @@ const priceListItemColumns: DynamicTableColumn[] = [
   {
     key: 'is_available',
     label: 'Available',
-    type: 'switch',
+    type: 'checkbox',
     width: '120px'
   }
 ];
@@ -952,7 +952,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
       : []),
     {
       key: 'in_progress',
-      label: 'Mark In Progress',
+      label: 'In Progress',
       icon: Check,
       disabled: act.status === 'in_progress' || act.status === 'verified',
       onClick: () => {
@@ -962,7 +962,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
     },
     {
       key: 'verified',
-      label: 'Mark Verified',
+      label: 'Verify',
       icon: CheckCircle2,
       disabled: act.status === 'verified',
       onClick: () => {
@@ -1069,11 +1069,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
             <div class="field-cell">
               <span class="field-label">Max Order Cap</span>
               <span class="field-value">
-                {{
-                  supplier.qualification.maximum_order_value !== null
-                    ? formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id)
-                    : 'No Cap'
-                }}
+                <MoneyValue :value="supplier.qualification.maximum_order_value !== null ? formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id) : 'No Cap'" />
               </span>
             </div>
             <div class="field-cell">
@@ -1209,7 +1205,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
             <div class="field-cell">
               <span class="field-label">Maximum Order Value</span>
               <span class="field-value">
-                {{ supplier.qualification.maximum_order_value !== null ? formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id) : 'No Cap' }}
+                <MoneyValue :value="supplier.qualification.maximum_order_value !== null ? formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id) : 'No Cap'" />
               </span>
             </div>
           </div>
@@ -1299,7 +1295,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
                     </div>
                   </td>
                   <td><BaseBadge size="sm" :color="cat.is_preferred ? 'primary' : 'blue'">{{ cat.is_preferred ? 'Preferred' : 'Standard' }}</BaseBadge></td>
-                  <td><span class="cell-muted">{{ cat.minimum_order_value !== null ? formatCurrency(cat.minimum_order_value) : 'None' }}</span></td>
+                  <td><span class="cell-muted"><MoneyValue :value="cat.minimum_order_value !== null ? formatCurrency(cat.minimum_order_value) : 'None'" /></span></td>
                   <td><span class="cell-muted">{{ formatDisplayDate(cat.approved_at) }}</span></td>
                   <td>
                     <BaseBadge size="sm" :color="(cat.supplier_procurement_status_lookup_value_id ?? cat.status) === 'active' ? 'success' : 'warning'">
@@ -1500,11 +1496,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
                 <span class="field-label">Effective PO Ceiling</span>
                 <div class="field-value-inline">
                   <span class="field-value">
-                    {{
-                      effectivePoCeiling.amount !== null
-                        ? formatCurrency(effectivePoCeiling.amount, supplier.qualification.currency_id || 'ETB')
-                        : 'No Cap'
-                    }}
+                    <MoneyValue :value="effectivePoCeiling.amount !== null ? formatCurrency(effectivePoCeiling.amount, supplier.qualification.currency_id || 'ETB') : 'No Cap'" />
                   </span>
                   <BaseBadge
                     v-if="effectivePoCeiling.isRiskOverride"
@@ -1729,7 +1721,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
                         <span class="cell-sub">{{ item.supplier_item_code || '—' }}</span>
                       </div>
                     </td>
-                    <td><span class="cell-muted">{{ formatCurrency(Number(item.unit_price || 0), pl.currency_id) }}</span></td>
+                    <td><span class="cell-muted"><MoneyValue :value="formatCurrency(Number(item.unit_price || 0), pl.currency_id)" /></span></td>
                     <td><span class="cell-muted">{{ item.measurement_id || 'unit' }}</span></td>
                     <td><span class="cell-muted">{{ item.minimum_quantity ?? 1 }}</span></td>
                     <td><span class="cell-muted">{{ item.lead_time_days ?? 0 }} days</span></td>
@@ -2232,7 +2224,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2278,7 +2270,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2319,13 +2311,13 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .hero-score-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-score-rest {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2340,7 +2332,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   text-decoration: none;
@@ -2376,7 +2368,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .rating-preview-text {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2390,7 +2382,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   background: none;
   border: none;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: underline;
@@ -2434,14 +2426,14 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .section-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2532,13 +2524,13 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .bank-pill-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .bank-pill-mask {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
@@ -2580,7 +2572,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   cursor: pointer;
   user-select: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -2751,7 +2743,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2763,15 +2755,15 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .cell-muted {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-cell {
   padding: 32px 24px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2855,7 +2847,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
 
 .comparison-label--proposed {
@@ -2867,7 +2859,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .comp-key {
@@ -2885,7 +2877,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .cr-reason {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -3001,21 +2993,24 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   pointer-events: auto;
 }
 
-/* ─── Read-Only Change Preview Dialog ─── */
+/* ─── Read-Only Change Preview Dialog (Common Top Anchor) ─── */
 .change-preview-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1200;
   background-color: rgba(15, 23, 42, 0.35);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .change-preview-dialog {
   width: 100%;
   max-width: 820px;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
@@ -3030,6 +3025,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   gap: 16px;
   padding: 20px 24px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  flex-shrink: 0;
 }
 
 .change-preview-body {
@@ -3037,6 +3033,9 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* ─── Assigned KPI Group Row ─── */

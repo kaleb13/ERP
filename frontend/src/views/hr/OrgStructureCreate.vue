@@ -510,7 +510,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .bc-home-icon {
@@ -594,7 +594,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -623,7 +623,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -642,7 +642,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -691,7 +691,7 @@ onUnmounted(() => {
 }
 
 .gc-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -726,14 +726,14 @@ onUnmounted(() => {
   flex: 1;
   border: none;
   height: 100%;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: transparent;
 }
 
 .gc-pill-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -821,7 +821,7 @@ onUnmounted(() => {
   padding: 12px 14px;
   border: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
   resize: vertical;
@@ -838,7 +838,7 @@ onUnmounted(() => {
 }
 
 .char-count-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -847,7 +847,7 @@ onUnmounted(() => {
 }
 
 .editor-resize-handle {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #cbd5e1;
   cursor: se-resize;
   user-select: none;
@@ -939,8 +939,8 @@ onUnmounted(() => {
 
 .child-td {
   padding: 4px 8px;
-  font-size: 12.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-xs, 12px);
+  color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -951,7 +951,7 @@ onUnmounted(() => {
 .child-td-empty {
   padding: 36px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -967,7 +967,7 @@ onUnmounted(() => {
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .child-td-col-icon {
@@ -981,7 +981,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1043,7 +1043,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1063,7 +1063,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 7px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-info, #0069a8);

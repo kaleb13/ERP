@@ -10,7 +10,7 @@ import BaseAlert from '../../components/BaseAlert.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+import FormRichText from '../../components/FormRichText.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import {
   supplierGuaranteesStore,
@@ -114,8 +114,16 @@ const uploadedFiles = ref<UploadedDocumentFile[]>(
 );
 const fieldErrors = ref<Record<string, string>>({});
 const isSaved = ref(Boolean(existingGuarantee.value));
+const isDraftState = ref(Boolean(existingGuarantee.value && existingGuarantee.value.status === 'pending'));
 const isWarrantyOpen = ref(false);
 const isDocumentsOpen = ref(false);
+
+const stripRichHtml = (html: string | null | undefined): string =>
+  String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
@@ -252,7 +260,7 @@ const validateForm = (): boolean => {
   if (form.value.claim_deadline && form.value.valid_to && form.value.claim_deadline < form.value.valid_to) {
     fieldErrors.value.claim_deadline = 'Claim deadline must be on or after Valid To.';
   }
-  if (!form.value.release_condition.trim()) {
+  if (!stripRichHtml(form.value.release_condition)) {
     fieldErrors.value.release_condition = 'Release condition is required.';
   }
   if (Object.keys(fieldErrors.value).length > 0) {
@@ -309,9 +317,10 @@ const handleSave = () => {
     rec.claim_deadline = form.value.claim_deadline || null;
     rec.warranty_start_at = form.value.warranty_start_at || null;
     rec.warranty_end_at = form.value.warranty_end_at || null;
-    rec.release_condition = form.value.release_condition.trim();
+    rec.release_condition = stripRichHtml(form.value.release_condition);
     rec.document_files = uploadedFiles.value.map((f) => ({ ...f }));
     isSaved.value = true;
+    isDraftState.value = rec.status === 'pending';
     toast.success(`Updated ${rec.guarantee_number}.`);
     router.push(`/procurement/guarantees/${rec.id}`);
     return;
@@ -333,7 +342,7 @@ const handleSave = () => {
     claim_deadline: form.value.claim_deadline || null,
     extension_count: 0,
     released_amount: 0,
-    release_condition: form.value.release_condition.trim(),
+    release_condition: stripRichHtml(form.value.release_condition),
     released_at: null,
     release_reason: null,
     forfeited_amount: 0,
@@ -374,13 +383,14 @@ const handleSave = () => {
 
   supplierGuaranteesStore.value.unshift(created);
   isSaved.value = true;
+  isDraftState.value = true;
   toast.success(`Registered ${created.guarantee_number} for bank verification.`);
   router.push(`/procurement/guarantees/${created.id}`);
 };
 
 const documentsNote = computed(() => {
   const n = uploadedFiles.value.length;
-  return n === 0 ? 'Optional' : `${n} ${n === 1 ? 'file' : 'files'}`;
+  return `${n} ${n === 1 ? 'file' : 'files'}`;
 });
 </script>
 
@@ -389,7 +399,7 @@ const documentsNote = computed(() => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" :is-draft="existingGuarantee?.status === 'pending'" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -404,7 +414,7 @@ const documentsNote = computed(() => {
       </div>
     </div>
 
-    <!-- Main Form Card (Zero section title or description) -->
+    <!-- Card 1: Core Instrument Identity, Value & Validity (3-Per-Row) -->
     <div class="form-card">
       <BaseAlert
         v-if="isLocked"
@@ -438,6 +448,71 @@ const documentsNote = computed(() => {
           :disabled="isLocked"
         />
 
+        <FormSelect
+          v-model="form.supplier_id"
+          label="Supplier"
+          placeholder="Select Supplier"
+          :options="supplierOptions"
+          :searchable="true"
+          :error="fieldErrors.supplier_id"
+          :required="true"
+          :disabled="isLocked"
+          :teleport="true"
+          @update:model-value="clearError('supplier_id')"
+        />
+        <FormSelect
+          v-model="form.currency_id"
+          label="Currency"
+          placeholder="Select Currency"
+          :options="currencyOptions"
+          :required="true"
+          :disabled="isLocked"
+          :teleport="true"
+        />
+        <FormInput
+          :model-value="form.guarantee_amount"
+          type="number"
+          :min="0"
+          :label="`Guarantee Amount (${activeCurrencyCode})`"
+          :error="fieldErrors.guarantee_amount"
+          :required="true"
+          :disabled="isLocked"
+          @update:model-value="handleAmountInput"
+        />
+
+        <FormInput
+          v-model="form.valid_from"
+          type="date"
+          label="Valid From"
+          :error="fieldErrors.valid_from"
+          :required="true"
+          :disabled="isLocked"
+          @update:model-value="clearError('valid_from')"
+        />
+        <FormInput
+          v-model="form.valid_to"
+          type="date"
+          label="Valid To"
+          :error="fieldErrors.valid_to"
+          :required="true"
+          :disabled="isLocked"
+          @update:model-value="clearError('valid_to')"
+        />
+        <FormInput
+          v-model="form.issued_at"
+          type="date"
+          label="Issued Date"
+          :error="fieldErrors.issued_at"
+          :required="true"
+          :disabled="isLocked"
+          @update:model-value="clearError('issued_at')"
+        />
+      </div>
+    </div>
+
+    <!-- Card 2: Secured Obligation & Coverage Parameters (3-Per-Row) -->
+    <div class="form-card">
+      <div class="form-grid-3">
         <FormSelect
           :model-value="form.procurement_contract_id"
           label="Secured Contract"
@@ -481,28 +556,6 @@ const documentsNote = computed(() => {
           :teleport="true"
           @update:model-value="handleBidSelect"
         />
-        <FormSelect
-          v-model="form.supplier_id"
-          label="Supplier"
-          placeholder="Select Supplier"
-          :options="supplierOptions"
-          :searchable="true"
-          :error="fieldErrors.supplier_id"
-          :required="true"
-          :disabled="isLocked"
-          :teleport="true"
-          @update:model-value="clearError('supplier_id')"
-        />
-        <FormSelect
-          v-model="form.currency_id"
-          label="Currency"
-          placeholder="Select Currency"
-          :options="currencyOptions"
-          :required="true"
-          :disabled="isLocked"
-          :teleport="true"
-        />
-
         <FormInput
           :model-value="form.guarantee_percent"
           type="number"
@@ -513,44 +566,6 @@ const documentsNote = computed(() => {
           @update:model-value="handlePercentInput"
         />
         <FormInput
-          :model-value="form.guarantee_amount"
-          type="number"
-          :min="0"
-          :label="`Guarantee Amount (${activeCurrencyCode})`"
-          :error="fieldErrors.guarantee_amount"
-          :required="true"
-          :disabled="isLocked"
-          @update:model-value="handleAmountInput"
-        />
-        <FormInput
-          v-model="form.issued_at"
-          type="date"
-          label="Issued Date"
-          :error="fieldErrors.issued_at"
-          :required="true"
-          :disabled="isLocked"
-          @update:model-value="clearError('issued_at')"
-        />
-
-        <FormInput
-          v-model="form.valid_from"
-          type="date"
-          label="Valid From"
-          :error="fieldErrors.valid_from"
-          :required="true"
-          :disabled="isLocked"
-          @update:model-value="clearError('valid_from')"
-        />
-        <FormInput
-          v-model="form.valid_to"
-          type="date"
-          label="Valid To"
-          :error="fieldErrors.valid_to"
-          :required="true"
-          :disabled="isLocked"
-          @update:model-value="clearError('valid_to')"
-        />
-        <FormInput
           v-model="form.claim_deadline"
           type="date"
           label="Claim Deadline"
@@ -559,13 +574,17 @@ const documentsNote = computed(() => {
           @update:model-value="clearError('claim_deadline')"
         />
       </div>
+    </div>
 
-      <FormTextarea
+    <!-- Release Condition (Required Rich Text) -->
+    <div class="form-card">
+      <FormRichText
         v-model="form.release_condition"
         label="Release Condition"
-        :rows="3"
+        required
+        placeholder=""
+        :max-length="5000"
         :error="fieldErrors.release_condition"
-        :required="true"
         :disabled="isLocked"
         @update:model-value="clearError('release_condition')"
       />
@@ -578,11 +597,7 @@ const documentsNote = computed(() => {
       :default-open="false"
       radius="md"
     >
-      <template #header-right>
-        <span class="collapsible-note">Optional</span>
-      </template>
-
-      <div class="form-grid-2">
+      <div class="form-grid-3">
         <FormInput
           v-model="form.warranty_start_at"
           type="date"
@@ -605,7 +620,7 @@ const documentsNote = computed(() => {
       :default-open="false"
       radius="md"
     >
-      <template #header-right>
+      <template v-if="uploadedFiles.length > 0" #header-right>
         <span class="collapsible-note">{{ documentsNote }}</span>
       </template>
 
@@ -626,7 +641,7 @@ const documentsNote = computed(() => {
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .create-header-bar {

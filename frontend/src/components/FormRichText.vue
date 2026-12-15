@@ -90,9 +90,9 @@ const charCount = ref(0);
 
 const colorPalette = [
   { label: 'Primary Brand Blue', value: '#0B529C' },
-  { label: 'Dark Text', value: '#262626' },
-  { label: 'Secondary Slate', value: '#404040' },
+  { label: 'Dark Text', value: '#404040' },
   { label: 'Muted Tertiary', value: '#737373' },
+  { label: 'Info Sky', value: '#0084D1' },
   { label: 'Success Emerald', value: '#009966' },
   { label: 'Warning Amber', value: '#E17100' },
   { label: 'Error Red', value: '#E7000B' },
@@ -344,7 +344,7 @@ onMounted(() => {
               :disabled="disabled"
               @click="exec('bold')"
             >
-              <span class="font-bold text-[13px]">B</span>
+              <span class="font-bold text-qmt-sm">B</span>
             </button>
 
             <button 
@@ -355,7 +355,7 @@ onMounted(() => {
               :disabled="disabled"
               @click="exec('italic')"
             >
-              <span class="italic text-[13px] font-serif">I</span>
+              <span class="italic text-qmt-sm font-serif">I</span>
             </button>
 
             <button 
@@ -366,7 +366,7 @@ onMounted(() => {
               :disabled="disabled"
               @click="exec('underline')"
             >
-              <span class="underline text-[13px]">U</span>
+              <span class="underline text-qmt-sm">U</span>
             </button>
 
             <button 
@@ -377,7 +377,7 @@ onMounted(() => {
               :disabled="disabled"
               @click="exec('strikeThrough')"
             >
-              <span class="line-through text-[13px]">S</span>
+              <span class="line-through text-qmt-sm">S</span>
             </button>
 
             <button 
@@ -414,7 +414,7 @@ onMounted(() => {
               @click.stop="showColorDropdown = !showColorDropdown; showHeadingDropdown = false; showFontDropdown = false; showAlignDropdown = false;"
             >
               <div class="color-indicator-icon">
-                <span class="font-bold text-[13px]">A</span>
+                <span class="font-bold text-qmt-sm">A</span>
                 <span class="color-underline-bar" :style="{ backgroundColor: activeColor }"></span>
               </div>
               <ChevronDown :size="12" class="dropdown-chevron" />
@@ -527,12 +527,12 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   box-sizing: border-box;
 }
 
 .qmt-rich-text-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -610,7 +610,7 @@ onMounted(() => {
   border-radius: var(--alias-radius-sm, 4px);
   background: transparent;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -622,7 +622,7 @@ onMounted(() => {
 
 .toolbar-dropdown-btn:hover:not(:disabled) {
   background-color: var(--alias-color-background-secondary, #f5f5f5);
-  color: var(--alias-color-text-primary, #262626);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .toolbar-dropdown-btn.icon-only {
@@ -662,7 +662,7 @@ onMounted(() => {
   border-radius: var(--alias-radius-sm, 4px);
   background: transparent;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   width: 100%;
@@ -707,7 +707,7 @@ onMounted(() => {
 
 .toolbar-icon-btn:hover:not(:disabled) {
   background-color: var(--alias-color-background-secondary, #f5f5f5);
-  color: var(--alias-color-text-primary, #262626);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .toolbar-icon-btn.is-active {
@@ -774,7 +774,7 @@ onMounted(() => {
   outline: none;
   font-size: 14px;
   line-height: 24px;
-  color: var(--alias-color-text-primary, #262626);
+  color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   overflow-y: auto;
   flex: 1;

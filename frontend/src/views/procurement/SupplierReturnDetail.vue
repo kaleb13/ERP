@@ -292,13 +292,13 @@ const getLineSettlementBadge = (line: SupplierReturnLineRecord): { label: string
 const getLineRowActions = (line: SupplierReturnLineRecord): DropdownMenuItem[] => [
   {
     key: 'inspect',
-    label: 'Inspect Line',
+    label: 'View',
     icon: Eye,
     onClick: () => openLineInspector(line)
   },
   {
     key: 'open-grn',
-    label: 'Open Source GRN',
+    label: 'Open GRN',
     icon: ExternalLink,
     onClick: () => {
       if (rtv.value) router.push(`/procurement/receipts/${rtv.value.goods_receipt_id}`);
@@ -885,9 +885,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         </template>
       </AppBreadcrumb>
 
-      <div v-if="!showApprovalRail" class="top-actions">
+      <div v-if="!showApprovalRail && operationalMoreMenuItems.length > 0" class="top-actions">
         <BaseDropdownMenu
-          v-if="operationalMoreMenuItems.length > 0"
           :items="operationalMoreMenuItems"
           align="right"
           minWidth="200px"
@@ -904,15 +903,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             </AppButton>
           </template>
         </BaseDropdownMenu>
-
-        <AppButton
-          variant="primary"
-          size="sm"
-          @click="router.push(`/procurement/receipts/${rtv.goods_receipt_id}`)"
-        >
-          <template #icon-left><Receipt :size="15" /></template>
-          Open Source GRN
-        </AppButton>
       </div>
     </div>
 
@@ -1077,7 +1067,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="meta-cell">
               <span class="meta-label">Total Return Value</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(computedReturnValuation, currencyCode) }}
+                <MoneyValue :value="formatCurrency(computedReturnValuation, currencyCode)" />
               </span>
             </div>
             <div class="meta-cell">
@@ -1120,7 +1110,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <span class="card-note tabular-nums">
               {{ rtv.lines.length }} {{ rtv.lines.length === 1 ? 'line' : 'lines' }} ·
               {{ formatNumber(totalReturnedQty) }} units ·
-              {{ formatCurrency(computedReturnValuation, currencyCode) }}
+              <MoneyValue :value="formatCurrency(computedReturnValuation, currencyCode)" />
             </span>
           </div>
 
@@ -1160,19 +1150,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     {{ formatNumber(line.replaced_quantity) }} {{ line.unit }}
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{
-                      line.credited_amount > 0
-                        ? formatCurrency(line.credited_amount, currencyCode)
-                        : '—'
-                    }}
+                    <MoneyValue :value="line.credited_amount > 0 ? formatCurrency(line.credited_amount, currencyCode) : '—'" />
                   </td>
                   <td class="td-num td-amount cell-nowrap tabular-nums">
-                    {{
-                      formatCurrency(
-                        Number(line.returned_quantity || 0) * Number(line.unit_price || 0),
-                        currencyCode
-                      )
-                    }}
+                    <MoneyValue :value="formatCurrency( Number(line.returned_quantity || 0) * Number(line.unit_price || 0), currencyCode )" />
                   </td>
                   <td>
                     <span class="cell-truncate">{{ line.reason || '—' }}</span>
@@ -1472,13 +1453,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="drawer-metric-box">
             <span class="meta-label">Line Return Value</span>
             <span class="drawer-metric-val tabular-nums">
-              {{
-                formatCurrency(
-                  Number(inspectedLine.returned_quantity || 0) *
-                    Number(inspectedLine.unit_price || 0),
-                  currencyCode
-                )
-              }}
+              <MoneyValue :value="formatCurrency( Number(inspectedLine.returned_quantity || 0) * Number(inspectedLine.unit_price || 0), currencyCode )" />
             </span>
           </div>
         </div>
@@ -1495,7 +1470,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Unit Price (PO)</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(inspectedLine.unit_price, currencyCode) }}
+              <MoneyValue :value="formatCurrency(inspectedLine.unit_price, currencyCode)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1513,11 +1488,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="meta-cell">
             <span class="meta-label">Credited Amount</span>
             <span class="meta-value tabular-nums">
-              {{
-                inspectedLine.credited_amount > 0
-                  ? formatCurrency(inspectedLine.credited_amount, currencyCode)
-                  : '—'
-              }}
+              <MoneyValue :value="inspectedLine.credited_amount > 0 ? formatCurrency(inspectedLine.credited_amount, currencyCode) : '—'" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1560,7 +1531,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <span class="cell-primary">{{ draft.item_description }}</span>
             <span class="cell-sub tabular-nums">
               Returned {{ formatNumber(draft.returned_quantity) }} {{ draft.unit }} ·
-              {{ formatCurrency(draft.returned_quantity * draft.unit_price, currencyCode) }}
+              <MoneyValue :value="formatCurrency(draft.returned_quantity * draft.unit_price, currencyCode)" />
             </span>
           </div>
           <div class="settlement-line-grid">
@@ -1601,7 +1572,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .detail-top-bar {
@@ -1724,7 +1695,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1808,9 +1779,9 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1835,7 +1806,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .td-amount {
@@ -1857,7 +1828,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2054,7 +2025,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-metric-val {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

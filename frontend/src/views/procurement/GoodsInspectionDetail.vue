@@ -598,9 +598,8 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
         </template>
       </AppBreadcrumb>
 
-      <div v-if="!showApprovalRail" class="top-actions">
+      <div v-if="!showApprovalRail && operationalMoreMenuItems.length > 0" class="top-actions">
         <BaseDropdownMenu
-          v-if="operationalMoreMenuItems.length > 0"
           :items="operationalMoreMenuItems"
           align="right"
           minWidth="210px"
@@ -611,16 +610,6 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
             </AppButton>
           </template>
         </BaseDropdownMenu>
-
-        <AppButton
-          v-if="inspection.status === 'approved'"
-          variant="primary"
-          size="sm"
-          @click="router.push(`/procurement/receipts/${inspection.goods_receipt_id}`)"
-        >
-          <template #icon-left><Receipt :size="15" /></template>
-          Open Source GRN
-        </AppButton>
       </div>
     </div>
 
@@ -757,7 +746,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
                 {{ formatResultLabel(inspection.overall_result) }}
               </span>
               <span v-if="totalConcessionAmount > 0" class="kv-sub tabular-nums">
-                Concession {{ formatCurrency(totalConcessionAmount, 'ETB') }}
+                Concession <MoneyValue :value="formatCurrency(totalConcessionAmount, 'ETB')" />
               </span>
             </div>
 
@@ -1317,11 +1306,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
             <div class="kv-item">
               <span class="kv-label">Concession Amount</span>
               <span class="kv-value tabular-nums">
-                {{
-                  inspectedLine.concession_amount > 0
-                    ? formatCurrency(inspectedLine.concession_amount, 'ETB')
-                    : '—'
-                }}
+                <MoneyValue :value="inspectedLine.concession_amount > 0 ? formatCurrency(inspectedLine.concession_amount, 'ETB') : '—'" />
               </span>
             </div>
           </div>
@@ -1431,7 +1416,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 
 .table-count-note,
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1467,7 +1452,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1555,7 +1540,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table thead th {
@@ -1587,7 +1572,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -1625,7 +1610,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 
 .cell-tertiary {
   font-size: 14px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-truncate-wide {
@@ -1647,7 +1632,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 .empty-table-cell {
   padding: 28px 24px !important;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

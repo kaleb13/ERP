@@ -640,11 +640,12 @@ export const formatCurrency = (amount?: number | null, currency: string = 'ETB')
   const n = Number(amount ?? 0);
   const safe = Number.isFinite(n) ? n : 0;
   return (
+    `${currency} ` +
     new Intl.NumberFormat('en-US', {
       style: 'decimal',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
-    }).format(safe) + ` ${currency}`
+    }).format(safe)
   );
 };
 

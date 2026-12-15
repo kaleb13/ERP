@@ -264,11 +264,11 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
           >
             <template #title-badge>
               <BaseBadge color="blue" size="sm">
-                +{{ formatMoney(varianceDelta, record.currency_id) }}
+                +<MoneyValue :value="formatMoney(varianceDelta, record.currency_id)" />
               </BaseBadge>
             </template>
             Requested amount exceeds available limit by
-            <strong>{{ formatMoney(varianceDelta, record.currency_id) }}</strong>.
+            <strong><MoneyValue :value="formatMoney(varianceDelta, record.currency_id)" /></strong>.
             <template v-if="record.purchase_requisition_id || record.rfq_id" #button>
               <AppButton
                 variant="secondary-gray"
@@ -296,13 +296,13 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
             <div class="detail-field">
               <span class="detail-label">Requested Amount</span>
               <span class="detail-value">
-                {{ record.requested_amount !== null ? formatMoney(record.requested_amount, record.currency_id) : '—' }}
+                <MoneyValue :value="record.requested_amount !== null ? formatMoney(record.requested_amount, record.currency_id) : '—'" />
               </span>
             </div>
             <div class="detail-field">
               <span class="detail-label">Available / Allowed Limit</span>
               <span class="detail-value">
-                {{ record.available_amount !== null ? formatMoney(record.available_amount, record.currency_id) : '—' }}
+                <MoneyValue :value="record.available_amount !== null ? formatMoney(record.available_amount, record.currency_id) : '—'" />
               </span>
             </div>
             <div class="detail-field">
@@ -395,7 +395,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -430,7 +430,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
 
 .hero-code,
 .hero-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -464,7 +464,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
 }
 
 .meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -551,13 +551,13 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
 }
 
 .delta-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

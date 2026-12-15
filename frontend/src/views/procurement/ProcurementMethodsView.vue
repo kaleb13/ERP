@@ -782,7 +782,7 @@ onUnmounted(() => {
             >
               <td>
                 <span class="table-name-primary">
-                  {{ formatCurrency(band.minimum_amount, band.currency_code) }} to {{ band.maximum_amount !== null ? formatCurrency(band.maximum_amount, band.currency_code) : 'Open Ceiling' }}
+                  <MoneyValue :value="formatCurrency(band.minimum_amount, band.currency_code)" /> to <MoneyValue :value="band.maximum_amount !== null ? formatCurrency(band.maximum_amount, band.currency_code) : 'Open Ceiling'" />
                 </span>
               </td>
               <td>
@@ -833,20 +833,20 @@ onUnmounted(() => {
                   >
                     <button
                       type="button"
-                      class="dropdown-item"
+                      class="dropdown-item qmt-menu-lifecycle"
+                      :class="band.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleBandState(band)"
                     >
                       <Check :size="14" class="dropdown-icon" />
                       <span>{{ band.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-item dropdown-item-danger"
+                      class="dropdown-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDeleteBand(band)"
                     >
                       <Trash2 :size="14" class="dropdown-icon" />
-                      <span>Remove Band</span>
+                      <span>Remove</span>
                     </button>
                   </div>
                 </div>
@@ -1177,7 +1177,7 @@ onUnmounted(() => {
                       @click="openDetailView(row)"
                     >
                       <Eye :size="14" class="dropdown-icon" />
-                      <span>Inspect Specs</span>
+                      <span>View</span>
                     </button>
                     <button
                       type="button"
@@ -1185,20 +1185,21 @@ onUnmounted(() => {
                       @click="() => { openEditModal(row); closeActionMenu(); }"
                     >
                       <Edit2 :size="14" class="dropdown-icon" />
-                      <span>Edit Method</span>
+                      <span>Edit</span>
                     </button>
+                    <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-item"
+                      class="dropdown-item qmt-menu-lifecycle"
+                      :class="row.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
                       @click="handleToggleState(row)"
                     >
                       <Check :size="14" class="dropdown-icon" />
                       <span>{{ row.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                     </button>
-                    <div class="dropdown-divider"></div>
                     <button
                       type="button"
-                      class="dropdown-item dropdown-item-danger"
+                      class="dropdown-item qmt-menu-lifecycle qmt-menu-danger"
                       @click="handleDelete(row)"
                     >
                       <Trash2 :size="14" class="dropdown-icon" />
@@ -1375,7 +1376,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1402,18 +1403,18 @@ onUnmounted(() => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Action Dropdown */
@@ -1465,7 +1466,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1526,7 +1527,7 @@ onUnmounted(() => {
 }
 
 .empty-state-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1563,7 +1564,7 @@ onUnmounted(() => {
 }
 
 .unlimited-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -1607,7 +1608,7 @@ onUnmounted(() => {
 
 .section-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1617,7 +1618,7 @@ onUnmounted(() => {
   margin-top: 2px;
   font-size: 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .detail-badges {
@@ -1627,7 +1628,7 @@ onUnmounted(() => {
 }
 
 .detail-desc-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
@@ -1657,7 +1658,7 @@ onUnmounted(() => {
 }
 
 .meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

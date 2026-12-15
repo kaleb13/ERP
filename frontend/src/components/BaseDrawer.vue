@@ -285,7 +285,7 @@ onUnmounted(() => {
 
 .qmt-drawer__sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.45;
   color: var(--alias-color-text-tertiary, #737373);
 }

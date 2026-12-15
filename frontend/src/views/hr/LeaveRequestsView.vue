@@ -603,17 +603,17 @@ const formatDateRange = (start: string, end: string) => {
                     <div v-if="activeActionMenuId === item.id" class="action-dropdown-popup">
                       <button type="button" class="action-item" @click="goToDetail(item.id)">
                         <Eye :size="13" />
-                        <span>View Details</span>
+                        <span>View</span>
                       </button>
 
                       <template v-if="item.request_state === 'pending'">
                         <button type="button" class="action-item text-green" @click="handleApprove(item)">
                           <Check :size="13" />
-                          <span>Approve Request</span>
+                          <span>Approve</span>
                         </button>
                         <button type="button" class="action-item text-red" @click="handleReject(item)">
                           <X :size="13" />
-                          <span>Reject Request</span>
+                          <span>Reject</span>
                         </button>
                       </template>
                     </div>
@@ -765,7 +765,7 @@ const formatDateRange = (start: string, end: string) => {
   gap: 6px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   padding: 0 16px;
   height: 36px;
@@ -799,7 +799,7 @@ const formatDateRange = (start: string, end: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -854,18 +854,18 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Action Dots */
@@ -920,7 +920,7 @@ const formatDateRange = (start: string, end: string) => {
   padding: 7px 10px;
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 5px;
@@ -945,7 +945,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .empty-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

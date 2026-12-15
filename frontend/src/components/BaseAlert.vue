@@ -118,6 +118,15 @@ const defaultIconComponent = computed(() => {
   box-sizing: border-box;
 }
 
+/* Inside colored alerts, currency prefixes adopt the alert's semantic text color instead of tertiary gray. */
+.qmt-alert--status-info,
+.qmt-alert--status-success,
+.qmt-alert--status-warning,
+.qmt-alert--status-error {
+  --qmt-money-currency-color: inherit;
+  --qmt-money-currency-opacity: 0.82;
+}
+
 .qmt-alert__icon {
   display: inline-flex;
   align-items: center;

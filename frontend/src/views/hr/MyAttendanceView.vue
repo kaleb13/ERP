@@ -583,11 +583,11 @@ const getExceptionTypeLabel = (type: string) => {
                 {{ row.shift_name }}
               </td>
 
-              <td class="td-tertiary font-mono">
+              <td class="td-tertiary tabular-nums">
                 {{ row.first_in_at || '—' }}
               </td>
 
-              <td class="td-tertiary font-mono">
+              <td class="td-tertiary tabular-nums">
                 {{ row.last_out_at || '—' }}
               </td>
 
@@ -670,12 +670,12 @@ const getExceptionTypeLabel = (type: string) => {
                 <span class="anomaly-tag">{{ getExceptionTypeLabel(ex.exception_type) }}</span>
               </td>
 
-              <td class="td-tertiary font-mono">
+              <td class="td-tertiary tabular-nums">
                 {{ ex.actual_first_in ? ex.actual_first_in.slice(0, 5) : '—' }} &rarr; 
                 {{ ex.actual_last_out ? ex.actual_last_out.slice(0, 5) : '[Missing]' }}
               </td>
 
-              <td class="td-tertiary font-mono">
+              <td class="td-tertiary tabular-nums">
                 <span v-if="ex.requested_first_in_at">
                   {{ ex.requested_first_in_at.slice(0, 5) }} &rarr; {{ ex.requested_last_out_at ? ex.requested_last_out_at.slice(0, 5) : '—' }}
                 </span>
@@ -743,7 +743,7 @@ const getExceptionTypeLabel = (type: string) => {
             </div>
             <div class="summary-item">
               <span class="summary-label">Actual Punch Times</span>
-              <span class="summary-val font-mono">
+              <span class="summary-val tabular-nums">
                 Clock In: {{ activeExceptionForJustification.actual_first_in || 'No Punch' }} &bull; 
                 Clock Out: {{ activeExceptionForJustification.actual_last_out || 'No Punch' }}
               </span>
@@ -825,7 +825,7 @@ const getExceptionTypeLabel = (type: string) => {
 
           <div class="audit-block mt-4">
             <h4 class="audit-label">Regularized Punch Times:</h4>
-            <div class="font-mono text-sm text-neutral-700">
+            <div class="tabular-nums text-sm text-neutral-700">
               Clock In: <strong>{{ inspectingException.requested_first_in_at || '—' }}</strong> &bull; 
               Clock Out: <strong>{{ inspectingException.requested_last_out_at || '—' }}</strong>
             </div>
@@ -891,7 +891,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .context-meta {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -903,7 +903,7 @@ const getExceptionTypeLabel = (type: string) => {
 .month-select {
   height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -972,7 +972,7 @@ const getExceptionTypeLabel = (type: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid #f8fafc;
 }
 
@@ -983,22 +983,22 @@ const getExceptionTypeLabel = (type: string) => {
 
 .cell-date-main {
   display: block;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
-.font-mono {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .ot-text {
@@ -1045,7 +1045,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 30px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -1065,7 +1065,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 30px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1083,10 +1083,11 @@ const getExceptionTypeLabel = (type: string) => {
   inset: 0;
   background: rgba(15, 23, 42, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 9999;
   backdrop-filter: blur(2px);
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .modal-dialog {
@@ -1098,6 +1099,7 @@ const getExceptionTypeLabel = (type: string) => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
 }
 
 .modal-header-clean {
@@ -1145,7 +1147,7 @@ const getExceptionTypeLabel = (type: string) => {
 .summary-item {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .summary-label {
@@ -1173,7 +1175,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1190,7 +1192,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 38px;
   padding: 0 18px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -1220,14 +1222,14 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .audit-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .audit-card-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   padding: 10px 14px;
   border-radius: 8px;

@@ -306,27 +306,6 @@ const budgetLineBreaches = computed(() => {
   return breaches;
 });
 
-const getRowBudgetAlert = (row: PlanLineDraft): { status: 'warning' | 'info'; title: string; badge: string; desc: string } | null => {
-  const rowAmt = (Number(row.planned_quantity) || 0) * (Number(row.estimated_unit_price) || 0);
-  if (row.budget_line_id) {
-    const ceiling = getBudgetLineCeiling(row.budget_line_id);
-    if (ceiling !== null) {
-      const totalForBl = planLines.value
-        .filter((l) => l.budget_line_id === row.budget_line_id)
-        .reduce((s, l) => s + (Number(l.planned_quantity) || 0) * (Number(l.estimated_unit_price) || 0), 0);
-      if (totalForBl > ceiling) {
-        return {
-          status: 'warning',
-          title: 'Budget Line Ceiling Exceeded',
-          badge: `+${formatCurrencyETB(totalForBl - ceiling, form.value.currency_id)} Over`,
-          desc: `Planned spend charged to ${row.budget_line_id} totals ${formatCurrencyETB(totalForBl, form.value.currency_id)} against available allocation ${formatCurrencyETB(ceiling, form.value.currency_id)} (this line: ${formatCurrencyETB(rowAmt, form.value.currency_id)}).`
-        };
-      }
-    }
-  }
-  return null;
-};
-
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   const label = isReviseMode.value
     ? `Raise Revision (${form.value.plan_number})`
@@ -869,7 +848,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
         >
           <template #title-badge>
             <BaseBadge color="warning" size="sm">
-              +{{ formatCurrencyETB(linkedBudgetExcess, form.value.currency_id) }} Over
+              +<MoneyValue :value="formatCurrencyETB(linkedBudgetExcess, form.value.currency_id)" /> Over
             </BaseBadge>
           </template>
         </BaseAlert>
@@ -918,7 +897,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             </AppButton>
             <div class="total-badge-box">
               <span class="total-label">Estimated Total:</span>
-              <span class="total-value">{{ formatCurrencyETB(totalPlannedAmount, form.currency_id) }}</span>
+              <span class="total-value"><MoneyValue :value="formatCurrencyETB(totalPlannedAmount, form.currency_id)" /></span>
               <BaseBadge
                 v-if="isOverLinkedBudget || budgetLineBreaches.length > 0"
                 color="warning"
@@ -950,7 +929,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           >
             <template #title-badge>
               <BaseBadge color="warning" size="sm">
-                +{{ formatCurrencyETB(linkedBudgetExcess, form.currency_id) }} Over
+                +<MoneyValue :value="formatCurrencyETB(linkedBudgetExcess, form.currency_id)" /> Over
               </BaseBadge>
             </template>
           </BaseAlert>
@@ -964,7 +943,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           >
             <template #title-badge>
               <BaseBadge color="warning" size="sm">
-                +{{ formatCurrencyETB(budgetLineBreaches[0].excess, form.currency_id) }} Over
+                +<MoneyValue :value="formatCurrencyETB(budgetLineBreaches[0].excess, form.currency_id)" /> Over
               </BaseBadge>
             </template>
           </BaseAlert>
@@ -1073,20 +1052,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
                 />
               </div>
 
-              <BaseAlert
-                v-if="getRowBudgetAlert(row)"
-                type="subtle"
-                :status="getRowBudgetAlert(row)!.status"
-                :title="getRowBudgetAlert(row)!.title"
-                :description="getRowBudgetAlert(row)!.desc"
-              >
-                <template #title-badge>
-                  <BaseBadge :color="getRowBudgetAlert(row)!.status === 'warning' ? 'warning' : 'blue'" size="sm">
-                    {{ getRowBudgetAlert(row)!.badge }}
-                  </BaseBadge>
-                </template>
-              </BaseAlert>
-
               <div class="form-grid-2">
                 <FormSelect
                   v-model="row.cost_center_dimension_id"
@@ -1107,7 +1072,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
               <FormTextarea
                 v-model="row.description"
                 label="Item Description"
-                placeholder="Specification or free-text item description..."
                 hint="Required when no catalogued product is selected."
                 :rows="3"
                 :required="!row.product_id"
@@ -1269,7 +1233,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1284,14 +1248,14 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  padding: 6px 12px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .total-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

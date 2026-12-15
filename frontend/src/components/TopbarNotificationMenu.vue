@@ -649,7 +649,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
   box-sizing: border-box;
 }
 
@@ -667,7 +667,7 @@ onUnmounted(() => {
   font-size: 20px;
   font-weight: 600;
   line-height: 30px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
 }
@@ -697,10 +697,10 @@ onUnmounted(() => {
   padding: var(--alias-spacing-md, 8px) var(--alias-spacing-xl, 16px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   line-height: 16px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: var(--alias-color-text-secondary, #404040);
 }

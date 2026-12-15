@@ -282,13 +282,13 @@ const getRowActionItems = (row: InvoiceMatchRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/invoice-matches/${row.id}`)
     },
     {
       key: 'invoice',
-      label: 'Open Supplier Invoice',
+      label: 'Open Invoice',
       icon: Receipt,
       onClick: () => router.push(`/procurement/invoices/${row.supplier_invoice_reference_id}`)
     }
@@ -297,7 +297,7 @@ const getRowActionItems = (row: InvoiceMatchRecord): DropdownMenuItem[] => {
   if (canPrepareHandover(row)) {
     items.push({
       key: 'handover',
-      label: 'Prepare AP Handover',
+      label: 'AP Handover',
       icon: Send,
       onClick: () => {
         const res = queueApHandoverFromMatch(row.id);
@@ -316,7 +316,7 @@ const getRowActionItems = (row: InvoiceMatchRecord): DropdownMenuItem[] => {
       { key: 'div-del', label: '', divider: true },
       {
         key: 'delete',
-        label: 'Delete Match Run',
+        label: 'Delete',
         icon: Trash2,
         destructive: true,
         onClick: () => handleDeleteRow(row)
@@ -617,7 +617,7 @@ const submitRunMatch = () => {
 
             <td v-if="isColVisible('total_variance_amount')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(row.total_variance_amount, 'ETB') }}
+                <MoneyValue :value="formatCurrency(row.total_variance_amount, 'ETB')" />
               </span>
             </td>
 
@@ -635,13 +635,13 @@ const submitRunMatch = () => {
 
             <td v-if="isColVisible('po_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(row.po_amount, 'ETB') }}
+                <MoneyValue :value="formatCurrency(row.po_amount, 'ETB')" />
               </span>
             </td>
 
             <td v-if="isColVisible('invoiced_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(row.invoiced_amount, 'ETB') }}
+                <MoneyValue :value="formatCurrency(row.invoiced_amount, 'ETB')" />
               </span>
             </td>
 
@@ -786,9 +786,9 @@ const submitRunMatch = () => {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -819,7 +819,7 @@ const submitRunMatch = () => {
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -850,7 +850,7 @@ const submitRunMatch = () => {
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -861,12 +861,12 @@ const submitRunMatch = () => {
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -946,7 +946,7 @@ const submitRunMatch = () => {
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

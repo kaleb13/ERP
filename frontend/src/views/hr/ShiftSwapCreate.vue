@@ -339,12 +339,12 @@ const handleRequest = () => {
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
-  color: var(--alias-color-text-primary, #404040);
+  color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .section-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -378,7 +378,7 @@ const handleRequest = () => {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -404,7 +404,7 @@ const handleRequest = () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: var(--alias-radius-lg, 8px);
   font-size: 14px;
-  color: var(--alias-color-text-primary, #404040);
+  color: var(--alias-color-text-secondary, #404040);
   outline: none;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);

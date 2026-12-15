@@ -281,7 +281,7 @@ onUnmounted(() => {
   padding: var(--qmt-pagination-card-padding-top, 12px) var(--qmt-pagination-card-padding-x, 24px) var(--qmt-pagination-card-padding-bottom, 16px) var(--qmt-pagination-card-padding-x, 24px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top: 1px solid var(--qmt-pagination-border, #e5e5e5);
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
   box-sizing: border-box;
   width: 100%;
 }

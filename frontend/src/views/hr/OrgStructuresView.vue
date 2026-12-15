@@ -1900,7 +1900,7 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: 13px;
   color: var(--alias-color-text-secondary, #404040);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
 }
 

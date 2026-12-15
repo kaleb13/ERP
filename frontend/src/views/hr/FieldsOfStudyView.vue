@@ -817,7 +817,7 @@ onUnmounted(() => {
   gap: 8px;
   height: 38px;
   padding: 0 10px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   min-width: 260px;
@@ -1010,7 +1010,7 @@ onUnmounted(() => {
 
 /* Tertiary Plain Text (Rule 9.5 & 9.6: Anti-Badge Standard) */
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 

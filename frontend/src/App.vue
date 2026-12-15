@@ -60,7 +60,7 @@ body {
 }
 
 body {
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
   -webkit-font-smoothing: antialiased;

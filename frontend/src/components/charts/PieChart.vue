@@ -325,7 +325,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 
 .qmt-chart-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
@@ -411,7 +411,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   justify-content: center;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
@@ -427,7 +427,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 .qmt-chart-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .qmt-chart-table thead th {
@@ -452,7 +452,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 
 .qmt-chart-table th.is-num,
 .qmt-chart-table td.is-num {
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 </style>

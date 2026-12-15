@@ -230,16 +230,16 @@ watch(
 </template>
 
 <style scoped>
-/* BACKDROP */
+/* BACKDROP — Common Top-Anchored Working Modal Standard */
 .quick-modal-backdrop {
   position: fixed;
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(3px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
   z-index: 9999;
   user-select: none;
 }
@@ -251,7 +251,7 @@ watch(
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 40px);
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   width: 100%;
   overflow: hidden;
   animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -268,6 +268,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--alias-spacing-xl, 16px);
+  flex-shrink: 0;
 }
 
 .modal-header-left {
@@ -287,7 +288,7 @@ watch(
   font-size: 18px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   margin: 0;
   line-height: 1.25;
 }
@@ -316,7 +317,8 @@ watch(
 .quick-modal-body {
   padding: var(--alias-spacing-2xl, 20px) var(--alias-spacing-3xl, 24px);
   overflow-y: auto;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* FOOTER */
@@ -328,6 +330,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--alias-spacing-xl, 16px);
+  flex-shrink: 0;
 }
 
 .footer-left {
@@ -381,7 +384,7 @@ watch(
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -410,11 +413,11 @@ watch(
 @keyframes modalPop {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(6px);
+    transform: translateY(-8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -138,6 +138,9 @@ const badgeClasses = computed(() => [
   --_badge-border: transparent;
   --_badge-radius: var(--qmt-badge-radius-pill);
   --_badge-gap: var(--qmt-badge-gap-icon);
+  /* Inside colored badges, currency prefixes adopt the badge's semantic color instead of tertiary gray. */
+  --qmt-money-currency-color: inherit;
+  --qmt-money-currency-opacity: 0.82;
 
   display: inline-flex;
   align-items: center;
@@ -154,6 +157,11 @@ const badgeClasses = computed(() => [
   line-height: var(--qmt-alias-line-height-xs);
   box-sizing: border-box;
   flex-shrink: 0;
+}
+
+.qmt-badge--color-gray {
+  --qmt-money-currency-color: var(--alias-color-text-tertiary, #737373);
+  --qmt-money-currency-opacity: 1;
 }
 
 /* Sizes (QMT Figma Badge 3345:21147) */

@@ -764,7 +764,7 @@ const shiftSelectOptions = [
   font-size: 13px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: border-color 0.15s;

@@ -273,7 +273,7 @@ watch(
   width: 100%;
   position: relative;
   min-width: 0;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .qmt-tabs-container.has-bottom-border {
@@ -301,7 +301,7 @@ watch(
 
 .qmt-tab-scroll-btn:hover {
   background-color: var(--alias-color-background-hover, #f5f5f5);
-  color: var(--alias-color-text-primary, #262626);
+  color: var(--alias-color-text-secondary, #404040);
   border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
@@ -475,12 +475,12 @@ watch(
 
 /* Text Badges */
 .qmt-tab-text-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 9999px;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 .badge-variant-primary {

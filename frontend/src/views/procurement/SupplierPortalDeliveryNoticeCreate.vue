@@ -258,7 +258,16 @@ const dnLineColumns = computed<DynamicTableColumn[]>(() => [
     type: 'number',
     width: '145px',
     min: 0,
-    max: (row) => (typeof row.remaining_qty === 'number' ? row.remaining_qty : undefined)
+    max: (row) => (typeof row.remaining_qty === 'number' ? row.remaining_qty : undefined),
+    error: (row) => {
+      if (typeof row.remaining_qty === 'number' && Number(row.announced_qty || 0) > row.remaining_qty) {
+        return `Max remaining: ${row.remaining_qty} ${row.uom || ''}`.trim();
+      }
+      if (fieldErrors.value.lines && Number(row.announced_qty || 0) <= 0) {
+        return 'Enter quantity > 0';
+      }
+      return undefined;
+    }
   },
   { key: 'uom', label: 'Unit', type: activePo.value ? 'readonly' : 'text', width: '95px' },
   { key: 'batch_number', label: 'Batch', type: 'text', width: '145px' },
@@ -531,15 +540,21 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
     <!-- TAB 2: ANNOUNCED ITEMS -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
       <div class="clean-card lines-card-body">
+        <div class="subtable-header-row">
+          <div class="subtable-heading">
+            <h3 class="subtable-title">Announced Delivery Lines</h3>
+            <p class="subtable-subtitle">
+              Confirm quantities shipping on this delivery notice alongside lot, batch, and expiry details.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Delivery Lines</span>
+            <span class="subtable-stat-value tabular-nums">{{ dnLines.length }}</span>
+          </div>
+        </div>
+
         <BaseAlert
-          v-if="fieldErrors.lines"
-          type="subtle"
-          status="error"
-          title="Check announced quantities"
-          :description="fieldErrors.lines"
-        />
-        <BaseAlert
-          v-else-if="activePo"
+          v-if="activePo"
           type="subtle"
           status="info"
           title="Lines loaded from order"
@@ -575,6 +590,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
                 type="number"
                 :min="0"
                 :max="typeof row.remaining_qty === 'number' ? row.remaining_qty : undefined"
+                :error="typeof row.remaining_qty === 'number' && Number(row.announced_qty || 0) > row.remaining_qty ? `Exceeds remaining undelivered (${row.remaining_qty} ${row.uom || ''})`.trim() : ''"
               />
               <FormInput
                 v-model="row.uom"
@@ -652,6 +668,57 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .form-grid-3 {

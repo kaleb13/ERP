@@ -80,9 +80,12 @@
       - **Header**: Section title **`Activity Log`** (or contextual log title — avoid "Recent Activity" when entries span older history) on the left (`20px` SemiBold `#404040`); secondary icon-only Filter button (`Filter`) and 3-dot `MoreVertical` button (`gap: 8px`) on the right, both opening the authoritative **`BaseDropdownMenu`** component (omit date/period dropdowns unless explicitly required).
       - **Progress Track**: Per-row aligned `5px × 5px` circular `Dot` (**`#404040` `icon-secondary`** for the current / most recent entry; **`#737373` `icon-tertiary`** for previous / older entries — NEVER brand blue `#0B529C`) separated by `8px` gaps from `1px` `#E5E5E5` vertical connector lines stretching dynamically per row.
       - **Activity Rows**: `16px` Regular/Medium `#737373` (`tertiary`) text with any secondary action button (`<AppButton variant="secondary-gray" size="sm">`, e.g., `See Change Preview` or `Open ... Document`) placed **inline right after the last word of the text** (`display: inline-flex; vertical-align: middle; margin-left: 10px;` inside `<p>` — never dropped onto a new line below wrapped text) and **hidden by default (`opacity: 0; pointer-events: none;`), revealed only on row hover or keyboard `:focus-within`**.
-  - **Single-Line Table Columns Standard**:
+  - **Single-Line Table Columns & Table Text Color Standard**:
     - Supporting 2-line text (primary label + secondary subtitle/description) is recommended **only for the first lead/identity column** (e.g. `Plan` or `Item / Description`).
     - All subsequent data columns (`Category`, `Coverage Window`, `Planned Qty`, `Est. Amount`, etc.) MUST display **single-line values only** to keep tables clean and scannable.
+    - **Table Cell Text Color Law**: **ALL main/primary text across EVERY table column (`<td>`)** uses **Secondary (`#404040` / `var(--alias-color-text-secondary)`)** — NEVER make standard data columns Tertiary (`#737373`). **Tertiary (`#737373` / `var(--alias-color-text-tertiary)`)** inside table cells is strictly reserved for **second-line stacked subtitles below primary cell text** (such as codes, emails, or supporting line descriptions), `<MoneyValue />` currency prefixes, and empty-table placeholder rows.
+  - **Search Input Surface Standard (`background-primary`)**:
+    - Search inputs inside the **top header bar** (`DashboardLayout.vue` `.search-wrap`) and **inside data tables / table toolbars** (`BaseTable.vue` `.search-box-input`, `DynamicSubTable.vue` `.catalog-search-input`, and custom table filter toolbars) MUST use **`background-primary` (`var(--alias-color-background-primary, #fafafa)`)**, never white (`#ffffff`).
   - **Detail Page Status vs. Approval Workflow**:
     - Do NOT add standalone "Approval Workflow" cards or floating `Close Plan` / `Cancel Plan` buttons onto detail pages when approval is represented by the status badge on the dossier header card.
   - **Approval Workflow Sidebar Rail & Focus Icon Standard (`ApprovalWorkflowRail` — Figma `7009:114669`, `9066:90379`, `10944:42263`)**:
@@ -455,8 +458,8 @@ Every desktop screen in Figma MUST be constructed using the authoritative layout
    - **Width**: **1156px** (`1440px - 284px = 1156px` when expanded) or **1372px** (`1440px - 68px = 1372px` when collapsed).
    - **Height**: **86px** (`h-[86px]`), `px-24px py-20px`, background `#FFFFFF`, bottom border `1px solid #E5E5E5`.
    - Left: Sidebar toggle button (`40px × 40px`, `rounded-20px`, `bg-[#F5F5F5]`, with `sidebar open` icon `20px`).
-   - Center: Global Search input: **width 562px**, **height 40px**, fully rounded pill (`rounded-[9999px]`), with search icon (`20px`), placeholder "Search Everything...", and shortcut badge `⌘K` (`20px` height, `px-4px py-3px`, `rounded-6px`, border `#E5E5E5`, bg `#FAFAFA`).
-   - Right: Circular action buttons (`40px × 40px`, `rounded-[9999px]`, `bg-white`): Maximize icon, Dark/Light mode Moon icon, Translate icon, Notification Bell with red counter badge (`13px`, `bg-[#E7000B]`). Followed by vertical divider (`25px` height) and User Profile capsule (`32px` circular avatar, user name "Marta Tadesse" `#404040`, dropdown chevron).
+   - Center: Global Search input: **width 562px**, **height 40px**, fully rounded pill (`rounded-[9999px]`), **`background-primary` (`#FAFAFA` / `var(--alias-color-background-primary)`)**, with search icon (`20px`), placeholder "Search Everything...", and shortcut badge `⌘K` (`20px` height, `px-5px`, `rounded-6px`, border `#E5E5E5`, bg `#FFFFFF`).
+   - Right: 7-item utility strip (`MessageCircleQuestion` Help & Guided Tour with unread blue dot, `Maximize`/`Minimize` Fullscreen, `Moon`/`Sun` Theme, `Contrast` High-Contrast toggle, USA / Ethiopian flag + `English`/`Amharic` Language selector, `CalendarDays` with `GC`/`EC` pill badge, and `Bell` Notification menu with red unread counter badge), followed by vertical divider (`25px` height) and User Profile capsule (`32px` circular avatar, user name "Marta Tadesse" `#404040`, dropdown chevron).
 4. **Main Content Container (Canvas Area)**:
    - Position & Padding: Sits directly in the remaining canvas area with **24px horizontal and vertical padding** (`left: calc(16.67% + 63px)` / `top: 107px`, width **1108px** inside 1156px).
    - Gap: **24px** vertical stack between breadcrumbs, metric cards, and table cards (`gap: 24px`).
@@ -467,7 +470,7 @@ Every desktop screen in Figma MUST be constructed using the authoritative layout
    - Container: `bg-white`, border `1px solid #E5E5E5` / `#E9EAEB`, `rounded-[12px]`, shadow `0px 1px 3px rgba(10,13,18,0.1)`. Full width of content area (`100%`).
    - Card Title Block: `px-24px py-16px`. Title 20px semi-bold (`#404040`), subtitle 14px regular (`#737373`).
    - Top Filter Bar (`Table Top Filter Section`): `pt-20px pb-19px px-24px`.
-     - **Search Input**: **width 400px**, **height 44px**, `rounded-8px`, border `1px solid #D5D7DA`, search icon `20px`.
+     - **Search Input**: **width 400px**, **height 40px–44px**, `rounded-8px`, **`background-primary` (`#FAFAFA` / `var(--alias-color-background-primary)`)**, border `1px solid #E5E5E5`, search icon `16px–20px`.
      - **Filter Button**: **height 44px**, `px-18px py-10px`, `rounded-8px`, `secondary-gray` (`#FFFFFF`, border `#D9D9D9`), bold Filter icon (`20px`, `stroke-width="2.5"`).
      - **Sort Button**: **height 44px**, `px-12px py-10px`, `rounded-8px`, `secondary-gray` (`#FFFFFF`, border `#D9D9D9`), bold Sort icon (`20px`, `stroke-width="2.5"`).
      - **Column Toggle**: **height 44px**, **width 44px** (`p-10px`), `rounded-8px`, border `1px solid #D5D7DA`, icon `<IconColumnSolid>` `20px`.

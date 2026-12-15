@@ -321,16 +321,14 @@ export const initialApprovalDelegations: ApprovalDelegationRecord[] = [
 export const approvalDelegationsStore = ref<ApprovalDelegationRecord[]>([...initialApprovalDelegations]);
 
 // ─── Helpers ───
-export const formatDelegationCurrency = (amount: number | null): string => {
+export const formatDelegationCurrency = (amount: number | null, currency = 'ETB'): string => {
   if (amount === null || amount === undefined) {
     return 'Full Authority (No Ceiling)';
   }
-  return new Intl.NumberFormat('en-ET', {
-    style: 'currency',
-    currency: 'ETB',
+  return `${currency} ${amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  }).format(amount);
+  })}`;
 };
 
 export const getDelegationTypeLabel = (type: DelegationType): string => {

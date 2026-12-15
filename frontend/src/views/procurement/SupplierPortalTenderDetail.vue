@@ -893,7 +893,7 @@ const quoteLineColumns = computed<DynamicTableColumn[]>(() => {
     cols.push({
       key: 'is_alternative',
       label: 'Alternative',
-      type: 'switch',
+      type: 'checkbox',
       width: '108px',
       modalLabel: 'Alternative',
       modalDescription: 'Mark this line as an alternative model or variant offered instead of the base specification.'
@@ -1673,9 +1673,9 @@ const submitDirectQuotation = () => {
                         </div>
                       </td>
                       <td class="td-right">{{ ql.quoted_quantity }} {{ ql.measurement_id || 'pcs' }}</td>
-                      <td class="td-right">{{ formatMoney(ql.unit_price, myQuotation.currency_id) }}</td>
+                      <td class="td-right"><MoneyValue :value="formatMoney(ql.unit_price, myQuotation.currency_id)" /></td>
                       <td class="td-right">{{ ql.discount_percent ? `${ql.discount_percent}%` : '—' }}</td>
-                      <td class="td-right"><span class="numeric-cell">{{ formatMoney(ql.line_total, myQuotation.currency_id) }}</span></td>
+                      <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(ql.line_total, myQuotation.currency_id)" /></span></td>
                     </tr>
                   </tbody>
                 </table>
@@ -1809,17 +1809,17 @@ const submitDirectQuotation = () => {
               <div class="quote-submit-bar">
                 <div class="quote-totals-breakdown">
                   <span class="quote-breakdown-item">
-                    Subtotal: <strong>{{ formatMoney(directQuoteSubtotal, quoteForm.currency_id) }}</strong>
+                    Subtotal: <strong><MoneyValue :value="formatMoney(directQuoteSubtotal, quoteForm.currency_id)" /></strong>
                   </span>
                   <span v-if="directQuoteDiscount > 0" class="quote-breakdown-item">
-                    Discount: <strong>-{{ formatMoney(directQuoteDiscount, quoteForm.currency_id) }}</strong>
+                    Discount: <strong>-<MoneyValue :value="formatMoney(directQuoteDiscount, quoteForm.currency_id)" /></strong>
                   </span>
                   <span v-if="directQuoteTax > 0" class="quote-breakdown-item">
-                    Tax: <strong>{{ formatMoney(directQuoteTax, quoteForm.currency_id) }}</strong>
+                    Tax: <strong><MoneyValue :value="formatMoney(directQuoteTax, quoteForm.currency_id)" /></strong>
                   </span>
                   <span class="quote-total-summary">
                     <span class="quote-total-label">Total Offer:</span>
-                    <span class="quote-total-val">{{ formatMoney(directQuoteTotal, quoteForm.currency_id) }}</span>
+                    <span class="quote-total-val"><MoneyValue :value="formatMoney(directQuoteTotal, quoteForm.currency_id)" /></span>
                   </span>
                 </div>
                 <AppButton variant="primary" size="md" @click="submitDirectQuotation">
@@ -2108,7 +2108,7 @@ const submitDirectQuotation = () => {
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2134,7 +2134,7 @@ const submitDirectQuotation = () => {
 
 .hero-title {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2144,7 +2144,7 @@ const submitDirectQuotation = () => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .meta-inline {
@@ -2205,7 +2205,7 @@ const submitDirectQuotation = () => {
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2279,7 +2279,7 @@ const submitDirectQuotation = () => {
 .erp-table td {
   padding: 14px 16px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   vertical-align: middle;
 }
 
@@ -2291,12 +2291,12 @@ const submitDirectQuotation = () => {
 .td-seq {
   width: 52px;
   text-align: center;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .th-actions,
@@ -2316,10 +2316,14 @@ const submitDirectQuotation = () => {
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.cell-sub,
-.cell-muted {
-  font-size: 12.5px;
+.cell-sub {
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.cell-muted {
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .numeric-cell {
@@ -2329,7 +2333,7 @@ const submitDirectQuotation = () => {
 }
 
 .hash-code {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -2342,7 +2346,7 @@ const submitDirectQuotation = () => {
   padding: 36px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .terms-grid {
@@ -2372,7 +2376,7 @@ const submitDirectQuotation = () => {
 }
 
 .term-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.45;
@@ -2411,7 +2415,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-seq {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2455,10 +2459,10 @@ const submitDirectQuotation = () => {
 }
 
 .clar-box-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2468,7 +2472,7 @@ const submitDirectQuotation = () => {
 
 .clar-text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2561,7 +2565,7 @@ const submitDirectQuotation = () => {
 }
 
 .quote-breakdown-item {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
 }
@@ -2578,7 +2582,7 @@ const submitDirectQuotation = () => {
 }
 
 .quote-total-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2623,14 +2627,14 @@ const submitDirectQuotation = () => {
 
 .outcome-waiting-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .outcome-waiting-desc {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2753,7 +2757,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-thread-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -2762,7 +2766,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-thread-count {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2804,7 +2808,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-chat-header-name {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2850,7 +2854,7 @@ const submitDirectQuotation = () => {
 
 .clar-empty-sub {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2908,19 +2912,19 @@ const submitDirectQuotation = () => {
 }
 
 .clar-bubble-sender {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-bubble-time {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .clar-bubble-body {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }

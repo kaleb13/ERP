@@ -519,7 +519,7 @@ const handleSaveCommittee = () => {
                   <input 
                     type="date" 
                     v-model="row.start_date" 
-                    class="child-inline-input font-mono"
+                    class="child-inline-input tabular-nums"
                     required
                   />
                 </td>
@@ -529,7 +529,7 @@ const handleSaveCommittee = () => {
                   <input 
                     type="date" 
                     v-model="row.end_date" 
-                    class="child-inline-input font-mono"
+                    class="child-inline-input tabular-nums"
                   />
                 </td>
 
@@ -617,7 +617,7 @@ const handleSaveCommittee = () => {
                   <input 
                     type="date" 
                     v-model="activeRowData.start_date" 
-                    class="gc-date-input font-mono" 
+                    class="gc-date-input tabular-nums" 
                     required 
                   />
                   <span class="gc-pill-tag">GC</span>
@@ -632,7 +632,7 @@ const handleSaveCommittee = () => {
                   <input 
                     type="date" 
                     v-model="activeRowData.end_date" 
-                    class="gc-date-input font-mono" 
+                    class="gc-date-input tabular-nums" 
                   />
                   <span class="gc-pill-tag">GC</span>
                 </div>
@@ -747,7 +747,7 @@ const handleSaveCommittee = () => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -765,7 +765,7 @@ const handleSaveCommittee = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -817,7 +817,7 @@ const handleSaveCommittee = () => {
 }
 
 .card-section-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -845,7 +845,7 @@ const handleSaveCommittee = () => {
 }
 
 .gc-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -873,7 +873,7 @@ const handleSaveCommittee = () => {
   padding: 0 42px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -888,7 +888,7 @@ const handleSaveCommittee = () => {
   right: 8px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -896,7 +896,7 @@ const handleSaveCommittee = () => {
 }
 
 .gc-hint-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -981,7 +981,7 @@ const handleSaveCommittee = () => {
 .child-td-empty {
   padding: 34px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1003,7 +1003,7 @@ const handleSaveCommittee = () => {
 
 .child-td {
   padding: 4px 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1022,7 +1022,7 @@ const handleSaveCommittee = () => {
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .child-td-col-icon {
@@ -1070,7 +1070,7 @@ const handleSaveCommittee = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1093,7 +1093,7 @@ const handleSaveCommittee = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1159,7 +1159,7 @@ const handleSaveCommittee = () => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1180,9 +1180,9 @@ const handleSaveCommittee = () => {
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .row-modal-container {
@@ -1190,7 +1190,7 @@ const handleSaveCommittee = () => {
   border-radius: 16px;
   width: 100%;
   max-width: 720px;
-  max-height: 88vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
@@ -1219,7 +1219,7 @@ const handleSaveCommittee = () => {
 
 .row-modal-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1263,14 +1263,14 @@ const handleSaveCommittee = () => {
 }
 
 .modal-form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -1300,7 +1300,7 @@ const handleSaveCommittee = () => {
 .modal-form-input {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1316,7 +1316,7 @@ const handleSaveCommittee = () => {
 .modal-form-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1332,7 +1332,7 @@ const handleSaveCommittee = () => {
 
 .modal-form-textarea {
   padding: 8px 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1363,7 +1363,7 @@ const handleSaveCommittee = () => {
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1409,7 +1409,7 @@ const handleSaveCommittee = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

@@ -478,13 +478,13 @@ const openEditBandSet = (row: RatingBandRecord) => {
 const getCriterionActions = (row: SupplierKpiGroupRecord): DropdownMenuItem[] => [
   {
     key: 'edit-group',
-    label: 'Edit KPI Group',
+    label: 'Edit',
     icon: Edit2,
     onClick: () => openEditCriteriaSet(row)
   },
   {
     key: 'set-default',
-    label: 'Set as Default Group',
+    label: 'Set Default',
     icon: Check,
     disabled: row.is_default || row.state !== 'active',
     onClick: () => {
@@ -534,7 +534,7 @@ const getCriterionActions = (row: SupplierKpiGroupRecord): DropdownMenuItem[] =>
 const getBandActions = (row: RatingBandRecord): DropdownMenuItem[] => [
   {
     key: 'edit-set',
-    label: 'Edit Band Set',
+    label: 'Edit',
     icon: Edit2,
     onClick: () => openEditBandSet(row)
   },
@@ -1022,8 +1022,8 @@ const categoryFilterOptions = [
 }
 
 .cell-muted {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-action-dots {

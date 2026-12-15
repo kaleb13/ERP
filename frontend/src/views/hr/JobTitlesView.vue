@@ -479,7 +479,7 @@ onUnmounted(() => {
                   </div>
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ item.name }}</span>
-                    <span class="table-code-subtext font-mono">{{ item.code }}</span>
+                    <span class="table-code-subtext tabular-nums">{{ item.code }}</span>
                   </div>
                 </div>
               </td>
@@ -531,7 +531,7 @@ onUnmounted(() => {
                   <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
                     <button type="button" class="menu-item" @click="router.push(`/hr/job-positions?title=${item.name}`)">
                       <Briefcase :size="14" />
-                      <span>View Position Seats</span>
+                      <span>Positions</span>
                     </button>
                     <button 
                       type="button" 
@@ -548,7 +548,7 @@ onUnmounted(() => {
                       @click="jobTitles = jobTitles.filter(t => t.id !== item.id); showToast(`Deleted title ${item.code}`); closeActionMenu();"
                     >
                       <Trash2 :size="14" />
-                      <span>Delete Title</span>
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -653,7 +653,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -720,7 +720,7 @@ onUnmounted(() => {
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   vertical-align: middle;
 }
 
@@ -751,20 +751,20 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary Color for primary entity name */
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for code subtext */
 }
 
 /* Tertiary text color for all subsequent columns */
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Action 3-dots Menu */
@@ -820,7 +820,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
@@ -857,7 +857,7 @@ onUnmounted(() => {
 }
 
 .empty-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

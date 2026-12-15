@@ -103,6 +103,7 @@ const hasHeroAlerts = computed(() =>
       ((invoice.value.status === 'returned_to_supplier' && invoice.value.return_reason) ||
         (invoice.value.status === 'cancelled' && invoice.value.cancellation_reason) ||
         linkedHandover.value ||
+        latestActiveMatch.value ||
         tinMismatchWarning.value)
   )
 );
@@ -343,15 +344,6 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #icon-left><GitCompare :size="15" /></template>
           {{ latestActiveMatch ? 'Re-Run Invoice Match' : 'Run Invoice Match' }}
         </AppButton>
-        <AppButton
-          v-else-if="latestActiveMatch"
-          variant="primary"
-          size="sm"
-          @click="router.push(`/procurement/invoice-matches/${latestActiveMatch.id}`)"
-        >
-          <template #icon-left><ExternalLink :size="15" /></template>
-          Open {{ latestActiveMatch.match_number }}
-        </AppButton>
       </div>
     </div>
 
@@ -426,7 +418,35 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               size="sm"
               @click="router.push(`/procurement/ap-handovers/${linkedHandover.id}`)"
             >
-              Open Handover
+              Open {{ linkedHandover.handover_number }}
+              <template #icon-right><ExternalLink :size="14" /></template>
+            </AppButton>
+          </template>
+        </BaseAlert>
+
+        <BaseAlert
+          v-else-if="latestActiveMatch"
+          type="subtle"
+          :status="['completed', 'approved'].includes(latestActiveMatch.status) ? 'success' : 'info'"
+          title="Invoice Match Linked"
+          :description="`Latest ${formatMatchTypeLabel(latestActiveMatch.match_type)} run ${latestActiveMatch.match_number} ended as ${formatMatchResultLabel(latestActiveMatch.result)}.`"
+        >
+          <template #title-badge>
+            <BaseBadge
+              :color="['completed', 'approved'].includes(latestActiveMatch.status) ? 'success' : 'blue'"
+              size="sm"
+            >
+              {{ latestActiveMatch.match_number }}
+            </BaseBadge>
+          </template>
+          <template #button>
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              @click="router.push(`/procurement/invoice-matches/${latestActiveMatch.id}`)"
+            >
+              Open {{ latestActiveMatch.match_number }}
+              <template #icon-right><ExternalLink :size="14" /></template>
             </AppButton>
           </template>
         </BaseAlert>
@@ -449,36 +469,31 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <div class="meta-cell">
           <span class="meta-label">Subtotal</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(invoice.subtotal, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(invoice.subtotal, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">VAT & Extra Charges</span>
           <span class="meta-value tabular-nums">
-            {{
-              formatCurrency(
-                invoice.vat_amount + invoice.excise_amount + invoice.freight_amount + invoice.other_charges,
-                invoice.currency_code
-              )
-            }}
+            <MoneyValue :value="formatCurrency( invoice.vat_amount + invoice.excise_amount + invoice.freight_amount + invoice.other_charges, invoice.currency_code )" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Grand Total</span>
           <span class="meta-value meta-value--brand tabular-nums">
-            {{ formatCurrency(invoice.grand_total, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(invoice.grand_total, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Withholding Tax</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(invoice.withholding_amount, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(invoice.withholding_amount, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Net Payable</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(computeInvoicePayableAmount(invoice), invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(computeInvoicePayableAmount(invoice), invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
@@ -567,13 +582,13 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                 </span>
               </td>
               <td class="td-num">
-                <span class="tabular-nums">{{ formatCurrency(line.unit_price, invoice.currency_code) }}</span>
+                <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.unit_price, invoice.currency_code)" /></span>
               </td>
               <td class="td-num">
-                <span class="tabular-nums">{{ formatCurrency(line.tax_amount, invoice.currency_code) }}</span>
+                <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.tax_amount, invoice.currency_code)" /></span>
               </td>
               <td class="td-num td-amount">
-                <span class="tabular-nums">{{ formatCurrency(line.line_total, invoice.currency_code) }}</span>
+                <span class="tabular-nums"><MoneyValue :value="formatCurrency(line.line_total, invoice.currency_code)" /></span>
               </td>
             </tr>
           </tbody>
@@ -622,7 +637,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                 <span class="tabular-nums">{{ formatDisplayDate(m.matched_at.slice(0, 10)) }}</span>
               </td>
               <td class="td-num td-amount">
-                <span class="tabular-nums">{{ formatCurrency(m.total_variance_amount, invoice.currency_code) }}</span>
+                <span class="tabular-nums"><MoneyValue :value="formatCurrency(m.total_variance_amount, invoice.currency_code)" /></span>
               </td>
               <td>
                 <BaseBadge :color="getMatchResultBadgeColor(m.result)" size="sm">
@@ -761,25 +776,25 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <div class="meta-cell">
           <span class="meta-label">Unit Price</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.unit_price, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.unit_price, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Discount</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.discount_amount, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.discount_amount, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Tax ({{ inspectedLine.tax_rate_percent }}%)</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.tax_amount, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.tax_amount, invoice.currency_code)" />
           </span>
         </div>
         <div class="meta-cell">
           <span class="meta-label">Line Total</span>
           <span class="meta-value tabular-nums">
-            {{ formatCurrency(inspectedLine.line_total, invoice.currency_code) }}
+            <MoneyValue :value="formatCurrency(inspectedLine.line_total, invoice.currency_code)" />
           </span>
         </div>
       </div>
@@ -929,7 +944,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1035,8 +1050,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1061,7 +1076,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .erp-table thead th:last-child,
@@ -1081,7 +1096,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1099,7 +1114,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand, #0b529c);
   cursor: pointer;
@@ -1113,7 +1128,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 28px 16px !important;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Transparent-Canvas Activity Log (Figma 10679:31692) */

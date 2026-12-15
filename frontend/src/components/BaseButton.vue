@@ -180,7 +180,7 @@ const handleClick = (e: MouseEvent) => {
   border-width: var(--qmt-button-border-width, 1px);
   border-style: solid;
   border-color: transparent;
-  font-family: var(--qmt-font-family-sans, inherit);
+  font-family: var(--qmt-font-family-sans);
   font-weight: var(--qmt-font-weight-semibold, 600);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;

@@ -389,22 +389,22 @@ const getAdminRowActionItems = (item: MovementAdminItem): DropdownMenuItem[] => 
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Dossier',
+      label: 'View',
       icon: Eye,
       onClick: () => handleInspectDossier(item.id)
     }
   ];
   if (item.status === 'pending') {
     items.push(
-      { key: 'approve', label: 'Approve Step', icon: Check, onClick: () => handleApproveSingle(item) },
+      { key: 'approve', label: 'Approve', icon: Check, onClick: () => handleApproveSingle(item) },
       { key: 'div', divider: true },
-      { key: 'reject', label: 'Reject Step', icon: X, destructive: true, onClick: () => handleRejectSingle(item) }
+      { key: 'reject', label: 'Reject', icon: X, destructive: true, onClick: () => handleRejectSingle(item) }
     );
   }
   if (item.status === 'approved') {
     items.push({
       key: 'effect',
-      label: 'Effect Movement',
+      label: 'Apply',
       icon: ArrowUpRight,
       onClick: () => handleEffectSingle(item)
     });
@@ -698,7 +698,7 @@ const formatMovementType = (type: string) => {
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -737,7 +737,8 @@ const formatMovementType = (type: string) => {
   width: 100%;
   height: 34px;
   padding: 0 12px 0 32px;
-  font-size: 13px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
@@ -768,7 +769,7 @@ const formatMovementType = (type: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -808,12 +809,12 @@ const formatMovementType = (type: string) => {
 }
 
 .emp-code-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373) !important;
+  color: var(--alias-color-text-secondary, #404040) !important;
 }
 
 .movement-type-cell {
@@ -826,7 +827,7 @@ const formatMovementType = (type: string) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-surface, #fffbeb);
   color: var(--alias-color-text-warning, #bb4d00);
@@ -843,17 +844,17 @@ const formatMovementType = (type: string) => {
 
 .to-placement-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .salary-delta-mini {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
 .workflow-stage-pill {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -920,7 +921,7 @@ const formatMovementType = (type: string) => {
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;

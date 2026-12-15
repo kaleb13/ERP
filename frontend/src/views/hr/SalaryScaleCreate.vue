@@ -324,7 +324,7 @@ const breadcrumbItems = [
             <input 
               type="number" 
               v-model.number="form.number_of_steps" 
-              class="form-input font-mono" 
+              class="form-input tabular-nums" 
               min="1" 
               max="50"
               required 
@@ -449,7 +449,7 @@ const breadcrumbItems = [
                   <input 
                     type="number" 
                     v-model.number="row.base_salary" 
-                    class="form-input font-mono" 
+                    class="form-input tabular-nums" 
                     @change="autoDistributeRow(row)"
                   />
                 </div>
@@ -459,7 +459,7 @@ const breadcrumbItems = [
                   <input 
                     type="number" 
                     v-model.number="row.ceiling_salary" 
-                    class="form-input font-mono" 
+                    class="form-input tabular-nums" 
                     @change="autoDistributeRow(row)"
                   />
                 </div>
@@ -496,7 +496,7 @@ const breadcrumbItems = [
                           <input 
                             type="number" 
                             v-model.number="step.amount" 
-                            class="step-amount-input font-mono"
+                            class="step-amount-input tabular-nums"
                           />
                           <span class="step-currency-label">{{ form.currency_code }}</span>
                         </div>
@@ -509,7 +509,7 @@ const breadcrumbItems = [
                           <input 
                             type="number" 
                             v-model.number="step.increment_years" 
-                            class="step-wait-input font-mono"
+                            class="step-wait-input tabular-nums"
                             min="1"
                             max="10"
                           />
@@ -568,7 +568,7 @@ const breadcrumbItems = [
             <input 
               type="number" 
               v-model.number="adjustmentPercent" 
-              class="modal-text-input font-mono" 
+              class="modal-text-input tabular-nums" 
               placeholder="0"
             />
           </div>
@@ -601,7 +601,7 @@ const breadcrumbItems = [
               <input 
                 type="number" 
                 v-model.number="activeStepData.amount" 
-                class="form-input font-mono" 
+                class="form-input tabular-nums" 
               />
             </div>
             <div class="form-field-group">
@@ -610,7 +610,7 @@ const breadcrumbItems = [
                 v-if="activeStepData.stepNumber > 1"
                 type="number" 
                 v-model.number="activeStepData.incrementYears" 
-                class="form-input font-mono" 
+                class="form-input tabular-nums" 
                 min="1"
                 max="10"
               />
@@ -688,7 +688,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -708,7 +708,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -738,7 +738,7 @@ const breadcrumbItems = [
 }
 
 .card-section-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 20px;
@@ -776,7 +776,7 @@ const breadcrumbItems = [
 }
 
 .form-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -789,7 +789,7 @@ const breadcrumbItems = [
   width: 100%;
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -806,7 +806,7 @@ const breadcrumbItems = [
   width: 100%;
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -842,10 +842,10 @@ const breadcrumbItems = [
   padding: 2px 6px;
   background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .form-checkbox-row {
@@ -872,14 +872,14 @@ const breadcrumbItems = [
 }
 
 .pay-grades-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .pay-grades-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 4px 0 0;
@@ -895,7 +895,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -947,7 +947,7 @@ const breadcrumbItems = [
 }
 
 .grade-bar-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -958,7 +958,7 @@ const breadcrumbItems = [
   padding: 2px 10px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 9999px;
 }
@@ -1040,7 +1040,7 @@ const breadcrumbItems = [
 .repeater-steps-table td {
   height: 38px;
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1052,7 +1052,7 @@ const breadcrumbItems = [
 
 .td-no {
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .step-amount-cell {
@@ -1067,7 +1067,7 @@ const breadcrumbItems = [
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1077,13 +1077,13 @@ const breadcrumbItems = [
 }
 
 .step-currency-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-baseline-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1098,7 +1098,7 @@ const breadcrumbItems = [
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1150,7 +1150,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1169,10 +1169,10 @@ const breadcrumbItems = [
   background-color: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 999;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .modal-dialog-box {
@@ -1183,6 +1183,9 @@ const breadcrumbItems = [
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   overflow: hidden;
   animation: modalPop 0.18s ease-out;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 @keyframes modalPop {
@@ -1230,7 +1233,7 @@ const breadcrumbItems = [
 }
 
 .modal-desc-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1243,7 +1246,7 @@ const breadcrumbItems = [
 }
 
 .modal-input-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1282,7 +1285,7 @@ const breadcrumbItems = [
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1292,6 +1295,8 @@ const breadcrumbItems = [
 }
 
 /* Helpers */
-.font-mono { font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace); }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 .mt-3 { margin-top: 12px; }
 </style>

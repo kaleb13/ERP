@@ -97,7 +97,7 @@ const getDocumentActionItems = (doc: SupplierRegistrationDocumentRecord): Dropdo
   if (doc.review_result_lookup_value_id !== 'waived') {
     items.push({
       key: 'waived',
-      label: 'Waive Requirement',
+      label: 'Waive',
       icon: ShieldCheck,
       onClick: () => setDocumentReview(doc, 'waived')
     });
@@ -108,7 +108,7 @@ const getDocumentActionItems = (doc: SupplierRegistrationDocumentRecord): Dropdo
   items.push(
     {
       key: 'returned',
-      label: 'Return Document',
+      label: 'Return',
       icon: RotateCcw,
       onClick: () => setDocumentReview(doc, 'returned')
     },
@@ -132,7 +132,7 @@ const grantCategory = (cat: SupplierRegistrationCategoryRecord) => {
 const getCategoryActionItems = (cat: SupplierRegistrationCategoryRecord): DropdownMenuItem[] => [
   {
     key: 'decline',
-    label: 'Decline Category',
+    label: 'Decline',
     icon: X,
     destructive: true,
     disabled: cat.is_approved === false,
@@ -990,7 +990,7 @@ const maskedBank = computed(() => {
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1027,7 +1027,7 @@ const maskedBank = computed(() => {
 
 .hero-code,
 .hero-meta {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1053,7 +1053,7 @@ const maskedBank = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-success, #009966);
 }
@@ -1087,7 +1087,7 @@ const maskedBank = computed(() => {
 }
 
 .meta-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1195,20 +1195,20 @@ const maskedBank = computed(() => {
 
 .erp-table tbody td.td-seq {
   padding-left: 24px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-muted {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .erp-table thead th.th-actions {
@@ -1280,7 +1280,7 @@ const maskedBank = computed(() => {
   padding: 36px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Accordion (Decision Note) */

@@ -352,7 +352,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/import-shipments/${row.id}`)
     },
@@ -374,7 +374,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
   ) {
     items.push({
       key: 'handover',
-      label: 'Hand Over Landed Cost',
+      label: 'Hand Over Cost',
       icon: Send,
       onClick: () => handleQuickHandover(row)
     });
@@ -680,7 +680,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
             <td v-if="isColVisible('fob_value')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatImportCurrency(row.goods_value_fob, row.currency_code) }}
+                <MoneyValue :value="formatImportCurrency(row.goods_value_fob, row.currency_code)" />
               </span>
             </td>
 
@@ -788,9 +788,9 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -821,7 +821,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -852,7 +852,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -863,12 +863,12 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -948,7 +948,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

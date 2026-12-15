@@ -9,6 +9,7 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormInput from '../../components/FormInput.vue';
+import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
@@ -60,7 +61,8 @@ const existingRecord = computed(() =>
 );
 
 const activeTab = ref<'details' | 'orders' | 'documents' | 'charges'>('details');
-const isSaved = ref(true);
+const isSaved = ref(Boolean(existingRecord.value));
+const isDraftState = ref(Boolean(existingRecord.value && existingRecord.value.status === 'planned'));
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Import Shipments', to: '/procurement/import-shipments' },
@@ -289,6 +291,7 @@ const orderColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Purchase Order',
     type: 'select',
     options: importPoSelectOptions.value,
+    unique: true,
     placeholder: 'Select Purchase Order',
     minWidth: '260px'
   },
@@ -302,7 +305,6 @@ const orderColumns = computed<DynamicTableColumn[]>(() => [
     key: 'po_fob_value',
     label: 'FOB Value',
     type: 'number',
-    align: 'right',
     width: '150px'
   }
 ]);
@@ -313,6 +315,7 @@ const documentColumns: DynamicTableColumn[] = [
     label: 'Document Type',
     type: 'select',
     options: importDocumentTypeOptions,
+    unique: true,
     minWidth: '200px'
   },
   {
@@ -362,14 +365,12 @@ const chargeColumns = computed<DynamicTableColumn[]>(() => [
     key: 'charge_amount',
     label: 'Amount',
     type: 'number',
-    align: 'right',
     width: '130px'
   },
   {
     key: 'base_amount',
     label: 'ETB Base',
     type: 'custom',
-    align: 'right',
     width: '140px'
   },
   {
@@ -423,7 +424,8 @@ function computeRowBaseAmount(row: Record<string, any>): number {
 function handleClearForm() {
   form.value = buildInitialForm();
   errors.value = {};
-  isSaved.value = true;
+  isSaved.value = false;
+  isDraftState.value = false;
   toast.info('Form reset to default values.');
 }
 
@@ -603,7 +605,12 @@ function handleSave() {
     goods_value_fob: Number(form.value.goods_value_fob || 0),
     exchange_rate: form.value.exchange_rate ? Number(form.value.exchange_rate) : null,
     demurrage_days: Number(form.value.demurrage_days || 0),
-    notes: form.value.notes.trim() || null,
+    notes:
+      String(form.value.notes || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || null,
     shipment_mode: form.value.shipment_mode,
     payment_mode: form.value.payment_mode,
     incoterm: form.value.incoterm,
@@ -658,6 +665,7 @@ function handleSave() {
   }
 
   isSaved.value = true;
+  isDraftState.value = payload.status === 'planned';
   router.push(`/procurement/import-shipments/${payload.id}`);
 }
 </script>
@@ -668,7 +676,7 @@ function handleSave() {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :is-saved="isSaved" :is-draft="existingRecord?.status === 'planned'" />
+          <SaveStateBadge :is-saved="isSaved" :is-draft="isDraftState" />
         </template>
       </AppBreadcrumb>
       <div class="top-bar-actions">
@@ -687,10 +695,11 @@ function handleSave() {
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
     </div>
 
-    <!-- TAB 1: SHIPMENT DETAILS (Zero Section Titles Inside Card) -->
+    <!-- TAB 1: SHIPMENT DETAILS (3-Per-Row Grids Split Across Clean Cards + Collapsibles) -->
     <div v-show="activeTab === 'details'" class="tab-stack">
+      <!-- Card 1: Core Shipment & Commercial Setup -->
       <div class="form-card">
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <FormInput
             v-model="form.shipment_number"
             label="Shipment Number"
@@ -706,7 +715,6 @@ function handleSave() {
             :error="errors.supplier_id"
             :teleport="true"
           />
-
           <FormSelect
             v-model="form.shipment_mode"
             label="Shipment Mode"
@@ -714,6 +722,7 @@ function handleSave() {
             :required="true"
             :teleport="true"
           />
+
           <FormSelect
             v-model="form.payment_mode"
             label="Payment Mode"
@@ -721,7 +730,6 @@ function handleSave() {
             :required="true"
             :teleport="true"
           />
-
           <FormSelect
             v-model="form.incoterm"
             label="Incoterm"
@@ -749,7 +757,19 @@ function handleSave() {
             label="Customs FX Rate (ETB per unit)"
             type="number"
           />
+          <FormSelect
+            v-model="form.location_id"
+            label="Receiving Warehouse / Store"
+            :options="destinationLocationOptions"
+            placeholder="Select Warehouse"
+            :teleport="true"
+          />
+        </div>
+      </div>
 
+      <!-- Card 2: Important Transit Corridor & Arrival Schedule -->
+      <div class="form-card">
+        <div class="form-grid-3">
           <FormInput
             v-model="form.port_of_loading"
             label="Port of Loading"
@@ -758,74 +778,64 @@ function handleSave() {
             v-model="form.port_of_discharge"
             label="Port of Discharge"
           />
-
           <FormInput
             v-model="form.final_destination"
             label="Final Destination / Dry Port"
-          />
-          <FormSelect
-            v-model="form.location_id"
-            label="Receiving Warehouse / Store"
-            :options="destinationLocationOptions"
-            placeholder="Select Warehouse"
-            :teleport="true"
           />
 
           <FormInput
             v-model="form.vessel_or_flight"
             :label="isAirOrCourierMode(form.shipment_mode) ? 'Flight / Airway Carrier' : 'Vessel / Voyage'"
           />
+          <FormInput v-model="form.shipped_at" label="Shipped Date" type="date" />
+          <FormInput v-model="form.estimated_arrival_at" label="Estimated Arrival (ETA)" type="date" />
+        </div>
+      </div>
+
+      <!-- Card 3: Conditional Letter of Credit Banking Details -->
+      <div v-if="form.payment_mode === 'letter_of_credit'" class="form-card">
+        <div class="form-grid-3">
+          <FormInput
+            v-model="form.letter_of_credit_number"
+            label="Letter of Credit (LC) Number"
+            :required="true"
+            :error="errors.letter_of_credit_number"
+          />
+          <FormSelect
+            v-model="form.lc_bank_account_id"
+            label="Issuing Bank LC Account"
+            :options="lcBankAccountOptions"
+            placeholder="Select Bank Account"
+            :teleport="true"
+          />
+          <FormInput
+            v-model="form.letter_of_credit_amount"
+            label="LC Amount (Shipment Currency)"
+            type="number"
+          />
+
+          <FormInput v-model="form.letter_of_credit_date" label="LC Opening Date" type="date" />
+          <FormInput v-model="form.letter_of_credit_expiry" label="LC Expiry Date" type="date" />
+          <FormInput v-model="form.latest_shipment_date" label="Latest Shipment Date" type="date" />
+        </div>
+      </div>
+
+      <!-- Optional Secondary Sections (Collapsed by Default) -->
+      <BaseCollapsible title="Cargo Measurements & Containers" :default-open="false" radius="md">
+        <div class="form-grid-3">
           <FormInput
             v-model="form.container_numbers_text"
             label="Container Numbers (comma separated)"
           />
-
-          <FormInput v-model="form.shipped_at" label="Shipped Date" type="date" />
-          <FormInput v-model="form.estimated_arrival_at" label="Estimated Arrival (ETA)" type="date" />
-
           <FormInput v-model="form.gross_weight" label="Gross Weight (kg)" type="number" />
           <FormInput v-model="form.net_weight" label="Net Weight (kg)" type="number" />
-
           <FormInput v-model="form.volume_cbm" label="Volume (CBM)" type="number" />
           <FormInput v-model="form.demurrage_days" label="Demurrage Days" type="number" />
         </div>
-
-        <!-- Conditional Letter of Credit Fields -->
-        <div v-if="form.payment_mode === 'letter_of_credit'" class="lc-divider-block">
-          <div class="form-grid-2">
-            <FormInput
-              v-model="form.letter_of_credit_number"
-              label="Letter of Credit (LC) Number"
-              :required="true"
-              :error="errors.letter_of_credit_number"
-            />
-            <FormSelect
-              v-model="form.lc_bank_account_id"
-              label="Issuing Bank LC Account"
-              :options="lcBankAccountOptions"
-              placeholder="Select Bank Account"
-              :teleport="true"
-            />
-            <FormInput v-model="form.letter_of_credit_date" label="LC Opening Date" type="date" />
-            <FormInput v-model="form.letter_of_credit_expiry" label="LC Expiry Date" type="date" />
-            <FormInput
-              v-model="form.letter_of_credit_amount"
-              label="LC Amount (Shipment Currency)"
-              type="number"
-            />
-            <FormInput v-model="form.latest_shipment_date" label="Latest Shipment Date" type="date" />
-          </div>
-        </div>
-
-        <FormTextarea
-          v-model="form.notes"
-          label="Shipment Notes & Corridor Instructions"
-          :rows="3"
-        />
-      </div>
+      </BaseCollapsible>
 
       <BaseCollapsible title="Logistics Partners & Marine Insurance" :default-open="false" radius="md">
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.clearing_agent_supplier_id"
             label="Customs Clearing Agent"
@@ -865,18 +875,28 @@ function handleSave() {
           />
         </div>
       </BaseCollapsible>
+
+      <BaseCollapsible title="Shipment Notes & Corridor Instructions" :default-open="false" radius="md">
+        <FormRichText v-model="form.notes" placeholder="" :max-length="5000" />
+      </BaseCollapsible>
     </div>
 
     <!-- TAB 2: LINKED PURCHASE ORDERS -->
     <div v-show="activeTab === 'orders'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            Foreign purchase orders carried on this shipment for proportional landed-cost allocation
-          </span>
-          <span class="subtable-total tabular-nums">
-            FOB Total: {{ formatImportCurrency(Number(form.goods_value_fob || 0), currentCurrencyCode) }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Linked Purchase Orders</h2>
+            <p class="subtable-desc">
+              Foreign purchase orders carried on this shipment for proportional landed-cost allocation.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">FOB Total</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatImportCurrency(Number(form.goods_value_fob || 0), currentCurrencyCode)" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -887,12 +907,12 @@ function handleSave() {
           :new-row-factory="createDefaultOrderRow"
           @update:model-value="syncOrderRowMetadata"
         >
-          <template #expand-modal="{ row, onChange }">
+          <template #expand-modal="{ row, onChange, getRowOptions }">
             <div class="modal-grid-2">
               <FormSelect
                 :model-value="row.purchase_order_id"
                 label="Purchase Order"
-                :options="importPoSelectOptions"
+                :options="getRowOptions('purchase_order_id')"
                 placeholder="Select Purchase Order"
                 :teleport="true"
                 @update:model-value="(v) => {
@@ -929,12 +949,18 @@ function handleSave() {
     <div v-show="activeTab === 'documents'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            Mandatory originals must be verified Compliant before customs clearance
-          </span>
-          <span class="subtable-total tabular-nums">
-            {{ form.documents.length }} Document{{ form.documents.length === 1 ? '' : 's' }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Customs &amp; Compliance Documents</h2>
+            <p class="subtable-desc">
+              Mandatory originals must be verified compliant before customs clearance.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Documents</span>
+            <span class="subtable-stat-value tabular-nums">
+              {{ form.documents.length }}
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -944,12 +970,12 @@ function handleSave() {
           :default-initial-row="true"
           :new-row-factory="createDefaultDocumentRow"
         >
-          <template #expand-modal="{ row, onChange }">
+          <template #expand-modal="{ row, onChange, getRowOptions }">
             <div class="modal-grid-2">
               <FormSelect
                 :model-value="row.document_type"
                 label="Document Type"
-                :options="importDocumentTypeOptions"
+                :options="getRowOptions('document_type')"
                 :teleport="true"
                 @update:model-value="(v) => onChange('document_type', String(v || 'bank_permit'))"
               />
@@ -981,11 +1007,13 @@ function handleSave() {
                 <FormCheckbox
                   :model-value="Boolean(row.is_mandatory)"
                   label="Mandatory for Customs"
+                  description="Required before shipment customs clearance can be finalized."
                   @update:model-value="(v) => onChange('is_mandatory', Boolean(v))"
                 />
                 <FormCheckbox
                   :model-value="Boolean(row.is_original_received)"
                   label="Original Received"
+                  description="Confirm the stamped hard-copy document has been received."
                   @update:model-value="(v) => onChange('is_original_received', Boolean(v))"
                 />
               </div>
@@ -1007,12 +1035,18 @@ function handleSave() {
     <div v-show="activeTab === 'charges'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
-          <span class="subtable-caption">
-            Freight, duties, port handling, and recoverable import VAT (excluded from stock capitalisation)
-          </span>
-          <span class="subtable-total tabular-nums">
-            Total Charges: {{ formatImportCurrency(totalChargesEtb, 'ETB') }}
-          </span>
+          <div class="subtable-heading">
+            <h2 class="subtable-title">Import &amp; Landed-Cost Charges</h2>
+            <p class="subtable-desc">
+              Freight, duties, port handling, and recoverable import VAT excluded from stock capitalization.
+            </p>
+          </div>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Total Charges</span>
+            <span class="subtable-stat-value tabular-nums">
+              <MoneyValue :value="formatImportCurrency(totalChargesEtb, 'ETB')" />
+            </span>
+          </div>
         </div>
 
         <DynamicSubTable
@@ -1025,7 +1059,7 @@ function handleSave() {
         >
           <template #cell-base_amount="{ row }">
             <span class="tabular-nums cell-secondary-num">
-              {{ formatImportCurrency(computeRowBaseAmount(row), 'ETB') }}
+              <MoneyValue :value="formatImportCurrency(computeRowBaseAmount(row), 'ETB')" />
             </span>
           </template>
 
@@ -1091,7 +1125,8 @@ function handleSave() {
               <div class="span-2 checkbox-pair-field">
                 <FormCheckbox
                   :model-value="Boolean(row.is_recoverable)"
-                  label="Recoverable Import VAT (Not Capitalized)"
+                  label="Recoverable Import VAT"
+                  description="Posted as recoverable input tax and excluded from capitalized stock cost."
                   :disabled="isRecoverableChargeType(String(row.charge_type || ''))"
                   @update:model-value="(v) => {
                     onChange('is_recoverable', Boolean(v));
@@ -1101,6 +1136,7 @@ function handleSave() {
                 <FormCheckbox
                   :model-value="Boolean(row.is_allocatable)"
                   label="Allocatable to Stock Landed Cost"
+                  description="Prorate this charge across received shipment items on stock capitalization."
                   :disabled="Boolean(row.is_recoverable) || isRecoverableChargeType(String(row.charge_type || ''))"
                   @update:model-value="(v) => onChange('is_allocatable', Boolean(v))"
                 />
@@ -1160,33 +1196,64 @@ function handleSave() {
 
 .subtable-summary-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
-.subtable-caption {
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.subtable-total {
-  font-size: 13px;
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.form-grid-2,
+.subtable-desc {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
 .modal-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-}
-
-.lc-divider-block {
-  padding-top: 20px;
-  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .span-2 {
@@ -1202,7 +1269,10 @@ function handleSave() {
 }
 
 .cell-secondary-num {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1211,8 +1281,14 @@ function handleSave() {
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 1024px) {
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
-  .form-grid-2,
+  .form-grid-3,
   .modal-grid-2 {
     grid-template-columns: 1fr;
   }

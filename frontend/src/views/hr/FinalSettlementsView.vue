@@ -597,7 +597,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
                     </button>
                     <button type="button" class="popup-item" @click="activeActionMenuId = null; openSettlementSheet(item)">
                       <Eye :size="13" />
-                      <span>View Statement Sheet</span>
+                      <span>View</span>
                     </button>
                     <button 
                       v-if="item.settlement_state === 'calculated'"
@@ -606,7 +606,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
                       @click="activeActionMenuId = null; updateSettlementStatus(item.id, 'approved'); showToast(`Settlement ${item.code} approved.`);"
                     >
                       <Check :size="13" />
-                      <span>Approve Settlement</span>
+                      <span>Approve</span>
                     </button>
                     <button 
                       v-if="item.settlement_state === 'approved'"
@@ -901,7 +901,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -916,7 +916,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table th {
@@ -970,18 +970,18 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .font-numeric {
@@ -997,7 +997,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .td-net {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1065,7 +1065,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -1114,7 +1114,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .compact-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1139,7 +1139,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 0 42px 0 34px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1166,7 +1166,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 6px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
   pointer-events: none;
@@ -1297,10 +1297,10 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .drawer-emp-code {
@@ -1309,10 +1309,10 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .drawer-sep-case {
@@ -1321,7 +1321,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #7e22ce;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border-radius: 4px;
 }
@@ -1332,7 +1332,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 6px;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   border-radius: 4px;
   text-transform: capitalize;
@@ -1350,7 +1350,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
-  letter-spacing: -0.2px;
+  letter-spacing: 0;
 }
 
 .drawer-separator {
@@ -1359,7 +1359,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .drawer-statement-title {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1368,7 +1368,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
 }
@@ -1449,7 +1449,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .strip-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -1462,7 +1462,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
 .text-net {
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
 }
 
 .subtable-accordion-header {
@@ -1472,18 +1472,18 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .subtable-title {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 /* Dynamic Sub-Table */
 .sub-erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .sub-erp-table th {
@@ -1491,7 +1491,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1505,7 +1505,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .sub-th-no, .sub-td-no {
   width: 32px;
   text-align: center;
-  color: var(--alias-color-text-tertiary, #a1a1a1);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sub-td-type {
@@ -1514,16 +1514,16 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .sub-td-desc {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sub-td-numeric {
   font-variant-numeric: tabular-nums;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .sub-th-amount, .sub-td-amount {
-  text-align: right;
+  text-align: left;
   font-weight: 600;
 }
 
@@ -1536,8 +1536,8 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .sub-td-source {
-  color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 11px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .sub-tfoot-row td {
@@ -1547,13 +1547,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .tfoot-label {
-  text-align: right;
+  text-align: left;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tfoot-net {
-  text-align: right;
+  text-align: left;
   font-size: 14px;
   font-weight: 700;
   color: var(--alias-color-text-brand-primary, #0b529c);
@@ -1589,7 +1589,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1610,7 +1610,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background-color: transparent;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1628,7 +1628,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1658,7 +1658,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-success, #007a55);
   background-color: var(--alias-color-background-success-surface, #ecfdf5);

@@ -712,7 +712,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   border-radius: 8px;
   font-size: 13.5px;
   color: var(--alias-color-text-secondary, #404040);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1015,7 +1015,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .tertiary-plain-text {
   font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-rating-cell {

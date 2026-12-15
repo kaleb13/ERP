@@ -1,0 +1,691 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Globe, Users, X } from 'lucide-vue-next';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppButton from '../../components/AppButton.vue';
+import BaseAlert from '../../components/BaseAlert.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormInput from '../../components/FormInput.vue';
+import FormRichText from '../../components/FormRichText.vue';
+import FormSelect from '../../components/FormSelect.vue';
+import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useToast } from '../../composables/useToast';
+import { todayIso } from '../../utils/dateFormat';
+import {
+  stakeholderGroupsStore,
+  stakeholderGroupMembersStore,
+  pmsEntitiesCatalog,
+  pmsStakeholderSegmentsCatalog,
+  stakeholderPartiesCatalog,
+  stakeholderGroupTypeOptions,
+  stakeholderMemberRoleOptions,
+  getGroupMembers,
+  getPartyById,
+  generateStakeholderGroupCode,
+  nextStakeholderGroupId,
+  nextStakeholderGroupMemberId,
+  syncStakeholderReviewCatalogs,
+  type StakeholderGroupType,
+  type StakeholderMemberRole
+} from './stakeholderGroupData';
+
+const route = useRoute();
+const router = useRouter();
+const { toast } = useToast();
+
+const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
+const isEditMode = computed(() => editId.value !== null && Number.isFinite(editId.value));
+const existingGroup = computed(() =>
+  isEditMode.value
+    ? stakeholderGroupsStore.value.find((g) => g.id === editId.value) ?? null
+    : null
+);
+
+const isSaved = ref(false);
+const isHydrating = ref(false);
+
+type FormTabId = 'details' | 'members';
+const activeTab = ref<FormTabId>('details');
+
+const form = reactive({
+  name: '',
+  entity_id: '',
+  group_type: '' as StakeholderGroupType | '',
+  stakeholder_segment_id: '',
+  start_date: '',
+  end_date: '',
+  description: ''
+});
+
+const fieldErrors = reactive<Record<string, string>>({});
+
+function clearFieldError(key: string) {
+  if (fieldErrors[key]) delete fieldErrors[key];
+}
+
+interface MemberDraftRow {
+  id: number;
+  party_id: string;
+  represents: string;
+  role: StakeholderMemberRole | '';
+  start_date: string;
+  end_date: string;
+}
+
+function createDefaultMemberRow(): MemberDraftRow {
+  return {
+    id: Date.now() + Math.random(),
+    party_id: '',
+    represents: '',
+    role: 'member',
+    start_date: form.start_date || todayIso(),
+    end_date: ''
+  };
+}
+
+const memberRows = ref<MemberDraftRow[]>([createDefaultMemberRow()]);
+
+function stripRichHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function hydrateForEdit() {
+  if (!isEditMode.value || !existingGroup.value) {
+    isSaved.value = false;
+    return;
+  }
+  isHydrating.value = true;
+  const group = existingGroup.value;
+  form.name = group.name;
+  form.entity_id = String(group.entity_id);
+  form.group_type = group.group_type;
+  form.stakeholder_segment_id = group.stakeholder_segment_id
+    ? String(group.stakeholder_segment_id)
+    : '';
+  form.start_date = group.start_date;
+  form.end_date = group.end_date ?? '';
+  form.description = group.description ?? '';
+
+  const members = getGroupMembers(group.id);
+  memberRows.value =
+    members.length > 0
+      ? members.map((m) => ({
+          id: m.id,
+          party_id: String(m.party_id),
+          represents: m.represents ?? '',
+          role: m.role,
+          start_date: m.start_date,
+          end_date: m.end_date ?? ''
+        }))
+      : [createDefaultMemberRow()];
+
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  isSaved.value = true;
+  setTimeout(() => {
+    isHydrating.value = false;
+  }, 0);
+}
+
+watch(existingGroup, hydrateForEdit, { immediate: true });
+
+watch(
+  memberRows,
+  (rows) => {
+    for (const row of rows) {
+      if (row.party_id && !row.represents.trim()) {
+        const party = getPartyById(Number(row.party_id));
+        if (party) row.represents = party.default_represents;
+      }
+    }
+  },
+  { deep: true }
+);
+
+watch(
+  [form, memberRows],
+  () => {
+    if (isHydrating.value) return;
+    isSaved.value = false;
+  },
+  { deep: true }
+);
+
+const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+  { label: 'Stakeholder Groups', to: '/pms/stakeholder-groups' },
+  { label: isEditMode.value ? `Edit ${existingGroup.value?.code ?? 'Group'}` : 'Create Group' }
+]);
+
+const entityOptions = computed(() =>
+  pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
+);
+
+const segmentOptions = computed(() => {
+  const entId = Number(form.entity_id);
+  const list = entId
+    ? pmsStakeholderSegmentsCatalog.filter((s) => s.entity_id === entId)
+    : pmsStakeholderSegmentsCatalog;
+  return list.map((s) => ({ value: String(s.id), label: s.name }));
+});
+
+const partyOptions = computed(() =>
+  stakeholderPartiesCatalog.map((p) => ({
+    value: String(p.id),
+    label: `${p.name} (${p.party_kind})`
+  }))
+);
+
+function onEntityChanged() {
+  clearFieldError('entity_id');
+  const segValid = segmentOptions.value.some((s) => s.value === form.stakeholder_segment_id);
+  if (!segValid) form.stakeholder_segment_id = '';
+}
+
+const filledMembers = computed(() => memberRows.value.filter((r) => Boolean(r.party_id)));
+
+const activeDraftMembers = computed(() =>
+  filledMembers.value.filter((r) => !r.end_date)
+);
+
+const activeChairsCount = computed(
+  () => activeDraftMembers.value.filter((r) => r.role === 'chair').length
+);
+
+const rosterAdvisory = computed(() => {
+  if (filledMembers.value.length === 0) return '';
+  if (activeDraftMembers.value.length > 0 && activeChairsCount.value === 0) {
+    return 'No active representative currently holds the Chair role.';
+  }
+  if (activeChairsCount.value > 1) {
+    return 'Multiple active representatives are assigned the Chair role.';
+  }
+  return '';
+});
+
+function getMemberStartError(row: Record<string, any>): string | undefined {
+  if (!row.party_id) return undefined;
+  if (!row.start_date) return 'Start date is required';
+  return undefined;
+}
+
+function getMemberEndError(row: Record<string, any>): string | undefined {
+  if (!row.party_id || !row.end_date || !row.start_date) return undefined;
+  if (row.end_date < row.start_date) return 'End date precedes start';
+  return undefined;
+}
+
+const memberColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'party_id',
+    label: 'Party',
+    minWidth: '220px',
+    type: 'select',
+    options: partyOptions.value,
+    unique: true,
+    searchable: true,
+    placeholder: 'Select Party'
+  },
+  {
+    key: 'represents',
+    label: 'Represents',
+    minWidth: '210px',
+    type: 'text',
+    placeholder: ''
+  },
+  {
+    key: 'role',
+    label: 'Role',
+    minWidth: '150px',
+    type: 'select',
+    options: stakeholderMemberRoleOptions,
+    placeholder: 'Select Role'
+  },
+  {
+    key: 'start_date',
+    label: 'Start Date',
+    minWidth: '165px',
+    type: 'date',
+    error: getMemberStartError
+  },
+  {
+    key: 'end_date',
+    label: 'End Date',
+    minWidth: '165px',
+    type: 'date',
+    error: getMemberEndError
+  }
+]);
+
+const formTabs = computed<TabItem<FormTabId>[]>(() => [
+  { id: 'details', label: 'Details', icon: Globe },
+  { id: 'members', label: 'Members', icon: Users, count: filledMembers.value.length }
+]);
+
+function clearForm() {
+  form.name = '';
+  form.entity_id = '';
+  form.group_type = '';
+  form.stakeholder_segment_id = '';
+  form.start_date = '';
+  form.end_date = '';
+  form.description = '';
+  memberRows.value = [createDefaultMemberRow()];
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  activeTab.value = 'details';
+  isSaved.value = false;
+}
+
+function validate(): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+
+  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
+  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
+  if (!form.group_type) fieldErrors.group_type = 'Type is required.';
+  if (!form.start_date) fieldErrors.start_date = 'Start date is required.';
+  if (form.end_date && form.start_date && form.end_date < form.start_date) {
+    fieldErrors.end_date = 'End date must not precede start date.';
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    activeTab.value = 'details';
+    toast.error('Please fix the required fields in Details.');
+    return false;
+  }
+
+  for (const row of filledMembers.value) {
+    if (getMemberStartError(row) || getMemberEndError(row)) {
+      activeTab.value = 'members';
+      toast.error('Please resolve member date errors before saving.');
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function handleSave() {
+  if (!validate()) return;
+
+  const entityId = Number(form.entity_id);
+  const groupType = form.group_type as StakeholderGroupType;
+  const stamp = todayIso();
+  const descriptionValue = stripRichHtml(form.description) ? form.description : null;
+
+  let savedGroupId: number;
+
+  if (isEditMode.value && existingGroup.value) {
+    existingGroup.value.name = form.name.trim();
+    existingGroup.value.entity_id = entityId;
+    existingGroup.value.group_type = groupType;
+    existingGroup.value.stakeholder_segment_id = form.stakeholder_segment_id
+      ? Number(form.stakeholder_segment_id)
+      : null;
+    existingGroup.value.start_date = form.start_date;
+    existingGroup.value.end_date = form.end_date || null;
+    existingGroup.value.description = descriptionValue;
+    existingGroup.value.logs.unshift({
+      id: Date.now(),
+      category: 'roster',
+      actor: 'HR Coordinator',
+      action: `updated details and external representatives for ${existingGroup.value.name}.`,
+      changed_at: stamp
+    });
+    savedGroupId = existingGroup.value.id;
+  } else {
+    savedGroupId = nextStakeholderGroupId();
+    const code = generateStakeholderGroupCode(entityId, groupType);
+    stakeholderGroupsStore.value.unshift({
+      id: savedGroupId,
+      code,
+      name: form.name.trim(),
+      description: descriptionValue,
+      entity_id: entityId,
+      group_type: groupType,
+      stakeholder_segment_id: form.stakeholder_segment_id
+        ? Number(form.stakeholder_segment_id)
+        : null,
+      start_date: form.start_date,
+      end_date: form.end_date || null,
+      state: 'active',
+      logs: [
+        {
+          id: Date.now(),
+          category: 'lifecycle',
+          actor: 'HR Coordinator',
+          action: `established ${form.name.trim()} (${code}).`,
+          changed_at: stamp
+        }
+      ]
+    });
+  }
+
+  // Replace StakeholderGroupMember rows
+  stakeholderGroupMembersStore.value = stakeholderGroupMembersStore.value.filter(
+    (m) => m.stakeholder_group_id !== savedGroupId
+  );
+  let nextMemId = nextStakeholderGroupMemberId();
+  for (const row of filledMembers.value) {
+    stakeholderGroupMembersStore.value.push({
+      id: nextMemId,
+      entity_id: entityId,
+      stakeholder_group_id: savedGroupId,
+      party_id: Number(row.party_id),
+      represents: row.represents.trim() || null,
+      role: (row.role || 'member') as StakeholderMemberRole,
+      start_date: row.start_date,
+      end_date: row.end_date || null,
+      state: row.end_date ? 'inactive' : 'active'
+    });
+    nextMemId += 1;
+  }
+
+  syncStakeholderReviewCatalogs();
+  isSaved.value = true;
+  toast.success(isEditMode.value ? 'Stakeholder group updated.' : 'Stakeholder group created.');
+  router.push(`/pms/stakeholder-groups/${savedGroupId}`);
+}
+</script>
+
+<template>
+  <div class="create-page">
+    <div class="create-top-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template #badge>
+          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+        </template>
+      </AppBreadcrumb>
+
+      <div class="top-bar-actions">
+        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
+          <template #icon-left><X :size="14" /></template>
+          Clear Form
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSave">
+          Save
+        </AppButton>
+      </div>
+    </div>
+
+    <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
+
+    <div v-if="activeTab === 'details'" class="tab-stack">
+      <section class="form-card">
+        <div class="form-grid-3">
+          <FormInput
+            v-model="form.name"
+            label="Name"
+            placeholder=""
+            required
+            :error="fieldErrors.name"
+            @update:model-value="clearFieldError('name')"
+          />
+
+          <FormSelect
+            v-model="form.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            required
+            :error="fieldErrors.entity_id"
+            :teleport="true"
+            @update:model-value="onEntityChanged"
+          />
+
+          <FormSelect
+            v-model="form.group_type"
+            label="Type"
+            placeholder="Select Type"
+            :options="stakeholderGroupTypeOptions"
+            required
+            :error="fieldErrors.group_type"
+            :teleport="true"
+            @update:model-value="clearFieldError('group_type')"
+          />
+
+          <FormSelect
+            v-model="form.stakeholder_segment_id"
+            label="Segment"
+            placeholder="Select Segment"
+            :options="segmentOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormInput
+            v-model="form.start_date"
+            type="date"
+            label="Start Date"
+            required
+            :error="fieldErrors.start_date"
+            @update:model-value="clearFieldError('start_date')"
+          />
+
+          <FormInput
+            v-model="form.end_date"
+            type="date"
+            label="End Date"
+            :error="fieldErrors.end_date"
+            @update:model-value="clearFieldError('end_date')"
+          />
+        </div>
+      </section>
+
+      <BaseCollapsible title="Mandate" :default-open="false" radius="md">
+        <FormRichText
+          v-model="form.description"
+          placeholder=""
+          :max-length="5000"
+        />
+      </BaseCollapsible>
+    </div>
+
+    <section v-else class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">External Members</h3>
+          <p class="subtable-subtitle">
+            Assign outside stakeholder parties, constituency representation, and committee roles.
+          </p>
+        </div>
+        <div class="subtable-stat-box">
+          <span class="subtable-stat-label">Active</span>
+          <span class="subtable-stat-value tabular-nums">{{ activeDraftMembers.length }}</span>
+        </div>
+      </div>
+
+      <BaseAlert
+        v-if="rosterAdvisory"
+        type="subtle"
+        status="warning"
+        title="Roster Advisory"
+        :description="rosterAdvisory"
+      />
+
+      <DynamicSubTable
+        v-model="memberRows"
+        :columns="memberColumns"
+        entityName="Member"
+        entityNamePlural="Members"
+        :defaultInitialRow="true"
+        :newRowFactory="createDefaultMemberRow"
+      >
+        <template #expand-modal="{ row, getRowOptions }">
+          <div class="modal-form-stack">
+            <div class="modal-grid-2">
+              <FormSelect
+                v-model="row.party_id"
+                label="Party"
+                placeholder="Select Party"
+                :options="getRowOptions('party_id')"
+                :teleport="true"
+              />
+              <FormSelect
+                v-model="row.role"
+                label="Role"
+                placeholder="Select Role"
+                :options="stakeholderMemberRoleOptions"
+                :teleport="true"
+              />
+              <FormInput
+                v-model="row.represents"
+                label="Represents"
+                placeholder=""
+              />
+              <FormInput
+                v-model="row.start_date"
+                type="date"
+                label="Start Date"
+                required
+                :error="getMemberStartError(row)"
+              />
+              <FormInput
+                v-model="row.end_date"
+                type="date"
+                label="End Date"
+                :error="getMemberEndError(row)"
+              />
+            </div>
+          </div>
+        </template>
+      </DynamicSubTable>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.create-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.create-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card,
+.subtable-card {
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 960px) {
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 16px);
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--alias-color-text-secondary, #404040);
+  letter-spacing: 0;
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

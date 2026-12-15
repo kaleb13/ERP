@@ -70,6 +70,7 @@ const servicePoOptions = computed(() => [
 ]);
 
 const isSaved = ref(Boolean(existingAcceptance.value));
+const isDraftState = ref(Boolean(existingAcceptance.value && existingAcceptance.value.status === 'draft'));
 const isHydrating = ref(false);
 const isDeliverableOpen = ref(false);
 const isEvidenceOpen = ref(false);
@@ -596,6 +597,7 @@ const lineTableColumns = computed<DynamicTableColumn[]>(() => [
     label: 'PO Line',
     type: 'select',
     options: selectedPoLineOptions.value,
+    unique: true,
     width: '185px',
     disabled: isLockedAcceptance.value || !form.value.purchase_order_id
   },
@@ -864,6 +866,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
       }
     }
 
+    isDraftState.value = targetStatus === 'draft';
     isSaved.value = true;
     toast.success(
       targetStatus === 'draft'
@@ -950,6 +953,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
   };
 
   serviceAcceptancesStore.value.unshift(created);
+  isDraftState.value = targetStatus === 'draft';
   isSaved.value = true;
   toast.success(
     targetStatus === 'draft'
@@ -966,7 +970,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="true" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1104,7 +1108,8 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         <div class="checkbox-row">
           <FormCheckbox
             v-model="form.is_final_acceptance"
-            label="Final acceptance — closes open PO service lines and starts the defect-liability / warranty clock"
+            label="Final Acceptance"
+            description="Closes open PO service lines and starts the defect-liability and warranty clock."
             :disabled="isLockedAcceptance"
           />
         </div>
@@ -1114,25 +1119,25 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
           <div class="total-cell">
             <span class="total-label">Gross Accepted</span>
             <span class="total-val tabular-nums">
-              {{ formatCurrency(grossTotal, currencyCode) }}
+              <MoneyValue :value="formatCurrency(grossTotal, currencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">SLA Deductions</span>
             <span class="total-val tabular-nums">
-              -{{ formatCurrency(deductionTotal, currencyCode) }}
+              -<MoneyValue :value="formatCurrency(deductionTotal, currencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">Contract Retention</span>
             <span class="total-val tabular-nums">
-              -{{ formatCurrency(form.retention_amount, currencyCode) }}
+              -<MoneyValue :value="formatCurrency(form.retention_amount, currencyCode)" />
             </span>
           </div>
           <div class="total-cell">
             <span class="total-label">Net Payable</span>
             <span class="total-val total-val--strong tabular-nums">
-              {{ formatCurrency(netTotal, currencyCode) }}
+              <MoneyValue :value="formatCurrency(netTotal, currencyCode)" />
             </span>
           </div>
         </div>
@@ -1199,11 +1204,17 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 
     <!-- TAB 2: 1:N SERVICE LINES & SLA DEDUCTIONS (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Service Lines &amp; SLA Deductions</h2>
-        <p class="dynamic-subtitle">
-          Enter certified quantities, gross accepted value, and any SLA penalties. Expand any row for completion percentage, contract milestones, and deduction reasons.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Service Lines &amp; SLA Deductions</h2>
+          <p class="dynamic-subtitle">
+            Enter certified quantities, gross accepted value, and any SLA penalties. Expand any row for completion percentage, contract milestones, and deduction reasons.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Service Lines</span>
+          <span class="subtable-stat-value tabular-nums">{{ linesList.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -1216,13 +1227,13 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         :can-delete="!isLockedAcceptance"
         :can-duplicate="!isLockedAcceptance"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="expand-grid-2">
             <FormSelect
               v-model="(row as ServiceLineDraft).purchase_order_line_id"
               label="Source PO Line"
               placeholder="Select PO Line"
-              :options="selectedPoLineOptions"
+              :options="getRowOptions('purchase_order_line_id')"
               :disabled="isLockedAcceptance || !form.purchase_order_id"
               :teleport="true"
               required
@@ -1391,6 +1402,37 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
   font-variant-numeric: tabular-nums;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .dynamic-head {
   display: flex;
   flex-direction: column;
@@ -1406,7 +1448,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

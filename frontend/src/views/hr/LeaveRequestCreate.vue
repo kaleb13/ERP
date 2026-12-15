@@ -666,14 +666,6 @@ const removeAttachment = (idx: number) => {
                   @update:modelValue="(val: any) => handlePortionSelect(row, val)"
                 />
               </div>
-
-              <div class="modal-field-block mt-3">
-                <label class="modal-field-label">Attendance Debit Impact</label>
-                <div class="modal-debit-banner">
-                  <span class="debit-pill">{{ (row.day_value || 1.0).toFixed(1) }} Days</span>
-                  <span class="debit-note">Debited from employee's {{ activeLeaveBalance.leave_type_name }} balance.</span>
-                </div>
-              </div>
             </div>
           </template>
         </DynamicSubTable>
@@ -709,7 +701,7 @@ const removeAttachment = (idx: number) => {
 .badge-not-saved {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -718,7 +710,7 @@ const removeAttachment = (idx: number) => {
 .badge-saved {
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -773,7 +765,7 @@ const removeAttachment = (idx: number) => {
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -794,7 +786,7 @@ const removeAttachment = (idx: number) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -814,7 +806,7 @@ const removeAttachment = (idx: number) => {
   border: none;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -868,7 +860,7 @@ const removeAttachment = (idx: number) => {
 
 /* GC Badge inside Date inputs */
 .gc-badge {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -914,7 +906,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .elc-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -938,7 +930,7 @@ const removeAttachment = (idx: number) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 1px 8px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .elc-metrics-col {
@@ -955,12 +947,12 @@ const removeAttachment = (idx: number) => {
 }
 
 .elc-stat-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .elc-stat-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -971,7 +963,7 @@ const removeAttachment = (idx: number) => {
 
 .text-brand-blue {
   color: var(--alias-color-text-brand-primary, #0b529c) !important;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .elc-stat-divider {
@@ -1005,7 +997,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .accordion-title-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1034,7 +1026,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .field-title-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1071,7 +1063,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .upload-prompt-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1081,7 +1073,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .upload-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1116,7 +1108,7 @@ const removeAttachment = (idx: number) => {
 
 .att-size {
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .btn-remove-att {
@@ -1204,7 +1196,7 @@ const removeAttachment = (idx: number) => {
   border: none;
   outline: none;
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -1219,7 +1211,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .char-counter-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1249,7 +1241,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .debit-pill {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1275,7 +1267,7 @@ const removeAttachment = (idx: number) => {
 
 .schedule-table td {
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1286,7 +1278,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-portion-cell {
@@ -1309,7 +1301,7 @@ const removeAttachment = (idx: number) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1341,7 +1333,7 @@ const removeAttachment = (idx: number) => {
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -1364,7 +1356,7 @@ const removeAttachment = (idx: number) => {
   text-align: center;
   padding: 24px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 /* Schedule Expand Modal Layout */
@@ -1387,7 +1379,7 @@ const removeAttachment = (idx: number) => {
 }
 
 .modal-field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1401,23 +1393,8 @@ const removeAttachment = (idx: number) => {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-md, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
-  font-weight: 450;
-}
-
-.modal-debit-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid var(--alias-color-border-brand-subtle, #e1eefd);
-  border-radius: 8px;
-}
-
-.debit-note {
-  font-size: 12.5px;
-  color: var(--alias-color-text-secondary, #404040);
+  font-weight: 500;
 }
 </style>

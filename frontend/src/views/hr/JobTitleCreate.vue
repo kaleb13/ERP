@@ -399,7 +399,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .bc-home-icon {
@@ -447,7 +447,7 @@ onMounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -466,7 +466,7 @@ onMounted(() => {
   border: none;
   border-radius: 8px;
   padding: 8px 20px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -502,7 +502,7 @@ onMounted(() => {
 }
 
 .section-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -548,14 +548,14 @@ onMounted(() => {
 }
 
 .icon-card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.2;
 }
 
 .icon-card-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -585,7 +585,7 @@ onMounted(() => {
 .btn-remove-icon {
   background: transparent;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-icon-error, #e7000b);
   cursor: pointer;
@@ -611,7 +611,7 @@ onMounted(() => {
 
 .gc-field-label {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -698,7 +698,7 @@ onMounted(() => {
 .editor-textarea {
   width: 100%;
   padding: 12px 14px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   outline: none;
@@ -719,12 +719,12 @@ onMounted(() => {
 }
 
 .char-count-pill {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .editor-resize-handle {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   user-select: none;
 }
@@ -736,9 +736,10 @@ onMounted(() => {
   background: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 999;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .icon-modal-content {
@@ -746,7 +747,7 @@ onMounted(() => {
   border-radius: 12px;
   width: 580px;
   max-width: 90vw;
-  max-height: 80vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
@@ -769,7 +770,7 @@ onMounted(() => {
 }
 
 .icon-modal-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -815,7 +816,7 @@ onMounted(() => {
   padding: 0 12px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -906,7 +907,7 @@ onMounted(() => {
 }
 
 .icon-item-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: center;
   font-weight: 500;
@@ -917,7 +918,7 @@ onMounted(() => {
   padding: 32px 16px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .icon-modal-footer {
@@ -933,7 +934,7 @@ onMounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

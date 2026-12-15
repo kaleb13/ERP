@@ -294,13 +294,13 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => goToDetail(row)
     },
     {
       key: 'edit',
-      label: 'Edit Requisition',
+      label: 'Edit',
       icon: Edit2,
       disabled: !isEditable(row),
       onClick: () => goToEdit(row)
@@ -310,7 +310,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
   if (openLineIds.length > 0) {
     items.push({
       key: 'consolidate',
-      label: 'Consolidate Open Lines',
+      label: 'Consolidate',
       icon: Layers,
       onClick: () =>
         router.push({
@@ -323,7 +323,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
   if (getOpenPlanningNeedLineCountForPr(row.id) > 0) {
     items.push({
       key: 'add-to-plan',
-      label: 'Add to Procurement Plan',
+      label: 'Add to Plan',
       icon: ClipboardList,
       onClick: () =>
         router.push({
@@ -343,7 +343,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
     { key: 'divider', divider: true },
     {
       key: 'delete',
-      label: 'Delete Requisition',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       onClick: () => handleDelete(row)
@@ -579,11 +579,11 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
               <span class="tertiary-plain-text">{{ formatDisplayDate(row.required_date) }}</span>
             </td>
             <td v-if="isColVisible('estimated_total')" class="td-right">
-              <span class="cell-amount-text">{{ formatMoney(row.estimated_total, row.currency_id) }}</span>
+              <span class="cell-amount-text"><MoneyValue :value="formatMoney(row.estimated_total, row.currency_id)" /></span>
             </td>
             <td v-if="isColVisible('approved_total')" class="td-right">
               <span class="tertiary-plain-text">
-                {{ row.approved_total > 0 ? formatMoney(row.approved_total, row.currency_id) : '—' }}
+                <MoneyValue :value="row.approved_total > 0 ? formatMoney(row.approved_total, row.currency_id) : '—'" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -685,7 +685,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .erp-table thead th.th-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table thead th.th-actions {
@@ -719,7 +719,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .erp-table tbody td.td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .erp-table tbody td.td-actions {
@@ -758,13 +758,13 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -812,14 +812,14 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

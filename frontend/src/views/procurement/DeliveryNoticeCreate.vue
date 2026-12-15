@@ -47,7 +47,7 @@ const isLockedTerminal = computed(() =>
       ['received', 'cancelled', 'no_show'].includes(existingNotice.value.status)
   )
 );
-const isSaved = ref(false);
+const isSaved = ref(Boolean(existingNotice.value));
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Delivery Notices', to: '/procurement/delivery-notices' },
@@ -217,7 +217,8 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Order Line',
     type: 'select',
     minWidth: '240px',
-    options: poLineOptions.value
+    options: poLineOptions.value,
+    unique: true
   },
   { key: 'unit', label: 'UOM', type: 'readonly', width: '100px' },
   { key: 'announced_quantity', label: 'Announced Qty', type: 'number', width: '140px', min: 0.01 },
@@ -426,7 +427,7 @@ watch(
 );
 
 watch([form, linesList, uploadedFiles], () => {
-  isSaved.value = false;
+  if (!isHydratingEdit) isSaved.value = false;
 }, { deep: true });
 </script>
 
@@ -581,11 +582,17 @@ watch([form, linesList, uploadedFiles], () => {
 
     <!-- TAB 2: 1:N ANNOUNCED LINES (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Announced Lines</h2>
-        <p class="dynamic-subtitle">
-          Specify quantities arriving per purchase order line. Expand any row for batch numbers, expiry dates, and delivery schedule links.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Announced Lines</h2>
+          <p class="dynamic-subtitle">
+            Specify quantities arriving per purchase order line. Expand any row for batch numbers, expiry dates, and delivery schedule links.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Announced Lines</span>
+          <span class="subtable-stat-value tabular-nums">{{ linesList.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -598,13 +605,13 @@ watch([form, linesList, uploadedFiles], () => {
         :can-delete="!isLockedTerminal"
         :can-duplicate="!isLockedTerminal"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="expand-grid-2">
             <FormSelect
               v-model="(row as NoticeLineDraft).purchase_order_line_id"
               label="Purchase Order Line"
               placeholder="Select Order Line"
-              :options="poLineOptions"
+              :options="getRowOptions('purchase_order_line_id')"
               :teleport="true"
               required
             />
@@ -669,6 +676,37 @@ watch([form, linesList, uploadedFiles], () => {
   gap: 20px;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .dynamic-head {
   display: flex;
   flex-direction: column;
@@ -684,7 +722,7 @@ watch([form, linesList, uploadedFiles], () => {
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

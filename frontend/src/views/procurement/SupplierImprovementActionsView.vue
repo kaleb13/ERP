@@ -197,13 +197,13 @@ const bulkDelete = async () => {
 const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'Inspect Action',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/improvement-actions/${row.id}`)
   },
   {
     key: 'edit',
-    label: 'Edit Action',
+    label: 'Edit',
     icon: Edit2,
     disabled: row.improvement_action_status_lookup_value_id === 'verified',
     onClick: () => router.push(`/procurement/improvement-actions/${row.id}/edit`)
@@ -387,7 +387,7 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 .filter-panel-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
 .erp-table { width: 100%; border-collapse: collapse; }
 .erp-table th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
-.erp-table td { padding: 14px 16px; font-size: 13.5px; color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
+.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
 .erp-row { cursor: pointer; }
 .erp-row:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .erp-row:last-child td { border-bottom: none; }
@@ -395,10 +395,10 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .th-actions, .td-actions { width: 64px; text-align: center; }
 .cell-stack { display: flex; flex-direction: column; gap: 2px; }
-.cell-primary { font-size: 13.5px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.cell-primary { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .cell-sub { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
-.cell-muted { color: var(--alias-color-text-tertiary, #737373); white-space: nowrap; }
-.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: 13.5px; }
+.cell-muted { color: var(--alias-color-text-secondary, #404040); white-space: nowrap; }
+.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: var(--qmt-font-size-sm, 14px); }
 .btn-action-dots { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--alias-color-text-tertiary, #737373); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .btn-action-dots:hover { background-color: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 @media (max-width: 1024px) { .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

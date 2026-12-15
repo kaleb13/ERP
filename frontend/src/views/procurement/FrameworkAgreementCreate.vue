@@ -56,7 +56,8 @@ const isEditMode = computed(() => Boolean(existingAgreement.value));
 const isLockedNonDraft = computed(() =>
   Boolean(existingAgreement.value && existingAgreement.value.status !== 'draft')
 );
-const isSaved = ref(false);
+const isSaved = ref(Boolean(existingAgreement.value));
+const isDraftState = ref(Boolean(existingAgreement.value && existingAgreement.value.status === 'draft'));
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Framework Agreements', to: '/procurement/agreements' },
@@ -448,6 +449,7 @@ function handleSave(asDraft = false) {
     fa.terms = stripHtml(form.terms) || null;
     fa.lines = mappedLines;
     fa.status = asDraft ? 'draft' : 'approved';
+    isDraftState.value = asDraft;
     isSaved.value = true;
     toast.success(`Updated ${fa.agreement_number}.`);
     router.push(`/procurement/agreements/${fa.id}`);
@@ -522,6 +524,7 @@ function handleSave(asDraft = false) {
   };
 
   frameworkAgreementsStore.value.unshift(created);
+  isDraftState.value = asDraft;
   isSaved.value = true;
   toast.success(
     asDraft
@@ -586,6 +589,7 @@ watch(
             tax_rate_id: l.tax_rate_id ? String(l.tax_rate_id) : '1'
           }))
         : [createDefaultLine(1)];
+    isDraftState.value = a.status === 'draft';
     isSaved.value = true;
   },
   { immediate: true }
@@ -602,7 +606,7 @@ watch([form, lines], () => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="true" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -881,11 +885,17 @@ watch([form, lines], () => {
 
     <!-- TAB 2: 1:N PRICE BOOK LINES (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Price Book Lines</h2>
-        <p class="dynamic-subtitle">
-          Define agreed fixed unit prices and committed volumes for call-off purchase orders. Expand any row for price-break bands, lead times, and tax rates.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Price Book Lines</h2>
+          <p class="dynamic-subtitle">
+            Define agreed fixed unit prices and committed volumes for call-off purchase orders. Expand any row for price-break bands, lead times, and tax rates.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Price Lines</span>
+          <span class="subtable-stat-value tabular-nums">{{ lines.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -1006,6 +1016,37 @@ watch([form, lines], () => {
   gap: 20px;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .dynamic-head {
   display: flex;
   flex-direction: column;
@@ -1021,7 +1062,7 @@ watch([form, lines], () => {
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -843,25 +843,25 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
             <div class="meta-cell">
               <span class="meta-label">FOB Value ({{ shipment.currency_code }})</span>
               <span class="meta-value tabular-nums">
-                {{ formatImportCurrency(shipment.goods_value_fob, shipment.currency_code) }}
+                <MoneyValue :value="formatImportCurrency(shipment.goods_value_fob, shipment.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Allocatable Charges (ETB)</span>
               <span class="meta-value tabular-nums">
-                {{ formatImportCurrency(landedSummary.allocatableChargesBirr, 'ETB') }}
+                <MoneyValue :value="formatImportCurrency(landedSummary.allocatableChargesBirr, 'ETB')" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Total Landed Cost (ETB)</span>
               <span class="meta-value meta-value--brand tabular-nums">
-                {{ formatImportCurrency(landedSummary.totalLandedCostBirr, 'ETB') }}
+                <MoneyValue :value="formatImportCurrency(landedSummary.totalLandedCostBirr, 'ETB')" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Recoverable Import VAT</span>
               <span class="meta-value tabular-nums">
-                {{ formatImportCurrency(landedSummary.recoverableTaxBirr, 'ETB') }}
+                <MoneyValue :value="formatImportCurrency(landedSummary.recoverableTaxBirr, 'ETB')" />
               </span>
             </div>
             <div class="meta-cell">
@@ -973,7 +973,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   </td>
                   <td class="td-num">
                     <span class="tabular-nums">
-                      {{ formatImportCurrency(alloc.order.po_fob_value, alloc.order.po_currency_code) }}
+                      <MoneyValue :value="formatImportCurrency(alloc.order.po_fob_value, alloc.order.po_currency_code)" />
                     </span>
                   </td>
                   <td class="td-num">
@@ -981,7 +981,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   </td>
                   <td class="td-num td-amount">
                     <span class="tabular-nums">
-                      {{ formatImportCurrency(alloc.allocatedChargesBirr, 'ETB') }}
+                      <MoneyValue :value="formatImportCurrency(alloc.allocatedChargesBirr, 'ETB')" />
                     </span>
                   </td>
                 </tr>
@@ -1060,7 +1060,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #header-right>
             <span class="collapsible-note tabular-nums">
               {{ shipment.charges.length }} Charge{{ shipment.charges.length === 1 ? '' : 's' }} ·
-              {{ formatImportCurrency(landedSummary.totalChargesBirr, 'ETB') }}
+              <MoneyValue :value="formatImportCurrency(landedSummary.totalChargesBirr, 'ETB')" />
             </span>
             <AppButton
               v-if="canEditCharges"
@@ -1109,7 +1109,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <span class="tabular-nums">{{ formatDisplayDate(ch.incurred_at) }}</span>
                   </td>
                   <td class="td-num td-amount">
-                    <span class="tabular-nums">{{ formatImportCurrency(ch.base_amount, 'ETB') }}</span>
+                    <span class="tabular-nums"><MoneyValue :value="formatImportCurrency(ch.base_amount, 'ETB')" /></span>
                   </td>
                   <td>
                     <BaseBadge :color="chargeStatusBadgeColor(ch.status)" size="sm">
@@ -1187,7 +1187,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <span class="tabular-nums">{{ formatDisplayDate(am.requested_at) }}</span>
                   </td>
                   <td class="td-num td-amount">
-                    <span class="tabular-nums">{{ formatImportCurrency(am.bank_charge, 'ETB') }}</span>
+                    <span class="tabular-nums"><MoneyValue :value="formatImportCurrency(am.bank_charge, 'ETB')" /></span>
                   </td>
                   <td>
                     <BaseBadge :color="lcAmendmentStatusBadgeColor(am.status)" size="sm">
@@ -1245,11 +1245,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               <div class="meta-cell">
                 <span class="meta-label">Insured Value</span>
                 <span class="meta-value tabular-nums">
-                  {{
-                    shipment.insured_value
-                      ? formatImportCurrency(shipment.insured_value, shipment.currency_code)
-                      : '—'
-                  }}
+                  <MoneyValue :value="shipment.insured_value ? formatImportCurrency(shipment.insured_value, shipment.currency_code) : '—'" />
                 </span>
               </div>
               <div class="meta-cell">
@@ -1411,7 +1407,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         />
         <FormCheckbox
           v-model="verifyDocForm.isOriginalReceived"
-          label="Original hard-copy document received (required for Compliant)"
+          label="Original Hard-Copy Received"
+          description="Confirm the stamped physical document arrived; required to mark Compliant."
         />
         <FormTextarea v-model="verifyDocForm.remarks" label="Verification Remarks" :rows="3" />
       </div>
@@ -1483,12 +1480,14 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <div class="span-2 checkbox-pair-field">
           <FormCheckbox
             v-model="chargeForm.isRecoverable"
-            label="Recoverable Import VAT (never capitalized)"
+            label="Recoverable Import VAT"
+            description="Claimed as input tax credit and never capitalized into inventory value."
             :disabled="isRecoverableChargeType(chargeForm.chargeType)"
           />
           <FormCheckbox
             v-model="chargeForm.isAllocatable"
             label="Allocatable to Stock Landed Cost"
+            description="Include this charge in landed-cost proration across received shipment lines."
             :disabled="chargeForm.isRecoverable || isRecoverableChargeType(chargeForm.chargeType)"
           />
         </div>
@@ -1668,7 +1667,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1772,8 +1771,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1798,7 +1797,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .erp-table thead th:last-child,
@@ -1818,7 +1817,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1836,7 +1835,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand, #0b529c);
   cursor: pointer;
@@ -1856,7 +1855,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 28px 16px !important;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Transparent-Canvas Activity Log (Figma 10679:31692) */

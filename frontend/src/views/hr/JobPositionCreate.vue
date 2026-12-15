@@ -707,7 +707,7 @@ onMounted(() => {
           <div class="accordion-title-left">
             <span class="accordion-title-text">Position Qualification & Skill Requirements</span>
             <span class="badge-count">{{ requirementsList.length }} Requirements</span>
-            <span v-if="totalWeight > 0" class="badge-weight font-mono">Weight: {{ totalWeight }}%</span>
+            <span v-if="totalWeight > 0" class="badge-weight tabular-nums">Weight: {{ totalWeight }}%</span>
           </div>
           <ChevronDown 
             :size="15" 
@@ -1071,7 +1071,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .bc-home-icon {
@@ -1121,7 +1121,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1140,7 +1140,7 @@ onMounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1183,7 +1183,7 @@ onMounted(() => {
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1208,7 +1208,7 @@ onMounted(() => {
 }
 
 .gc-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1291,7 +1291,7 @@ onMounted(() => {
   border: none;
   outline: none;
   padding: 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   box-sizing: border-box;
   font-family: inherit;
@@ -1308,12 +1308,12 @@ onMounted(() => {
 }
 
 .char-count-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .editor-resize-handle {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: #cbd5e1;
   cursor: se-resize;
   user-select: none;
@@ -1343,7 +1343,7 @@ onMounted(() => {
 .badge-count {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -1352,7 +1352,7 @@ onMounted(() => {
 .badge-weight {
   background: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -1420,7 +1420,7 @@ onMounted(() => {
 
 .child-td {
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1433,7 +1433,7 @@ onMounted(() => {
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -1487,7 +1487,7 @@ onMounted(() => {
   text-align: center;
   padding: 24px 0;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .add-row-action-bar {
@@ -1504,7 +1504,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1520,10 +1520,10 @@ onMounted(() => {
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 100;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .row-modal-container {
@@ -1533,6 +1533,9 @@ onMounted(() => {
   max-width: 600px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
   overflow: hidden;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
 }
 
 .row-modal-header {
@@ -1602,7 +1605,7 @@ onMounted(() => {
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1648,7 +1651,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1661,7 +1664,7 @@ onMounted(() => {
 }
 
 .field-helper-hint {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 3px;
 }

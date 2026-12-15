@@ -153,14 +153,17 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   z-index: 1250;
   background-color: rgba(0, 0, 0, 0.35);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 20px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .tn-dialog {
   width: 100%;
   max-width: 600px;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
+  display: flex;
+  flex-direction: column;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
@@ -224,7 +227,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-countdown-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -247,7 +250,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-num {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 32px);
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -297,7 +300,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-field-val {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -316,7 +319,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-ground-prefix {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

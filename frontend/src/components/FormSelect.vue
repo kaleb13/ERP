@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
 }
 
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--qmt-input-label, #404040);
   user-select: none;
@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   appearance: none;
@@ -571,7 +571,7 @@ onBeforeUnmount(() => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   display: flex;
   align-items: center;
@@ -702,7 +702,7 @@ onBeforeUnmount(() => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: 1px solid var(--qmt-input-border, #d4d4d4);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   font-family: inherit;
@@ -723,7 +723,7 @@ onBeforeUnmount(() => {
 
 .qmt-select-group-label {
   padding: 6px var(--qmt-input-option-padding-x, 10px) 4px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--qmt-input-option-group-fg, #737373);
 }
@@ -738,7 +738,7 @@ onBeforeUnmount(() => {
   border-radius: var(--qmt-input-option-radius, 6px);
   background: transparent;
   color: var(--qmt-input-option-fg, #404040);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -822,7 +822,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 14px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--qmt-input-hint, #737373);
 }
 
@@ -842,14 +842,14 @@ onBeforeUnmount(() => {
 }
 
 .error-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint-error, #c10007);
   margin: 2px 0 0 0;
   line-height: 1.35;
 }
 
 .helper-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--qmt-input-hint, #737373);
   margin: 2px 0 0 0;
   line-height: 1.35;
@@ -885,7 +885,7 @@ onBeforeUnmount(() => {
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }

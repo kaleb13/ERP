@@ -632,7 +632,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
   transition: all 0.15s ease;
 }

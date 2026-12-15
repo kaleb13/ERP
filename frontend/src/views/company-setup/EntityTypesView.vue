@@ -362,7 +362,7 @@ const bulkDelete = async () => {
 const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
   {
     key: 'edit',
-    label: 'Edit Entity Type',
+    label: 'Edit',
     icon: Edit2,
     onClick: () => openEditModal(row)
   },
@@ -797,8 +797,8 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -808,7 +808,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -856,7 +856,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 
 .empty-state-subtext {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -879,7 +879,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

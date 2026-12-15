@@ -178,7 +178,7 @@ const toggle = () => {
 }
 
 .qmt-collapsible__subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }

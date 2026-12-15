@@ -6,7 +6,6 @@ import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -56,7 +55,6 @@ const newVersionSource = computed(() =>
 
 const categoryOptions = computed(() => getLiveProcurementCategoryOptions());
 const isSaved = ref(Boolean(existingClause.value));
-const isBodyOpen = ref(false);
 
 const computeNextVersion = (code: string, baseVersion: number): number => {
   const normalized = code.trim().toUpperCase();
@@ -142,13 +140,8 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-const bodyStatusNote = computed(() =>
-  stripRichHtml(form.value.body) ? 'Added' : 'Required'
-);
-
 const insertPlaceholderToken = (token: string) => {
   if (isUsedVersionLocked.value) return;
-  isBodyOpen.value = true;
   const current = form.value.body || '';
   form.value.body = current ? `${current} ${token}` : token;
   clearError('body');
@@ -188,7 +181,6 @@ const validateForm = (): boolean => {
     fieldErrors.value.effective_to = 'Effective To must be on or after Effective From.';
   }
   if (!stripRichHtml(form.value.body)) {
-    isBodyOpen.value = true;
     fieldErrors.value.body = 'Clause body text is required.';
   }
 
@@ -401,24 +393,27 @@ const handleSave = () => {
       <div class="checkbox-row">
         <FormCheckbox
           v-model="form.is_mandatory"
-          label="Mandatory Clause (Always inserted into matching contracts)"
+          label="Mandatory Clause"
+          description="Always inserted automatically into matching procurement contracts."
           :disabled="isUsedVersionLocked"
         />
       </div>
     </div>
 
-    <!-- Collapsed by Default: Clause Body & Placeholders -->
-    <BaseCollapsible
-      v-model="isBodyOpen"
-      title="Clause Body"
-      :default-open="false"
-      radius="md"
-    >
-      <template #header-right>
-        <span class="collapsible-note">{{ bodyStatusNote }}</span>
-      </template>
-
+    <!-- Clause Body & Placeholders (Required) -->
+    <div class="form-card">
       <div class="body-stack">
+        <FormRichText
+          v-model="form.body"
+          label="Clause Body"
+          required
+          placeholder=""
+          :max-length="5000"
+          :error="fieldErrors.body"
+          :disabled="isUsedVersionLocked"
+          @update:model-value="clearError('body')"
+        />
+
         <div class="placeholder-bar">
           <span class="placeholder-label">Placeholders:</span>
           <button
@@ -433,16 +428,8 @@ const handleSave = () => {
             {{ token }}
           </button>
         </div>
-
-        <FormRichText
-          v-model="form.body"
-          :max-length="5000"
-          :error="fieldErrors.body"
-          :disabled="isUsedVersionLocked"
-          @update:model-value="clearError('body')"
-        />
       </div>
-    </BaseCollapsible>
+    </div>
   </div>
 </template>
 
@@ -452,7 +439,7 @@ const handleSave = () => {
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .create-header-bar {
@@ -502,12 +489,6 @@ const handleSave = () => {
   display: flex;
   align-items: center;
   padding-top: 4px;
-}
-
-.collapsible-note {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .body-stack {

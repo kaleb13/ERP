@@ -563,7 +563,7 @@ const handleEffectMovement = () => {
             </p>
             <p class="meta-inline-row">
               <span class="meta-label">Movement ID :</span>
-              <span class="meta-value font-mono">{{ movement.code }}</span>
+              <span class="meta-value tabular-nums">{{ movement.code }}</span>
             </p>
           </div>
         </div>
@@ -1160,7 +1160,7 @@ const handleEffectMovement = () => {
 }
 
 .hero-code {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1173,7 +1173,7 @@ const handleEffectMovement = () => {
 
 .hero-subtext {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1189,22 +1189,22 @@ const handleEffectMovement = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .meta-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.font-mono {
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Card Header */
@@ -1223,7 +1223,7 @@ const handleEffectMovement = () => {
 
 .card-section-subtitle {
   margin: 2px 0 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1250,14 +1250,14 @@ const handleEffectMovement = () => {
 
 .delta-title {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-sub {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   margin-top: 2px;
 }
@@ -1297,7 +1297,7 @@ const handleEffectMovement = () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
   padding: 2px 0;
 }
@@ -1355,7 +1355,7 @@ const handleEffectMovement = () => {
 
 .surety-title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
@@ -1366,10 +1366,10 @@ const handleEffectMovement = () => {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: #78350f;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
 
 .surety-description {
@@ -1389,7 +1389,7 @@ const handleEffectMovement = () => {
 
 .justification-text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   font-style: italic;
   line-height: 1.5;
@@ -1399,7 +1399,7 @@ const handleEffectMovement = () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .notes-title {
@@ -1643,13 +1643,13 @@ const handleEffectMovement = () => {
 }
 
 .seal-heading {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1669,13 +1669,13 @@ const handleEffectMovement = () => {
 }
 
 .signatory-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1849,12 +1849,12 @@ const handleEffectMovement = () => {
 }
 
 .step-actor {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-time {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1886,7 +1886,7 @@ const handleEffectMovement = () => {
 }
 
 .print-setting-toggle-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -1955,14 +1955,14 @@ const handleEffectMovement = () => {
 }
 
 .cell-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
@@ -2031,13 +2031,13 @@ const handleEffectMovement = () => {
 }
 
 .sig-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

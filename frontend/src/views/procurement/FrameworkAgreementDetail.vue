@@ -898,7 +898,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     </div>
                   </td>
                   <td class="td-num cell-nowrap tabular-nums cell-strong">
-                    {{ formatCurrency(line.agreed_unit_price, agreement.currency_code) }} /
+                    <MoneyValue :value="formatCurrency(line.agreed_unit_price, agreement.currency_code)" /> /
                     {{ line.measurement_unit }}
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
@@ -968,7 +968,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                     <span class="cell-muted">{{ po.unit_name }}</span>
                   </td>
                   <td class="td-num cell-nowrap tabular-nums cell-strong">
-                    {{ formatCurrency(po.grand_total, po.currency_code) }}
+                    <MoneyValue :value="formatCurrency(po.grand_total, po.currency_code)" />
                   </td>
                   <td class="cell-nowrap">
                     <BaseBadge :color="getPoStatusBadgeColor(po.status)" size="sm">
@@ -1024,10 +1024,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">{{ row.poCount }}</td>
                   <td class="td-num cell-nowrap tabular-nums cell-strong">
-                    {{ formatCurrency(row.consumedAmount, agreement.currency_code) }}
+                    <MoneyValue :value="formatCurrency(row.consumedAmount, agreement.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">
-                    {{ formatCurrency(row.openPipelineAmount, agreement.currency_code) }}
+                    <MoneyValue :value="formatCurrency(row.openPipelineAmount, agreement.currency_code)" />
                   </td>
                   <td class="td-num cell-nowrap tabular-nums">{{ row.sharePercent }}%</td>
                 </tr>
@@ -1052,17 +1052,9 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <span class="kv-label">Call-Off Order Value Limits</span>
               <p class="prose-block tabular-nums">
                 Min:
-                {{
-                  agreement.minimum_call_off_amount != null
-                    ? formatCurrency(agreement.minimum_call_off_amount, agreement.currency_code)
-                    : 'None'
-                }}
+                <MoneyValue :value="agreement.minimum_call_off_amount != null ? formatCurrency(agreement.minimum_call_off_amount, agreement.currency_code) : 'None'" />
                 · Max:
-                {{
-                  agreement.maximum_call_off_amount != null
-                    ? formatCurrency(agreement.maximum_call_off_amount, agreement.currency_code)
-                    : 'None'
-                }}
+                <MoneyValue :value="agreement.maximum_call_off_amount != null ? formatCurrency(agreement.maximum_call_off_amount, agreement.currency_code) : 'None'" />
               </p>
             </div>
             <div class="terms-block">
@@ -1188,7 +1180,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="kv-item">
             <span class="kv-label">Agreed Unit Price</span>
             <span class="kv-value kv-strong tabular-nums">
-              {{ formatCurrency(inspectedLine.agreed_unit_price, agreement.currency_code) }} /
+              <MoneyValue :value="formatCurrency(inspectedLine.agreed_unit_price, agreement.currency_code)" /> /
               {{ inspectedLine.measurement_unit }}
             </span>
           </div>
@@ -1257,12 +1249,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <div class="kv-item">
               <span class="kv-label">Standard Unit Price</span>
               <span class="kv-value tabular-nums">
-                {{
-                  formatCurrency(
-                    getProductById(inspectedLine.product_id)?.default_unit_price ?? 0,
-                    agreement.currency_code
-                  )
-                }}
+                <MoneyValue :value="formatCurrency( getProductById(inspectedLine.product_id)?.default_unit_price ?? 0, agreement.currency_code )" />
               </span>
             </div>
           </div>
@@ -1366,7 +1353,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .table-count-note,
 .collapsible-note {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1403,7 +1390,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1426,7 +1413,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .utilization-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1537,7 +1524,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table .th-num,
 .erp-table .td-num {
-  text-align: right;
+  text-align: left;
 }
 
 .clickable-row {
@@ -1571,7 +1558,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-nowrap {

@@ -50,6 +50,9 @@ const isEditMode = computed(() => editId.value !== null);
 const existing = computed(() => (editId.value ? getScorecardById(editId.value) : null));
 
 const isSaved = ref(isEditMode.value);
+const isDraftState = ref(
+  Boolean(existing.value && existing.value.scorecard_status_lookup_value_id === 'draft')
+);
 const activeTab = ref<'details' | 'lines'>('details');
 const isReviewNoteOpen = ref(true);
 const isRecommendationOpen = ref(false);
@@ -246,6 +249,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     label: 'KPI Criterion (Group-Locked)',
     type: 'select',
     options: criterionSelectOptions.value,
+    unique: true,
     placeholder: 'Select Group KPI',
     searchable: true,
     minWidth: '240px'
@@ -401,6 +405,7 @@ const persistScorecard = (targetStatus: ScorecardStatus) => {
     });
   });
 
+  isDraftState.value = targetStatus === 'draft';
   isSaved.value = true;
   toast.success(targetStatus === 'draft' ? `${scNo} saved as draft.` : `${scNo} submitted for review.`);
   router.push(`/procurement/scorecards/${scId}`);
@@ -441,7 +446,7 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
@@ -572,10 +577,16 @@ const topMoreMenu: DropdownMenuItem[] = [
             Auto-calculate system KPIs from ERP transactions or record and override scores (0–100) manually.
           </p>
         </div>
-        <AppButton variant="secondary-gray" size="sm" @click="handleAutoCalculateKpis">
-          <template #icon-left><RefreshCw :size="14" /></template>
-          Auto-Calculate KPIs
-        </AppButton>
+        <div class="subtable-header-actions">
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Total Weight</span>
+            <span class="subtable-stat-value tabular-nums">{{ totalCriteriaWeight }}%</span>
+          </div>
+          <AppButton variant="secondary-gray" size="sm" @click="handleAutoCalculateKpis">
+            <template #icon-left><RefreshCw :size="14" /></template>
+            Auto-Calculate KPIs
+          </AppButton>
+        </div>
       </div>
 
       <BaseAlert
@@ -617,13 +628,13 @@ const topMoreMenu: DropdownMenuItem[] = [
             placeholder="—"
           />
         </template>
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
             <FormSelect
               v-model="row.supplier_kpi_group_line_id"
               label="KPI Criterion (Group-Locked)"
               placeholder="Select Group KPI"
-              :options="criterionSelectOptions"
+              :options="getRowOptions('supplier_kpi_group_line_id')"
               searchable
               required
             />
@@ -654,9 +665,13 @@ const topMoreMenu: DropdownMenuItem[] = [
 .form-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 .subtable-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .subtable-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.subtable-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+.subtable-stat-outline { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 8px; }
+.subtable-stat-label { font-size: var(--qmt-font-size-xs, 12px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); }
+.subtable-stat-value { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
 .subtable-heading { display: flex; flex-direction: column; gap: 4px; }
 .subtable-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.subtable-subtitle { margin: 0; font-size: 13px; color: var(--alias-color-text-tertiary, #737373); }
+.subtable-subtitle { margin: 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
 .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
 .accordion-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; overflow: hidden; }
 .card-accordion-header { padding: 16px 24px; display: flex; align-items: center; justify-content: flex-start; gap: 4px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); transition: background-color 0.15s ease; }

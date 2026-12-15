@@ -359,7 +359,7 @@ const handleClick = (event: MouseEvent) => {
   user-select: none;
   border: 1px solid transparent;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 /* ─── VARIANT: SIDEBAR (Standard row: 40px height, 8px radius, 12px padding-x, 8px padding-y) ─── */
@@ -435,7 +435,7 @@ const handleClick = (event: MouseEvent) => {
 }
 
 .qmt-nav-item--sub-item .qmt-nav-item__label {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 /* Mega Tile Box */
@@ -474,7 +474,7 @@ const handleClick = (event: MouseEvent) => {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--qmt-nav-item-mega-title-fg, #262626);
+  color: var(--qmt-nav-item-mega-title-fg, #404040);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -482,7 +482,7 @@ const handleClick = (event: MouseEvent) => {
 
 .qmt-nav-item__supporting-text {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 400;
   line-height: 16px;
   color: var(--qmt-nav-item-mega-desc-fg, #737373);

@@ -776,7 +776,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 
 /* Rule 5: Tertiary color #737373 for all texts in subsequent columns */
 .table-text-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: 13px;
 }
 

@@ -252,6 +252,7 @@ const bandColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Rating Grade',
     type: 'select',
     options: scorecardGradeOptions,
+    unique: true,
     placeholder: 'Select Grade',
     minWidth: '200px'
   },
@@ -276,7 +277,7 @@ const bandColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'requires_improvement_action',
     label: 'Requires Action',
-    type: 'switch',
+    type: 'checkbox',
     minWidth: '150px'
   }
 ]);
@@ -426,6 +427,19 @@ const handleSave = () => {
 
     <!-- Card 2: Rating Band Set DynamicSubTable -->
     <div class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Rating Bands</h3>
+          <p class="subtable-subtitle">
+            Configure score ranges (0–100), grade labels, and mandatory improvement-action consequences with continuous coverage.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Bands</span>
+          <span class="subtable-stat-value tabular-nums">{{ bandRows.length }}</span>
+        </div>
+      </div>
+
       <DynamicSubTable
         v-model="bandRows"
         :columns="bandColumns"
@@ -434,13 +448,13 @@ const handleSave = () => {
         :defaultInitialRow="true"
         :newRowFactory="createNewRow"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
             <FormSelect
               v-model="row.grade_lookup_value_id"
               label="Rating Grade"
               placeholder="Select Grade"
-              :options="scorecardGradeOptions"
+              :options="getRowOptions('grade_lookup_value_id')"
               required
             />
             <FormInput v-model="row.consequence" label="Consequence" />
@@ -510,6 +524,60 @@ const handleSave = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
 }
 
 .form-grid-3 {

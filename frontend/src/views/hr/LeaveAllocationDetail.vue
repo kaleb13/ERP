@@ -329,7 +329,7 @@ const formatDate = (val?: string | null) => {
           <span>
             Successor record forward-chained from 
             <strong 
-              class="predecessor-link font-mono" 
+              class="predecessor-link tabular-nums" 
               @click="router.push(`/hr/leave-allocations/${allocation.rescheduled_from_id}`)"
             >
               {{ allocation.rescheduled_from_code || 'Prior Record' }}
@@ -372,7 +372,7 @@ const formatDate = (val?: string | null) => {
               </p>
               <p class="meta-line">
                 <span class="meta-label">Allocation ID: </span>
-                <span class="meta-value font-mono">{{ allocation.code }}</span>
+                <span class="meta-value tabular-nums">{{ allocation.code }}</span>
               </p>
               <div class="meta-leave-type-row">
                 <span class="meta-label">Leave Type: </span>
@@ -388,7 +388,7 @@ const formatDate = (val?: string | null) => {
             <div class="pool-left">
               <Award :size="16" class="pool-icon-award" />
               <span class="pool-title">Authorized Quota Grant:</span>
-              <strong class="pool-number font-mono">{{ allocation.total_entitled_days.toFixed(1) }} Days</strong>
+              <strong class="pool-number tabular-nums">{{ allocation.total_entitled_days.toFixed(1) }} Days</strong>
               <span class="pool-formula">
                 ({{ allocation.allocated_days.toFixed(1) }}d Base Grant + {{ allocation.carried_forward_days.toFixed(1) }}d Carried Rollover)
               </span>
@@ -472,7 +472,7 @@ const formatDate = (val?: string | null) => {
                 >
                   <td class="td-no">{{ idx + 1 }}</td>
                   <td>
-                    <span class="doc-code-link font-mono">{{ item.request_code }}</span>
+                    <span class="doc-code-link tabular-nums">{{ item.request_code }}</span>
                   </td>
                   <td class="td-meta-text">{{ item.date_range }}</td>
                   <td>
@@ -710,15 +710,15 @@ const formatDate = (val?: string | null) => {
             <div class="consumed-audit-box">
               <div class="qsb-row">
                 <span class="qsb-label">Total Entitled:</span>
-                <span class="qsb-value font-mono">{{ allocation.total_entitled_days.toFixed(1) }} Days</span>
+                <span class="qsb-value tabular-nums">{{ allocation.total_entitled_days.toFixed(1) }} Days</span>
               </div>
               <div class="qsb-row">
                 <span class="qsb-label">Taken to Date:</span>
-                <span class="qsb-value font-mono font-bold">{{ allocation.taken_days.toFixed(1) }} Days</span>
+                <span class="qsb-value tabular-nums font-bold">{{ allocation.taken_days.toFixed(1) }} Days</span>
               </div>
               <div class="qsb-row">
                 <span class="qsb-label">Remaining Balance:</span>
-                <span class="qsb-value font-mono text-muted">0.0 Days</span>
+                <span class="qsb-value tabular-nums text-muted">0.0 Days</span>
               </div>
             </div>
 
@@ -1290,7 +1290,7 @@ const formatDate = (val?: string | null) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1355,7 +1355,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .callout-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: #7e22ce;
   margin: 0;
   line-height: 20px;
@@ -1374,7 +1374,7 @@ const formatDate = (val?: string | null) => {
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -1392,7 +1392,7 @@ const formatDate = (val?: string | null) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   padding: 10px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1544,7 +1544,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .td-meta-text {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-days-bold {
@@ -1580,7 +1580,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .empty-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1639,15 +1639,15 @@ const formatDate = (val?: string | null) => {
 }
 
 .statement-tag {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 .statement-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1772,7 +1772,7 @@ const formatDate = (val?: string | null) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .qsb-label {
@@ -1872,13 +1872,13 @@ const formatDate = (val?: string | null) => {
 }
 
 .seal-heading {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1905,13 +1905,13 @@ const formatDate = (val?: string | null) => {
 }
 
 .signatory-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2093,13 +2093,13 @@ const formatDate = (val?: string | null) => {
 }
 
 .step-actor {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 14px;
 }
 
 .step-time {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2114,10 +2114,10 @@ const formatDate = (val?: string | null) => {
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 1000;
-  padding: 20px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .reschedule-modal-card {
@@ -2130,6 +2130,7 @@ const formatDate = (val?: string | null) => {
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   overflow: hidden;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
 }
 
 .modal-header {
@@ -2154,7 +2155,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .modal-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2193,7 +2194,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .alert-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 18px;
   color: #026aa2;
   margin: 0;
@@ -2224,7 +2225,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .print-setting-toggle-title {
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--qmt-font-family-sans);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -2293,14 +2294,14 @@ const formatDate = (val?: string | null) => {
 }
 
 .cell-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
@@ -2377,13 +2378,13 @@ const formatDate = (val?: string | null) => {
 }
 
 .sig-role {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

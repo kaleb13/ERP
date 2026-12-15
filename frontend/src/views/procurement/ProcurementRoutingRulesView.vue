@@ -366,6 +366,9 @@ const assignmentTableColumns = ref<ColumnDef[]>([
 const assignmentSortOptions: SortOption[] = [
   { key: 'priority', label: 'Priority (Highest First)' },
   { key: 'assigned_unit', label: 'Buying Desk' },
+  { key: 'category', label: 'Spend Category' },
+  { key: 'origin', label: 'Sourcing Origin' },
+  { key: 'requesting_entity', label: 'Requesting Branch' },
   { key: 'default_buyer', label: 'Default Buyer' },
   { key: 'floor_amount', label: 'Floor Amount' },
   { key: 'ceiling_amount', label: 'Ceiling Amount' },
@@ -1818,7 +1821,7 @@ const handleQuickSaveDelegation = () => {
         <div class="dossier-hero-metrics">
           <div class="dossier-hero-metric">
             <span class="dossier-metric-label">Monetary Ceiling</span>
-            <span class="dossier-metric-value">{{ formatDelegationCurrency(inspectingDelegation.maximum_amount) }}</span>
+            <span class="dossier-metric-value"><MoneyValue :value="formatDelegationCurrency(inspectingDelegation.maximum_amount)" /></span>
           </div>
         </div>
       </div>
@@ -1877,7 +1880,7 @@ const handleQuickSaveDelegation = () => {
           </div>
           <div class="detail-field">
             <span class="detail-label">Delegated Ceiling</span>
-            <span class="detail-value text-bold">{{ formatDelegationCurrency(inspectingDelegation.maximum_amount) }}</span>
+            <span class="detail-value text-bold"><MoneyValue :value="formatDelegationCurrency(inspectingDelegation.maximum_amount)" /></span>
           </div>
           <div class="detail-field">
             <span class="detail-label">Active Window</span>
@@ -2238,7 +2241,7 @@ const handleQuickSaveDelegation = () => {
                     <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
                       <button type="button" class="dropdown-menu-item" @click="openApprovalDetail(item)">
                         <Eye :size="14" class="menu-item-icon" />
-                        <span>View Details</span>
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
@@ -2246,17 +2249,21 @@ const handleQuickSaveDelegation = () => {
                         @click="() => { closeActionMenu(); router.push({ path: '/procurement/approval-routes/create', query: { editId: item.id } }); }"
                       >
                         <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit Route</span>
+                        <span>Edit</span>
                       </button>
                       <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item" @click="handleToggleApprovalState(item)">
+                      <button
+                        type="button"
+                        class="dropdown-menu-item qmt-menu-lifecycle"
+                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
+                        @click="handleToggleApprovalState(item)"
+                      >
                         <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.state === 'active' ? 'Deactivate Route' : 'Activate Route' }}</span>
+                        <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                       </button>
-                      <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item text-danger" @click="handleDeleteApproval(item)">
+                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteApproval(item)">
                         <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete Route</span>
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -2600,7 +2607,7 @@ const handleQuickSaveDelegation = () => {
                     <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
                       <button type="button" class="dropdown-menu-item" @click="openAssignmentDetail(item)">
                         <Eye :size="14" class="menu-item-icon" />
-                        <span>View Details</span>
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
@@ -2608,17 +2615,21 @@ const handleQuickSaveDelegation = () => {
                         @click="() => { closeActionMenu(); router.push({ path: '/procurement/assignment-rules/create', query: { editId: item.id } }); }"
                       >
                         <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit Rule</span>
+                        <span>Edit</span>
                       </button>
                       <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item" @click="handleToggleAssignmentState(item)">
+                      <button
+                        type="button"
+                        class="dropdown-menu-item qmt-menu-lifecycle"
+                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
+                        @click="handleToggleAssignmentState(item)"
+                      >
                         <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.state === 'active' ? 'Deactivate Rule' : 'Activate Rule' }}</span>
+                        <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                       </button>
-                      <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item text-danger" @click="handleDeleteAssignment(item)">
+                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteAssignment(item)">
                         <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete Rule</span>
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -2871,7 +2882,7 @@ const handleQuickSaveDelegation = () => {
                 <!-- Ceiling Amount -->
                 <td v-if="isDelegationColVisible('maximum_amount')">
                   <span v-if="item.maximum_amount !== null" class="td-amount-bold">
-                    {{ formatDelegationCurrency(item.maximum_amount) }}
+                    <MoneyValue :value="formatDelegationCurrency(item.maximum_amount)" />
                   </span>
                   <BaseBadge v-else size="sm" color="blue">
                     Full Authority
@@ -2917,7 +2928,7 @@ const handleQuickSaveDelegation = () => {
                     <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
                       <button type="button" class="dropdown-menu-item" @click="openDelegationDetail(item)">
                         <Eye :size="14" class="menu-item-icon" />
-                        <span>View Details</span>
+                        <span>View</span>
                       </button>
                       <button
                         type="button"
@@ -2925,17 +2936,21 @@ const handleQuickSaveDelegation = () => {
                         @click="() => { closeActionMenu(); router.push({ path: '/procurement/delegations/create', query: { editId: item.id } }); }"
                       >
                         <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit Delegation</span>
+                        <span>Edit</span>
                       </button>
                       <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item" @click="handleToggleDelegationStatus(item)">
+                      <button
+                        type="button"
+                        class="dropdown-menu-item qmt-menu-lifecycle"
+                        :class="item.delegation_status_lookup_value_id === 'active' ? 'qmt-menu-danger' : 'qmt-menu-success'"
+                        @click="handleToggleDelegationStatus(item)"
+                      >
                         <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.delegation_status_lookup_value_id === 'active' ? 'Revoke Delegation' : 'Activate Delegation' }}</span>
+                        <span>{{ item.delegation_status_lookup_value_id === 'active' ? 'Revoke' : 'Activate' }}</span>
                       </button>
-                      <div class="dropdown-divider"></div>
-                      <button type="button" class="dropdown-menu-item text-danger" @click="handleDeleteDelegation(item)">
+                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteDelegation(item)">
                         <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete Delegation</span>
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -3260,7 +3275,7 @@ const handleQuickSaveDelegation = () => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table thead tr {
@@ -3273,7 +3288,7 @@ const handleQuickSaveDelegation = () => {
   font-size: 12px;
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   user-select: none;
 }
 
@@ -3342,18 +3357,18 @@ const handleQuickSaveDelegation = () => {
 .table-name-primary {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
-  font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
+  font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .table-workflow-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   max-width: 280px;
   display: inline-block;
@@ -3369,18 +3384,18 @@ const handleQuickSaveDelegation = () => {
 .table-buyer-name {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .table-category-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
 }
 
 .table-reason-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -3388,13 +3403,13 @@ const handleQuickSaveDelegation = () => {
 .td-amount-bold {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .tertiary-italic {
@@ -3418,7 +3433,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .scope-pill {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
@@ -3479,7 +3494,7 @@ const handleQuickSaveDelegation = () => {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -3538,7 +3553,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .empty-state-subtext {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -3585,7 +3600,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-hero-sub {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -3610,7 +3625,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-metric-value {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -3670,15 +3685,15 @@ const handleQuickSaveDelegation = () => {
 }
 
 .rule-flow-eyebrow {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rule-flow-primary {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
@@ -3689,7 +3704,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .rule-flow-meta {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3750,7 +3765,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .detail-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -3770,7 +3785,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .detail-description {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;

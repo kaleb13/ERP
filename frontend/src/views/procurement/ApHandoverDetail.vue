@@ -426,25 +426,25 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
             <div class="meta-cell">
               <span class="meta-label">Gross Payable</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(handover.payable_amount, handover.currency_code) }}
+                <MoneyValue :value="formatCurrency(handover.payable_amount, handover.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Withholding Tax (WHT)</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(handover.withholding_amount, handover.currency_code) }}
+                <MoneyValue :value="formatCurrency(handover.withholding_amount, handover.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Net Payable to Supplier</span>
               <span class="meta-value meta-value--brand tabular-nums">
-                {{ formatCurrency(computeApNetPayable(handover), handover.currency_code) }}
+                <MoneyValue :value="formatCurrency(computeApNetPayable(handover), handover.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
               <span class="meta-label">Contract Retention Held</span>
               <span class="meta-value tabular-nums">
-                {{ formatCurrency(handover.retention_amount, handover.currency_code) }}
+                <MoneyValue :value="formatCurrency(handover.retention_amount, handover.currency_code)" />
               </span>
             </div>
             <div class="meta-cell">
@@ -813,7 +813,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -903,8 +903,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -920,7 +920,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 
 .th-num,
 .td-num {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .erp-table thead th:last-child,
@@ -929,7 +929,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
 }
 
 .cell-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -942,7 +942,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand, #0b529c);
   cursor: pointer;

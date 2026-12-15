@@ -399,7 +399,7 @@ const handleSubmit = () => {
 }
 
 .sia-summary-sub {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -411,7 +411,7 @@ const handleSubmit = () => {
 }
 
 .sia-metric-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

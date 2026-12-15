@@ -1056,15 +1056,15 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .card-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   margin: 0;
 }
 .card-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
 }
@@ -1122,14 +1122,14 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   font-weight: 500;
   text-transform: uppercase;
   color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 .status-card-scope {
   font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 .distribution-body {
   display: flex;
@@ -1180,17 +1180,17 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   pointer-events: none;
 }
 .donut-pct {
-  font-size: 35px;
+  font-size: var(--qmt-font-size-3xl, 32px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 .donut-pct-label {
-  font-size: 8.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   margin-top: 4px;
@@ -1250,7 +1250,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
 .alert-title { display: flex; align-items: center; gap: 8px; }
 .alert-bell { color: var(--alias-color-icon-tertiary, #737373); }
 .link-view-all {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
   text-decoration: none;
@@ -1329,7 +1329,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1354,7 +1354,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   justify-content: space-between;
   align-items: flex-end;
   padding-bottom: 28px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   width: 36px;
   flex-shrink: 0;
@@ -1443,8 +1443,8 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 .tip-cat { font-size: 12px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.tip-val { font-size: 13px; font-weight: 700; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
-.tip-label { font-size: 11px; color: var(--alias-color-text-tertiary, #737373); }
+.tip-val { font-size: var(--qmt-font-size-sm, 14px); font-weight: 700; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
+.tip-label { font-size: var(--qmt-font-size-xs, 12px); color: var(--alias-color-text-tertiary, #737373); }
 
 /* Ledger (Exact Original No-Card / No-Background Timeline — Zero Badges) */
 .ledger-section {
@@ -1538,22 +1538,22 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Modals (Clean QMT Overlay) */
+/* Modals (Clean QMT Overlay — Common Top Anchor) */
 .qmt-modal-backdrop {
   position: fixed;
   inset: 0;
   background: var(--alias-color-background-overlay, rgba(10, 13, 18, 0.45));
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 20px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
   z-index: 9999;
 }
 .qmt-modal-card {
   width: 100%;
   max-width: 660px;
-  max-height: 85vh;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
@@ -1570,7 +1570,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .qmt-modal-title {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1620,11 +1620,11 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   gap: 2px;
 }
 .doc-meta-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .doc-meta-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1634,7 +1634,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   overflow-x: auto;
 }
 .doc-notes {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

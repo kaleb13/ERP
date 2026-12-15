@@ -200,7 +200,7 @@ const removeFile = (id: number) => {
 }
 
 .upload-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -242,7 +242,7 @@ const removeFile = (id: number) => {
 }
 
 .attached-doc-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   overflow: hidden;

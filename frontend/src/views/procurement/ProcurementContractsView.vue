@@ -576,7 +576,7 @@ const handleBatchDeleteContracts = async () => {
 const getContractRowActions = (c: ProcurementContractRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'View Details',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/contracts/${c.id}`)
   },
@@ -596,7 +596,7 @@ const getContractRowActions = (c: ProcurementContractRecord): DropdownMenuItem[]
   },
   {
     key: 'renew',
-    label: 'Renew Contract',
+    label: 'Renew',
     icon: RefreshCw,
     disabled: c.state !== 'active' || !['active', 'expired'].includes(c.status),
     onClick: () => router.push(`/procurement/contracts/create?renewFrom=${c.id}`)
@@ -680,20 +680,20 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
   return [
     {
       key: 'inspect',
-      label: 'Inspect Clause',
+      label: 'View',
       icon: Eye,
       onClick: () => openClauseDrawer(cl)
     },
     {
       key: 'edit',
-      label: used ? 'Edit (Version Locked)' : 'Edit',
+      label: used ? 'Edit (Locked)' : 'Edit',
       icon: Edit2,
       disabled: used,
       onClick: () => router.push(`/procurement/clauses/${cl.id}/edit`)
     },
     {
       key: 'new-version',
-      label: 'Create New Version',
+      label: 'New Version',
       icon: CopyPlus,
       onClick: () => router.push(`/procurement/clauses/create?newVersionFrom=${cl.id}`)
     },
@@ -973,7 +973,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
               </td>
               <td v-if="isContractColVisible('contract_value')" class="td-right">
                 <span class="cell-amount-text tabular-nums">
-                  {{ formatCurrency(getContractCurrentValue(c), c.currency_code) }}
+                  <MoneyValue :value="formatCurrency(getContractCurrentValue(c), c.currency_code)" />
                 </span>
               </td>
               <td v-if="isContractColVisible('effective_to')">
@@ -1381,13 +1381,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           <div class="meta-cell">
             <span class="meta-label">Current Contract Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(amendmentCurrentValue, amendmentTarget.currency_code) }}
+              <MoneyValue :value="formatCurrency(amendmentCurrentValue, amendmentTarget.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
             <span class="meta-label">Original Signed Value</span>
             <span class="meta-value tabular-nums">
-              {{ formatCurrency(amendmentTarget.contract_value, amendmentTarget.currency_code) }}
+              <MoneyValue :value="formatCurrency(amendmentTarget.contract_value, amendmentTarget.currency_code)" />
             </span>
           </div>
           <div class="meta-cell">
@@ -1467,7 +1467,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 /* Above-the-Metrics Rule: White Top Card wrapping KPIs + Hub Tabs */
@@ -1536,9 +1536,9 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   white-space: nowrap;
@@ -1569,7 +1569,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .th-actions,
@@ -1594,7 +1594,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 }
 
 .cell-primary-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1606,13 +1606,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 }
 
 .cell-tertiary-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1697,7 +1697,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

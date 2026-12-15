@@ -208,13 +208,13 @@ const bulkDelete = async () => {
 const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
   {
     key: 'view',
-    label: 'Inspect Quotation',
+    label: 'View',
     icon: Eye,
     onClick: () => router.push(`/procurement/quotations/${row.id}`)
   },
   {
     key: 'edit',
-    label: 'Edit Quotation',
+    label: 'Edit',
     icon: Edit2,
     onClick: () => router.push(`/procurement/quotations/${row.id}/edit`)
   },
@@ -365,10 +365,10 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
                 <span class="cell-muted">{{ formatDisplayDate(row.quoted_at) }}</span>
               </td>
               <td v-if="isColVisible('grand_total')" class="td-right">
-                <span class="numeric-cell">{{ formatMoney(row.grand_total, row.currency_id) }}</span>
+                <span class="numeric-cell"><MoneyValue :value="formatMoney(row.grand_total, row.currency_id)" /></span>
               </td>
               <td v-if="isColVisible('evaluated_total')" class="td-right">
-                <span class="numeric-cell">{{ row.evaluated_total !== null ? formatMoney(row.evaluated_total, 'ETB') : '—' }}</span>
+                <span class="numeric-cell"><MoneyValue :value="row.evaluated_total !== null ? formatMoney(row.evaluated_total, 'ETB') : '—'" /></span>
               </td>
               <td v-if="isColVisible('score')" class="td-right">
                 <span class="numeric-cell">
@@ -472,7 +472,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -511,7 +511,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 
 .th-right,
 .td-right {
-  text-align: right;
+  text-align: left;
 }
 
 .th-actions,
@@ -527,7 +527,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -538,7 +538,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 }
 
 .cell-muted {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
@@ -553,7 +553,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
   padding: 36px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .btn-action-dots {

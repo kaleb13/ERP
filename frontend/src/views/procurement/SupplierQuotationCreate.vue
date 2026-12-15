@@ -973,6 +973,21 @@ const handleSave = () => {
 
     <!-- TAB 2: Quoted Lines (DynamicSubTable with RFQ Rule Gating) -->
     <div v-else-if="activeTab === 'lines'" class="subtable-card subtable-card--stacked">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Quoted Line Items</h3>
+          <p class="subtable-subtitle">
+            Enter supplier unit prices, offered quantities, lead times, and tax rates per requested RFQ line.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Quoted Total</span>
+          <span class="subtable-stat-value tabular-nums">
+            <MoneyValue :value="formatMoney(computedGrandTotal, form.currency_id)" />
+          </span>
+        </div>
+      </div>
+
       <BaseAlert
         v-if="selectedRfq"
         type="subtle"
@@ -1167,6 +1182,57 @@ const handleSave = () => {
   gap: 16px;
 }
 
+.subtable-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+  font-variant-numeric: tabular-nums;
+}
+
 .docs-checklist-stack {
   display: flex;
   flex-direction: column;
@@ -1199,7 +1265,7 @@ const handleSave = () => {
 }
 
 .doc-checklist-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1264,7 +1330,7 @@ const handleSave = () => {
 
 .card-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1312,7 +1378,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1333,7 +1399,7 @@ const handleSave = () => {
 
 .rich-sub-label {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

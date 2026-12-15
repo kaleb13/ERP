@@ -66,6 +66,9 @@ const existingRecord = computed(() =>
 );
 
 const isSaved = ref(isEditMode.value);
+const isDraftState = ref(
+  Boolean(existingRecord.value && existingRecord.value.requisition_status_lookup_value_id === 'draft')
+);
 const activeTab = ref<'details' | 'lines'>('details');
 const isJustificationOpen = ref(true);
 const isNotesOpen = ref(false);
@@ -391,77 +394,6 @@ const hasLivePolicyWarning = computed(
     liveUnplannedLineNumbers.value.length > 0
 );
 
-const getRowPolicyCheck = (
-  row: LineRow
-): { status: 'warning' | 'info'; title: string; badge: string; description: string } | null => {
-  if (!isPurchaseRequestType.value) return null;
-  const qty = Math.max(0, Number(row.requested_quantity) || 0);
-  const rowAmt = qty * Math.max(0, Number(row.estimated_unit_price) || 0);
-  const blMeta = getBudgetLineMeta(row.budget_line_id);
-  const plMeta = getPlanLineMeta(row.procurement_plan_version_line_id);
-
-  if (blMeta) {
-    const totalForBl = lines.value
-      .filter((l) => l.budget_line_id === row.budget_line_id)
-      .reduce((s, l) => s + Math.max(0, Number(l.requested_quantity) || 0) * Math.max(0, Number(l.estimated_unit_price) || 0), 0);
-    if (totalForBl > blMeta.available_amount) {
-      return {
-        status: 'warning',
-        title: 'Over Budget Line Ceiling',
-        badge: `+${formatMoney(totalForBl - blMeta.available_amount, form.value.currency_id)} Over`,
-        description: `Total charged to ${blMeta.label} (${formatMoney(totalForBl, form.value.currency_id)}) exceeds available balance ${formatMoney(blMeta.available_amount, form.value.currency_id)}. You can still submit, but approval will require an Over Budget Policy Exception.`
-      };
-    }
-  }
-
-  if (!row.procurement_plan_version_line_id) {
-    return {
-      status: 'warning',
-      title: 'Unplanned Purchase Line',
-      badge: 'Unplanned',
-      description: 'No Procurement Plan Line is linked. You can still submit, but approval will require an Unplanned Purchase Policy Exception.'
-    };
-  }
-
-  if (plMeta) {
-    const totalAmtForPl = lines.value
-      .filter((l) => l.procurement_plan_version_line_id === row.procurement_plan_version_line_id)
-      .reduce((s, l) => s + Math.max(0, Number(l.requested_quantity) || 0) * Math.max(0, Number(l.estimated_unit_price) || 0), 0);
-    const totalQtyForPl = lines.value
-      .filter((l) => l.procurement_plan_version_line_id === row.procurement_plan_version_line_id)
-      .reduce((s, l) => s + Math.max(0, Number(l.requested_quantity) || 0), 0);
-    if (totalAmtForPl > plMeta.remaining_amount || totalQtyForPl > plMeta.remaining_qty) {
-      const overText =
-        totalAmtForPl > plMeta.remaining_amount
-          ? `+${formatMoney(totalAmtForPl - plMeta.remaining_amount, form.value.currency_id)} Over`
-          : `+${(totalQtyForPl - plMeta.remaining_qty).toLocaleString()} ${plMeta.uom} Over`;
-      return {
-        status: 'warning',
-        title: 'Exceeds Planned Line Remaining',
-        badge: overText,
-        description: `${plMeta.label} has ${formatMoney(plMeta.remaining_amount, form.value.currency_id)} (${plMeta.remaining_qty.toLocaleString()} ${plMeta.uom}) remaining, vs. ${formatMoney(totalAmtForPl, form.value.currency_id)} (${totalQtyForPl.toLocaleString()} ${plMeta.uom}) requested.`
-      };
-    }
-  }
-
-  if (plMeta || blMeta) {
-    const parts: string[] = [];
-    if (plMeta) {
-      parts.push(`Plan Remaining: ${formatMoney(plMeta.remaining_amount, form.value.currency_id)} (${plMeta.remaining_qty.toLocaleString()} ${plMeta.uom})`);
-    }
-    if (blMeta) {
-      parts.push(`Budget Available: ${formatMoney(blMeta.available_amount, form.value.currency_id)}`);
-    }
-    return {
-      status: 'info',
-      title: 'Within Plan & Budget Ceiling',
-      badge: formatMoney(rowAmt, form.value.currency_id),
-      description: parts.join(' · ')
-    };
-  }
-  return null;
-};
-
 const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   {
     key: 'save-draft',
@@ -629,6 +561,7 @@ const handleSave = (isDraft = false) => {
       requisition_status_lookup_value_id: status
     });
     persistLines(existingRecord.value.id);
+    isDraftState.value = isDraft;
     isSaved.value = true;
     toast.success(
       isDraft
@@ -694,6 +627,7 @@ const handleSave = (isDraft = false) => {
     reason: isDraft ? 'Saved as draft.' : 'Submitted for approval workflow.'
   });
 
+  isDraftState.value = isDraft;
   isSaved.value = true;
   toast.success(isDraft ? `${prNumber} saved as draft.` : `${prNumber} submitted for approval.`);
   router.push(`/procurement/requisitions/${newId}`);
@@ -706,7 +640,7 @@ const handleSave = (isDraft = false) => {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -920,7 +854,7 @@ const handleSave = (isDraft = false) => {
           </div>
           <div class="total-badge-box">
             <span class="total-label">Estimated Total:</span>
-            <span class="total-value">{{ formatMoney(totalEstimatedAmount, form.currency_id) }}</span>
+            <span class="total-value"><MoneyValue :value="formatMoney(totalEstimatedAmount, form.currency_id)" /></span>
             <BaseBadge
               v-if="isPurchaseRequestType && liveBudgetBreaches.length > 0"
               color="warning"
@@ -962,7 +896,7 @@ const handleSave = (isDraft = false) => {
           >
             <template #title-badge>
               <BaseBadge color="warning" size="sm">
-                +{{ formatMoney(liveBudgetBreaches[0].excess, form.currency_id) }} Over
+                +<MoneyValue :value="formatMoney(liveBudgetBreaches[0].excess, form.currency_id)" /> Over
               </BaseBadge>
             </template>
           </BaseAlert>
@@ -1105,20 +1039,6 @@ const handleSave = (isDraft = false) => {
                 />
               </div>
 
-              <BaseAlert
-                v-if="getRowPolicyCheck(row)"
-                type="subtle"
-                :status="getRowPolicyCheck(row)!.status"
-                :title="getRowPolicyCheck(row)!.title"
-                :description="getRowPolicyCheck(row)!.description"
-              >
-                <template #title-badge>
-                  <BaseBadge :color="getRowPolicyCheck(row)!.status === 'warning' ? 'warning' : 'blue'" size="sm">
-                    {{ getRowPolicyCheck(row)!.badge }}
-                  </BaseBadge>
-                </template>
-              </BaseAlert>
-
               <div class="form-grid-2">
                 <FormSelect
                   v-model="row.project_dimension_id"
@@ -1166,7 +1086,6 @@ const handleSave = (isDraft = false) => {
               <FormTextarea
                 v-model="row.description"
                 label="Item Description"
-                placeholder="Describe the requested item or service..."
                 :required="!row.product_id"
                 :rows="3"
               />
@@ -1174,7 +1093,6 @@ const handleSave = (isDraft = false) => {
               <FormTextarea
                 v-model="row.specification"
                 label="Technical Specification"
-                placeholder="Dimensions, grade, brand standards, or compliance requirements..."
                 :rows="3"
               />
             </div>
@@ -1326,7 +1244,7 @@ const handleSave = (isDraft = false) => {
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1334,14 +1252,14 @@ const handleSave = (isDraft = false) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  padding: 6px 12px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
 .total-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1365,7 +1283,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .modal-readonly-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1376,7 +1294,7 @@ const handleSave = (isDraft = false) => {
   border-radius: 10px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   display: flex;
   align-items: center;

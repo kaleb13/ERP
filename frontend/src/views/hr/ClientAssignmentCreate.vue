@@ -1346,7 +1346,7 @@ const handleClear = () => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1367,7 +1367,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1390,7 +1390,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -1444,14 +1444,14 @@ const handleClear = () => {
 }
 
 .card-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.45;
@@ -1469,7 +1469,7 @@ const handleClear = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .info-tag-label {
@@ -1487,7 +1487,7 @@ const handleClear = () => {
 .info-tag-badge {
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
 }
 
@@ -1570,7 +1570,7 @@ const handleClear = () => {
   width: 100%;
   padding: 12px 14px;
   border: none;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
@@ -1587,7 +1587,7 @@ const handleClear = () => {
 }
 
 .char-counter {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1693,7 +1693,7 @@ const handleClear = () => {
 .child-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .child-th {
@@ -1751,7 +1751,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   width: 100%;
@@ -1797,7 +1797,7 @@ const handleClear = () => {
   padding: 0 10px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -1823,7 +1823,7 @@ const handleClear = () => {
 .input-unit-suffix {
   position: absolute;
   right: 10px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
@@ -1894,7 +1894,7 @@ const handleClear = () => {
 }
 
 .empty-alloc-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1921,7 +1921,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -1939,10 +1939,10 @@ const handleClear = () => {
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 100;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
 }
 
 .row-modal-container {
@@ -1954,6 +1954,7 @@ const handleClear = () => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
 }
 
 .row-modal-header {
@@ -2035,7 +2036,7 @@ const handleClear = () => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -2063,7 +2064,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -2079,7 +2080,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
 }

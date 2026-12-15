@@ -263,8 +263,8 @@ const handleBulkDelete = async () => {
 };
 
 const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
-  { key: 'view', label: 'View Details', icon: Eye, onClick: () => goToDetail(r) },
-  { key: 'edit', label: 'Edit Record', icon: Edit2, disabled: !isEditable(r), onClick: () => goToEdit(r) },
+  { key: 'view', label: 'View', icon: Eye, onClick: () => goToDetail(r) },
+  { key: 'edit', label: 'Edit', icon: Edit2, disabled: !isEditable(r), onClick: () => goToEdit(r) },
   {
     key: 'toggle',
     label: r.state === 'active' ? 'Deactivate' : 'Activate',
@@ -635,8 +635,8 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
-  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-sm, 14px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-action-dots {
@@ -680,14 +680,14 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

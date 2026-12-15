@@ -519,7 +519,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper__mini-num {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   line-height: 1;
 }
@@ -627,12 +627,12 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper--compact .qmt-stepper__sub {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   line-height: 1.3;
 }
 
 .qmt-stepper--interactive .qmt-stepper__label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   line-height: 1.3;
 }
 
@@ -666,7 +666,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper__sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   line-height: 1.3;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;

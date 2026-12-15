@@ -367,13 +367,13 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
   const items: DropdownMenuItem[] = [
     {
       key: 'view',
-      label: 'View Details',
+      label: 'View',
       icon: Eye,
       onClick: () => router.push(`/procurement/service-acceptances/${rec.id}`)
     },
     {
       key: 'edit',
-      label: 'Edit Acceptance',
+      label: 'Edit',
       icon: Edit2,
       disabled: !mutable || rec.state !== 'active',
       onClick: () => router.push(`/procurement/service-acceptances/${rec.id}/edit`)
@@ -383,7 +383,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
   if (mutable && rec.state === 'active') {
     items.push({
       key: 'submit',
-      label: 'Submit for Approval',
+      label: 'Submit',
       icon: FileCheck2,
       onClick: () => submitAcceptanceForApproval(rec)
     });
@@ -400,7 +400,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
     { key: 'div-del', divider: true },
     {
       key: 'delete',
-      label: 'Delete Acceptance',
+      label: 'Delete',
       icon: Trash2,
       destructive: true,
       disabled: !mutable,
@@ -676,7 +676,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
             </td>
             <td v-if="isColVisible('net_amount')" class="td-right">
               <span class="cell-amount-text tabular-nums">
-                {{ formatCurrency(acc.net_amount, 'ETB') }}
+                <MoneyValue :value="formatCurrency(acc.net_amount, 'ETB')" />
               </span>
             </td>
             <td v-if="isColVisible('status')">
@@ -697,7 +697,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
             </td>
             <td v-if="isColVisible('total_accepted_amount')" class="td-right">
               <span class="cell-tertiary-text tabular-nums">
-                {{ formatCurrency(acc.total_accepted_amount, 'ETB') }}
+                <MoneyValue :value="formatCurrency(acc.total_accepted_amount, 'ETB')" />
               </span>
             </td>
             <td v-if="isColVisible('total_deduction_amount')" class="td-right">
@@ -791,7 +791,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--qmt-font-family-sans, 'Inter', sans-serif);
+  font-family: var(--qmt-font-family-sans);
 }
 
 .erp-table thead th {
@@ -835,7 +835,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 
 .th-right,
 .td-right {
-  text-align: right !important;
+  text-align: left !important;
 }
 
 .lead-cell-wrap {
@@ -870,7 +870,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 .cell-tertiary-text {
   font-size: 14px;
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
@@ -964,7 +964,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 
 .empty-state-sub {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

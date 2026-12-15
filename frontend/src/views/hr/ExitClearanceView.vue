@@ -575,7 +575,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
                       @click="activeActionMenuId = null; router.push(`/hr/separations/${item.employee_separation_id}`)"
                     >
                       <Eye :size="13" />
-                      <span>View Exit Case</span>
+                      <span>View</span>
                     </button>
                   </div>
                 </div>
@@ -758,7 +758,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -772,7 +772,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .erp-table th {
@@ -808,18 +808,18 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .font-numeric {
@@ -894,7 +894,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -932,7 +932,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   border-radius: 6px;
   background-color: #059669;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -952,7 +952,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .summary-code {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -983,7 +983,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -1012,7 +1012,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: #1e3a8a;
 }
 
@@ -1022,7 +1022,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .sep-filter-pill {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
   color: var(--alias-color-text-brand-primary, #0b529c);
@@ -1037,7 +1037,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 
 .sep-filter-dept {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .btn-clear-filter {
@@ -1071,7 +1071,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .form-compact-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1080,7 +1080,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   font-family: inherit;

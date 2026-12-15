@@ -11,8 +11,10 @@ import App from './App.vue';
 import router from './router';
 import AppButton from './components/AppButton.vue';
 import BaseButton from './components/BaseButton.vue';
+import MoneyValue from './components/MoneyValue.vue';
 
 const app = createApp(App);
 app.component('AppButton', AppButton);
 app.component('BaseButton', BaseButton);
+app.component('MoneyValue', MoneyValue);
 app.use(router).mount('#app');

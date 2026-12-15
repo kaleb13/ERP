@@ -333,7 +333,7 @@ const handleSubmitRequest = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -354,7 +354,7 @@ const handleSubmitRequest = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -415,7 +415,7 @@ const handleSubmitRequest = () => {
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   cursor: pointer;
   transition: all 0.1s;
 }
@@ -435,7 +435,7 @@ const handleSubmitRequest = () => {
   padding: 12px 16px;
   border: none;
   outline: none;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   resize: vertical;
@@ -457,7 +457,7 @@ const handleSubmitRequest = () => {
 }
 
 .char-count-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -484,7 +484,7 @@ const handleSubmitRequest = () => {
 
 .card-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Rule 7 */
 }

@@ -91,6 +91,7 @@ const matchedInitialGrn = computed(() => {
 const isGrnLockedFromLink = computed(() => Boolean(queryGrn && matchedInitialGrn.value));
 
 const isSaved = ref(Boolean(existingInspection.value));
+const isDraftState = ref(Boolean(existingInspection.value && existingInspection.value.status === 'draft'));
 const isHydrating = ref(false);
 const isConditionalOpen = ref(false);
 const isSummaryOpen = ref(false);
@@ -1185,6 +1186,7 @@ const attendanceColumns = computed<DynamicTableColumn[]>(() => [
     type: 'select',
     minWidth: '220px',
     options: attendeeEmployeeOptions.value,
+    unique: true,
     disabled: isLockedInspection.value
   },
   {
@@ -1546,6 +1548,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
       });
     }
 
+    isDraftState.value = targetStatus === 'draft';
     isSaved.value = true;
     toast.success(
       targetStatus === 'draft'
@@ -1636,6 +1639,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
   };
 
   goodsInspectionsStore.value.unshift(newInspection);
+  isDraftState.value = targetStatus === 'draft';
   isSaved.value = true;
   toast.success(
     targetStatus === 'draft'
@@ -1652,7 +1656,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="true" />
+          <SaveStateBadge :isSaved="isSaved" :isDraft="isDraftState" />
         </template>
       </AppBreadcrumb>
 
@@ -1855,7 +1859,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         :default-open="false"
         radius="md"
       >
-        <div class="form-grid-2">
+        <div class="form-grid-3">
           <FormInput
             v-model="form.inspector_name"
             label="External Inspector / Lab"
@@ -1915,11 +1919,17 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 
     <!-- TAB 2: 1:N CHECKLIST READINGS (`DynamicSubTable`, + Add Row Only) -->
     <section v-else-if="activeTab === 'testing'" class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Checklist Readings</h2>
-        <p class="dynamic-subtitle">
-          Record pass/fail answers and measured readings per inspected receipt line. Expand any row for specification limits and findings.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Checklist Readings</h2>
+          <p class="dynamic-subtitle">
+            Record pass/fail answers and measured readings per inspected receipt line. Expand any row for specification limits and findings.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Readings</span>
+          <span class="subtable-stat-value tabular-nums">{{ checklistRows.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -2006,11 +2016,17 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 
     <!-- TAB 3: 1:N LINE VERDICTS (`DynamicSubTable`, + Add Row Only) -->
     <section v-else-if="activeTab === 'disposition'" class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Line Verdicts</h2>
-        <p class="dynamic-subtitle">
-          Enter inspected, passed, and failed counts alongside line disposition. Expand any row for concession pricing and inspector remarks.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Line Verdicts</h2>
+          <p class="dynamic-subtitle">
+            Enter inspected, passed, and failed counts alongside line disposition. Expand any row for concession pricing and inspector remarks.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Inspected Lines</span>
+          <span class="subtable-stat-value tabular-nums">{{ dispositionRows.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -2097,11 +2113,17 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 
     <!-- TAB 4: 1:N COMMITTEE ROSTER (`DynamicSubTable`, + Add Row Only) -->
     <section v-else class="form-card">
-      <div class="dynamic-head">
-        <h2 class="dynamic-title">Committee Roster</h2>
-        <p class="dynamic-subtitle">
-          Track attending committee members, external representatives, and minutes sign-off status. Expand any row for external names and remarks.
-        </p>
+      <div class="dynamic-head-row">
+        <div class="dynamic-head">
+          <h2 class="dynamic-title">Committee Roster</h2>
+          <p class="dynamic-subtitle">
+            Track attending committee members, external representatives, and minutes sign-off status. Expand any row for external names and remarks.
+          </p>
+        </div>
+        <div class="subtable-stat-outline">
+          <span class="subtable-stat-label">Attendees</span>
+          <span class="subtable-stat-value tabular-nums">{{ attendanceRows.length }}</span>
+        </div>
       </div>
 
       <DynamicSubTable
@@ -2114,12 +2136,12 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         :can-delete="!isLockedInspection"
         :can-duplicate="!isLockedInspection"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="expand-grid-2">
             <FormSelect
               v-model="(row as AttendanceDraft).employee_id"
               label="Employee / Attendee"
-              :options="attendeeEmployeeOptions"
+              :options="getRowOptions('employee_id')"
               :disabled="isLockedInspection"
               searchable
               :teleport="true"
@@ -2230,6 +2252,37 @@ const persistInspection = (targetStatus: InspectionStatus) => {
   gap: 20px;
 }
 
+.dynamic-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subtable-stat-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.subtable-stat-label {
+  font-size: var(--qmt-font-size-xs, 12px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.subtable-stat-value {
+  font-size: var(--qmt-font-size-sm, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
 .dynamic-head {
   display: flex;
   flex-direction: column;
@@ -2245,7 +2298,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

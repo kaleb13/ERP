@@ -121,7 +121,7 @@ const remainingCount = computed(() => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 9999px;
-  font-family: var(--qmt-font-family-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(--qmt-font-family-sans);
   font-weight: 600;
   user-select: none;
 }
@@ -129,24 +129,24 @@ const remainingCount = computed(() => {
 .qmt-avatar-group__counter--xs {
   width: 24px;
   height: 24px;
-  font-size: 10px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .qmt-avatar-group__counter--sm {
   width: 32px;
   height: 32px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
 }
 
 .qmt-avatar-group__counter--md {
   width: 40px;
   height: 40px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .qmt-avatar-group__counter--lg {
   width: 48px;
   height: 48px;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
 }
 </style>

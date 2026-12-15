@@ -600,7 +600,7 @@ const paginatedTableSwaps = computed(() => {
             @click="handleApprove(swaps[1])"
           >
             <Check :size="16" />
-            <span>Approve Swap</span>
+            <span>Approve</span>
           </button>
         </div>
       </div>
@@ -802,11 +802,11 @@ const paginatedTableSwaps = computed(() => {
                       <template v-if="swap.swap_state === 'accepted'">
                         <button type="button" class="popup-item item-approve" @click="handleApprove(swap); activeActionMenuId = null;">
                           <Check :size="13" />
-                          <span>Approve Swap</span>
+                          <span>Approve</span>
                         </button>
                         <button type="button" class="popup-item item-reject" @click="handleReject(swap); activeActionMenuId = null;">
                           <X :size="13" />
-                          <span>Reject Swap</span>
+                          <span>Reject</span>
                         </button>
                       </template>
                       <button 
@@ -820,7 +820,7 @@ const paginatedTableSwaps = computed(() => {
                       </button>
                       <button type="button" class="popup-item" @click="activeActionMenuId = null;">
                         <Info :size="13" />
-                        <span>View Details</span>
+                        <span>View</span>
                       </button>
                     </div>
                   </div>
@@ -973,7 +973,7 @@ const paginatedTableSwaps = computed(() => {
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   line-height: 18px;
 }
 
@@ -1410,7 +1410,7 @@ const paginatedTableSwaps = computed(() => {
 .qmt-swaps-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
 }
 
 .qmt-swaps-table th {
@@ -1449,7 +1449,7 @@ const paginatedTableSwaps = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
@@ -1473,7 +1473,7 @@ const paginatedTableSwaps = computed(() => {
 
 .table-user-info .user-name {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1486,7 +1486,7 @@ const paginatedTableSwaps = computed(() => {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -1549,7 +1549,7 @@ const paginatedTableSwaps = computed(() => {
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 14px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;

@@ -12,6 +12,7 @@
   WHEN NOT TO USE:
   - DO NOT create ad-hoc bespoke modal overlays for child lines.
   - DO NOT use for standalone page dialogs or confirmation alerts.
+  - DO NOT place `<BaseAlert>` banners, warning callouts, or computed metric/summary strips inside expanded row modals — keep expanded modals strictly focused on row form fields (use inline `:error` on inputs for row validation, and keep table-level alerts on the parent sub-table card).
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, watch } from 'vue';
@@ -220,16 +221,16 @@ watch(
 </template>
 
 <style scoped>
-/* ─── Backdrop ─── */
+/* ─── Backdrop (Common Top-Anchored Working Modal Standard) ─── */
 .dynamic-modal-backdrop {
   position: fixed;
   inset: 0;
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(3px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: var(--qmt-modal-top-offset, clamp(48px, 7vh, 72px)) 24px var(--qmt-modal-bottom-offset, 40px);
   z-index: 9999;
   user-select: none;
 }
@@ -243,7 +244,7 @@ watch(
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: calc(100vh - 48px);
+  max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
   overflow: hidden;
   animation: dynamicModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -251,11 +252,11 @@ watch(
 @keyframes dynamicModalPop {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(6px);
+    transform: translateY(-8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -314,8 +315,8 @@ watch(
   padding: 0 24px 24px 24px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   overflow-y: auto;
-  max-height: calc(100vh - 220px);
-  flex-grow: 1;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* ─── Footer (Figma 6095:96395) ─── */
@@ -339,7 +340,7 @@ watch(
   background-color: #fb2c36;
   border: 1px solid #fb2c36;
   color: #ffffff;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   padding: 10px 18px;
   border-radius: 8px;
@@ -400,7 +401,7 @@ watch(
   align-items: center;
   gap: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 16px);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px 0 rgba(10, 13, 18, 0.05);
