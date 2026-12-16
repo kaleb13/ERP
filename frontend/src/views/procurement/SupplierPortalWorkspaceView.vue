@@ -53,6 +53,7 @@ import UnderlineTabs, { type UnderlineTabItem } from '../../components/Underline
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import { BarChart } from '../../components/charts';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
@@ -3263,9 +3264,17 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       <div class="modal-stack">
         <p v-if="activeDocRequest" class="ov-note"><strong>Requested because</strong> {{ activeDocRequest.reason }}</p>
         <BaseAlert v-if="activeDocRequest?.status === 'returned'" type="subtle" status="error" title="Previous reply returned" :description="activeDocRequest.officer_remark" />
-        <FormInput v-model="replyForm.attachment_ref" label="Attachment Reference" required />
+        <FormFileUpload
+          v-model:file-ref="replyForm.attachment_ref"
+          label="Document Attachment"
+          required
+          :error="replyError"
+          size="sm"
+          single
+          formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+          @update:file-ref="replyError = ''"
+        />
         <FormTextarea v-model="replyForm.note" label="Note to Procurement" :rows="3" />
-        <p v-if="replyError" class="form-error-text">{{ replyError }}</p>
       </div>
     </QuickCreateModal>
 
@@ -3350,9 +3359,16 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
           <FormSelect v-model="invoiceForm.currency_id" label="Currency" :options="currencyOptions" placeholder="Select Currency" />
           <FormInput v-model="invoiceForm.invoice_date" label="Invoice Date" type="date" />
           <FormInput v-model="invoiceForm.due_date" label="Due Date" type="date" />
-          <FormInput v-model="invoiceForm.fiscal_invoice_number" label="Fiscal Receipt Number" />
-          <FormInput v-model="invoiceForm.attachment_ref" label="Invoice Attachment" />
         </div>
+        <FormInput v-model="invoiceForm.fiscal_invoice_number" label="Fiscal Receipt Number" />
+        <FormFileUpload
+          v-model:file-ref="invoiceForm.attachment_ref"
+          label="Invoice Attachment"
+          optional
+          size="sm"
+          single
+          formats="PDF, PNG, JPG up to 10 MB"
+        />
         <p class="ov-sub">Matching against the order and goods receipt is handled by procurement after submission.</p>
         <p v-if="invoiceError" class="form-error-text">{{ invoiceError }}</p>
       </div>

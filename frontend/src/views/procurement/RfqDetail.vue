@@ -23,6 +23,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -4338,12 +4339,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     </AppButton>
                   </div>
 
-                  <!-- Optional Attachment Reference Input (QMT FormInput) -->
-                  <FormInput
+                  <!-- Optional Attachment Upload (QMT Dropzone sm) -->
+                  <FormFileUpload
                     v-if="showChatAttachInput"
-                    v-model="chatAttachmentRef"
-                    :icon="Paperclip"
-                    placeholder="Attachment reference ID (e.g. ATT-SPEC-REV2)..."
+                    v-model:file-ref="chatAttachmentRef"
+                    size="sm"
+                    single
+                    formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
                   />
 
                   <FormTextarea
@@ -5552,10 +5554,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           :error="answerModalError"
           @update:model-value="answerModalError = ''"
         />
-        <FormInput
-          v-model="answerForm.document_attachment_id"
-          label="Supporting Attachment Reference"
-          placeholder="Optional specification sheet or drawing ref"
+        <FormFileUpload
+          v-model:file-ref="answerForm.document_attachment_id"
+          label="Supporting Attachment"
+          optional
+          size="sm"
+          single
+          formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
         />
       </div>
       <template #footer-left>
@@ -5595,18 +5600,19 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           :error="addendumModalError"
           @update:model-value="addendumModalError = ''"
         />
-        <div class="modal-grid-2">
-          <FormInput
-            v-model="addendumForm.extended_closing_at"
-            type="date"
-            label="Extend Closing Date (Optional)"
-          />
-          <FormInput
-            v-model="addendumForm.document_attachment_id"
-            label="Revised Document / Attachment Ref"
-            placeholder="Optional revised BOQ or drawing ref"
-          />
-        </div>
+        <FormInput
+          v-model="addendumForm.extended_closing_at"
+          type="date"
+          label="Extend Closing Date (Optional)"
+        />
+        <FormFileUpload
+          v-model:file-ref="addendumForm.document_attachment_id"
+          label="Revised Document"
+          optional
+          size="sm"
+          single
+          formats="PDF, DOC, DOCX, XLSX up to 10 MB"
+        />
       </div>
       <template #footer-left>
         <AppButton variant="secondary-gray" size="sm" @click="submitFormalAddendum(false)">
@@ -5767,7 +5773,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           :options="docReviewResultOptions"
           required
         />
-        <FormInput v-model="docReviewForm.document_attachment_id" label="Submitted File / Attachment Ref" />
+        <FormFileUpload
+          v-model:file-ref="docReviewForm.document_attachment_id"
+          label="Submitted Document"
+          optional
+          size="sm"
+          single
+          formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+        />
         <FormTextarea v-model="docReviewForm.remark" label="Reviewer Remark" :rows="2" />
       </div>
     </QuickCreateModal>
@@ -6288,13 +6301,15 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     </span>
                   </div>
 
-                  <!-- Inline Paper Copy Upload Form (QMT FormInput) -->
+                  <!-- Inline Paper Copy Upload Form (QMT Dropzone sm) -->
                   <div v-if="inlinePaperUploadDocId === doc.id" class="drawer-inline-form">
-                    <FormInput
-                      v-model="inlinePaperFileRef"
+                    <FormFileUpload
+                      v-model:file-ref="inlinePaperFileRef"
                       :error="inlinePaperFileError"
-                      placeholder="Enter attachment reference (e.g. ATT-540-TRADE.pdf)..."
-                      @update:model-value="inlinePaperFileError = ''"
+                      size="sm"
+                      single
+                      formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+                      @update:file-ref="inlinePaperFileError = ''"
                     />
                     <div class="drawer-inline-form-actions">
                       <AppButton variant="secondary-gray" size="sm" @click="inlinePaperUploadDocId = null; inlinePaperFileError = ''">

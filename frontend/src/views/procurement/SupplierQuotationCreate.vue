@@ -6,12 +6,14 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import { useToast } from '../../composables/useToast';
@@ -851,11 +853,6 @@ const handleSave = () => {
             :hint="isSealedTender ? 'Only opened sealed envelopes can be linked to priced quotations.' : undefined"
           />
           <FormInput v-model="form.supplier_reference" label="Supplier Reference Number" />
-          <FormInput
-            v-model="form.document_id"
-            label="Quotation / Proforma Document Ref"
-            placeholder="e.g. PROFORMA-2026-088.pdf"
-          />
           <FormSelect
             v-model="form.revised_from_id"
             label="Supersedes Quotation"
@@ -908,6 +905,23 @@ const handleSave = () => {
           :description="rfqRulesSummary"
         />
       </div>
+
+      <!-- Collapsible Quotation / Proforma Attachment (QMT Dropzone 3345:4137) -->
+      <BaseCollapsible
+        title="Quotation Proforma"
+        :default-open="false"
+        radius="md"
+      >
+        <template v-if="form.document_id?.trim()" #header-right>
+          <span class="collapsible-file-count">1 file</span>
+        </template>
+        <FormFileUpload
+          v-model:file-ref="form.document_id"
+          size="md"
+          single
+          formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+        />
+      </BaseCollapsible>
 
       <!-- Dedicated Collapsible Commercial Terms & Notes Accordions (Default 220px Rich Text height) -->
       <div class="accordion-card">
@@ -1089,18 +1103,20 @@ const handleSave = () => {
           <div class="doc-checklist-meta">
             <div class="doc-checklist-title-line">
               <span class="doc-checklist-name">{{ getRequiredDocTypeLabel(req.document_type_lookup_value_id) }}</span>
-              <span v-if="req.is_knockout" class="doc-rule-tag doc-rule-tag--knockout">· Knockout</span>
-              <span v-else-if="req.is_mandatory" class="doc-rule-tag">· Mandatory</span>
-              <span v-else class="doc-rule-tag">· Optional</span>
+              <BaseBadge v-if="req.is_knockout" color="error" size="sm">Knockout</BaseBadge>
+              <BaseBadge v-else-if="req.is_mandatory" color="indigo" size="sm">Mandatory</BaseBadge>
+              <BaseBadge v-else color="blue" size="sm">Optional</BaseBadge>
             </div>
             <p v-if="req.description" class="doc-checklist-desc">{{ req.description }}</p>
           </div>
 
           <div class="doc-checklist-input">
-            <FormInput
+            <FormFileUpload
               v-if="docDraftMap[req.id]"
-              v-model="docDraftMap[req.id].attachment"
-              placeholder="Attach file ref (e.g. trade-license-2026.pdf)"
+              v-model:file-ref="docDraftMap[req.id].attachment"
+              size="sm"
+              single
+              formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
             />
           </div>
 
@@ -1241,12 +1257,12 @@ const handleSave = () => {
 
 .doc-checklist-row {
   display: grid;
-  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1fr) auto;
+  grid-template-columns: minmax(240px, 1fr) minmax(340px, 440px) auto;
   align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  gap: 16px 20px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
@@ -1260,8 +1276,13 @@ const handleSave = () => {
 .doc-checklist-title-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.collapsible-file-count {
+  font-size: var(--qmt-font-size-xs, 12px);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .doc-checklist-name {
@@ -1297,7 +1318,7 @@ const handleSave = () => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .doc-checklist-row {
     grid-template-columns: 1fr;
     align-items: stretch;

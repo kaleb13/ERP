@@ -2,13 +2,13 @@
 name: qmt-web
 description: Unified QMT Web architecture, Haleta ERP UI/UX craft, typography/token standards, and SQL schema-to-UI runbook for building or refining Vue 3 web screens, forms, tables, drawers, and detail dossiers. Use via /qmt-web or whenever creating, editing, or auditing frontend pages and components in frontend/src/.
 metadata:
-  version: "1.0.25"
+  version: "1.1.0"
   last_updated: "2026-12-15"
 ---
 
 # QMT Web — Haleta ERP Implementation Skill (`/qmt-web`)
 
-> **Version:** `1.0.25` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
+> **Version:** `1.1.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
 
 Build every Haleta ERP web screen strictly inside the **QMT Design System**, **Haleta UX Craft Laws**, and **Schema Alignment Standards**. Before coding, load the two detailed references inside this skill when your task touches schemas, tables, forms, or components:
 - [Schema Representation Guide](references/schema-to-web.md) — SQL-to-UI mapping, Master-Child integrity, Tier 1/2/3 creation flows, `State` vs `Status`, lookup representation, and zero-phantom-field rules.
@@ -21,7 +21,7 @@ Also check [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructio
 ## 1. Pre-Flight Checklist (Mandatory Before Coding)
 
 1. **Inspect Authoritative SQL First**: Check the owning schema (`HR Module Schema/HR_Schema_final-v4.sql`, `PMS/hr_pms-v9.sql` / `PMS/Designer 2 - hr_pms-v9.sql`, `Procurment Module Schema/Designer 1 - Procurement-v4.sql`, etc.) — never invent phantom columns, unbacked flags, or colloquial page names.
-2. **Reuse Established Components & Composables**: Inspect `frontend/src/components/` before creating anything custom. Never write raw `<select>`, `<input type="checkbox">`, `<span class="status-pill">`, inline `.toast-bar` alerts, or arbitrary UI `<svg>` icons (use named `lucide-vue-next` icons + `IconColumnSolid.vue` only).
+2. **Reuse Established Components & Composables**: Inspect `frontend/src/components/` before creating anything custom. Never write raw `<select>`, `<input type="checkbox">`, `<span class="status-pill">`, inline `.toast-bar` alerts, ad-hoc file-ref text inputs / custom dropzone `<div>`s (ALWAYS use `<FormFileUpload>` matching Figma `Dropzone` `3345:4137` + `File upload item` `4102:11054`), or arbitrary UI `<svg>` icons (use named `lucide-vue-next` icons + `IconColumnSolid.vue` only).
 3. **Inspect Live Route & Data Stores**: Check `frontend/src/router/` and existing module data stores so routes, `globalSearchCatalog.ts`, and `AppSidebar.vue` stay synchronized.
 
 ---

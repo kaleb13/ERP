@@ -13,6 +13,7 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
@@ -362,21 +363,28 @@ const handleSubmit = () => {
   }, 1000);
 };
 
-const handleFileUpload = (e: Event) => {
-  const target = e.target as HTMLInputElement;
-  if (target.files && target.files.length > 0) {
-    const file = target.files[0];
-    form.value.attachments.push({
-      name: file.name,
-      size: `${(file.size / 1024).toFixed(0)} KB`
-    });
-    showToast(`Attached ${file.name}`);
+const uploadedAttachments = computed<UploadedDocumentFile[]>({
+  get: () =>
+    form.value.attachments.map((att, idx) => ({
+      id: idx + 1,
+      file_name: att.name,
+      file_size: Number.parseFloat(att.size) ? Math.round(Number.parseFloat(att.size) * 1024) : 0,
+      mime_type: 'application/octet-stream',
+      uploaded_by: 'Employee',
+      uploaded_at: ''
+    })),
+  set: (files) => {
+    const prevCount = form.value.attachments.length;
+    form.value.attachments = files.map((f) => ({
+      name: f.file_name,
+      size: f.file_size ? `${Math.max(1, Math.round(f.file_size / 1024))} KB` : ''
+    }));
+    if (files.length > prevCount) {
+      const added = files[files.length - 1];
+      if (added) showToast(`Attached ${added.file_name}`);
+    }
   }
-};
-
-const removeAttachment = (idx: number) => {
-  form.value.attachments.splice(idx, 1);
-};
+});
 </script>
 
 <template>
@@ -558,41 +566,16 @@ const removeAttachment = (idx: number) => {
 
         <!-- Accordion Body -->
         <div v-show="isReasonOpen" class="accordion-body-content">
-          <!-- Section 1: Supporting Document Required * -->
-          <div class="evidence-block">
-            <label class="field-title-label">
-              Supporting Document Required <span class="required-asterisk">*</span>
-            </label>
-
-            <!-- File Upload Dropzone -->
-            <div class="file-upload-dropzone" @click="$refs.fileInput.click()">
-              <input 
-                ref="fileInput" 
-                type="file" 
-                class="hidden-file-input" 
-                @change="handleFileUpload" 
-              />
-              <UploadCloud :size="24" class="upload-icon-sky" />
-              <div class="upload-prompt-text">
-                <span class="text-blue-link">Click to upload</span> or drag and drop
-              </div>
-              <span class="upload-subtext">Picture files up to 10MB</span>
-            </div>
-
-            <!-- Uploaded Files Stack -->
-            <div v-if="form.attachments.length > 0" class="attachments-list-stack">
-              <div v-for="(att, idx) in form.attachments" :key="idx" class="attachment-item-row">
-                <div class="att-meta">
-                  <FileText :size="15" class="text-blue-600" />
-                  <span class="att-name">{{ att.name }}</span>
-                  <span class="att-size">({{ att.size }})</span>
-                </div>
-                <button type="button" class="btn-remove-att" @click="removeAttachment(idx)">
-                  <Trash2 :size="14" />
-                </button>
-              </div>
-            </div>
-          </div>
+          <!-- Section 1: Supporting Document Required (QMT Dropzone 3345:4137) -->
+          <FormFileUpload
+            v-model="uploadedAttachments"
+            label="Supporting Document Required"
+            required
+            size="md"
+            accept=".pdf,.doc,.docx,image/*"
+            formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+            uploaded-by="Employee"
+          />
 
           <!-- Section 2: Standard Rich Text Component -->
           <FormRichText 

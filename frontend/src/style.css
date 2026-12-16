@@ -816,6 +816,55 @@
   --qmt-input-sm-padding-x: 12px;
   --qmt-input-md-height: 44px;
   --qmt-input-md-padding-x: 14px;
+  --qmt-input-required: #c10007;
+  --qmt-input-optional-fg: #737373;
+  --qmt-input-kbd-radius: 4px;
+
+  /* QMT Dropzone & File Upload Item Tokens (Figma Nodes 3345:4137 & 4102:11054) */
+  --qmt-input-dropzone-gap: 12px;
+  --qmt-input-dropzone-radius: 12px;
+  --qmt-input-dropzone-padding-sm: 16px;
+  --qmt-input-dropzone-padding-md: 24px;
+  --qmt-input-dropzone-bg: #fafafa;
+  --qmt-input-dropzone-bg-hover: #f5f5f5;
+  --qmt-input-dropzone-bg-drag: #f1f7fe;
+  --qmt-input-dropzone-bg-disabled: #fafafa;
+  --qmt-input-dropzone-border: #d4d4d4;
+  --qmt-input-dropzone-border-hover: #bddbfa;
+  --qmt-input-dropzone-border-drag: #0b529c;
+  --qmt-input-dropzone-border-disabled: #e5e5e5;
+  --qmt-input-dropzone-border-error: #ffa2a2;
+  --qmt-input-dropzone-icon-padding: 10px;
+  --qmt-input-dropzone-icon-radius: 9999px;
+  --qmt-input-dropzone-icon-bg: #f5f5f5;
+  --qmt-input-dropzone-icon-bg-drag: #e1eefd;
+  --qmt-input-dropzone-icon-fg: #404040;
+  --qmt-input-dropzone-icon-fg-drag: #0b529c;
+  --qmt-input-dropzone-icon-fg-disabled: #a1a1a1;
+  --qmt-input-dropzone-text-gap: 4px;
+  --qmt-input-dropzone-link-fg: #0b529c;
+  --qmt-input-dropzone-text-fg: #404040;
+  --qmt-input-dropzone-formats-fg: #404040;
+  --qmt-input-dropzone-fg-disabled: #a1a1a1;
+
+  --qmt-input-file-gap: 12px;
+  --qmt-input-file-radius: 12px;
+  --qmt-input-file-padding-sm: 12px;
+  --qmt-input-file-padding-md: 16px;
+  --qmt-input-file-details-gap: 2px;
+  --qmt-input-file-bg: #fafafa;
+  --qmt-input-file-border: #e5e5e5;
+  --qmt-input-file-bg-error: #fef2f2;
+  --qmt-input-file-border-error: #ffa2a2;
+  --qmt-input-file-name-fg: #404040;
+  --qmt-input-file-meta-fg: #737373;
+  --qmt-input-file-meta-fg-success: #007a55;
+  --qmt-input-file-meta-fg-error: #c10007;
+  --qmt-input-file-progress-gap: 12px;
+  --qmt-input-file-progress-radius: 9999px;
+  --qmt-input-file-progress-track: #e5e5e5;
+  --qmt-input-file-progress-fill: #0b529c;
+  --qmt-input-file-progress-label-fg: #404040;
 
   /* QMT Select & Dropdown Popover Tokens */
   --qmt-input-popover-bg: #ffffff;
@@ -1415,6 +1464,39 @@
   --qmt-input-bg-disabled: #171717;
   --qmt-input-border-disabled: #262626;
   --qmt-input-fg-disabled: #525252;
+  --qmt-input-required: #ff6467;
+  --qmt-input-optional-fg: #a1a1a1;
+
+  --qmt-input-dropzone-bg: #171717;
+  --qmt-input-dropzone-bg-hover: #202020;
+  --qmt-input-dropzone-bg-drag: rgba(11, 82, 156, 0.22);
+  --qmt-input-dropzone-bg-disabled: #171717;
+  --qmt-input-dropzone-border: #404040;
+  --qmt-input-dropzone-border-hover: #1d6fc2;
+  --qmt-input-dropzone-border-drag: #83bff6;
+  --qmt-input-dropzone-border-disabled: #262626;
+  --qmt-input-dropzone-border-error: #c10007;
+  --qmt-input-dropzone-icon-bg: #262626;
+  --qmt-input-dropzone-icon-bg-drag: rgba(11, 82, 156, 0.34);
+  --qmt-input-dropzone-icon-fg: #d4d4d4;
+  --qmt-input-dropzone-icon-fg-drag: #83bff6;
+  --qmt-input-dropzone-icon-fg-disabled: #525252;
+  --qmt-input-dropzone-link-fg: #83bff6;
+  --qmt-input-dropzone-text-fg: #d4d4d4;
+  --qmt-input-dropzone-formats-fg: #a1a1a1;
+  --qmt-input-dropzone-fg-disabled: #525252;
+
+  --qmt-input-file-bg: #171717;
+  --qmt-input-file-border: #262626;
+  --qmt-input-file-bg-error: rgba(193, 0, 7, 0.16);
+  --qmt-input-file-border-error: #c10007;
+  --qmt-input-file-name-fg: #fafafa;
+  --qmt-input-file-meta-fg: #a1a1a1;
+  --qmt-input-file-meta-fg-success: #5ee9b5;
+  --qmt-input-file-meta-fg-error: #ffa2a2;
+  --qmt-input-file-progress-track: #262626;
+  --qmt-input-file-progress-fill: #83bff6;
+  --qmt-input-file-progress-label-fg: #d4d4d4;
 
   --qmt-input-popover-bg: #171717;
   --qmt-input-popover-border: #262626;

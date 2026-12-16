@@ -1,5 +1,11 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.1.0 — 2026-12-15
+- Standardized all file and document upload sections across Haleta ERP onto **`<FormFileUpload>`** aligned 1:1 with QMT Team Library **Dropzone** (`3345:4137`) and **File upload item** (`4102:11054`):
+  - Added light & dark `--qmt-input-dropzone-*` and `--qmt-input-file-*` tokens to `frontend/src/style.css`.
+  - Upgraded `frontend/src/components/FormFileUpload.vue` to support `size="md"` (stacked) and `size="sm"` (single-row), `Default`/`Asterisk`/`Optional` label indicators, all 6 Dropzone states (`Default`, `Hover`, `Drag over`, `Focused`, `Disabled`, `Error` with client-side accept/max-size validation), `File upload item` rows (`Selected`, `Uploading`, `Success`, `Error` with `Eye`/`Download`/`RotateCw`/`Trash2` icon actions), optional image thumbnail preview, and both multi-file (`v-model`) and single-file (`v-model:file-ref`) modes.
+  - Replaced ad-hoc file-ref `<FormInput>` fields and custom dropzone `<div>`s across `SupplierQuotationCreate.vue` (`Required Bidder Documents` & Proforma upload), `RfqDetail.vue` (5 upload/attachment modals & inline paper-copy uploader), `SupplierPortalTenderDetail.vue` (compliance doc & sealed bid document), `SupplierPortalWorkspaceView.vue` (document request reply & invoice attachment), `SupplierDetail.vue` (risk event attachment), `SupplierReturnDetail.vue`, `LeaveRequestCreate.vue`, `EmployeeCreate.vue`, and `EntityCreate.vue`.
+
 ## 1.0.25 — 2026-12-15
 - Consolidated workspace skills vs. instructions layout under `.agents/` and aligned all module schema folder paths (`HR Module Schema/`, `PMS/`, `Procurment Module Schema/`, `Inventory Module Schema/`, `Common Module Schema/`): kept `.agents/skills/` strictly for `qmt-web` and `qmt-figma`, and placed all 10 domain & UI/UX instruction files inside `.agents/instructions/*.instructions.md`.
 

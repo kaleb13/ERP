@@ -25,6 +25,7 @@ import UnderlineTabs, { type UnderlineTabItem } from '../../components/Underline
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
@@ -506,7 +507,7 @@ const openUploadDocModal = (reqDocId: number) => {
   uploadDocTargetId.value = reqDocId;
   const existing = getMyDocRecord(reqDocId);
   uploadDocForm.value = {
-    document_attachment_id: existing?.document_attachment_id || `DOC-${activeSupplier.value.value}-${reqDocId}.pdf`,
+    document_attachment_id: existing?.document_attachment_id || '',
     note: ''
   };
   showUploadDocModal.value = true;
@@ -557,7 +558,7 @@ const openEnvelopeModal = (envType?: BidEnvelopeType) => {
     envelope_type_lookup_value_id:
       envType ?? (tenderDetail.value?.is_two_envelope ? 'technical' : 'single'),
     currency_id: rfq.value?.currency_id ?? 'ETB',
-    document_id: `PORTAL-BID-${activeSupplier.value.value}-${Date.now().toString().slice(-4)}.pdf`,
+    document_id: '',
     read_out_discount: ''
   };
   showEnvelopeModal.value = true;
@@ -1939,11 +1940,13 @@ const submitDirectQuotation = () => {
     >
       <div class="modal-form-stack">
         <FormInput :model-value="uploadDocLabel" label="Required Document" disabled />
-        <FormInput
-          v-model="uploadDocForm.document_attachment_id"
-          label="File Reference / Uploaded Document ID"
-          placeholder="e.g. Trade-License-2026.pdf"
+        <FormFileUpload
+          v-model:file-ref="uploadDocForm.document_attachment_id"
+          label="Compliance Document"
           required
+          size="md"
+          single
+          formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
         />
       </div>
     </QuickCreateModal>
@@ -1973,11 +1976,14 @@ const submitDirectQuotation = () => {
             :options="currencyOptions"
           />
         </div>
-        <FormInput
-          v-model="envelopeForm.document_id"
-          label="Encrypted Bid Document File"
-          placeholder="e.g. Technical-Proposal-Signed.pdf"
+        <FormFileUpload
+          v-model:file-ref="envelopeForm.document_id"
+          label="Encrypted Bid Document"
           required
+          size="sm"
+          single
+          formats="PDF, DOC, DOCX, XLSX up to 25 MB"
+          :max-size-mb="25"
         />
         <FormInput
           v-model="envelopeForm.read_out_discount"

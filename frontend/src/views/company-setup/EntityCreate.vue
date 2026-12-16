@@ -15,6 +15,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
@@ -137,22 +138,26 @@ const tabs = computed<BaseTabItem<'identity' | 'configuration'>[]>(() => [
   { id: 'configuration', label: 'Configuration', icon: Settings }
 ]);
 
-const logoFileInputRef = ref<HTMLInputElement | null>(null);
-const triggerLogoUpload = () => {
-  logoFileInputRef.value?.click();
-};
+const logoFileName = ref('');
+const resolvedLogoFileRef = computed<string>({
+  get: () => {
+    if (logoFileName.value) return logoFileName.value;
+    if (!form.value.logo_url) return '';
+    return form.value.logo_url.startsWith('data:')
+      ? 'entity-logo.png'
+      : form.value.logo_url.split('/').pop() || 'entity-logo.png';
+  },
+  set: (val) => {
+    logoFileName.value = val;
+    if (!val) form.value.logo_url = '';
+  }
+});
 
-const handleLogoFileChange = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (typeof reader.result === 'string') {
-      form.value.logo_url = reader.result;
-    }
-  };
-  reader.readAsDataURL(file);
+const handleLogoSelected = (payload: SelectedSingleFilePayload) => {
+  logoFileName.value = payload.fileName;
+  if (payload.dataUrl) {
+    form.value.logo_url = payload.dataUrl;
+  }
 };
 
 const toggleSector = (sector: string, checked: boolean) => {
@@ -486,34 +491,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </div>
 
           <div class="upload-logo-panel">
-            <span class="upload-panel-title">Entity Logo</span>
-            <input
-              ref="logoFileInputRef"
-              type="file"
+            <FormFileUpload
+              v-model:file-ref="resolvedLogoFileRef"
+              :preview-url="form.logo_url"
+              label="Entity Logo"
+              optional
+              size="sm"
+              single
+              show-image-preview
               accept="image/*"
-              class="sr-only"
-              @change="handleLogoFileChange"
+              formats="PNG, JPG, or SVG up to 10 MB"
+              @file-selected="handleLogoSelected"
+              @remove-file="form.logo_url = ''; logoFileName = ''"
             />
-            <div class="upload-logo-dropzone" @click="triggerLogoUpload">
-              <template v-if="form.logo_url">
-                <img :src="form.logo_url" alt="Entity logo preview" class="uploaded-logo-preview" />
-                <button
-                  type="button"
-                  class="logo-remove-btn"
-                  title="Remove logo"
-                  @click.stop="form.logo_url = ''"
-                >
-                  <Trash2 :size="15" />
-                </button>
-              </template>
-              <div v-else class="upload-empty-state">
-                <div class="upload-icon-circle">
-                  <Upload :size="18" />
-                </div>
-                <span class="upload-cta-text">Upload Logo</span>
-                <span class="upload-sub-text">PNG, JPG, or SVG</span>
-              </div>
-            </div>
           </div>
         </div>
       </BaseCollapsible>

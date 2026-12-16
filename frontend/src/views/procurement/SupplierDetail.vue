@@ -28,6 +28,7 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
@@ -2164,16 +2165,17 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
               :options="sourcePoOptions"
               placeholder="Select Purchase Order"
             />
-            <FormInput
-              v-model="riskForm.document_attachment_id"
-              label="Attachment File Ref"
-              placeholder=""
-            />
-          </div>
-          <div class="modal-form-grid-2">
-            <FormInput v-model="riskForm.evidence_note" label="Evidence Reference" placeholder="" />
             <FormInput v-model="riskForm.review_due_at" label="Review Due Date" type="date" placeholder="" />
           </div>
+          <FormInput v-model="riskForm.evidence_note" label="Evidence Reference" placeholder="" />
+          <FormFileUpload
+            v-model:file-ref="riskForm.document_attachment_id"
+            label="Supporting Attachment"
+            optional
+            size="sm"
+            single
+            formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+          />
           <FormTextarea
             v-model="riskForm.mitigation"
             label="Mitigation Plan"

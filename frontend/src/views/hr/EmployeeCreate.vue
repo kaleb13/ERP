@@ -15,6 +15,7 @@ import BaseButton from '../../components/BaseButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/FormFileUpload.vue';
 import FormCombobox, { type ComboboxOption } from '../../components/FormCombobox.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
@@ -39,8 +40,8 @@ const isSaved = ref(false);
 const isVerifying = ref(false);
 const isIdVerified = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
-const sigFileInput = ref<HTMLInputElement | null>(null);
-const guaranteeFileInput = ref<HTMLInputElement | null>(null);
+const sigFileName = ref('');
+const guaranteeFileName = ref('');
 const medicalFileInput = ref<HTMLInputElement | null>(null);
 
 // ─── Active Tab (6 Standard Unified Domains) ───
@@ -2042,8 +2043,6 @@ watch([() => form.value.hire_date, () => form.value.probation_months], ([hDate, 
 
 // Media Handlers
 const triggerFileInput = () => fileInput.value?.click();
-const triggerSigInput = () => sigFileInput.value?.click();
-const triggerGuaranteeInput = () => guaranteeFileInput.value?.click();
 const triggerMedicalInput = () => medicalFileInput.value?.click();
 
 const onFileSelected = (event: Event) => {
@@ -2057,14 +2056,18 @@ const onFileSelected = (event: Event) => {
   }
 };
 
-const onSigSelected = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (target.files && target.files[0]) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      form.value.signature = e.target?.result as string;
-    };
-    reader.readAsDataURL(target.files[0]);
+const resolvedSigFileRef = computed<string>({
+  get: () => sigFileName.value || (form.value.signature ? 'signature-specimen.png' : ''),
+  set: (val) => {
+    sigFileName.value = val;
+    if (!val) form.value.signature = '';
+  }
+});
+
+const handleSigFileSelected = (payload: SelectedSingleFilePayload) => {
+  sigFileName.value = payload.fileName;
+  if (payload.dataUrl) {
+    form.value.signature = payload.dataUrl;
   }
 };
 
@@ -2178,15 +2181,17 @@ watch(() => form.value.employment_type, (newType) => {
   }
 });
 
-const onGuaranteeSelected = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (target.files && target.files[0]) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      form.value.guarantee_attachment = e.target?.result as string;
-    };
-    reader.readAsDataURL(target.files[0]);
+const resolvedGuaranteeFileRef = computed<string>({
+  get: () => guaranteeFileName.value || (form.value.guarantee_attachment ? 'guarantee-letter.pdf' : ''),
+  set: (val) => {
+    guaranteeFileName.value = val;
+    if (!val) form.value.guarantee_attachment = '';
   }
+});
+
+const handleGuaranteeFileSelected = (payload: SelectedSingleFilePayload) => {
+  guaranteeFileName.value = payload.fileName;
+  form.value.guarantee_attachment = payload.dataUrl || payload.fileName;
 };
 
 const onMedicalCertSelected = (event: Event) => {
@@ -2736,22 +2741,19 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- Mode 1: Upload File -->
+            <!-- Mode 1: Upload File (QMT Dropzone 3345:4137) -->
             <div v-if="signatureMode === 'upload'">
-              <input ref="sigFileInput" type="file" accept="image/*" class="hidden-file-input" @change="onSigSelected" />
-              <div class="scanned-sig-dropzone" @click="triggerSigInput">
-                <div v-if="form.signature" class="sig-preview-content">
-                  <img :src="form.signature" class="sig-preview-img" alt="Scanned signature" />
-                  <span class="sig-replace-link">Click to replace signature</span>
-                </div>
-                <div v-else class="sig-empty-content">
-                  <Upload :size="18" class="sig-upload-icon text-qmt-icon-brand" />
-                  <div class="sig-upload-text">
-                    <span class="text-[#0B529C] font-medium">Click to upload</span> or drag and drop
-                  </div>
-                  <div class="sig-upload-subtext">Picture files up to 10MB</div>
-                </div>
-              </div>
+              <FormFileUpload
+                v-model:file-ref="resolvedSigFileRef"
+                :preview-url="form.signature"
+                size="md"
+                single
+                show-image-preview
+                accept="image/*"
+                formats="PNG, JPG, or SVG up to 10 MB"
+                @file-selected="handleSigFileSelected"
+                @remove-file="form.signature = ''; sigFileName = ''"
+              />
             </div>
 
             <!-- Mode 2: Draw on Canvas -->
@@ -3592,23 +3594,21 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Row 5: Signed Guarantee Letter Dropzone -->
+          <!-- Row 5: Signed Guarantee Letter (QMT Dropzone 3345:4137) -->
           <div class="scanned-sig-wrapper mt-4">
-            <label class="field-label">Signed Guarantee Letter</label>
-            <input ref="guaranteeFileInput" type="file" accept="image/*,.pdf" class="hidden-file-input" @change="onGuaranteeSelected" />
-            <div class="scanned-sig-dropzone" @click="triggerGuaranteeInput">
-              <div v-if="form.guarantee_attachment" class="sig-preview-content">
-                <span class="sig-upload-text text-emerald-600 font-medium">Guarantee Bond Attached</span>
-                <span class="sig-replace-link">Click to replace</span>
-              </div>
-              <div v-else class="sig-empty-content">
-                <Upload :size="20" class="sig-upload-icon" />
-                <span class="sig-upload-text">
-                  <span class="text-brand-blue font-medium">Click to upload</span> or drag and drop
-                </span>
-                <span class="sig-upload-subtext">Picture files up to 10MB</span>
-              </div>
-            </div>
+            <FormFileUpload
+              v-model:file-ref="resolvedGuaranteeFileRef"
+              :preview-url="form.guarantee_attachment.startsWith('data:image/') ? form.guarantee_attachment : ''"
+              label="Signed Guarantee Letter"
+              optional
+              size="md"
+              single
+              show-image-preview
+              accept="image/*,.pdf"
+              formats="PDF, PNG, JPG up to 10 MB"
+              @file-selected="handleGuaranteeFileSelected"
+              @remove-file="form.guarantee_attachment = ''; guaranteeFileName = ''"
+            />
           </div>
         </div>
       </div>

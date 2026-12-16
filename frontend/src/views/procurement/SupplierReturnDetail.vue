@@ -24,6 +24,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import ApprovalWorkflowRail, {
   type ApprovalWorkflowStep,
@@ -68,7 +69,6 @@ const remarkError = ref<string | undefined>(undefined);
 const logisticsOpen = ref(false);
 const documentsOpen = ref(false);
 const activityFilter = ref<'all' | 'lifecycle' | 'inventory' | 'settlement'>('all');
-const docFileInputRef = ref<HTMLInputElement | null>(null);
 
 const showLineDrawer = ref(false);
 const inspectedLine = ref<SupplierReturnLineRecord | null>(null);
@@ -331,35 +331,26 @@ const handleDownloadFile = (file: DocumentFileEntry) => {
   toast.info(`Downloading ${file.file_name}...`);
 };
 
-const triggerDocUpload = () => {
-  if (!canManageDocuments.value) return;
-  docFileInputRef.value?.click();
-};
-
-const handleDocFilePicked = (event: Event) => {
-  const rec = rtv.value;
-  const input = event.target as HTMLInputElement;
-  if (!rec || !input.files || input.files.length === 0) return;
-  if (!rec.document_files) rec.document_files = [];
-  const docId = rec.document_id || 8000 + rec.id;
-  rec.document_id = docId;
-
-  Array.from(input.files).forEach((file, idx) => {
-    rec.document_files!.push({
-      id: Date.now() + idx,
-      document_id: docId,
-      file_name: file.name,
-      file_size: file.size,
-      mime_type: file.type || 'application/octet-stream',
-      uploaded_by: 'Meseret Tadesse',
-      uploaded_at: new Date().toISOString().slice(0, 10),
-      data_url: null
-    });
-  });
-  input.value = '';
-  documentsOpen.value = true;
-  toast.success('Supporting document attached.');
-};
+const returnUploadedFiles = computed<UploadedDocumentFile[]>({
+  get: () => rtv.value?.document_files ?? [],
+  set: (files) => {
+    const rec = rtv.value;
+    if (!rec || !canManageDocuments.value) return;
+    const prevCount = rec.document_files?.length ?? 0;
+    const docId = rec.document_id || 8000 + rec.id;
+    rec.document_id = docId;
+    rec.document_files = files.map((f) => ({
+      ...f,
+      document_id: f.document_id ?? docId,
+      uploaded_by: f.uploaded_by || 'Meseret Tadesse',
+      uploaded_at: f.uploaded_at || new Date().toISOString().slice(0, 10)
+    }));
+    if (files.length > prevCount) {
+      documentsOpen.value = true;
+      toast.success('Supporting document attached.');
+    }
+  }
+});
 
 const handleRemoveDocument = (file: DocumentFileEntry) => {
   if (!rtv.value?.document_files || !canManageDocuments.value) return;
@@ -1256,28 +1247,19 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           flush
           radius="md"
         >
-          <template #header-right>
-            <div class="doc-header-right">
-              <span class="collapsible-note">{{ documentsSummaryNote }}</span>
-              <AppButton
-                v-if="canManageDocuments"
-                variant="secondary-gray"
-                size="sm"
-                @click.stop="triggerDocUpload"
-              >
-                <template #icon-left><Upload :size="14" /></template>
-                Attach File
-              </AppButton>
-            </div>
+          <template v-if="rtv.document_files && rtv.document_files.length > 0" #header-right>
+            <span class="collapsible-note">{{ documentsSummaryNote }}</span>
           </template>
 
-          <input
-            ref="docFileInputRef"
-            type="file"
-            multiple
-            class="hidden-file-input"
-            @change="handleDocFilePicked"
-          />
+          <div v-if="canManageDocuments" class="doc-upload-bar">
+            <FormFileUpload
+              v-model="returnUploadedFiles"
+              size="sm"
+              hide-file-list
+              formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
+              uploaded-by="Meseret Tadesse"
+            />
+          </div>
 
           <div class="table-scroll">
             <table class="erp-table">
@@ -1753,6 +1735,11 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 /* Flush Data Tables */
+.doc-upload-bar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
 .table-scroll {
   width: 100%;
   overflow-x: auto;
