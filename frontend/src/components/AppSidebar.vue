@@ -16,7 +16,7 @@ import {
   Fingerprint, UserMinus, CheckSquare, Receipt,
   ClipboardCheck, Calculator, Megaphone, LifeBuoy,
   Tag, DollarSign, Check, Lock, Scale, Route, Globe,
-  Target, Truck, Ship, GitCompare, Send, AlertCircle
+  Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
 import { useConfirmModal } from '../composables/useConfirmDelete';
@@ -64,9 +64,9 @@ const subscribedModulesList: ERPModuleItem[] = [
   {
     id: 'pms',
     title: 'Performance Management',
-    icon: Target,
-    iconColor: 'var(--alias-color-icon-brand, #0B529C)',
-    iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+    icon: Gauge,
+    iconColor: 'var(--alias-color-icon-warning, #E17100)',
+    iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',
     subscribed: true,
     route: '/pms/periods'
   }
@@ -259,6 +259,7 @@ const iconsMap: Record<string, any> = {
   Route,
   Globe,
   Target,
+  Gauge,
   Lock,
   Truck,
   Ship,
@@ -449,9 +450,9 @@ const activeModule = computed(() => {
     return {
       id: 'pms',
       name: 'Performance Management',
-      icon: 'Target',
-      iconColor: 'var(--alias-color-icon-brand, #0B529C)',
-      iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+      icon: 'Gauge',
+      iconColor: 'var(--alias-color-icon-warning, #E17100)',
+      iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',
       menu: [
         { isHeader: true, label: 'PLANNING & CASCADING' },
         { to: '/pms/periods', label: 'Performance Periods', icon: 'CalendarRange' },

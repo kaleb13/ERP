@@ -2,9 +2,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
-  Box, ShoppingCart, DollarSign, ShoppingBag, Users, Tag, 
+  Box, ShoppingCart, Users, Tag, 
   Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, MessageCircleQuestion, Compass, Keyboard, HelpCircle,
-  Bell, ChevronDown, Check, Lock, X, Receipt, Target
+  Bell, ChevronDown, Check, Lock, X, Gauge
 } from 'lucide-vue-next';
 import usFlagUrl from '../assets/flag-us.svg';
 import etFlagUrl from '../assets/flag-et.svg';
@@ -294,44 +294,11 @@ const sections = ref([
         id: 'pms', 
         title: 'Performance Management', 
         desc: 'Manage performance periods, balanced scorecards, action plans, measure actuals, reviews, and feedback.', 
-        icon: Target, 
-        iconColor: 'var(--alias-color-icon-brand, #0B529C)',
-        iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
-        subscribed: true,
-        route: '/pms/periods' 
-      }
-    ]
-  },
-  {
-    title: 'Sales & Financial Management',
-    id: 'sales_financial',
-    modules: [
-      { 
-        id: 'sales', 
-        title: 'Sales', 
-        desc: 'Customer accounts, pricing agreements, quotations, sales pipelines, and customer segments.', 
-        icon: ShoppingBag, 
-        iconColor: 'var(--alias-color-icon-accent-orange, #F54900)',
-        iconBg: 'var(--alias-color-background-accent-orange-surface, #FFF7ED)',
-        subscribed: false 
-      },
-      { 
-        id: 'finance', 
-        title: 'Finance', 
-        desc: 'Financial reporting, general ledger, cash flows, and expense allocations.', 
-        icon: DollarSign, 
-        iconColor: 'var(--alias-color-icon-error, #E7000B)',
-        iconBg: 'var(--alias-color-background-error-surface, #FEF2F2)',
-        subscribed: false 
-      },
-      { 
-        id: 'selling', 
-        title: 'Point of Sale', 
-        desc: 'Point-of-sale checkout, customer receipts, credit notes, and counter operations.', 
-        icon: Receipt, 
+        icon: Gauge, 
         iconColor: 'var(--alias-color-icon-warning, #E17100)',
         iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',
-        subscribed: false 
+        subscribed: true,
+        route: '/pms/periods' 
       }
     ]
   },

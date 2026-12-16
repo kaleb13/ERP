@@ -27,7 +27,7 @@ export const MODULE_BADGE_COLORS: Record<SearchModuleId, BadgeColor> = {
   inventory: 'primary',
   procurement: 'success',
   hr: 'purple',
-  pms: 'primary',
+  pms: 'warning',
   suite: 'gray'
 };
 
@@ -1547,39 +1547,6 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     kind: 'module',
     subscribed: false,
     keywords: 'purchase orders supplier bills'
-  },
-  {
-    id: 'suite-sales',
-    label: 'Sales',
-    module: 'Sales',
-    moduleId: 'suite',
-    section: 'Not Subscribed',
-    to: '/',
-    kind: 'module',
-    subscribed: false,
-    keywords: 'crm customers quotations orders'
-  },
-  {
-    id: 'suite-finance',
-    label: 'Finance',
-    module: 'Finance',
-    moduleId: 'suite',
-    section: 'Not Subscribed',
-    to: '/',
-    kind: 'module',
-    subscribed: false,
-    keywords: 'accounting general ledger cash flow'
-  },
-  {
-    id: 'suite-pos',
-    label: 'Point of Sale',
-    module: 'Point of Sale',
-    moduleId: 'suite',
-    section: 'Not Subscribed',
-    to: '/',
-    kind: 'module',
-    subscribed: false,
-    keywords: 'pos checkout retail receipts'
   },
   {
     id: 'suite-system',
