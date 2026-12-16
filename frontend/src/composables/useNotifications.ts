@@ -9,6 +9,7 @@ export interface NotificationItem {
   title: string;
   description: string;
   timeLabel: string;
+  ageMinutes: number;
   group: NotificationGroup;
   pinned: boolean;
   read: boolean;
@@ -23,6 +24,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Stock Issued',
     description: '24 units of Laptop 14" Pro were issued from Addis Main Warehouse.',
     timeLabel: '1hr ago',
+    ageMinutes: 60,
     group: 'today',
     pinned: true,
     read: true,
@@ -35,6 +37,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Quotation Evaluation Ready',
     description: 'RFQ-2026-2126 met minimum quotes and is ready for scoring.',
     timeLabel: '1hr ago',
+    ageMinutes: 65,
     group: 'today',
     pinned: false,
     read: false,
@@ -47,6 +50,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Supplier Portal Alert',
     description: 'Queens Supermarket submitted an updated compliance document.',
     timeLabel: '3hr ago',
+    ageMinutes: 180,
     group: 'today',
     pinned: false,
     read: false,
@@ -59,6 +63,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Leave Request Pending',
     description: 'Dawit Bekele requested 3 days of annual leave awaiting review.',
     timeLabel: '5hr ago',
+    ageMinutes: 300,
     group: 'today',
     pinned: false,
     read: false,
@@ -71,6 +76,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Annual Plan Approved',
     description: 'PP-2026-001 was approved by Finance and is ready for requisitions.',
     timeLabel: 'Yesterday',
+    ageMinutes: 1440,
     group: 'yesterday',
     pinned: false,
     read: true,
@@ -83,6 +89,7 @@ const notifications = ref<NotificationItem[]>([
     title: 'Low Stock Threshold',
     description: 'A4 Printer Paper dropped below reorder level at Bole Branch Store.',
     timeLabel: 'Yesterday',
+    ageMinutes: 1560,
     group: 'yesterday',
     pinned: false,
     read: true,

@@ -4,19 +4,20 @@
   Informed by Figma `Haleta-Systems` nodes `2218:16696` (Message-Modal) and `1120:10252`
   (Message Container variants), rebuilt strictly with current QMT components & CSS tokens:
   - Header CTA: `<AppButton variant="tertiary-color" size="sm">` + `CheckCheck`
-  - Module filter: Secondary underline `<UnderlineTabs size="sm" color="brand">` (Figma `5578:110` / `2218:16706`)
+  - Toolbar: Search (`<FormInput>`) + Filter (`<BaseDropdownMenu>`) + Sort (`<BaseDropdownMenu>`)
   - Row quick actions on hover: `<AppButton variant="secondary-gray-circle" size="xs" :iconOnly="true">`
   - Footer CTA: `<AppButton variant="secondary-gray" size="md">` opening `<BaseDrawer position="right">`
-  - Full drawer uses 2-tier Primary `<BaseTabs type="rounded">` + Secondary `<UnderlineTabs>`
 -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, type Component } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, type Component, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
+  ArrowUpDown,
   BellOff,
   Box,
   Check,
   CheckCheck,
+  Filter,
   Maximize2,
   Pin,
   RotateCcw,
@@ -27,8 +28,7 @@ import {
 import AppButton from './AppButton.vue';
 import BaseBadge from './BaseBadge.vue';
 import BaseDrawer from './BaseDrawer.vue';
-import BaseTabs, { type BaseTabItem } from './BaseTabs.vue';
-import UnderlineTabs, { type UnderlineTabItem } from './UnderlineTabs.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
 import FormInput from './FormInput.vue';
 import {
   useNotifications,
@@ -37,8 +37,16 @@ import {
 } from '../composables/useNotifications';
 import { useToast } from '../composables/useToast';
 
-type ModuleTabKey = 'all' | NotificationModule;
-type DrawerScopeTabKey = 'all' | 'unread' | 'pinned' | 'dismissed';
+type ModuleFilterKey = 'all' | NotificationModule;
+type ScopeFilterKey = 'all' | 'unread' | 'pinned' | 'dismissed';
+type SortOptionKey = 'newest' | 'oldest' | 'unread' | 'module' | 'title';
+
+interface PopoverSection {
+  key: string;
+  label?: string;
+  isPinnedHeader?: boolean;
+  items: NotificationItem[];
+}
 
 const props = withDefaults(
   defineProps<{
@@ -53,7 +61,6 @@ const router = useRouter();
 const { toast } = useToast();
 const {
   allNotifications,
-  activeNotifications,
   unreadCount,
   togglePin,
   markRead,
@@ -64,41 +71,20 @@ const {
 
 const isOpen = ref(false);
 const showAllDrawer = ref(false);
-const activeModuleTab = ref<ModuleTabKey>('all');
-const drawerScopeTab = ref<DrawerScopeTabKey>('all');
-const drawerModuleTab = ref<ModuleTabKey>('all');
+
+const popoverSearch = ref('');
+const popoverScope = ref<ScopeFilterKey>('all');
+const popoverModule = ref<ModuleFilterKey>('all');
+const popoverSort = ref<SortOptionKey>('newest');
+
 const drawerSearch = ref('');
+const drawerScope = ref<ScopeFilterKey>('all');
+const drawerModule = ref<ModuleFilterKey>('all');
+const drawerSort = ref<SortOptionKey>('newest');
 
 const triggerWrapRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const panelStyle = ref<Record<string, string>>({});
-
-// Subscribed ERP modules matching Home.vue & AppSidebar.vue
-const popoverModuleTabs: UnderlineTabItem<ModuleTabKey>[] = [
-  { id: 'all', label: 'All Modules' },
-  { id: 'procurement', label: 'Procurement' },
-  { id: 'hr', label: 'HR' },
-  { id: 'inventory', label: 'Inventory' }
-];
-
-const drawerModuleTabs: UnderlineTabItem<ModuleTabKey>[] = [
-  { id: 'all', label: 'All Modules' },
-  { id: 'procurement', label: 'Procurement' },
-  { id: 'hr', label: 'Human Resources' },
-  { id: 'inventory', label: 'Inventory' }
-];
-
-const drawerScopeTabs = computed<BaseTabItem<DrawerScopeTabKey>[]>(() => [
-  { id: 'all', label: 'All' },
-  {
-    id: 'unread',
-    label: 'Unread',
-    count: unreadCount.value > 0 ? unreadCount.value : undefined,
-    countColor: 'primary'
-  },
-  { id: 'pinned', label: 'Pinned' },
-  { id: 'dismissed', label: 'Dismissed' }
-]);
 
 // Module icon tiles aligned 1:1 with Home.vue QMT semantic tokens
 const getModuleMeta = (
@@ -108,46 +94,288 @@ const getModuleMeta = (
     return { icon: ShoppingCart, tileClass: 'notif-tile--procurement', label: 'Procurement' };
   }
   if (item.module === 'hr') {
-    return { icon: Users, tileClass: 'notif-tile--hr', label: 'HR' };
+    return { icon: Users, tileClass: 'notif-tile--hr', label: 'Human Resources' };
   }
   return { icon: Box, tileClass: 'notif-tile--inventory', label: 'Inventory' };
 };
 
-const filteredPopoverItems = computed(() => {
-  if (activeModuleTab.value === 'all') return activeNotifications.value;
-  return activeNotifications.value.filter((n) => n.module === activeModuleTab.value);
-});
-
-const pinnedItems = computed(() => filteredPopoverItems.value.filter((n) => n.pinned));
-const todayItems = computed(() =>
-  filteredPopoverItems.value.filter((n) => !n.pinned && n.group === 'today')
-);
-const yesterdayItems = computed(() =>
-  filteredPopoverItems.value.filter((n) => !n.pinned && n.group === 'yesterday')
-);
-
-const filteredDrawerItems = computed(() => {
-  const q = drawerSearch.value.trim().toLowerCase();
-  return allNotifications.value.filter((item) => {
-    if (drawerScopeTab.value === 'all' && item.dismissed) return false;
-    if (drawerScopeTab.value === 'unread' && (item.read || item.dismissed)) return false;
-    if (drawerScopeTab.value === 'pinned' && (!item.pinned || item.dismissed)) return false;
-    if (drawerScopeTab.value === 'dismissed' && !item.dismissed) return false;
-    if (drawerModuleTab.value !== 'all' && item.module !== drawerModuleTab.value) return false;
+const filterAndSortNotifications = (
+  items: NotificationItem[],
+  query: string,
+  scope: ScopeFilterKey,
+  mod: ModuleFilterKey,
+  sortBy: SortOptionKey
+): NotificationItem[] => {
+  const q = query.trim().toLowerCase();
+  const filtered = items.filter((item) => {
+    if (scope === 'all' && item.dismissed) return false;
+    if (scope === 'unread' && (item.read || item.dismissed)) return false;
+    if (scope === 'pinned' && (!item.pinned || item.dismissed)) return false;
+    if (scope === 'dismissed' && !item.dismissed) return false;
+    if (mod !== 'all' && item.module !== mod) return false;
     if (!q) return true;
+    const modLabel = getModuleMeta(item).label.toLowerCase();
     return (
       item.title.toLowerCase().includes(q) ||
       item.description.toLowerCase().includes(q) ||
-      item.module.toLowerCase().includes(q)
+      item.module.toLowerCase().includes(q) ||
+      modLabel.includes(q)
     );
   });
+
+  const sorted = [...filtered];
+  sorted.sort((a, b) => {
+    if (sortBy === 'oldest') {
+      return b.ageMinutes - a.ageMinutes;
+    }
+    if (sortBy === 'unread') {
+      if (a.read !== b.read) return a.read ? 1 : -1;
+      return a.ageMinutes - b.ageMinutes;
+    }
+    if (sortBy === 'module') {
+      const modCmp = getModuleMeta(a).label.localeCompare(getModuleMeta(b).label);
+      return modCmp !== 0 ? modCmp : a.ageMinutes - b.ageMinutes;
+    }
+    if (sortBy === 'title') {
+      const titleCmp = a.title.localeCompare(b.title);
+      return titleCmp !== 0 ? titleCmp : a.ageMinutes - b.ageMinutes;
+    }
+    // 'newest' (default)
+    return a.ageMinutes - b.ageMinutes;
+  });
+  return sorted;
+};
+
+const countActiveFilters = (scope: ScopeFilterKey, mod: ModuleFilterKey): number =>
+  (scope !== 'all' ? 1 : 0) + (mod !== 'all' ? 1 : 0);
+
+const buildFilterMenuItems = (
+  scopeRef: Ref<ScopeFilterKey>,
+  moduleRef: Ref<ModuleFilterKey>,
+  searchRef: Ref<string>
+): DropdownMenuItem[] => {
+  const hasFilters = countActiveFilters(scopeRef.value, moduleRef.value) > 0;
+  const items: DropdownMenuItem[] = [
+    { key: 'sec-status', sectionLabel: 'Status' },
+    {
+      key: 'scope-all',
+      label: 'All Active',
+      selected: scopeRef.value === 'all',
+      onClick: () => {
+        scopeRef.value = 'all';
+      }
+    },
+    {
+      key: 'scope-unread',
+      label: 'Unread',
+      selected: scopeRef.value === 'unread',
+      onClick: () => {
+        scopeRef.value = 'unread';
+      }
+    },
+    {
+      key: 'scope-pinned',
+      label: 'Pinned',
+      selected: scopeRef.value === 'pinned',
+      onClick: () => {
+        scopeRef.value = 'pinned';
+      }
+    },
+    {
+      key: 'scope-dismissed',
+      label: 'Dismissed',
+      selected: scopeRef.value === 'dismissed',
+      onClick: () => {
+        scopeRef.value = 'dismissed';
+      }
+    },
+    { key: 'div-mod', divider: true },
+    { key: 'sec-mod', sectionLabel: 'Module' },
+    {
+      key: 'mod-all',
+      label: 'All Modules',
+      selected: moduleRef.value === 'all',
+      onClick: () => {
+        moduleRef.value = 'all';
+      }
+    },
+    {
+      key: 'mod-procurement',
+      label: 'Procurement',
+      icon: ShoppingCart,
+      selected: moduleRef.value === 'procurement',
+      onClick: () => {
+        moduleRef.value = 'procurement';
+      }
+    },
+    {
+      key: 'mod-hr',
+      label: 'Human Resources',
+      icon: Users,
+      selected: moduleRef.value === 'hr',
+      onClick: () => {
+        moduleRef.value = 'hr';
+      }
+    },
+    {
+      key: 'mod-inventory',
+      label: 'Inventory',
+      icon: Box,
+      selected: moduleRef.value === 'inventory',
+      onClick: () => {
+        moduleRef.value = 'inventory';
+      }
+    }
+  ];
+
+  if (hasFilters || searchRef.value.trim() !== '') {
+    items.push(
+      { key: 'div-reset', divider: true },
+      {
+        key: 'reset-filters',
+        label: 'Reset filters',
+        icon: RotateCcw,
+        onClick: () => {
+          scopeRef.value = 'all';
+          moduleRef.value = 'all';
+          searchRef.value = '';
+        }
+      }
+    );
+  }
+  return items;
+};
+
+const buildSortMenuItems = (sortRef: Ref<SortOptionKey>): DropdownMenuItem[] => [
+  { key: 'sec-sort', sectionLabel: 'Sort By' },
+  {
+    key: 'sort-newest',
+    label: 'Newest first',
+    selected: sortRef.value === 'newest',
+    onClick: () => {
+      sortRef.value = 'newest';
+    }
+  },
+  {
+    key: 'sort-oldest',
+    label: 'Oldest first',
+    selected: sortRef.value === 'oldest',
+    onClick: () => {
+      sortRef.value = 'oldest';
+    }
+  },
+  {
+    key: 'sort-unread',
+    label: 'Unread first',
+    selected: sortRef.value === 'unread',
+    onClick: () => {
+      sortRef.value = 'unread';
+    }
+  },
+  {
+    key: 'sort-module',
+    label: 'Module (A–Z)',
+    selected: sortRef.value === 'module',
+    onClick: () => {
+      sortRef.value = 'module';
+    }
+  },
+  {
+    key: 'sort-title',
+    label: 'Title (A–Z)',
+    selected: sortRef.value === 'title',
+    onClick: () => {
+      sortRef.value = 'title';
+    }
+  }
+];
+
+const popoverFilterCount = computed(() =>
+  countActiveFilters(popoverScope.value, popoverModule.value)
+);
+const drawerFilterCount = computed(() =>
+  countActiveFilters(drawerScope.value, drawerModule.value)
+);
+
+const popoverFilterMenuItems = computed(() =>
+  buildFilterMenuItems(popoverScope, popoverModule, popoverSearch)
+);
+const popoverSortMenuItems = computed(() => buildSortMenuItems(popoverSort));
+
+const drawerFilterMenuItems = computed(() =>
+  buildFilterMenuItems(drawerScope, drawerModule, drawerSearch)
+);
+const drawerSortMenuItems = computed(() => buildSortMenuItems(drawerSort));
+
+const filteredPopoverItems = computed(() =>
+  filterAndSortNotifications(
+    allNotifications.value,
+    popoverSearch.value,
+    popoverScope.value,
+    popoverModule.value,
+    popoverSort.value
+  )
+);
+
+const popoverSections = computed<PopoverSection[]>(() => {
+  const list = filteredPopoverItems.value;
+  if (list.length === 0) return [];
+
+  if (popoverSort.value !== 'newest' || popoverScope.value === 'dismissed') {
+    return [{ key: 'flat', items: list }];
+  }
+
+  const pinned = list.filter((n) => n.pinned);
+  const today = list.filter((n) => !n.pinned && n.group === 'today');
+  const yesterday = list.filter((n) => !n.pinned && n.group === 'yesterday');
+
+  const sections: PopoverSection[] = [];
+  if (pinned.length > 0) {
+    sections.push({ key: 'pinned', label: 'Pinned', isPinnedHeader: true, items: pinned });
+  }
+  if (today.length > 0) {
+    sections.push({ key: 'today', label: 'Today', items: today });
+  }
+  if (yesterday.length > 0) {
+    sections.push({ key: 'yesterday', label: 'Yesterday', items: yesterday });
+  }
+  return sections;
 });
+
+const filteredDrawerItems = computed(() =>
+  filterAndSortNotifications(
+    allNotifications.value,
+    drawerSearch.value,
+    drawerScope.value,
+    drawerModule.value,
+    drawerSort.value
+  )
+);
+
+const hasPopoverActiveControls = computed(
+  () => popoverFilterCount.value > 0 || popoverSearch.value.trim() !== ''
+);
+const hasDrawerActiveControls = computed(
+  () => drawerFilterCount.value > 0 || drawerSearch.value.trim() !== ''
+);
+
+const resetPopoverControls = () => {
+  popoverScope.value = 'all';
+  popoverModule.value = 'all';
+  popoverSearch.value = '';
+};
+
+const resetDrawerControls = () => {
+  drawerScope.value = 'all';
+  drawerModule.value = 'all';
+  drawerSearch.value = '';
+};
 
 const updatePosition = () => {
   const trigger = triggerWrapRef.value;
   if (!trigger) return;
   const rect = trigger.getBoundingClientRect();
-  const panelWidth = Math.min(424, window.innerWidth - 24);
+  const panelWidth = Math.min(460, window.innerWidth - 24);
 
   let left = props.align === 'right' ? rect.right - panelWidth : rect.left;
   if (left + panelWidth > window.innerWidth - 12) {
@@ -215,23 +443,27 @@ const handleRestoreItem = (item: NotificationItem) => {
 };
 
 const openAllNotifications = () => {
-  drawerModuleTab.value = activeModuleTab.value;
-  drawerScopeTab.value = 'all';
+  drawerModule.value = popoverModule.value;
+  drawerScope.value = popoverScope.value;
+  drawerSort.value = popoverSort.value;
+  drawerSearch.value = popoverSearch.value;
   close();
   showAllDrawer.value = true;
 };
 
 const handleOutsideClick = (event: MouseEvent) => {
   if (!isOpen.value) return;
-  const target = event.target as Node | null;
+  const target = event.target as HTMLElement | null;
   if (!target) return;
   if (triggerWrapRef.value?.contains(target)) return;
   if (panelRef.value?.contains(target)) return;
+  if (target.closest?.('.qmt-dropdown-panel')) return;
   close();
 };
 
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && isOpen.value) {
+    if (document.querySelector('.qmt-dropdown-panel')) return;
     event.stopPropagation();
     close();
   }
@@ -286,32 +518,65 @@ onUnmounted(() => {
             </AppButton>
           </div>
 
-          <!-- Secondary Module Filter Tabs (QMT UnderlineTabs 5578:110, matching Figma 2218:16706) -->
-          <div class="notif-tabs-wrap">
-            <UnderlineTabs
-              v-model="activeModuleTab"
-              :tabs="popoverModuleTabs"
-              size="sm"
-              color="brand"
-              :show-bottom-border="false"
-              :show-count="false"
-              :show-scroll-arrows="true"
-            />
+          <!-- Search + Filter + Sort Toolbar -->
+          <div class="notif-toolbar">
+            <div class="notif-search-wrap">
+              <FormInput
+                v-model="popoverSearch"
+                :icon="Search"
+                placeholder="Search notifications..."
+              />
+            </div>
+
+            <BaseDropdownMenu :items="popoverFilterMenuItems" align="right" min-width="210px">
+              <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
+                <AppButton
+                  variant="secondary-gray"
+                  size="sm"
+                  :active="menuOpen || popoverFilterCount > 0"
+                  :badge="popoverFilterCount > 0 ? popoverFilterCount : undefined"
+                  badge-color="primary"
+                  title="Filter notifications"
+                  @click="toggleMenu"
+                >
+                  <template #icon-left>
+                    <Filter :size="15" />
+                  </template>
+                  Filter
+                </AppButton>
+              </template>
+            </BaseDropdownMenu>
+
+            <BaseDropdownMenu :items="popoverSortMenuItems" align="right" min-width="180px">
+              <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
+                <AppButton
+                  variant="secondary-gray"
+                  size="sm"
+                  :active="menuOpen || popoverSort !== 'newest'"
+                  title="Sort notifications"
+                  @click="toggleMenu"
+                >
+                  <template #icon-left>
+                    <ArrowUpDown :size="15" />
+                  </template>
+                  Sort
+                </AppButton>
+              </template>
+            </BaseDropdownMenu>
           </div>
 
-          <!-- Scrollable Grouped Feed -->
+          <!-- Scrollable Feed -->
           <div class="notif-body">
-            <!-- PINNED -->
-            <template v-if="pinnedItems.length > 0">
-              <div class="notif-group-header">
-                <Pin :size="13" class="notif-group-pin-icon" />
-                <span>Pinned</span>
+            <template v-for="section in popoverSections" :key="section.key">
+              <div v-if="section.label" class="notif-group-header">
+                <Pin v-if="section.isPinnedHeader" :size="13" class="notif-group-pin-icon" />
+                <span>{{ section.label }}</span>
               </div>
               <div
-                v-for="item in pinnedItems"
+                v-for="item in section.items"
                 :key="item.id"
                 class="notif-row"
-                :class="{ 'is-unread': !item.read }"
+                :class="{ 'is-unread': !item.read && !item.dismissed }"
                 role="button"
                 tabindex="0"
                 @click="handleOpenItem(item)"
@@ -324,36 +589,57 @@ onUnmounted(() => {
                   <div class="notif-row-head">
                     <div class="notif-row-title-wrap">
                       <span class="notif-row-title">{{ item.title }}</span>
-                      <span v-if="!item.read" class="notif-unread-dot" aria-label="Unread" />
+                      <span
+                        v-if="!item.read && !item.dismissed"
+                        class="notif-unread-dot"
+                        aria-label="Unread"
+                      />
                     </div>
                     <div class="notif-row-actions" @click.stop>
                       <AppButton
+                        v-if="item.dismissed"
                         variant="secondary-gray-circle"
                         size="xs"
                         :icon-only="true"
-                        :title="item.read ? 'Dismiss notification' : 'Mark as read'"
-                        :aria-label="item.read ? 'Dismiss notification' : 'Mark as read'"
-                        @click="handleCheckItem(item)"
+                        title="Restore to inbox"
+                        aria-label="Restore to inbox"
+                        @click="handleRestoreItem(item)"
                       >
-                        <Check :size="14" />
+                        <RotateCcw :size="14" />
                       </AppButton>
-                      <AppButton
-                        variant="secondary-gray-circle"
-                        size="xs"
-                        :icon-only="true"
-                        :active="true"
-                        title="Unpin notification"
-                        aria-label="Unpin notification"
-                        @click="handlePinItem(item)"
-                      >
-                        <Pin :size="14" />
-                      </AppButton>
+                      <template v-else>
+                        <AppButton
+                          variant="secondary-gray-circle"
+                          size="xs"
+                          :icon-only="true"
+                          :title="item.pinned && !item.read ? 'Mark as read' : 'Mark as read and dismiss'"
+                          :aria-label="item.pinned && !item.read ? 'Mark as read' : 'Mark as read and dismiss'"
+                          @click="handleCheckItem(item)"
+                        >
+                          <Check :size="14" />
+                        </AppButton>
+                        <AppButton
+                          variant="secondary-gray-circle"
+                          size="xs"
+                          :icon-only="true"
+                          :active="item.pinned"
+                          :title="item.pinned ? 'Unpin notification' : 'Pin to top'"
+                          :aria-label="item.pinned ? 'Unpin notification' : 'Pin to top'"
+                          @click="handlePinItem(item)"
+                        >
+                          <Pin :size="14" />
+                        </AppButton>
+                      </template>
                     </div>
                   </div>
                   <p class="notif-row-desc">{{ item.description }}</p>
                   <div class="notif-row-meta">
+                    <template v-if="!section.label">
+                      <span>{{ getModuleMeta(item).label }}</span>
+                      <span class="notif-meta-sep">·</span>
+                    </template>
                     <span>{{ item.timeLabel }}</span>
-                    <span class="notif-pin-meta">
+                    <span v-if="item.pinned && !item.dismissed" class="notif-pin-meta">
                       <Pin :size="12" class="notif-pin-meta-icon" />
                       <span>{{ item.read ? 'Read' : 'Pinned' }}</span>
                     </span>
@@ -362,121 +648,28 @@ onUnmounted(() => {
               </div>
             </template>
 
-            <!-- TODAY -->
-            <template v-if="todayItems.length > 0">
-              <div class="notif-group-header">
-                <span>Today</span>
-              </div>
-              <div
-                v-for="item in todayItems"
-                :key="item.id"
-                class="notif-row"
-                :class="{ 'is-unread': !item.read }"
-                role="button"
-                tabindex="0"
-                @click="handleOpenItem(item)"
-                @keydown.enter.prevent="handleOpenItem(item)"
-              >
-                <div class="notif-tile" :class="getModuleMeta(item).tileClass">
-                  <component :is="getModuleMeta(item).icon" :size="14" />
-                </div>
-                <div class="notif-content">
-                  <div class="notif-row-head">
-                    <div class="notif-row-title-wrap">
-                      <span class="notif-row-title">{{ item.title }}</span>
-                      <span v-if="!item.read" class="notif-unread-dot" aria-label="Unread" />
-                    </div>
-                    <div class="notif-row-actions" @click.stop>
-                      <AppButton
-                        variant="secondary-gray-circle"
-                        size="xs"
-                        :icon-only="true"
-                        title="Mark as read and dismiss"
-                        aria-label="Mark as read and dismiss"
-                        @click="handleCheckItem(item)"
-                      >
-                        <Check :size="14" />
-                      </AppButton>
-                      <AppButton
-                        variant="secondary-gray-circle"
-                        size="xs"
-                        :icon-only="true"
-                        title="Pin to top"
-                        aria-label="Pin to top"
-                        @click="handlePinItem(item)"
-                      >
-                        <Pin :size="14" />
-                      </AppButton>
-                    </div>
-                  </div>
-                  <p class="notif-row-desc">{{ item.description }}</p>
-                  <div class="notif-row-meta">
-                    <span>{{ item.timeLabel }}</span>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- YESTERDAY -->
-            <template v-if="yesterdayItems.length > 0">
-              <div class="notif-group-header">
-                <span>Yesterday</span>
-              </div>
-              <div
-                v-for="item in yesterdayItems"
-                :key="item.id"
-                class="notif-row"
-                :class="{ 'is-unread': !item.read }"
-                role="button"
-                tabindex="0"
-                @click="handleOpenItem(item)"
-                @keydown.enter.prevent="handleOpenItem(item)"
-              >
-                <div class="notif-tile" :class="getModuleMeta(item).tileClass">
-                  <component :is="getModuleMeta(item).icon" :size="14" />
-                </div>
-                <div class="notif-content">
-                  <div class="notif-row-head">
-                    <div class="notif-row-title-wrap">
-                      <span class="notif-row-title">{{ item.title }}</span>
-                      <span v-if="!item.read" class="notif-unread-dot" aria-label="Unread" />
-                    </div>
-                    <div class="notif-row-actions" @click.stop>
-                      <AppButton
-                        variant="secondary-gray-circle"
-                        size="xs"
-                        :icon-only="true"
-                        title="Mark as read and dismiss"
-                        aria-label="Mark as read and dismiss"
-                        @click="handleCheckItem(item)"
-                      >
-                        <Check :size="14" />
-                      </AppButton>
-                      <AppButton
-                        variant="secondary-gray-circle"
-                        size="xs"
-                        :icon-only="true"
-                        title="Pin to top"
-                        aria-label="Pin to top"
-                        @click="handlePinItem(item)"
-                      >
-                        <Pin :size="14" />
-                      </AppButton>
-                    </div>
-                  </div>
-                  <p class="notif-row-desc">{{ item.description }}</p>
-                  <div class="notif-row-meta">
-                    <span>{{ item.timeLabel }}</span>
-                  </div>
-                </div>
-              </div>
-            </template>
-
             <!-- Empty State -->
             <div v-if="filteredPopoverItems.length === 0" class="notif-empty">
               <BellOff :size="22" class="notif-empty-icon" />
-              <p class="notif-empty-title">All caught up</p>
-              <p class="notif-empty-desc">No active notifications for this module.</p>
+              <p class="notif-empty-title">
+                {{ hasPopoverActiveControls ? 'No notifications found' : 'All caught up' }}
+              </p>
+              <p class="notif-empty-desc">
+                {{
+                  hasPopoverActiveControls
+                    ? 'Try adjusting your search or filters.'
+                    : 'No active notifications right now.'
+                }}
+              </p>
+              <AppButton
+                v-if="hasPopoverActiveControls"
+                variant="secondary-gray"
+                size="xs"
+                class="notif-empty-reset"
+                @click="resetPopoverControls"
+              >
+                Reset filters
+              </AppButton>
             </div>
           </div>
 
@@ -522,30 +715,49 @@ onUnmounted(() => {
       </template>
 
       <div class="drawer-controls">
-        <BaseTabs
-          v-model="drawerScopeTab"
-          :tabs="drawerScopeTabs"
-          type="rounded"
-          size="sm"
-          :full-width="true"
-        />
-        <FormInput
-          v-model="drawerSearch"
-          :icon="Search"
-          placeholder="Search notifications..."
-        />
-      </div>
+        <div class="notif-search-wrap">
+          <FormInput
+            v-model="drawerSearch"
+            :icon="Search"
+            placeholder="Search notifications..."
+          />
+        </div>
 
-      <div class="drawer-subtabs">
-        <UnderlineTabs
-          v-model="drawerModuleTab"
-          :tabs="drawerModuleTabs"
-          size="sm"
-          color="brand"
-          :show-bottom-border="false"
-          :show-count="false"
-          :show-scroll-arrows="true"
-        />
+        <BaseDropdownMenu :items="drawerFilterMenuItems" align="right" min-width="210px">
+          <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              :active="menuOpen || drawerFilterCount > 0"
+              :badge="drawerFilterCount > 0 ? drawerFilterCount : undefined"
+              badge-color="primary"
+              title="Filter notifications"
+              @click="toggleMenu"
+            >
+              <template #icon-left>
+                <Filter :size="15" />
+              </template>
+              Filter
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+
+        <BaseDropdownMenu :items="drawerSortMenuItems" align="right" min-width="180px">
+          <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              :active="menuOpen || drawerSort !== 'newest'"
+              title="Sort notifications"
+              @click="toggleMenu"
+            >
+              <template #icon-left>
+                <ArrowUpDown :size="15" />
+              </template>
+              Sort
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
       </div>
 
       <div class="drawer-list">
@@ -625,7 +837,16 @@ onUnmounted(() => {
         <div v-if="filteredDrawerItems.length === 0" class="notif-empty notif-empty--drawer">
           <BellOff :size="24" class="notif-empty-icon" />
           <p class="notif-empty-title">No notifications found</p>
-          <p class="notif-empty-desc">Try switching filters or clearing your search.</p>
+          <p class="notif-empty-desc">Try adjusting your search or filters.</p>
+          <AppButton
+            v-if="hasDrawerActiveControls"
+            variant="secondary-gray"
+            size="xs"
+            class="notif-empty-reset"
+            @click="resetDrawerControls"
+          >
+            Reset filters
+          </AppButton>
         </div>
       </div>
     </BaseDrawer>
@@ -658,7 +879,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--alias-spacing-lg, 12px);
-  padding: var(--alias-spacing-2xl, 20px) var(--alias-spacing-3xl, 24px) var(--alias-spacing-lg, 12px);
+  padding: var(--alias-spacing-2xl, 20px) var(--alias-spacing-xl, 16px) var(--alias-spacing-lg, 12px);
   background: transparent;
 }
 
@@ -672,15 +893,27 @@ onUnmounted(() => {
   background: transparent;
 }
 
-.notif-tabs-wrap {
-  padding: 0 var(--alias-spacing-3xl, 24px);
+.notif-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--alias-spacing-xl, 16px) var(--alias-spacing-lg, 12px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: transparent;
 }
 
-.notif-tabs-wrap :deep(.qmt-tabs-container),
-.drawer-subtabs :deep(.qmt-tabs-container) {
-  margin-bottom: -1px;
+.notif-search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.notif-search-wrap :deep(.form-input) {
+  height: 36px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.notif-search-wrap :deep(.form-input:focus) {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
 .notif-body {
@@ -895,8 +1128,12 @@ onUnmounted(() => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
+.notif-empty-reset {
+  margin-top: 6px;
+}
+
 .notif-footer {
-  padding: var(--alias-spacing-lg, 12px) var(--alias-spacing-3xl, 24px);
+  padding: var(--alias-spacing-lg, 12px) var(--alias-spacing-xl, 16px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
@@ -907,13 +1144,9 @@ onUnmounted(() => {
 /* Full History Drawer controls */
 .drawer-controls {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 24px 12px;
-}
-
-.drawer-subtabs {
-  padding: 0 24px;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
