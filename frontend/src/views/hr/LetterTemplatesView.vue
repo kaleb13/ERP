@@ -351,6 +351,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
                 v-for="(tmpl, _rowIdx) in paginatedTemplates"
                 :key="tmpl.id"
                 class="table-row-hover"
+                :class="{ 'row-selected': selectedTemplateIds.includes(tmpl.id) }"
                 @click="handleInspectTemplate(tmpl)"
               >
                 <!-- Checkbox -->

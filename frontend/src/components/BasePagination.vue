@@ -538,7 +538,7 @@ onUnmounted(() => {
 }
 
 /* Responsive Collapse for Small Screens */
-@media (max-width: 860px) {
+@media (max-width: 860px) and (min-width: 769px) {
   .qmt-pagination-card {
     flex-direction: column;
     align-items: stretch;
@@ -557,6 +557,57 @@ onUnmounted(() => {
     align-self: center;
     max-width: 100%;
     overflow-x: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .qmt-pagination-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .qmt-pagination-summary {
+    display: none !important;
+  }
+
+  .qmt-pagination-summary-group {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .qmt-pagination-page-size-label {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .qmt-pagination-button-group {
+    align-self: auto;
+    max-width: 100%;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .qmt-pagination-segment--prev .qmt-pagination-segment-label,
+  .qmt-pagination-segment--next .qmt-pagination-segment-label {
+    display: none;
+  }
+
+  .qmt-pagination-segment--prev,
+  .qmt-pagination-segment--next {
+    padding: 0 9px;
+    min-width: 30px;
+  }
+
+  .qmt-pagination-segment--page,
+  .qmt-pagination-segment--ellipsis {
+    min-width: 28px;
+    padding: 0 6px;
+    font-size: 12px;
   }
 }
 </style>

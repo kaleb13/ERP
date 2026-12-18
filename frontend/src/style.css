@@ -3190,6 +3190,303 @@ html[data-theme="dark"][data-contrast="high"] {
   color: var(--alias-color-icon-success, #009966) !important;
 }
 
+/* ==========================================================================
+   MOBILE RESPONSIVE FOUNDATION (<= 768px) — DESKTOP (> 768px) 100% INTACT
+   - Scales font sizes, button heights, card paddings & gaps automatically
+   - Stacks Breadcrumb on top with Actions cleanly below
+   - Compacts KPI Metric Grids to 2x2 instead of giant 1x4 stacks
+   - Stacks multi-column Form/Detail grids and enables touch table scroll
+   ========================================================================== */
+@media (max-width: 768px) {
+  :root {
+    --qmt-font-size-xs: 11px;
+    --qmt-font-size-sm: 12.5px;
+    --qmt-font-size-md: 13.5px;
+    --qmt-font-size-lg: 15px;
+    --qmt-font-size-xl: 16px;
+    --qmt-font-size-2xl: 18px;
+    --qmt-font-size-3xl: 21px;
+    --qmt-font-size-4xl: 26px;
+
+    --qmt-line-height-xs: 15px;
+    --qmt-line-height-sm: 17px;
+    --qmt-line-height-md: 19px;
+    --qmt-line-height-lg: 21px;
+    --qmt-line-height-xl: 22px;
+    --qmt-line-height-2xl: 24px;
+    --qmt-line-height-3xl: 27px;
+    --qmt-line-height-4xl: 32px;
+
+    --qmt-button-xs-height: 28px;
+    --qmt-button-xs-padding-x: 8px;
+    --qmt-button-sm-height: 30px;
+    --qmt-button-sm-padding-x: 10px;
+    --qmt-button-sm-icon-size: 14px;
+    --qmt-button-md-height: 34px;
+    --qmt-button-md-padding-x: 12px;
+    --qmt-button-md-icon-size: 16px;
+    --qmt-button-lg-height: 36px;
+    --qmt-button-lg-padding-x: 14px;
+    --qmt-button-lg-icon-size: 16px;
+    --qmt-button-xl-height: 40px;
+    --qmt-button-xl-padding-x: 16px;
+    --qmt-button-xl-icon-size: 17px;
+
+    --qmt-metric-card-sm-padding: 12px;
+    --qmt-metric-card-sm-gap: 4px;
+    --qmt-metric-card-md-padding: 14px;
+    --qmt-metric-card-md-gap: 6px;
+    --qmt-metric-card-lg-padding: 14px;
+    --qmt-metric-card-lg-gap: 8px;
+  }
+
+  /* Breadcrumb on top, action buttons cleanly below */
+  .detail-top-bar,
+  .create-header-bar,
+  .create-top-bar,
+  .creation-top-bar,
+  .top-header-action-bar,
+  .top-bar,
+  .top-bar-container,
+  .planner-top-bar,
+  .portal-detail-top-bar,
+  .banner-top-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    height: auto !important;
+  }
+
+  .header-actions,
+  .top-actions,
+  .top-bar-actions,
+  .top-bar-right,
+  .top-actions-cluster {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  /* Compact 2x2 KPI Metric Grids across all Directory, Dashboard & Detail pages */
+  .metrics-grid,
+  .kpi-grid,
+  .kpi-grid-4,
+  .profile-kpi-grid,
+  .metrics-kpi-grid,
+  .qc-stats-grid,
+  .summary-grid,
+  .stats-grid,
+  .stats-row,
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Multi-column metadata & form grids collapse cleanly to 1 column */
+  .kv-grid-3,
+  .kv-grid-2,
+  .kv-grid,
+  .form-grid-3,
+  .form-grid-2,
+  .comparison-grid,
+  .split-grid,
+  .detail-layout,
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Card & Detail Section Padding Compaction */
+  .detail-card,
+  .form-card,
+  .hero-card,
+  .section-card,
+  .overview-card {
+    padding: 16px !important;
+    border-radius: 14px;
+  }
+
+  .detail-card.flush-table-card,
+  .flush-table-card {
+    padding: 0 !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-card-header,
+  .card-header-bar,
+  .section-header-row {
+    padding: 14px 16px !important;
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  .card-header-bar-internal {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  .flush-table-card > .erp-table th,
+  .flush-table-card > .erp-table td,
+  .qmt-collapsible__body--flush .erp-table th,
+  .qmt-collapsible__body--flush .erp-table td {
+    padding: 8px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  /* Page-level local top-anchored non-confirmation modals -> tall mobile bottom drawers */
+  .qmt-modal-backdrop {
+    align-items: flex-end !important;
+    padding: 44px 0 0 0 !important;
+  }
+
+  .qmt-modal-card {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: calc(100dvh - 44px) !important;
+    max-height: calc(100dvh - 44px) !important;
+    border-radius: 16px 16px 0 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+  }
+
+  .qmt-modal-header {
+    padding: 16px !important;
+  }
+
+  .qmt-modal-body {
+    padding: 16px !important;
+  }
+
+  .qmt-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Create / Edit Form Routes:
+     - Keep Breadcrumb ultra-compact at the top
+     - Dock the form's top action buttons (More, Clear/Undo, Save) into the fixed Bottom Bar */
+  .erp-layout.is-form-route .page-content > * {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .erp-layout.is-form-route :is(
+    .create-header-bar,
+    .create-top-bar,
+    .creation-top-bar,
+    .top-header-action-bar,
+    .page-top-action-bar,
+    .top-bar,
+    .top-bar-container,
+    .top-action-bar,
+    .top-nav-bar,
+    .planner-top-bar
+  ) {
+    gap: 0 !important;
+    margin-bottom: 2px !important;
+    min-height: 0 !important;
+  }
+
+  .erp-layout.is-form-route :is(
+    .create-header-bar,
+    .create-top-bar,
+    .creation-top-bar,
+    .top-header-action-bar,
+    .page-top-action-bar,
+    .top-bar,
+    .top-bar-container,
+    .top-action-bar,
+    .top-nav-bar,
+    .planner-top-bar
+  ) > :is(
+    .header-actions,
+    .top-bar-actions,
+    .top-actions-cluster,
+    .top-actions,
+    .top-bar-right,
+    .right-actions-cluster,
+    .actions-group,
+    .top-nav-right,
+    .right-actions,
+    .top-action-buttons
+  ) {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    min-height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    background-color: var(--alias-color-background-surface-elevated, #ffffff);
+    border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    box-shadow: 0 -4px 16px rgba(10, 13, 18, 0.08);
+    z-index: 950;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    box-sizing: border-box;
+  }
+
+  /* Keep 3-dot More menu anchored cleanly on the left; stretch Clear & Save comfortably */
+  .erp-layout.is-form-route :is(
+    .header-actions,
+    .top-bar-actions,
+    .top-actions-cluster,
+    .top-actions,
+    .top-bar-right,
+    .right-actions-cluster,
+    .actions-group,
+    .top-nav-right,
+    .right-actions,
+    .top-action-buttons
+  ) > :is(.relative-more-dropdown, .draft-menu-container, .more-menu-wrapper, .qmt-dropdown-wrap) {
+    margin-right: auto;
+    flex-shrink: 0;
+  }
+
+  .erp-layout.is-form-route :is(
+    .relative-more-dropdown,
+    .draft-menu-container,
+    .more-menu-wrapper
+  ) > :is(.more-dropdown-menu, .draft-dropdown-menu, .action-dropdown-menu) {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    left: 0 !important;
+    right: auto !important;
+  }
+
+  .erp-layout.is-form-route :is(
+    .header-actions,
+    .top-bar-actions,
+    .top-actions-cluster,
+    .top-actions,
+    .top-bar-right,
+    .right-actions-cluster,
+    .actions-group,
+    .top-nav-right,
+    .right-actions,
+    .top-action-buttons
+  ) > :is(button, .qmt-btn):not(.qmt-btn--icon-only) {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  /* Hide bottom-right floating help pill while on Create/Edit forms on mobile so Save/Clear remain 100% unobstructed */
+  body:has(.erp-layout.is-form-route) .floating-help-anchor {
+    display: none !important;
+  }
+}
+
 
 
 

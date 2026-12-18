@@ -885,4 +885,58 @@ const handleSelectYear = (year: number) => {
   color: rgba(255, 255, 255, 0.5);
   line-height: 18px;
 }
+
+@media (max-width: 768px) {
+  .calendar-sidebar-root {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .sidebar-ellipse-darker,
+  .sidebar-ellipse-light {
+    width: 100%;
+  }
+
+  .sidebar-watermark-year {
+    font-size: 110px;
+    line-height: 82px;
+    top: 10px;
+    left: -16px;
+  }
+
+  .sidebar-header-section {
+    height: auto;
+    min-height: 84px;
+    max-height: none;
+    padding: 16px;
+    align-items: flex-start;
+  }
+
+  .sidebar-year-headline {
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .sidebar-cal-type {
+    margin-top: 4px;
+  }
+
+  .sidebar-body-section {
+    height: auto;
+    padding: 12px 10px 14px;
+  }
+
+  .sidebar-active-date {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .sidebar-todays-events {
+    display: none;
+  }
+}
 </style>

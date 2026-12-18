@@ -69,6 +69,9 @@ const addDaysToIso = (iso: string, days: number): string => {
 const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
 const isEditMode = computed(() => editId.value !== null);
 const existing = computed(() => (editId.value ? getQuotationById(editId.value) : null));
+const reviseFromId = computed(() => (!editId.value && route.query.reviseFromId ? Number(route.query.reviseFromId) : null));
+const reviseSource = computed(() => (reviseFromId.value ? getQuotationById(reviseFromId.value) : null));
+const seedSource = computed(() => existing.value ?? reviseSource.value);
 
 const isSaved = ref(isEditMode.value);
 const activeTab = ref<'details' | 'lines' | 'docs'>('details');
@@ -85,33 +88,37 @@ const initialBidSub = initialBidSubmissionId
   : null;
 
 const form = ref({
-  rfq_id: existing.value ? String(existing.value.rfq_id) : initialRfqId,
-  rfq_supplier_id: existing.value ? String(existing.value.rfq_supplier_id) : initialSupplierId,
-  bid_submission_id: existing.value?.bid_submission_id
-    ? String(existing.value.bid_submission_id)
+  rfq_id: seedSource.value ? String(seedSource.value.rfq_id) : initialRfqId,
+  rfq_supplier_id: seedSource.value ? String(seedSource.value.rfq_supplier_id) : initialSupplierId,
+  bid_submission_id: seedSource.value?.bid_submission_id
+    ? String(seedSource.value.bid_submission_id)
     : initialBidSubmissionId,
-  entity_id: existing.value?.entity_id ?? 'ENT-SA',
-  supplier_reference: existing.value?.supplier_reference ?? '',
+  entity_id: seedSource.value?.entity_id ?? 'ENT-SA',
+  supplier_reference: seedSource.value?.supplier_reference ?? '',
   document_id: existing.value?.document_id ?? '',
-  quoted_at: existing.value?.quoted_at ?? todayIso(),
-  valid_until: existing.value?.valid_until ?? '',
-  currency_id: existing.value?.currency_id ?? initialBidSub?.currency_id ?? 'ETB',
-  incoterm_lookup_value_id: (existing.value?.incoterm_lookup_value_id ?? 'ddp') as Incoterm,
-  payment_term_id: existing.value?.payment_term_id ?? 'NET-30',
-  lead_time_days: existing.value?.lead_time_days !== null && existing.value?.lead_time_days !== undefined ? String(existing.value.lead_time_days) : '',
-  freight_amount: existing.value?.freight_amount ?? 0,
-  other_charges: existing.value?.other_charges ?? 0,
-  discount_total: existing.value?.discount_total ?? 0,
-  tax_total: existing.value?.tax_total ?? 0,
-  port_of_loading: existing.value?.port_of_loading ?? '',
-  port_of_discharge: existing.value?.port_of_discharge ?? '',
-  carrier_name: existing.value?.carrier_name ?? '',
-  is_alternative_offer: existing.value?.is_alternative_offer ?? false,
-  revised_from_id: existing.value?.revised_from_id ? String(existing.value.revised_from_id) : '',
-  delivery_terms: existing.value?.delivery_terms ?? '',
-  payment_terms_text: existing.value?.payment_terms_text ?? '',
-  warranty_terms: existing.value?.warranty_terms ?? '',
-  notes: existing.value?.notes ?? ''
+  quoted_at: todayIso(),
+  valid_until: seedSource.value?.valid_until ?? '',
+  currency_id: seedSource.value?.currency_id ?? initialBidSub?.currency_id ?? 'ETB',
+  incoterm_lookup_value_id: (seedSource.value?.incoterm_lookup_value_id ?? 'ddp') as Incoterm,
+  payment_term_id: seedSource.value?.payment_term_id ?? 'NET-30',
+  lead_time_days: seedSource.value?.lead_time_days !== null && seedSource.value?.lead_time_days !== undefined ? String(seedSource.value.lead_time_days) : '',
+  freight_amount: seedSource.value?.freight_amount ?? 0,
+  other_charges: seedSource.value?.other_charges ?? 0,
+  discount_total: seedSource.value?.discount_total ?? 0,
+  tax_total: seedSource.value?.tax_total ?? 0,
+  port_of_loading: seedSource.value?.port_of_loading ?? '',
+  port_of_discharge: seedSource.value?.port_of_discharge ?? '',
+  carrier_name: seedSource.value?.carrier_name ?? '',
+  is_alternative_offer: seedSource.value?.is_alternative_offer ?? false,
+  revised_from_id: existing.value?.revised_from_id
+    ? String(existing.value.revised_from_id)
+    : reviseSource.value
+      ? String(reviseSource.value.id)
+      : '',
+  delivery_terms: seedSource.value?.delivery_terms ?? '',
+  payment_terms_text: seedSource.value?.payment_terms_text ?? '',
+  warranty_terms: seedSource.value?.warranty_terms ?? '',
+  notes: seedSource.value?.notes ?? ''
 });
 
 interface QuotedLineDraft {
@@ -134,9 +141,10 @@ interface QuotedLineDraft {
 }
 
 const initialLines = (): QuotedLineDraft[] => {
-  if (editId.value) {
-    return getQuotationLines(editId.value).map((l) => ({
-      id: l.id,
+  const srcId = editId.value ?? reviseFromId.value;
+  if (srcId) {
+    return getQuotationLines(srcId).map((l, idx) => ({
+      id: editId.value ? l.id : Date.now() + idx,
       rfq_line_id: String(l.rfq_line_id),
       supplier_item_code: l.supplier_item_code ?? '',
       description: l.description,

@@ -212,6 +212,21 @@ export interface SupplierImprovementActionItem {
 
 export type SupplierImprovementItem = SupplierImprovementActionItem;
 
+export interface PendingQualificationRenewal {
+  qualification_number: string;
+  application_type: 'renewal' | 'category_extension' | 'reinstatement';
+  qualified_from: string;
+  qualified_to: string;
+  maximum_order_value: number | null;
+  currency_id: string;
+  kpi_group_id?: number | null;
+  requested_category_names?: string[];
+  documents: SupplierQualificationDocItem[];
+  submitted_at: string;
+  submitted_by: string;
+  status: 'submitted' | 'under_review' | 'returned';
+}
+
 export interface SupplierRecord {
   id: number;
   code: string;
@@ -230,6 +245,7 @@ export interface SupplierRecord {
   bank_summary: string;
   eligibility_status: SupplierEligibilityStatus;
   qualification: SupplierQualificationSummary;
+  pending_qualification?: PendingQualificationRenewal | null;
   documents: SupplierQualificationDocItem[];
   categories: SupplierCategoryEligibility[];
   status_logs: SupplierStatusLogEntry[];

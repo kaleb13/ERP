@@ -14,8 +14,10 @@
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import {
   Search, Filter, ArrowUpDown, ChevronDown,
-  Maximize, RotateCcw
+  Maximize, RotateCcw, MoreVertical, X
 } from 'lucide-vue-next';
+import BaseBadge from './BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
 import BasePagination from './BasePagination.vue';
 import FormCheckbox from './FormCheckbox.vue';
 import IconColumnSolid from './IconColumnSolid.vue';
@@ -123,6 +125,7 @@ const showColumnsDropdown = ref(false);
 const sortBtnRef = ref<HTMLElement | null>(null);
 const sortMenuRef = ref<HTMLElement | null>(null);
 const columnsBtnRef = ref<HTMLElement | null>(null);
+const mobileMoreBtnRef = ref<HTMLElement | null>(null);
 const columnsMenuRef = ref<HTMLElement | null>(null);
 const sortMenuStyle = ref<Record<string, string>>({});
 const columnsMenuStyle = ref<Record<string, string>>({});
@@ -176,15 +179,66 @@ const openSortPopover = async () => {
   }
 };
 
-const openColumnsPopover = async () => {
+const openColumnsPopover = async (explicitTrigger?: HTMLElement | null) => {
   const next = !showColumnsDropdown.value;
   showSortDropdown.value = false;
   showColumnsDropdown.value = next;
   if (next) {
     await nextTick();
-    columnsMenuStyle.value = positionDropdown(columnsBtnRef.value, columnsMenuRef.value, true, 224);
+    const anchor = explicitTrigger || (columnsBtnRef.value?.offsetWidth ? columnsBtnRef.value : mobileMoreBtnRef.value);
+    columnsMenuStyle.value = positionDropdown(anchor, columnsMenuRef.value, true, 224);
   }
 };
+
+const mobileToolbarMenuItems = computed<DropdownMenuItem[]>(() => {
+  const items: DropdownMenuItem[] = [];
+  if (props.showSort && props.sortOptions.length > 0) {
+    items.push({ key: 'sec-sort', sectionLabel: 'Sort By' });
+    for (const opt of props.sortOptions) {
+      const isActive = activeSortKey.value === opt.key;
+      const dirSuffix = isActive ? ` (${props.sortOrder === 'asc' ? 'A-Z' : 'Z-A'})` : '';
+      items.push({
+        key: `sort-${opt.key}`,
+        label: `${opt.label}${dirSuffix}`,
+        selected: isActive,
+        icon: ArrowUpDown,
+        onClick: () => toggleSort(opt.key)
+      });
+    }
+  }
+  if (props.showRefresh || (props.showColumns && props.columns.length > 0) || props.showFullscreen) {
+    items.push({ key: 'sec-tools', sectionLabel: 'Table Tools' });
+    if (props.showRefresh) {
+      items.push({
+        key: 'refresh',
+        label: 'Refresh Table',
+        icon: RotateCcw,
+        onClick: () => handleRefresh()
+      });
+    }
+    if (props.showColumns && props.columns.length > 0) {
+      items.push({
+        key: 'columns',
+        label: 'Show / Hide Columns',
+        icon: IconColumnSolid,
+        onClick: () => {
+          window.setTimeout(() => {
+            openColumnsPopover(mobileMoreBtnRef.value);
+          }, 0);
+        }
+      });
+    }
+    if (props.showFullscreen) {
+      items.push({
+        key: 'fullscreen',
+        label: isFullscreen.value ? 'Exit Fullscreen' : 'Fullscreen Table',
+        icon: Maximize,
+        onClick: () => toggleFullscreen()
+      });
+    }
+  }
+  return items;
+});
 
 const toggleSort = (key: string) => {
   if (activeSortKey.value === key) {
@@ -199,6 +253,20 @@ const toggleSort = (key: string) => {
 const handleSearchInput = (e: Event) => {
   const target = e.target as HTMLInputElement;
   emit('update:searchQuery', target.value);
+};
+
+const isMobileSearchExpanded = ref(false);
+const mobileTableSearchInputRef = ref<HTMLInputElement | null>(null);
+
+const openMobileTableSearch = async () => {
+  isMobileSearchExpanded.value = true;
+  await nextTick();
+  mobileTableSearchInputRef.value?.focus();
+};
+
+const closeMobileTableSearch = () => {
+  emit('update:searchQuery', '');
+  isMobileSearchExpanded.value = false;
 };
 
 const closeAllPopovers = () => {
@@ -244,10 +312,23 @@ onUnmounted(() => {
     <!-- Optional Header Title & Subtitle -->
     <div v-if="props.title || $slots.header || $slots['header-extra']" class="table-header-title-block">
       <div class="table-header-title-text">
-        <slot name="header">
-          <h2 class="table-block-title">{{ props.title }}</h2>
-          <p v-if="props.subtitle" class="table-block-subtitle">{{ props.subtitle }}</p>
-        </slot>
+        <div class="table-title-headline-row">
+          <div class="table-title-slot-wrap">
+            <slot name="header">
+              <h2 class="table-block-title">{{ props.title }}</h2>
+            </slot>
+          </div>
+          <BaseBadge
+            v-if="props.showPagination && (props.title || $slots.header)"
+            color="primary"
+            size="sm"
+            class="mobile-total-records-badge tabular-nums"
+            :title="`${props.totalEntries} total records`"
+          >
+            {{ props.totalEntries }}
+          </BaseBadge>
+        </div>
+        <p v-if="props.subtitle && !$slots.header" class="table-block-subtitle">{{ props.subtitle }}</p>
       </div>
       <slot name="header-extra" />
     </div>
@@ -255,34 +336,63 @@ onUnmounted(() => {
     <!-- Action Controls Toolbar -->
     <div class="toolbar-wrapper">
       <div class="toolbar-left">
-        <!-- Search Input -->
-        <div v-if="props.showSearch" class="search-box">
+        <!-- Mobile Icon-Only Search Trigger (<= 768px when collapsed) -->
+        <button
+          v-if="props.showSearch && !isMobileSearchExpanded && !props.searchQuery"
+          type="button"
+          class="icon-toggle-btn mobile-table-search-trigger"
+          title="Search table"
+          aria-label="Search table"
+          @click.stop="openMobileTableSearch"
+        >
+          <Search :size="16" />
+        </button>
+
+        <!-- Search Input (Desktop always visible; Mobile expands cleanly when icon tapped) -->
+        <div
+          v-if="props.showSearch"
+          class="search-box"
+          :class="{ 'is-mobile-expanded': isMobileSearchExpanded || Boolean(props.searchQuery) }"
+        >
           <Search :size="16" class="search-box-icon" />
           <input
+            ref="mobileTableSearchInputRef"
             :value="props.searchQuery"
             type="text"
             :placeholder="props.searchPlaceholder"
             class="search-box-input"
             @input="handleSearchInput"
           />
+          <button
+            v-if="isMobileSearchExpanded || props.searchQuery"
+            type="button"
+            class="mobile-search-box-close"
+            title="Close search"
+            aria-label="Clear and close search"
+            @click.stop="closeMobileTableSearch"
+          >
+            <X :size="14" />
+          </button>
         </div>
 
-        <!-- Filter Toggle Button -->
+        <!-- Filter Toggle Button (Full on Desktop, Icon-Only on Mobile <= 768px) -->
         <button
           v-if="props.showFilter"
           type="button"
-          class="toolbar-btn"
+          class="toolbar-btn filter-toggle-btn"
           :class="{ 'btn-active': props.filterCount > 0 || showFilterPanel }"
+          title="Filter"
+          aria-label="Filter table"
           @click.stop="showFilterPanel = !showFilterPanel; showSortDropdown = false; showColumnsDropdown = false;"
         >
           <Filter :size="15" :stroke-width="2.5" class="icon-bold" />
-          <span>Filter</span>
+          <span class="filter-label-desktop">Filter</span>
           <span v-if="props.filterCount > 0" class="filter-count-badge">{{ props.filterCount }}</span>
-          <ChevronDown :size="12" :stroke-width="2.5" class="opacity-60 transition-transform icon-bold" :class="{ 'rotate-180': showFilterPanel }" />
+          <ChevronDown :size="12" :stroke-width="2.5" class="filter-chevron-desktop opacity-60 transition-transform icon-bold" :class="{ 'rotate-180': showFilterPanel }" />
         </button>
 
-        <!-- Sort Button & Dropdown -->
-        <div v-if="props.showSort && props.sortOptions.length > 0" class="relative-dropdown">
+        <!-- Sort Button & Dropdown (Desktop; consolidated into Mobile 3-dot on <= 768px) -->
+        <div v-if="props.showSort && props.sortOptions.length > 0" class="relative-dropdown desktop-only-toolbar-control">
           <button
             ref="sortBtnRef"
             type="button"
@@ -326,14 +436,37 @@ onUnmounted(() => {
         </div>
 
         <slot name="toolbar-left" />
+
+        <!-- Mobile 3-dot Table Tools Menu (Sort, Refresh, Columns, Fullscreen) -->
+        <div
+          v-if="mobileToolbarMenuItems.length > 0"
+          ref="mobileMoreBtnRef"
+          class="mobile-toolbar-more-wrap"
+          @click.stop
+        >
+          <BaseDropdownMenu :items="mobileToolbarMenuItems" align="right" min-width="210px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="icon-toggle-btn mobile-toolbar-more-btn"
+                :class="{ 'btn-active': isOpen }"
+                title="Table options"
+                aria-label="More table options"
+                @click.stop="toggle"
+              >
+                <MoreVertical :size="16" />
+              </button>
+            </template>
+          </BaseDropdownMenu>
+        </div>
       </div>
 
       <div class="toolbar-right">
-        <!-- Refresh Table Button -->
+        <!-- Refresh Table Button (Desktop) -->
         <button
           v-if="props.showRefresh"
           type="button"
-          class="icon-toggle-btn"
+          class="icon-toggle-btn desktop-only-toolbar-control"
           :class="{ 'is-refreshing': isRefreshing }"
           title="Refresh Table"
           aria-label="Refresh table"
@@ -342,17 +475,17 @@ onUnmounted(() => {
           <RotateCcw :size="16" class="refresh-btn-icon" />
         </button>
 
-        <!-- Columns Visibility Dropdown -->
+        <!-- Columns Visibility Dropdown (Trigger on Desktop; Menu shared with Mobile 3-dot) -->
         <div v-if="props.showColumns && props.columns.length > 0" class="relative-dropdown">
           <button
             ref="columnsBtnRef"
             type="button"
-            class="icon-toggle-btn"
+            class="icon-toggle-btn desktop-only-toolbar-control"
             :class="{ 'btn-active': showColumnsDropdown }"
             title="Show / Hide Columns"
             aria-label="Show or hide columns"
             :aria-expanded="showColumnsDropdown"
-            @click.stop="openColumnsPopover"
+            @click.stop="openColumnsPopover()"
           >
             <IconColumnSolid :size="16" />
           </button>
@@ -384,11 +517,11 @@ onUnmounted(() => {
           </Teleport>
         </div>
 
-        <!-- Fullscreen Button -->
+        <!-- Fullscreen Button (Desktop) -->
         <button
           v-if="props.showFullscreen"
           type="button"
-          class="icon-toggle-btn"
+          class="icon-toggle-btn desktop-only-toolbar-control"
           :class="{ 'btn-active': isFullscreen }"
           title="Toggle Fullscreen"
           @click="toggleFullscreen"
@@ -1085,5 +1218,159 @@ onUnmounted(() => {
 :deep(.btn-action-dots:active) {
   outline: none !important;
   box-shadow: none !important;
+}
+
+@media (max-width: 768px) {
+  .table-header-title-block {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .table-header-title-text {
+    width: 100%;
+  }
+
+  .table-title-headline-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .table-title-slot-wrap {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .mobile-total-records-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .toolbar-wrapper {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .mobile-toolbar-more-wrap,
+  .mobile-table-search-trigger {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .mobile-table-search-trigger,
+  .mobile-toolbar-more-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .desktop-only-toolbar-control,
+  .filter-label-desktop,
+  .filter-chevron-desktop {
+    display: none !important;
+  }
+
+  .filter-toggle-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 9px;
+    gap: 5px;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .toolbar-left {
+    min-width: 0;
+    width: auto;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .search-box {
+    display: none;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .search-box.is-mobile-expanded {
+    display: flex;
+    align-items: center;
+    flex: 1 1 100%;
+    order: 10;
+  }
+
+  .search-box.is-mobile-expanded .search-box-input {
+    height: 34px;
+    padding-right: 34px;
+  }
+
+  .mobile-search-box-close {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--alias-color-icon-tertiary, #737373);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .toolbar-right:empty,
+  .toolbar-right:not(:has(button, a)) {
+    display: none;
+  }
+
+  .toolbar-right {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .filter-panel {
+    padding: 12px 14px;
+  }
+
+  .filter-panel :deep(.form-control-wrapper),
+  .filter-panel :deep(.combobox-control-wrapper),
+  .filter-panel :deep(.filter-item) {
+    max-width: none;
+    min-width: 100%;
+  }
+
+  .table-container {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :deep(.erp-table th),
+  :deep(.erp-table td) {
+    padding: 7px 10px;
+    font-size: var(--qmt-font-size-xs, 12px);
+  }
+}
+
+@media (min-width: 769px) {
+  .table-title-headline-row,
+  .table-title-slot-wrap {
+    display: contents;
+  }
+
+  .mobile-total-records-badge,
+  .mobile-toolbar-more-wrap,
+  .mobile-table-search-trigger,
+  .mobile-search-box-close {
+    display: none !important;
+  }
 }
 </style>

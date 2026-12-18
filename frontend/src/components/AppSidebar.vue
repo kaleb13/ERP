@@ -16,7 +16,7 @@ import {
   Fingerprint, UserMinus, CheckSquare, Receipt,
   ClipboardCheck, Calculator, Megaphone, LifeBuoy,
   Tag, DollarSign, Check, Lock, Scale, Route, Globe,
-  Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge
+  Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
 import haletaLogoUrl from '../assets/haleta-logo.svg';
@@ -112,15 +112,24 @@ const railPlatformModules = platformConfigModulesList.filter((mod) => mod.id !==
 
 interface Props {
   collapsed?: boolean;
+  mobileOpen?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  collapsed: false
+  collapsed: false,
+  mobileOpen: false
 });
 
 const emit = defineEmits<{
   (e: 'update:collapsed', value: boolean): void;
+  (e: 'update:mobileOpen', value: boolean): void;
 }>();
+
+const closeMobileDrawer = () => {
+  if (props.mobileOpen) {
+    emit('update:mobileOpen', false);
+  }
+};
 
 const router = useRouter();
 const route = useRoute();
@@ -767,6 +776,7 @@ watch(
   () => route.path,
   () => {
     closeDropdown();
+    closeMobileDrawer();
     for (const item of activeModule.value.menu as any[]) {
       if (item.isGroup && isGroupActive(item)) {
         expandedGroups.value[item.label] = true;
@@ -801,6 +811,7 @@ const handleWindowResize = () => {
 const handleKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
     closeDropdown();
+    closeMobileDrawer();
   }
 };
 
@@ -838,12 +849,24 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <Teleport to="body">
+    <Transition name="mobile-backdrop-fade">
+      <div
+        v-if="props.mobileOpen"
+        class="mobile-sidebar-backdrop"
+        aria-hidden="true"
+        @click="closeMobileDrawer"
+      />
+    </Transition>
+  </Teleport>
+
   <aside
     :class="[
       'app-sidebar',
       {
         'is-panel-collapsed': props.collapsed,
-        'is-rail-collapsed': isModuleRailCollapsed
+        'is-rail-collapsed': isModuleRailCollapsed,
+        'is-mobile-open': props.mobileOpen
       }
     ]"
   >
@@ -965,6 +988,16 @@ onUnmounted(() => {
               @click="toggleDropdown"
             >
               <span>{{ activeModuleShortCode }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="mobile-sidebar-close-btn"
+              title="Close menu"
+              aria-label="Close navigation menu"
+              @click.stop="closeMobileDrawer"
+            >
+              <X :size="16" :stroke-width="1.75" />
             </button>
           </div>
 
@@ -2286,5 +2319,72 @@ onUnmounted(() => {
 .sidebar-nav {
   scrollbar-width: thin;
   scrollbar-color: var(--alias-color-border-subtle, #e5e5e5) transparent;
+}
+
+.mobile-sidebar-backdrop {
+  display: none;
+}
+
+.mobile-sidebar-close-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(10, 13, 18, 0.45);
+    backdrop-filter: blur(1px);
+    z-index: 1190;
+  }
+
+  .mobile-backdrop-fade-enter-active,
+  .mobile-backdrop-fade-leave-active {
+    transition: opacity 0.2s ease;
+  }
+  .mobile-backdrop-fade-enter-from,
+  .mobile-backdrop-fade-leave-to {
+    opacity: 0;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(316px, 88vw) !important;
+    transform: translateX(-100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s ease;
+    z-index: 1200;
+    box-shadow: 0 20px 44px -8px rgba(10, 13, 18, 0.24);
+  }
+
+  .app-sidebar.is-rail-collapsed {
+    width: min(276px, 86vw) !important;
+  }
+
+  .app-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .mobile-sidebar-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
+    border-radius: 9999px;
+    border: none;
+    background-color: transparent;
+    color: var(--alias-color-icon-tertiary, #737373);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mobile-sidebar-close-btn:hover {
+    background-color: var(--alias-color-background-hover, #f5f5f5);
+    color: var(--alias-color-icon-secondary, #404040);
+  }
 }
 </style>

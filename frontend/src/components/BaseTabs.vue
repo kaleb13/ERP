@@ -906,4 +906,57 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   background-color: var(--alias-color-background-info-surface, #f0f9ff);
   color: var(--alias-color-text-info, #0069a8);
 }
+
+@media (max-width: 768px) {
+  .qmt-tabs-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .qmt-tabs-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .qmt-tabs {
+    max-width: 100%;
+  }
+
+  .qmt-tab--rounded.qmt-tab--sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .qmt-tab--rounded.qmt-tab--md {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+
+  .qmt-tab--rounded.qmt-tab--lg {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .qmt-tab--underline.qmt-tab--sm,
+  .qmt-tab--underline.qmt-tab--md {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+
+  .qmt-tab__count {
+    font-size: 10.5px;
+    padding: 0 6px;
+    line-height: 15px;
+    min-width: 18px;
+  }
+}
 </style>

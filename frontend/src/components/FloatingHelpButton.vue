@@ -7,16 +7,11 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { Compass, HelpCircle, Keyboard, MessageCircleQuestion } from 'lucide-vue-next';
+import { HelpCircle, Keyboard, MessageCircleQuestion } from 'lucide-vue-next';
 import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
-import { useGuidedTour } from '../composables/useGuidedTour';
 import { useToast } from '../composables/useToast';
 
-const route = useRoute();
-const router = useRouter();
 const { toast } = useToast();
-const { startTourForRoute, startTour } = useGuidedTour();
 
 const hasUnreadHelpTip = ref(true);
 
@@ -32,23 +27,7 @@ const triggerQuickSearch = () => {
 };
 
 const helpMenuItems = computed<DropdownMenuItem[]>(() => [
-  { key: 'sec-help', sectionLabel: 'Help & Onboarding' },
-  {
-    key: 'tour',
-    label: 'Guided Tour',
-    icon: Compass,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      const started = startTourForRoute(route.path);
-      if (!started) {
-        router.push('/inventory/stock-summary').then(() => {
-          window.setTimeout(() => {
-            startTour('haleta-modules-rail-update-v1', 0);
-          }, 200);
-        });
-      }
-    }
-  },
+  { key: 'sec-help', sectionLabel: 'Help & Resources' },
   {
     key: 'shortcuts',
     label: 'Quick Search (⌘K)',
@@ -143,6 +122,13 @@ const helpMenuItems = computed<DropdownMenuItem[]>(() => [
   background-color: var(--alias-color-brand-blue-primary, #0b529c);
   border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
   box-sizing: content-box;
+}
+
+@media (max-width: 768px) {
+  .floating-help-anchor {
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>
 

@@ -557,6 +557,63 @@ const selectDate = (d: Date) => {
     currentDate.value = new Date(d.getFullYear(), d.getMonth(), 1);
   }
 };
+
+const toIsoDateStr = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const selectedDaySchedule = computed(() => {
+  const d = selectedDate.value;
+  const dateStr = toIsoDateStr(d);
+  const events = masterEvents.value.filter(e => e.date === dateStr);
+  const holiday = events.find(e => e.category === 'holiday');
+  const cal = selectedCalendar.value;
+  const dow = d.getDay();
+
+  let statusLabel = `Working Day · ${cal.dailyHours}h`;
+  let statusTone: 'working' | 'holiday' | 'rest' | 'half' = 'working';
+  if (holiday) {
+    statusLabel = `Holiday · ${holiday.title}`;
+    statusTone = 'holiday';
+  } else if (cal.restDays.includes(dow)) {
+    statusLabel = 'Rest Day · Weekend';
+    statusTone = 'rest';
+  } else if (cal.halfDays.includes(dow)) {
+    statusLabel = 'Half Working Day · 4.0h';
+    statusTone = 'half';
+  }
+
+  return {
+    dateStr,
+    fullLabel: d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    }),
+    statusLabel,
+    statusTone,
+    shiftWindow:
+      statusTone === 'holiday' || statusTone === 'rest'
+        ? 'No standard shift scheduled'
+        : `${cal.shiftStart} – ${cal.shiftEnd} · Grace ${cal.graceInMinutes}m`,
+    events
+  };
+});
+
+const mobileWeekStrip = computed(() =>
+  weekHeaderCols.value.map(col => ({
+    ...col,
+    shortName: col.name.slice(0, 3),
+    eventCount: masterEvents.value.filter(e => e.date === col.dateStr).length
+  }))
+);
+
+const upcomingMonthEvents = computed(() => {
+  const prefix = `${currentDate.value.getFullYear()}-${String(currentDate.value.getMonth() + 1).padStart(2, '0')}`;
+  return [...masterEvents.value]
+    .filter(e => e.date.startsWith(prefix))
+    .sort((a, b) => a.date.localeCompare(b.date));
+});
 </script>
 
 <template>
@@ -637,6 +694,85 @@ const selectDate = (d: Date) => {
              RIGHT CALENDAR MAIN VIEWS (Figma Frame 332: 904x639)
         ════════════════════════════════════════════ -->
         <main class="calendar-viewport-area">
+
+          <!-- ──────────────────────────────────────────
+               MOBILE AGENDA & WEEK STRIP VIEW (<= 768px ONLY)
+          ────────────────────────────────────────── -->
+          <div v-if="currentView !== 'list'" class="mobile-calendar-agenda">
+            <!-- 7-Day Week Pill Strip when in Week mode -->
+            <div v-if="currentView === 'week'" class="mobile-week-strip">
+              <button
+                v-for="col in mobileWeekStrip"
+                :key="col.dateStr"
+                type="button"
+                class="mobile-week-day-pill"
+                :class="{ 'is-selected': col.isActive }"
+                @click="selectDate(col.date)"
+              >
+                <span class="mobile-week-day-name">{{ col.shortName }}</span>
+                <span class="mobile-week-day-num">{{ col.dayNum }}</span>
+                <span v-if="col.eventCount > 0" class="mobile-week-day-dot" />
+              </button>
+            </div>
+
+            <!-- Selected Day Shift & Schedule Card -->
+            <div class="mobile-agenda-card">
+              <div class="mobile-agenda-day-head">
+                <div class="mobile-agenda-day-meta">
+                  <span class="mobile-agenda-day-title">{{ selectedDaySchedule.fullLabel }}</span>
+                  <span class="mobile-agenda-shift-text">{{ selectedDaySchedule.shiftWindow }}</span>
+                </div>
+                <span
+                  class="mobile-day-type-chip"
+                  :class="`mobile-day-type-chip--${selectedDaySchedule.statusTone}`"
+                >
+                  {{ selectedDaySchedule.statusLabel }}
+                </span>
+              </div>
+
+              <div v-if="selectedDaySchedule.events.length > 0" class="mobile-agenda-events">
+                <button
+                  v-for="ev in selectedDaySchedule.events"
+                  :key="ev.id"
+                  type="button"
+                  class="mobile-event-row"
+                  @click.stop="handleOpenPopover(ev, $event)"
+                >
+                  <span class="mobile-event-dot" :class="`event-pill--${ev.badgeVariant || 'green'}`" />
+                  <span class="mobile-event-copy">
+                    <span class="mobile-event-title">{{ ev.title }}</span>
+                    <span class="mobile-event-sub">
+                      {{ ev.time }}<template v-if="ev.location"> · {{ ev.location }}</template>
+                    </span>
+                  </span>
+                  <span v-if="ev.badgeLabel" class="mobile-event-tag">{{ ev.badgeLabel }}</span>
+                </button>
+              </div>
+              <div v-else class="mobile-agenda-empty">
+                No scheduled events or holidays on this date.
+              </div>
+            </div>
+
+            <!-- Month Events Quick Jump List -->
+            <div v-if="upcomingMonthEvents.length > 0" class="mobile-month-highlights">
+              <div class="mobile-highlights-label">
+                {{ currentMonthYear.monthName }} Schedule ({{ upcomingMonthEvents.length }})
+              </div>
+              <div class="mobile-highlights-list">
+                <button
+                  v-for="ev in upcomingMonthEvents"
+                  :key="`mob-hl-${ev.id}`"
+                  type="button"
+                  class="mobile-highlight-item"
+                  @click="selectDate(new Date(`${ev.date}T00:00:00`)); handleOpenPopover(ev, $event)"
+                >
+                  <span class="mobile-highlight-date tabular-nums">{{ ev.date.slice(5) }}</span>
+                  <span class="mobile-highlight-title">{{ ev.title }}</span>
+                  <span class="mobile-highlight-time">{{ ev.time }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
           <!-- ──────────────────────────────────────────
                1. WEEK VIEW (Figma 6328:119481 & Frame 329/330)
@@ -812,6 +948,11 @@ const selectDate = (d: Date) => {
     <!-- ════════════════════════════════════════════
          FLOATING EVENT POPOVER CARD (Figma Image 5)
     ════════════════════════════════════════════ -->
+    <div
+      v-if="activePopoverEvent"
+      class="mobile-popover-backdrop"
+      @click="handleClosePopover"
+    />
     <div
       v-if="activePopoverEvent"
       class="event-details-popover"
@@ -1635,5 +1776,353 @@ const selectDate = (d: Date) => {
 
 .icon-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.mobile-popover-backdrop {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .mobile-calendar-agenda {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .company-calendar-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+  }
+
+  .company-subtitle {
+    display: none;
+  }
+
+  .company-calendar-selector {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    padding-left: 0;
+    padding-top: 12px;
+  }
+
+  .calendar-master-container {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .calendar-toolbar-row {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .btn-today-pill {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .header-right-controls {
+    margin-left: 0;
+    max-width: none;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .month-nav-group {
+    gap: 10px;
+  }
+
+  .btn-circle-nav {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nav-month-title {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .calendar-split-body {
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+    border-radius: 16px;
+  }
+
+  .calendar-viewport-area {
+    height: auto;
+    max-height: none;
+  }
+
+  .calendar-week-grid,
+  .view-month-matrix {
+    display: none !important;
+  }
+
+  .mobile-calendar-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    background: var(--alias-color-background-surface-elevated, #ffffff);
+  }
+
+  .mobile-week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .mobile-week-day-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    background: var(--alias-color-background-primary, #fafafa);
+    color: var(--alias-color-text-secondary, #404040);
+    cursor: pointer;
+    font-family: inherit;
+    min-height: 54px;
+  }
+
+  .mobile-week-day-pill.is-selected {
+    background: var(--alias-color-background-brand-blue, #0b529c);
+    border-color: var(--alias-color-background-brand-blue, #0b529c);
+    color: #ffffff;
+  }
+
+  .mobile-week-day-name {
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  .mobile-week-day-num {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobile-week-day-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .mobile-agenda-card {
+    border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    border-radius: 12px;
+    background: var(--alias-color-background-primary, #fafafa);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mobile-agenda-day-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .mobile-agenda-day-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-agenda-day-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--alias-color-text-secondary, #404040);
+  }
+
+  .mobile-agenda-shift-text {
+    font-size: 11.5px;
+    color: var(--alias-color-text-tertiary, #737373);
+  }
+
+  .mobile-day-type-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+    color: var(--alias-color-text-brand-primary, #0b529c);
+  }
+
+  .mobile-day-type-chip--holiday {
+    background: var(--alias-color-background-warning-subtle, #fef3c6);
+    color: var(--alias-color-text-warning, #bb4d00);
+  }
+
+  .mobile-day-type-chip--rest {
+    background: var(--alias-color-background-hover, #f5f5f5);
+    color: var(--alias-color-text-tertiary, #737373);
+  }
+
+  .mobile-agenda-events {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobile-event-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    background: var(--alias-color-background-surface-elevated, #ffffff);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .mobile-event-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .mobile-event-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-event-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--alias-color-text-secondary, #404040);
+  }
+
+  .mobile-event-sub {
+    font-size: 11px;
+    color: var(--alias-color-text-tertiary, #737373);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-event-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--alias-color-text-brand-primary, #0b529c);
+    background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  .mobile-agenda-empty {
+    font-size: 12px;
+    color: var(--alias-color-text-tertiary, #737373);
+    padding: 6px 0;
+  }
+
+  .mobile-month-highlights {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobile-highlights-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--alias-color-text-tertiary, #737373);
+  }
+
+  .mobile-highlights-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mobile-highlight-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    background: var(--alias-color-background-surface-elevated, #ffffff);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-highlight-date {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--alias-color-text-brand-primary, #0b529c);
+    flex-shrink: 0;
+  }
+
+  .mobile-highlight-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--alias-color-text-secondary, #404040);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-highlight-time {
+    font-size: 11px;
+    color: var(--alias-color-text-tertiary, #737373);
+    flex-shrink: 0;
+  }
+
+  .mobile-popover-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--alias-color-background-overlay, rgba(0, 0, 0, 0.42));
+    backdrop-filter: blur(2px);
+    z-index: 9990;
+  }
+
+  .event-details-popover {
+    position: fixed;
+    top: auto !important;
+    left: 0 !important;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 9999;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.2);
+  }
 }
 </style>

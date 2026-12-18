@@ -82,4 +82,13 @@ const displayLabel = computed(() => {
   display: inline-flex;
   vertical-align: middle;
 }
+
+@media (max-width: 768px) {
+  .save-state-badge {
+    height: 18px;
+    padding: 1px 6px !important;
+    font-size: 10px !important;
+    line-height: 14px !important;
+  }
+}
 </style>

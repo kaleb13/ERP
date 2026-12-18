@@ -448,4 +448,47 @@ watch(
 .modal-fade-leave-to {
   opacity: 0;
 }
+
+@keyframes quickModalDrawerUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .quick-modal-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .quick-modal-card,
+  .quick-modal-card--sm,
+  .quick-modal-card--md,
+  .quick-modal-card--lg {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+    animation: quickModalDrawerUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .quick-modal-header {
+    padding: 18px 16px 10px;
+  }
+
+  .quick-modal-body {
+    padding: 16px;
+  }
+
+  .quick-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+  }
+}
 </style>

@@ -823,6 +823,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
             v-for="(row, _rowIdx) in paginatedResults"
             :key="row.id"
             class="clickable-row"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openDrawer(row)"
           >
             <td class="td-checkbox" @click.stop>

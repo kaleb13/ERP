@@ -633,6 +633,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
             v-for="(row, _rowIdx) in paginatedReports"
             :key="row.id"
             class="clickable-row"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openDetail(row)"
           >
             <td class="td-checkbox" @click.stop>

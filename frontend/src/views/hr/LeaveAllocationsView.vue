@@ -376,6 +376,7 @@ const paginatedAllocations = computed(() => {
               v-for="(item, _rowIdx) in paginatedAllocations"
               :key="item.id"
               class="table-row-hover clickable-row"
+              :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="router.push(`/hr/leave-allocations/${item.id}`)"
             >
               <!-- Checkbox -->

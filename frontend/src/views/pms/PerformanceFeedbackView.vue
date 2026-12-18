@@ -588,6 +588,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
               v-for="row in paginatedRows"
               :key="row.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
               @click="openDrawer(row)"
             >
               <td v-if="visibleColumnKeys.has('subject')" class="td-lead cell-identity">

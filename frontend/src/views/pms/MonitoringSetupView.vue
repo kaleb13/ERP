@@ -1317,7 +1317,7 @@ async function handleActiveBulkDelete() {
                 No status bands match the active filters.
               </td>
             </tr>
-            <tr v-for="(row, _rowIdx) in paginatedBands" :key="row.id">
+            <tr v-for="(row, _rowIdx) in paginatedBands" :key="row.id" :class="{ 'row-selected': selectedBandIds.includes(row.id) }">
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox
                     :modelValue="selectedBandIds.includes(row.id)"
@@ -1489,6 +1489,7 @@ async function handleActiveBulkDelete() {
               v-for="(row, _rowIdx) in paginatedCadenceRules"
               :key="row.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedCadenceIds.includes(row.id) }"
               @click="inspectedCadenceId = row.id"
             >
               <td class="td-checkbox" @click.stop>
@@ -1673,6 +1674,7 @@ async function handleActiveBulkDelete() {
               v-for="(row, _rowIdx) in paginatedTemplates"
               :key="row.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedTplIds.includes(row.id) }"
               @click="inspectedTemplateId = row.id"
             >
               <td class="td-checkbox" @click.stop>
@@ -1847,7 +1849,7 @@ async function handleActiveBulkDelete() {
                 No evaluation scheme scopes match the active filters.
               </td>
             </tr>
-            <tr v-for="(row, _rowIdx) in paginatedScopes" :key="row.id">
+            <tr v-for="(row, _rowIdx) in paginatedScopes" :key="row.id" :class="{ 'row-selected': selectedScopeIds.includes(row.id) }">
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox
                     :modelValue="selectedScopeIds.includes(row.id)"

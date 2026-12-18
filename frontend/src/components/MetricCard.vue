@@ -1188,4 +1188,49 @@ function handleCardKeydown(event: KeyboardEvent) {
 .metric-card-footer:hover {
   background-color: var(--alias-color-background-hover, #f5f5f5);
 }
+
+@media (max-width: 768px) {
+  .metric-card {
+    --metric-padding: 12px;
+    --metric-gap: 4px;
+    --metric-icon-box: 28px;
+    border-radius: 12px;
+  }
+
+  .metric-card-top {
+    gap: 8px;
+  }
+
+  .metric-label {
+    font-size: 11.5px;
+    line-height: 15px;
+  }
+
+  .metric-value,
+  .metric-card--sm .metric-value {
+    font-size: 16.5px;
+    line-height: 22px;
+  }
+
+  .metric-card--lg .metric-value {
+    font-size: 19px;
+    line-height: 24px;
+  }
+
+  .metric-supporting-text,
+  .metric-comparison {
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .metric-sparkline,
+  .metric-help-btn {
+    display: none;
+  }
+
+  .metric-card-footer {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
 </style>

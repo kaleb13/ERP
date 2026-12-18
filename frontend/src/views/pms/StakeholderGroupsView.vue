@@ -581,6 +581,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
               v-for="(row, _rowIdx) in paginatedRows"
               :key="row.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
               @click="router.push(`/pms/stakeholder-groups/${row.id}`)"
             >
               <td class="td-checkbox" @click.stop>

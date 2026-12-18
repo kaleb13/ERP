@@ -771,6 +771,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
             v-for="(item, _rowIdx) in paginatedSummaries"
             :key="item.supplier.id"
             class="erp-row"
+            :class="{ 'row-selected': selectedIds.includes(item.supplier.id) }"
             @click="openSupplierPortal(item)"
           >
             <td class="td-checkbox" @click.stop>

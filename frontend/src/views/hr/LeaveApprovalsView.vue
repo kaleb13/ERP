@@ -497,6 +497,7 @@ const paginatedRecords = computed(() => {
               v-for="(item, _rowIdx) in paginatedRecords"
               :key="item.id"
               class="table-row-hover"
+              :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openReviewModal(item)"
             >
               <!-- Checkbox -->

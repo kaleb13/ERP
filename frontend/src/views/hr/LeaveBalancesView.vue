@@ -699,6 +699,7 @@ const paginatedBalances = computed(() => {
                   v-for="(item, _rowIdx) in paginatedBalances" 
                   :key="item.id"
                   class="erp-row"
+                  :class="{ 'row-selected': selectedBalanceIds.includes(item.id) }"
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox" @click.stop>

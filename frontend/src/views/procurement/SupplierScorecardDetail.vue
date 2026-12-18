@@ -641,5 +641,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .activity-inline-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; vertical-align: middle; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 .activity-row:hover .activity-inline-actions, .activity-row:focus-within .activity-inline-actions { opacity: 1; pointer-events: auto; }
 @media (max-width: 1120px) { .detail-layout { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .detail-grid-3 { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  .detail-grid-3 { grid-template-columns: 1fr; }
+  .hero-right { width: 100%; justify-content: flex-start; }
+  .hero-meta-grid { gap: 12px 18px; }
+  .meta-pair { align-items: flex-start; }
+  .detail-card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .card-accordion-header,
+  .card-accordion-body { padding: 14px 16px; }
+  .activity-inline-actions { opacity: 1; pointer-events: auto; }
+}
 </style>

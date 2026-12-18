@@ -10649,4 +10649,41 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   flex-shrink: 0;
 }
+
+@media (max-width: 768px) {
+  .rfq-top-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .rfq-stepper-inline-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .rfq-stepper-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .stepper-header-zone,
+  .stage-action-bar,
+  .readiness-strip,
+  .stage-response-bar,
+  .completed-stage-banner {
+    padding: 14px 16px;
+  }
+
+  .stage-secondary-tabs {
+    padding: 0 16px;
+  }
+
+  .drawer-footer-bar {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+  }
+}
 </style>

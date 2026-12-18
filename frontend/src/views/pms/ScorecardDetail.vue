@@ -2572,4 +2572,18 @@ const filteredActivityLogs = computed(() => {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .hero-meta-row {
+    gap: 8px 14px;
+    flex-wrap: wrap;
+  }
+
+  .perspective-header,
+  .objective-header,
+  .measure-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
 </style>

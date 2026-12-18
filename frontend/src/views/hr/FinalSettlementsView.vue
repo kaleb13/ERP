@@ -532,6 +532,7 @@ const paginatedSettlements = computed(() => {
               v-for="(item, _rowIdx) in paginatedSettlements" 
               :key="item.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedSettlementIds.includes(item.id) }"
               @click="openSettlementSheet(item)"
             >
               <td class="td-checkbox" @click.stop>

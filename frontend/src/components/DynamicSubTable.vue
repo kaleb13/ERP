@@ -2639,4 +2639,43 @@ const hideTooltip = () => {
   border-right: 5px solid transparent;
   border-top: 5px solid #0f172a;
 }
+
+@media (max-width: 768px) {
+  .table-bottom-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bottom-bar-left,
+  .bottom-bar-right {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .expand-modal-box,
+  .add-multiple-modal-box {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .expand-modal-header {
+    padding: 16px;
+  }
+
+  .expand-modal-body {
+    padding: 16px;
+  }
+
+  .add-multiple-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
 </style>

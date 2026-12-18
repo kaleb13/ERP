@@ -67,7 +67,8 @@ export const delegationStatusOptions = [
   { value: 'pending_approval', label: 'Pending Approval', desc: 'Awaiting executive sign-off or HR verification' },
   { value: 'draft', label: 'Draft', desc: 'Work-in-progress delegation' },
   { value: 'expired', label: 'Expired', desc: 'Validity window has concluded' },
-  { value: 'revoked', label: 'Revoked', desc: 'Manually terminated before expiration' }
+  { value: 'revoked', label: 'Revoked', desc: 'Manually terminated before expiration' },
+  { value: 'rejected', label: 'Rejected', desc: 'Delegation request declined during review' }
 ];
 
 // ─── Document Type Scopes (procurement-v4.sql Line 610) ───

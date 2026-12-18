@@ -557,6 +557,7 @@ const paginatedRequests = computed(() => {
               v-for="(item, _rowIdx) in paginatedRequests"
               :key="item.id"
               class="table-row-hover"
+              :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="goToDetail(item.id)"
             >
               <!-- Checkbox -->

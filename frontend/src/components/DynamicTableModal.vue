@@ -18,7 +18,7 @@
 -->
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
-import { X, ArrowDown, ArrowUp, Copy, Plus } from 'lucide-vue-next';
+import { X, ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-vue-next';
 import BaseButton from './BaseButton.vue';
 
 interface Props {
@@ -150,9 +150,15 @@ watch(
                 v-if="canDelete"
                 variant="error"
                 size="sm"
+                class="btn-dynamic-delete"
+                title="Delete Row"
+                aria-label="Delete Row"
                 @click="$emit('delete')"
               >
-                Delete
+                <template #icon-left>
+                  <Trash2 :size="15" class="mobile-only-delete-icon" />
+                </template>
+                <span class="mobile-hide-btn-text">Delete</span>
               </BaseButton>
             </div>
 
@@ -188,13 +194,15 @@ watch(
                 v-if="canDuplicate"
                 variant="secondary-gray"
                 size="sm"
+                class="btn-dynamic-duplicate"
                 title="Duplicate Current Row"
+                aria-label="Duplicate Current Row"
                 @click="$emit('duplicate')"
               >
                 <template #icon-left>
                   <Copy :size="14" />
                 </template>
-                Duplicate Row
+                <span class="mobile-hide-btn-text">Duplicate Row</span>
               </BaseButton>
 
               <BaseButton
@@ -207,7 +215,7 @@ watch(
                 <template #icon-left>
                   <Plus :size="14" />
                 </template>
-                Insert Above
+                <span class="mobile-hide-btn-text">Insert </span>Above
               </BaseButton>
 
               <BaseButton
@@ -220,7 +228,7 @@ watch(
                 <template #icon-left>
                   <Plus :size="14" />
                 </template>
-                Insert Below
+                <span class="mobile-hide-btn-text">Insert </span>Below
               </BaseButton>
             </div>
           </div>
@@ -368,5 +376,76 @@ watch(
 .dynamic-modal-fade-enter-from,
 .dynamic-modal-fade-leave-to {
   opacity: 0;
+}
+
+@keyframes dynamicModalDrawerUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .dynamic-modal-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .dynamic-modal-card {
+    max-width: 100% !important;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    animation: dynamicModalDrawerUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dynamic-modal-header {
+    padding: 18px 16px 12px;
+  }
+
+  .dynamic-modal-body {
+    padding: 0 16px 16px;
+  }
+
+  .dynamic-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .mobile-only-delete-icon {
+    display: inline-flex;
+  }
+
+  .mobile-hide-btn-text {
+    display: none;
+  }
+
+  .btn-dynamic-delete,
+  .btn-dynamic-duplicate {
+    width: var(--qmt-button-sm-height, 30px) !important;
+    min-width: var(--qmt-button-sm-height, 30px) !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  .footer-right {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-only-delete-icon {
+    display: none !important;
+  }
 }
 </style>

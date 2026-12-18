@@ -660,7 +660,22 @@ const pendingChangeRequests = computed(() =>
 const previewChangeReq = ref<SupplierDetailChangeReq | null>(null);
 
 const applyChangeRequest = (req: SupplierDetailChangeReq) => {
+  const s = supplier.value;
+  if (!s) return;
   const today = new Date().toISOString().split('T')[0];
+  // Write proposed_values onto Supplier master fields per Designer 1 schema (#3 SupplierChangeRequest)
+  for (const [key, rawVal] of Object.entries(req.proposed_values)) {
+    const val = rawVal === '—' ? '' : rawVal;
+    const norm = key.toLowerCase();
+    if (norm === 'bank account') s.bank_summary = val;
+    else if (norm === 'tin') s.tin = val;
+    else if (norm === 'vat registration') s.vat_registration_number = val;
+    else if (norm === 'contact person') s.contact_person = val;
+    else if (norm === 'email') s.email = val;
+    else if (norm === 'phone') s.phone = val;
+    else if (norm === 'address') s.address = val;
+    else if (norm === 'legal name') s.legal_name = val;
+  }
   req.status = 'applied';
   req.supplier_change_status_lookup_value_id = 'applied';
   req.applied_at = today;
@@ -671,6 +686,90 @@ const rejectChangeRequest = (req: SupplierDetailChangeReq) => {
   req.status = 'rejected';
   req.supplier_change_status_lookup_value_id = 'rejected';
   toast.warning(`${req.request_number} rejected — existing master values preserved.`);
+};
+
+const setPendingDocReview = (docId: number, result: 'compliant' | 'non_compliant' | 'waived') => {
+  const pq = supplier.value?.pending_qualification;
+  if (!pq) return;
+  const doc = pq.documents.find((d) => d.id === docId);
+  if (!doc) return;
+  const today = new Date().toISOString().split('T')[0];
+  doc.review_result = result;
+  doc.verified_by = 'Marta Tadesse';
+  doc.verified_at = today;
+};
+
+const pendingMandatoryBlocking = computed(() => {
+  const pq = supplier.value?.pending_qualification;
+  if (!pq) return false;
+  return pq.documents.some((d) => d.is_mandatory && d.review_result !== 'compliant' && d.review_result !== 'waived');
+});
+
+const approvePendingQualification = () => {
+  const s = supplier.value;
+  const pq = s?.pending_qualification;
+  if (!s || !pq) return;
+  if (pendingMandatoryBlocking.value) {
+    toast.error('Every mandatory compliance document must be marked Compliant or Waived before approving.');
+    return;
+  }
+  const today = new Date().toISOString().split('T')[0];
+  s.qualification = {
+    qualification_number: pq.qualification_number,
+    application_type: pq.application_type,
+    application_type_lookup_value_id: pq.application_type,
+    channel: 'internal',
+    channel_lookup_value_id: 'internal',
+    qualified_from: pq.qualified_from,
+    qualified_to: pq.qualified_to,
+    maximum_order_value: pq.maximum_order_value,
+    currency_id: pq.currency_id,
+    review_notes: 'Compliance checklist verified during renewal review.',
+    decision_notes: `Qualification ${pq.qualification_number} approved and activated.`,
+    status: 'approved',
+    qualification_status_lookup_value_id: 'approved',
+    decided_by: 'Marta Tadesse',
+    decided_at: today
+  };
+  if (pq.documents.length > 0) {
+    s.documents = pq.documents.map((d) => ({ ...d }));
+  }
+  if (pq.kpi_group_id) {
+    setSupplierKpiGroup(s.code, pq.kpi_group_id);
+  }
+  s.status_logs.unshift({
+    id: Date.now(),
+    scope: 'Qualification Renewal',
+    from_status: 'submitted',
+    to_status: 'approved',
+    effective_from: pq.qualified_from,
+    effective_to: pq.qualified_to,
+    changed_at: today,
+    changed_by: 'Marta Tadesse',
+    reason: `Approved renewal ${pq.qualification_number} (${pq.qualified_from} → ${pq.qualified_to}).`
+  });
+  s.pending_qualification = null;
+  toast.success(`${pq.qualification_number} approved and active on supplier profile.`);
+};
+
+const rejectPendingQualification = () => {
+  const s = supplier.value;
+  const pq = s?.pending_qualification;
+  if (!s || !pq) return;
+  const today = new Date().toISOString().split('T')[0];
+  s.status_logs.unshift({
+    id: Date.now(),
+    scope: 'Qualification Renewal',
+    from_status: pq.status,
+    to_status: 'rejected',
+    effective_from: today,
+    effective_to: null,
+    changed_at: today,
+    changed_by: 'Marta Tadesse',
+    reason: `Rejected renewal ${pq.qualification_number}; existing approved qualification remains in force.`
+  });
+  s.pending_qualification = null;
+  toast.warning(`Renewal ${pq.qualification_number} rejected — existing qualification preserved.`);
 };
 
 type LifecycleLogFilter = 'all' | 'status' | 'changes' | 'qualification';
@@ -1286,6 +1385,102 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               <span class="field-label">Decision Notes</span>
               <span class="field-value">{{ supplier.qualification.decision_notes || 'Approved for active procurement eligibility.' }}</span>
             </div>
+          </div>
+        </div>
+
+        <!-- 1B. Pending Qualification Renewal Review (Active approved qualification stays live until approved) -->
+        <div v-if="supplier.pending_qualification" class="detail-card section-card">
+          <div class="cr-header-row">
+            <div>
+              <h3 class="section-title">
+                Pending Qualification {{ formatAppType(supplier.pending_qualification.application_type) }} ({{ supplier.pending_qualification.qualification_number }})
+              </h3>
+              <p class="section-subtitle">
+                Submitted {{ formatDisplayDate(supplier.pending_qualification.submitted_at) }} by {{ supplier.pending_qualification.submitted_by }} · Current approved qualification stays live until approved.
+              </p>
+            </div>
+            <div class="cr-actions-row">
+              <BaseBadge size="sm" color="warning">Submitted</BaseBadge>
+              <AppButton variant="primary" size="sm" :disabled="pendingMandatoryBlocking" @click="approvePendingQualification">
+                <Check :size="14" />
+                Approve Renewal
+              </AppButton>
+              <AppButton variant="secondary-gray" size="sm" @click="rejectPendingQualification">
+                <X :size="14" />
+                Reject
+              </AppButton>
+            </div>
+          </div>
+
+          <BaseAlert
+            v-if="pendingMandatoryBlocking"
+            type="subtle"
+            status="warning"
+            title="Mandatory Compliance Gate"
+            description="Every mandatory qualification document below must be reviewed as Compliant or Waived before approving this renewal."
+          />
+
+          <div class="comparison-grid-2">
+            <div class="comparison-card comparison-card--current">
+              <span class="comparison-label">Current Approved Qualification</span>
+              <div class="comparison-row">
+                <span class="comp-key">Window</span>
+                <span class="comp-val">{{ formatDisplayDate(supplier.qualification.qualified_from) }} → {{ formatDisplayDate(supplier.qualification.qualified_to) }}</span>
+              </div>
+              <div class="comparison-row">
+                <span class="comp-key">Order Cap</span>
+                <span class="comp-val">{{ supplier.qualification.maximum_order_value !== null ? formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id) : 'No Cap' }}</span>
+              </div>
+            </div>
+            <div class="comparison-card comparison-card--proposed">
+              <span class="comparison-label comparison-label--proposed">Proposed Renewal</span>
+              <div class="comparison-row">
+                <span class="comp-key">Window</span>
+                <span class="comp-val comp-val--proposed">{{ formatDisplayDate(supplier.pending_qualification.qualified_from) }} → {{ formatDisplayDate(supplier.pending_qualification.qualified_to) }}</span>
+              </div>
+              <div class="comparison-row">
+                <span class="comp-key">Order Cap</span>
+                <span class="comp-val comp-val--proposed">{{ supplier.pending_qualification.maximum_order_value !== null ? formatCurrency(supplier.pending_qualification.maximum_order_value, supplier.pending_qualification.currency_id) : 'No Cap' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="supplier.pending_qualification.documents.length > 0" class="erp-table-wrap">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Submitted Document</th>
+                  <th>Mandatory</th>
+                  <th>Expires</th>
+                  <th>Review Status</th>
+                  <th>Verification</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="pdoc in supplier.pending_qualification.documents" :key="pdoc.id" class="erp-row">
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ pdoc.document_type }}</span>
+                      <span class="cell-sub">Ref: {{ pdoc.reference_number }}</span>
+                    </div>
+                  </td>
+                  <td><BaseBadge size="sm" :color="pdoc.is_mandatory ? 'indigo' : 'blue'">{{ pdoc.is_mandatory ? 'Mandatory' : 'Optional' }}</BaseBadge></td>
+                  <td><span class="cell-muted">{{ pdoc.expires_at ? formatDisplayDate(pdoc.expires_at) : 'No Expiry' }}</span></td>
+                  <td>
+                    <BaseBadge size="sm" :color="pdoc.review_result === 'compliant' ? 'success' : pdoc.review_result === 'non_compliant' ? 'error' : pdoc.review_result === 'waived' ? 'indigo' : 'warning'">
+                      {{ formatAppType(pdoc.review_result) }}
+                    </BaseBadge>
+                  </td>
+                  <td>
+                    <div class="cr-actions-row">
+                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'compliant')">Compliant</AppButton>
+                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'waived')">Waive</AppButton>
+                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'non_compliant')">Reject</AppButton>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -3158,5 +3353,59 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
   gap: 16px;
   flex-wrap: wrap;
   padding: 16px 24px;
+}
+
+@media (max-width: 768px) {
+  .detail-card {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .section-header-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bank-pill-box {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fallback-pl-row {
+    padding: 14px 16px;
+  }
+
+  .activity-inline-actions {
+    opacity: 1;
+    pointer-events: auto;
+    margin-left: 6px;
+  }
+
+  .change-preview-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .change-preview-dialog {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .change-preview-header,
+  .change-preview-body {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .field-grid-4 {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

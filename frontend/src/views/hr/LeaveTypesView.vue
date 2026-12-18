@@ -240,7 +240,7 @@ const paginatedTypes = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(item, _rowIdx) in paginatedTypes" :key="item.id" class="erp-row">
+              <tr v-for="(item, _rowIdx) in paginatedTypes" :key="item.id" class="erp-row" :class="{ 'row-selected': selectedIds.includes(item.id) }">
                 <!-- Checkbox -->
                 <td class="td-checkbox">
                   <FormCheckbox

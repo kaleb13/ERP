@@ -576,6 +576,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
               v-for="(row, _rowIdx) in paginatedRows"
               :key="row.id"
               class="clickable-row"
+              :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
               @click="router.push(`/pms/teams/${row.id}`)"
             >
               <td class="td-checkbox" @click.stop>

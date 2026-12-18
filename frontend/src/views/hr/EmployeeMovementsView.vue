@@ -355,6 +355,7 @@ const paginatedMovements = computed(() => {
                 v-for="(item, _rowIdx) in paginatedMovements"
                 :key="item.id"
                 class="table-row-hover"
+                :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
                 @click="handleInspectDetails(item.id)"
               >
                 <!-- Checkbox -->

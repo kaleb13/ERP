@@ -98,8 +98,7 @@ export const useGuidedTour = () => {
 
   const isSkippedHintActive = (tourId: string): boolean =>
     Boolean(
-      store.dismissed[tourId] &&
-        !store.completed[tourId] &&
+      !store.completed[tourId] &&
         !store.hintSeen[tourId] &&
         activeTourId.value !== tourId
     );

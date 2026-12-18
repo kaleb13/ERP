@@ -11,10 +11,9 @@
 -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import {
   ChevronRight,
-  Compass,
   HelpCircle,
   LogOut,
   Monitor,
@@ -26,7 +25,6 @@ import {
 import BaseNavItem from './BaseNavItem.vue';
 import upgradeCrownUrl from '../assets/upgrade-crown.svg';
 import { useConfirmModal } from '../composables/useConfirmDelete';
-import { useGuidedTour } from '../composables/useGuidedTour';
 import { useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 
@@ -45,11 +43,9 @@ const props = withDefaults(
   }
 );
 
-const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
 const { confirmAction } = useConfirmModal();
-const { startTourForRoute, startTour } = useGuidedTour();
 const { themePreference, systemTheme, isDark, setThemePreference } = useTheme();
 
 const isOpen = ref(false);
@@ -156,15 +152,6 @@ const handleSettings = () => {
 const handleHelp = () => {
   close();
   toast.info('Haleta ERP Help Center documentation is coming soon.');
-};
-
-const handleGuidedTour = async () => {
-  close();
-  if (startTourForRoute(route.path)) return;
-  await router.push('/inventory/stock-summary');
-  window.setTimeout(() => {
-    startTour('haleta-modules-rail-update-v1', 0);
-  }, 300);
 };
 
 const handleLogout = async () => {
@@ -330,13 +317,6 @@ onUnmounted(() => {
               </ul>
             </div>
 
-            <BaseNavItem
-              type="horizontal"
-              label="Guided Tour"
-              :icon="Compass"
-              custom-class="profile-nav-item"
-              @click="handleGuidedTour"
-            />
             <BaseNavItem
               type="horizontal"
               label="Help"

@@ -691,6 +691,7 @@ const categoryFilterOptions = [
             v-for="(item, _rowIdx) in paginatedCriteria"
             :key="item.id"
             class="erp-row"
+            :class="{ 'row-selected': selectedCriteriaIds.includes(item.id) }"
             style="cursor: pointer;"
             @click="openEditCriteriaSet(item)"
           >
@@ -847,7 +848,7 @@ const categoryFilterOptions = [
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(band, _rowIdx) in paginatedBands" :key="band.id" class="erp-row">
+          <tr v-for="(band, _rowIdx) in paginatedBands" :key="band.id" class="erp-row" :class="{ 'row-selected': selectedBandIds.includes(band.id) }">
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedBandIds.includes(band.id)"

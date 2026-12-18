@@ -29,8 +29,9 @@ import {
   ChevronDown, AlignLeft, AlignCenter, AlignRight,
   AlignJustify, Bold, Italic, Underline,
   Strikethrough, Code, Table as TableIcon, Link2,
-  Image as ImageIcon, Undo2, Redo2
-} from 'lucide-vue-next';;
+  Image as ImageIcon, Undo2, Redo2, MoreVertical, Type, Palette
+} from 'lucide-vue-next';
+import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
 import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
@@ -234,6 +235,106 @@ onMounted(() => {
   }
   window.addEventListener('click', closeAllDropdowns);
 });
+
+const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-format', sectionLabel: 'Text & Alignment' },
+  {
+    key: 'strike',
+    label: 'Strikethrough',
+    icon: Strikethrough,
+    selected: isStrike.value,
+    onClick: () => exec('strikeThrough')
+  },
+  {
+    key: 'code',
+    label: 'Code Block',
+    icon: Code,
+    onClick: () => exec('formatBlock', 'pre')
+  },
+  {
+    key: 'align-left',
+    label: 'Align Left',
+    icon: AlignLeft,
+    selected: currentAlign.value === 'left',
+    onClick: () => handleAlignSelect('left')
+  },
+  {
+    key: 'align-center',
+    label: 'Align Center',
+    icon: AlignCenter,
+    selected: currentAlign.value === 'center',
+    onClick: () => handleAlignSelect('center')
+  },
+  {
+    key: 'align-right',
+    label: 'Align Right',
+    icon: AlignRight,
+    selected: currentAlign.value === 'right',
+    onClick: () => handleAlignSelect('right')
+  },
+  {
+    key: 'align-justify',
+    label: 'Justify',
+    icon: AlignJustify,
+    selected: currentAlign.value === 'justify',
+    onClick: () => handleAlignSelect('justify')
+  },
+  { key: 'sec-font', sectionLabel: 'Font & Color' },
+  {
+    key: 'font-sans',
+    label: 'Sans-Serif (Inter)',
+    icon: Type,
+    selected: currentFont.value === 'Sans-Serif' || currentFont.value === 'Font Type',
+    onClick: () => handleFontSelect('Inter, sans-serif', 'Sans-Serif')
+  },
+  {
+    key: 'font-serif',
+    label: 'Serif (Georgia)',
+    icon: Type,
+    selected: currentFont.value === 'Serif',
+    onClick: () => handleFontSelect('Georgia, serif', 'Serif')
+  },
+  {
+    key: 'font-mono',
+    label: 'Monospace',
+    icon: Type,
+    selected: currentFont.value === 'Monospace',
+    onClick: () => handleFontSelect('monospace', 'Monospace')
+  },
+  {
+    key: 'color-default',
+    label: 'Color: Default Slate',
+    icon: Palette,
+    selected: activeColor.value === '#404040',
+    onClick: () => handleColorSelect('#404040')
+  },
+  {
+    key: 'color-brand',
+    label: 'Color: Brand Blue',
+    icon: Palette,
+    selected: activeColor.value === '#0B529C',
+    onClick: () => handleColorSelect('#0B529C')
+  },
+  { key: 'sec-insert', sectionLabel: 'Insert' },
+  {
+    key: 'table',
+    label: 'Insert Table',
+    icon: TableIcon,
+    onClick: () => insertTable()
+  },
+  {
+    key: 'link',
+    label: 'Insert Link',
+    icon: Link2,
+    onClick: () => insertLink()
+  },
+  {
+    key: 'image',
+    label: 'Insert Image',
+    icon: ImageIcon,
+    onClick: () => insertImage()
+  }
+]);
 </script>
 
 <template>
@@ -284,8 +385,8 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Font Type Dropdown -->
-          <div class="dropdown-wrapper">
+          <!-- Font Type Dropdown (Desktop) -->
+          <div class="dropdown-wrapper mobile-rich-hide">
             <button 
               type="button" 
               class="toolbar-dropdown-btn" 
@@ -310,10 +411,10 @@ onMounted(() => {
           </div>
 
           <!-- Separator -->
-          <div class="toolbar-divider"></div>
+          <div class="toolbar-divider mobile-rich-hide"></div>
 
-          <!-- Alignment Dropdown -->
-          <div class="dropdown-wrapper">
+          <!-- Alignment Dropdown (Desktop) -->
+          <div class="dropdown-wrapper mobile-rich-hide">
             <button 
               type="button" 
               class="toolbar-dropdown-btn icon-only" 
@@ -344,7 +445,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Formatting Buttons (B, I, U, S, Code, Table) -->
+          <!-- Formatting Buttons (B, I, U always visible; S, Code, Table desktop / inside Mobile 3-dot) -->
           <div class="format-group">
             <button 
               type="button" 
@@ -381,7 +482,7 @@ onMounted(() => {
 
             <button 
               type="button" 
-              class="toolbar-icon-btn" 
+              class="toolbar-icon-btn mobile-rich-hide" 
               :class="{ 'is-active': isStrike }"
               title="Strikethrough"
               :disabled="disabled"
@@ -392,7 +493,7 @@ onMounted(() => {
 
             <button 
               type="button" 
-              class="toolbar-icon-btn" 
+              class="toolbar-icon-btn mobile-rich-hide" 
               title="Inline Code / Preformatted"
               :disabled="disabled"
               @click="exec('formatBlock', 'pre')"
@@ -402,7 +503,7 @@ onMounted(() => {
 
             <button 
               type="button" 
-              class="toolbar-icon-btn" 
+              class="toolbar-icon-btn mobile-rich-hide" 
               title="Insert Table"
               :disabled="disabled"
               @click="insertTable"
@@ -412,10 +513,10 @@ onMounted(() => {
           </div>
 
           <!-- Separator -->
-          <div class="toolbar-divider"></div>
+          <div class="toolbar-divider mobile-rich-hide"></div>
 
-          <!-- Text Color Picker -->
-          <div class="dropdown-wrapper">
+          <!-- Text Color Picker (Desktop) -->
+          <div class="dropdown-wrapper mobile-rich-hide">
             <button 
               type="button" 
               class="toolbar-dropdown-btn color-btn" 
@@ -444,10 +545,10 @@ onMounted(() => {
           </div>
 
           <!-- Separator -->
-          <div class="toolbar-divider"></div>
+          <div class="toolbar-divider mobile-rich-hide"></div>
 
-          <!-- Media Group (Link, Image) -->
-          <div class="format-group">
+          <!-- Media Group (Link, Image - Desktop) -->
+          <div class="format-group mobile-rich-hide">
             <button 
               type="button" 
               class="toolbar-icon-btn" 
@@ -467,6 +568,25 @@ onMounted(() => {
             >
               <ImageIcon :size="15" />
             </button>
+          </div>
+
+          <!-- Mobile 3-Dot Overflow Menu (<= 768px only) -->
+          <div class="mobile-rich-more-wrap">
+            <BaseDropdownMenu :items="mobileMoreMenuItems" align="right" min-width="200px">
+              <template #trigger="{ toggle, isOpen }">
+                <button
+                  type="button"
+                  class="toolbar-icon-btn"
+                  :class="{ 'is-active': isOpen }"
+                  title="More formatting options"
+                  aria-label="More formatting options"
+                  :disabled="disabled"
+                  @click.stop="toggle"
+                >
+                  <MoreVertical :size="15" />
+                </button>
+              </template>
+            </BaseDropdownMenu>
           </div>
         </div>
 
@@ -842,5 +962,74 @@ onMounted(() => {
   font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
+}
+
+@media (min-width: 769px) {
+  .mobile-rich-more-wrap {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .qmt-rich-text-container {
+    border-radius: 12px;
+  }
+
+  .qmt-rich-text-toolbar {
+    padding: 6px 10px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-height: 40px;
+  }
+
+  .toolbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 3px;
+    overflow: visible;
+  }
+
+  .toolbar-right {
+    flex-shrink: 0;
+    gap: 2px;
+  }
+
+  .mobile-rich-hide {
+    display: none !important;
+  }
+
+  .mobile-rich-more-wrap {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .toolbar-dropdown-btn {
+    height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+    max-width: 96px;
+  }
+
+  .toolbar-dropdown-btn > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toolbar-icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .qmt-rich-text-content {
+    padding: 12px 14px;
+    font-size: var(--qmt-font-size-sm, 12.5px);
+    line-height: 20px;
+  }
+
+  .qmt-rich-text-footer {
+    padding: 8px 12px 10px;
+  }
 }
 </style>

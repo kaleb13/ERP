@@ -4429,8 +4429,34 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   .kv-grid-3,
   .form-grid-2,
   .filter-panel-grid,
-  .detail-fields {
+  .detail-fields,
+  .modal-checkbox-grid {
     grid-template-columns: 1fr;
+  }
+
+  .detail-modal-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .detail-modal-card,
+  .detail-modal-card--md,
+  .detail-modal-card--lg {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .detail-modal-header,
+  .detail-modal-body {
+    padding: 16px;
+  }
+
+  .detail-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
   }
 }
 </style>

@@ -662,6 +662,7 @@ const bulkDelete = async () => {
             v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
+            :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="router.push(`/procurement/rfqs/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>

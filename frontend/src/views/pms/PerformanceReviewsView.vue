@@ -598,6 +598,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
             v-for="(row, _rowIdx) in paginatedReviews"
             :key="row.id"
             class="clickable-row"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openDetail(row)"
           >
             <td class="td-checkbox" @click.stop>

@@ -1689,4 +1689,64 @@ onUnmounted(() => {
   border-radius: 12px;
   overflow: hidden;
 }
+
+@media (max-width: 768px) {
+  .procurement-dashboard-page {
+    gap: 16px;
+  }
+
+  .card-header {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .status-card {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .distribution-body {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .donut-wrap {
+    width: 156px;
+    height: 156px;
+  }
+
+  .legend {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .chart-body {
+    padding: 18px 14px 12px;
+    height: 250px;
+  }
+
+  .chart-plot {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bars {
+    min-width: 380px;
+    gap: 12px;
+    padding: 0 8px;
+  }
+
+  .alert-item {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .hover-action-slot {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
 </style>

@@ -57,6 +57,13 @@ const handleOpenQuotationStatusTransition = (row: SupplierQuotationRecord) => {
     })),
     onApply: (nextStatus, reason) => {
       row.quotation_status_lookup_value_id = nextStatus as SupplierQuotationRecord['quotation_status_lookup_value_id'];
+      if (nextStatus === 'non_responsive') {
+        row.non_responsive_reason = reason?.trim() || row.non_responsive_reason || '';
+      } else if (nextStatus === 'rejected' && reason?.trim()) {
+        row.notes = [row.notes, `Rejected: ${reason.trim()}`].filter(Boolean).join(' · ');
+      } else if (['received', 'under_evaluation', 'shortlisted', 'negotiating'].includes(nextStatus)) {
+        row.non_responsive_reason = '';
+      }
       toast.success(
         `${row.quotation_number} status updated to ${getQuotationStatusLabel(row.quotation_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
@@ -387,6 +394,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
               v-for="(row, _rowIdx) in paginatedItems"
               :key="row.id"
               class="erp-row"
+              :class="{ 'row-selected': selectedIds.includes(row.id) }"
               @click="router.push(`/procurement/quotations/${row.id}`)"
             >
               <td class="td-checkbox" @click.stop>

@@ -386,11 +386,25 @@ onUnmounted(() => {
   transform: translateY(32px);
 }
 
-@media (max-width: 640px) {
-  .qmt-drawer-panel--right {
+@media (max-width: 768px) {
+  .qmt-drawer-backdrop--right,
+  .qmt-drawer-backdrop--bottom {
+    align-items: flex-end;
+    justify-content: stretch;
+    padding-top: 44px;
+  }
+
+  .qmt-drawer-panel--right,
+  .qmt-drawer-panel--bottom {
     width: 100vw;
-    border-radius: 0;
+    max-width: 100vw;
+    height: calc(100dvh - 44px) !important;
+    max-height: calc(100dvh - 44px) !important;
+    border-radius: 16px 16px 0 0;
     border-left: none;
+    border-bottom: none;
+    border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.16);
   }
 
   .qmt-drawer__head {
@@ -402,7 +416,8 @@ onUnmounted(() => {
   }
 
   .qmt-drawer__footer {
-    padding: 12px 16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
   }
 }
 </style>

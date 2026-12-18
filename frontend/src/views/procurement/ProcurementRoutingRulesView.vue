@@ -8,6 +8,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -78,6 +79,39 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal } = useStatusTransitionModal();
+
+const handleOpenDelegationStatusTransition = (item: ApprovalDelegationRecord) => {
+  const reasonRequired = new Set(['revoked', 'rejected']);
+  openStatusModal({
+    entityType: 'Approval Delegation',
+    entityName: `${item.delegator_name} → ${item.delegate_name}`,
+    current: item.delegation_status_lookup_value_id,
+    currentLabel: getDelegationStatusLabel(item.delegation_status_lookup_value_id),
+    currentColor: getDelegationStatusBadgeColor(item.delegation_status_lookup_value_id),
+    options: delegationStatusOptions
+      .filter((o) => Boolean(o.value))
+      .map((opt) => ({
+        value: opt.value,
+        label: opt.label,
+        color: getDelegationStatusBadgeColor(opt.value as ApprovalDelegationRecord['delegation_status_lookup_value_id']),
+        requiresReason: reasonRequired.has(opt.value),
+        reasonLabel: `${opt.label} Reason`,
+        reasonPlaceholder: `Explain why this delegation is marked ${opt.label}...`
+      })),
+    onApply: (nextStatus, reason) => {
+      item.delegation_status_lookup_value_id = nextStatus as ApprovalDelegationRecord['delegation_status_lookup_value_id'];
+      item.status_label = getDelegationStatusLabel(item.delegation_status_lookup_value_id);
+      if (reason?.trim()) {
+        item.note = [item.note, `${item.status_label}: ${reason.trim()}`].filter(Boolean).join(' · ');
+      }
+      toast.success(
+        'Delegation Status Updated',
+        `${item.delegator_name} → ${item.delegate_name} is now ${item.status_label}.`
+      );
+    }
+  });
+};
 
 // ─── Unified Tab State ───
 type RoutingTabKey = 'approval' | 'assignment' | 'delegations';
@@ -872,26 +906,34 @@ const openDelegationDetail = (item: ApprovalDelegationRecord) => {
   closeActionMenu();
 };
 
-const handleToggleDelegationStatus = async (item: ApprovalDelegationRecord) => {
+const handleToggleDelegationStatus = async (item: ApprovalDelegationRecord, targetStatus?: 'active' | 'revoked' | 'rejected') => {
   closeActionMenu();
-  const isRevoking = item.delegation_status_lookup_value_id === 'active';
-  const ok = isRevoking
-    ? await confirmDeactivate({
-        title: 'Confirm revocation?',
-        entityType: 'Approval Delegation',
-        entityName: `${item.delegator_name} → ${item.delegate_name}`,
-        confirmLabel: 'Revoke',
-        statusTransition: { fromLabel: 'Active', fromColor: 'success', toLabel: 'Revoked', toColor: 'gray' }
-      })
-    : await confirmActivate({
-        entityType: 'Approval Delegation',
-        entityName: `${item.delegator_name} → ${item.delegate_name}`,
-        statusTransition: { fromLabel: 'Revoked', fromColor: 'gray', toLabel: 'Active', toColor: 'success' }
-      });
+  const curStatus = item.delegation_status_lookup_value_id;
+  const nextStatus = targetStatus ?? (curStatus === 'active' ? 'revoked' : 'active');
+  const fromLabel = getDelegationStatusLabel(curStatus);
+  const fromColor = getDelegationStatusBadgeColor(curStatus);
+  const toLabel = getDelegationStatusLabel(nextStatus);
+  const toColor = getDelegationStatusBadgeColor(nextStatus);
+  const ok =
+    nextStatus === 'revoked' || nextStatus === 'rejected'
+      ? await confirmDeactivate({
+          title: nextStatus === 'rejected' ? 'Reject delegation request?' : 'Confirm revocation?',
+          entityType: 'Approval Delegation',
+          entityName: `${item.delegator_name} → ${item.delegate_name}`,
+          confirmLabel: nextStatus === 'rejected' ? 'Reject' : 'Revoke',
+          statusTransition: { fromLabel, fromColor, toLabel, toColor }
+        })
+      : await confirmActivate({
+          title: curStatus === 'pending_approval' ? 'Approve delegation request?' : 'Activate approval delegation?',
+          entityType: 'Approval Delegation',
+          entityName: `${item.delegator_name} → ${item.delegate_name}`,
+          confirmLabel: curStatus === 'pending_approval' ? 'Approve' : 'Activate',
+          statusTransition: { fromLabel, fromColor, toLabel, toColor }
+        });
   if (!ok) return;
-  item.delegation_status_lookup_value_id = isRevoking ? 'revoked' : 'active';
-  item.status_label = isRevoking ? 'Revoked' : 'Active';
-  toast.success('Delegation Status Updated', `Delegation #${item.id} is now ${item.status_label}.`);
+  item.delegation_status_lookup_value_id = nextStatus;
+  item.status_label = toLabel;
+  toast.success('Delegation Status Updated', `Delegation #${item.id} is now ${toLabel}.`);
 };
 
 const handleDeleteDelegation = async (item: ApprovalDelegationRecord) => {
@@ -1829,6 +1871,15 @@ const handleQuickSaveDelegation = () => {
             <BaseBadge size="sm" :color="getDelegationTypeBadgeColor(inspectingDelegation.type_lookup_value_id)">
               {{ getDelegationTypeLabel(inspectingDelegation.type_lookup_value_id) }}
             </BaseBadge>
+            <BaseBadge
+              size="sm"
+              :color="getDelegationStatusBadgeColor(inspectingDelegation.delegation_status_lookup_value_id)"
+              clickable
+              title="Click to update delegation status"
+              @click="handleOpenDelegationStatusTransition(inspectingDelegation)"
+            >
+              {{ getDelegationStatusLabel(inspectingDelegation.delegation_status_lookup_value_id) }}
+            </BaseBadge>
           </div>
           <p class="dossier-hero-sub">
             {{ getEntityName(inspectingDelegation.entity_id) }} ·
@@ -1902,6 +1953,12 @@ const handleQuickSaveDelegation = () => {
           <div class="detail-field">
             <span class="detail-label">Active Window</span>
             <span class="detail-value">{{ formatDisplayDateRange(inspectingDelegation.valid_from, inspectingDelegation.valid_to, 'Open-ended') }}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Delegation Letter</span>
+            <span class="detail-value">
+              {{ inspectingDelegation.document_number || (inspectingDelegation.document_id ? `DOC-${inspectingDelegation.document_id}` : 'Not Attached') }}
+            </span>
           </div>
         </div>
       </div>
@@ -2949,10 +3006,13 @@ const handleQuickSaveDelegation = () => {
                 </td>
 
                 <!-- Status -->
-                <td v-if="isDelegationColVisible('delegation_status_lookup_value_id')">
+                <td v-if="isDelegationColVisible('delegation_status_lookup_value_id')" @click.stop>
                   <BaseBadge
                     size="sm"
                     :color="getDelegationStatusBadgeColor(item.delegation_status_lookup_value_id)"
+                    clickable
+                    title="Click to update delegation status"
+                    @click="handleOpenDelegationStatusTransition(item)"
                   >
                     {{ getDelegationStatusLabel(item.delegation_status_lookup_value_id) }}
                   </BaseBadge>
@@ -2990,8 +3050,26 @@ const handleQuickSaveDelegation = () => {
                         :class="item.delegation_status_lookup_value_id === 'active' ? 'qmt-menu-danger' : 'qmt-menu-success'"
                         @click="handleToggleDelegationStatus(item)"
                       >
-                        <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.delegation_status_lookup_value_id === 'active' ? 'Revoke' : 'Activate' }}</span>
+                        <Check v-if="item.delegation_status_lookup_value_id !== 'active'" :size="14" class="menu-item-icon" />
+                        <Ban v-else :size="14" class="menu-item-icon" />
+                        <span>
+                          {{
+                            item.delegation_status_lookup_value_id === 'active'
+                              ? 'Revoke'
+                              : item.delegation_status_lookup_value_id === 'pending_approval'
+                                ? 'Approve'
+                                : 'Activate'
+                          }}
+                        </span>
+                      </button>
+                      <button
+                        v-if="item.delegation_status_lookup_value_id === 'pending_approval'"
+                        type="button"
+                        class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
+                        @click="handleToggleDelegationStatus(item, 'rejected')"
+                      >
+                        <Ban :size="14" class="menu-item-icon" />
+                        <span>Reject</span>
                       </button>
                       <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteDelegation(item)">
                         <Trash2 :size="14" class="menu-item-icon" />

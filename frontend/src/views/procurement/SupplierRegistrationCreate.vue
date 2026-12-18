@@ -390,7 +390,7 @@ const hydrateFromSupplier = () => {
   const s = targetSupplier.value;
   if (!s) return;
   isHydrating.value = true;
-  const bankParts = (s.bank_summary || '').split('â€”').map((p) => p.trim());
+  const bankParts = (s.bank_summary || '').split(/\s*(?:—|â€”)\s*/).map((p) => p.trim());
   const normalizedBiz = s.business_type.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   const matchedBiz =
     businessTypeOptions.find((o) => o.value === normalizedBiz || o.label.toLowerCase() === s.business_type.toLowerCase())?.value ??
@@ -842,62 +842,53 @@ const persistSupplierUpdate = () => {
   if (!s) return;
   const today = new Date().toISOString().split('T')[0];
 
-  // 1. Detect master-data changes -> create a SupplierChangeRequest (old values stay live until approved)
-  const currentVals: Record<string, string> = {};
-  const proposedVals: Record<string, string> = {};
-  let scope: 'identity' | 'contact' | 'address' | 'tax' | 'bank' | 'categories' | 'documents' = 'identity';
+  // 1. Detect master-data changes grouped strictly per SUPPLIER_CHANGE_SCOPE (old values stay live until approved)
+  type ChangeScope = 'identity' | 'contact' | 'address' | 'tax' | 'bank';
+  const scopeBuckets = new Map<ChangeScope, { current: Record<string, string>; proposed: Record<string, string> }>();
+  const recordFieldDiff = (bucketScope: ChangeScope, fieldLabel: string, curVal: string, nextVal: string) => {
+    const entry = scopeBuckets.get(bucketScope) ?? { current: {}, proposed: {} };
+    entry.current[fieldLabel] = curVal || '—';
+    entry.proposed[fieldLabel] = nextVal || '—';
+    scopeBuckets.set(bucketScope, entry);
+  };
 
   const newBankSummary = [form.value.bank_name.trim(), form.value.bank_account_number.trim()]
     .filter(Boolean)
-    .join(' â€” ');
-  if (newBankSummary && newBankSummary !== s.bank_summary) {
-    currentVals['Bank Account'] = s.bank_summary || 'â€”';
-    proposedVals['Bank Account'] = newBankSummary;
-    scope = 'bank';
+    .join(' — ');
+  const normalizedOldBank = (s.bank_summary || '').replace(/\s*(?:—|â€”)\s*/g, ' — ').trim();
+  if (newBankSummary && newBankSummary !== normalizedOldBank) {
+    recordFieldDiff('bank', 'Bank Account', normalizedOldBank, newBankSummary);
   }
   if (form.value.tin.trim() !== s.tin) {
-    currentVals['TIN'] = s.tin || 'â€”';
-    proposedVals['TIN'] = form.value.tin.trim();
-    scope = 'tax';
+    recordFieldDiff('tax', 'TIN', s.tin, form.value.tin.trim());
   }
   if (form.value.vat_registration_number.trim() !== s.vat_registration_number) {
-    currentVals['VAT Registration'] = s.vat_registration_number || 'â€”';
-    proposedVals['VAT Registration'] = form.value.vat_registration_number.trim() || 'â€”';
-    scope = 'tax';
+    recordFieldDiff('tax', 'VAT Registration', s.vat_registration_number, form.value.vat_registration_number.trim());
   }
   if (form.value.contact_person_name.trim() !== s.contact_person) {
-    currentVals['Contact Person'] = s.contact_person;
-    proposedVals['Contact Person'] = form.value.contact_person_name.trim();
-    scope = 'contact';
+    recordFieldDiff('contact', 'Contact Person', s.contact_person, form.value.contact_person_name.trim());
   }
   if (form.value.email.trim() !== s.email) {
-    currentVals['Email'] = s.email;
-    proposedVals['Email'] = form.value.email.trim();
-    scope = 'contact';
+    recordFieldDiff('contact', 'Email', s.email, form.value.email.trim());
   }
   if (form.value.phone.trim() !== s.phone) {
-    currentVals['Phone'] = s.phone;
-    proposedVals['Phone'] = form.value.phone.trim();
-    scope = 'contact';
+    recordFieldDiff('contact', 'Phone', s.phone, form.value.phone.trim());
   }
   if (form.value.address.trim() !== s.address) {
-    currentVals['Address'] = s.address;
-    proposedVals['Address'] = form.value.address.trim();
-    scope = 'address';
+    recordFieldDiff('address', 'Address', s.address, form.value.address.trim());
   }
   if (form.value.legal_name.trim() !== s.legal_name) {
-    currentVals['Legal Name'] = s.legal_name;
-    proposedVals['Legal Name'] = form.value.legal_name.trim();
-    scope = 'identity';
+    recordFieldDiff('identity', 'Legal Name', s.legal_name, form.value.legal_name.trim());
   }
 
-  let createdChangeReq = false;
-  if (Object.keys(proposedVals).length > 0) {
+  let createdChangeReqCount = 0;
+  scopeBuckets.forEach((diff, bucketScope) => {
+    createdChangeReqCount += 1;
     const reqNo = `SCHG-2026-${String(s.change_requests.length + 1).padStart(4, '0')}`;
     s.change_requests.unshift({
-      id: Date.now(),
+      id: Date.now() + createdChangeReqCount,
       request_number: reqNo,
-      scope,
+      scope: bucketScope,
       channel: 'internal',
       channel_lookup_value_id: 'internal',
       supplier_user_id: s.portal_users[0]?.id ?? null,
@@ -906,64 +897,70 @@ const persistSupplierUpdate = () => {
       applied_at: null,
       status: 'submitted',
       supplier_change_status_lookup_value_id: 'submitted',
-      current_values: currentVals,
-      proposed_values: proposedVals
+      current_values: diff.current,
+      proposed_values: diff.proposed
     });
-    createdChangeReq = true;
-  }
+  });
 
-  // 2. Detect Qualification / Compliance Document / Category renewal or extension changes
+  // 2. Detect Qualification / Compliance Document / Category renewal -> stage as pending_qualification (keep live approved qualification untouched)
   const newMaxOrder =
     form.value.maximum_order_value === '' || form.value.maximum_order_value === null
       ? null
       : Number(form.value.maximum_order_value);
-  const qualChanged =
+  const currentKpiId = getSupplierAssignedKpiGroup(s.code)?.id ? String(getSupplierAssignedKpiGroup(s.code)!.id) : '';
+  const windowOrCapChanged =
     form.value.qualified_from !== s.qualification.qualified_from ||
     form.value.qualified_to !== s.qualification.qualified_to ||
     newMaxOrder !== s.qualification.maximum_order_value ||
+    (form.value.supplier_kpi_group_id || '') !== currentKpiId;
+  const docsOrCategoriesChanged =
     documentRows.value.length !== s.documents.length ||
     selectedCategoryIds.value.length !== s.categories.length ||
     selectedCategoryIds.value.some((id) => !existingCategoryMeta.has(id));
+  const qualChanged = windowOrCapChanged || docsOrCategoriesChanged;
 
   if (qualChanged) {
-    s.qualification.application_type = 'renewal';
-    s.qualification.application_type_lookup_value_id = 'renewal';
-    if (form.value.qualified_from) s.qualification.qualified_from = form.value.qualified_from;
-    if (form.value.qualified_to) s.qualification.qualified_to = form.value.qualified_to;
-    s.qualification.maximum_order_value = newMaxOrder;
-    s.qualification.currency_id = form.value.currency_id || s.qualification.currency_id;
-    if (form.value.supplier_kpi_group_id) {
-      setSupplierKpiGroup(s.code, Number(form.value.supplier_kpi_group_id));
-    }
-    s.qualification.status = 'submitted';
-    s.qualification.qualification_status_lookup_value_id = 'submitted';
-    s.qualification.decided_at = today;
-
-    s.documents = documentRows.value
-      .filter((d) => d.document_type_lookup_value_id)
-      .map((d, idx) => ({
-        id: d.id ?? Date.now() + idx,
-        document_type:
-          supplierDocumentTypeOptions.find((o) => o.value === d.document_type_lookup_value_id)?.label ??
-          String(d.document_type_lookup_value_id),
-        reference_number: d.reference_number.trim() || `REF-${idx + 1}`,
-        issued_at: d.issued_at || today,
-        expires_at: d.expires_at || null,
-        is_mandatory: d.is_mandatory,
-        review_result: 'pending',
-        verified_by: null
-      }));
+    const requestedCatNames = selectedCategoryIds.value
+      .map((id) => categoryOptions.find((o) => o.value === id)?.label ?? id);
+    const pendingQualNo = `SQUAL-2026-${String(Date.now()).slice(-4)}`;
+    s.pending_qualification = {
+      qualification_number: pendingQualNo,
+      application_type: windowOrCapChanged ? 'renewal' : 'category_extension',
+      qualified_from: form.value.qualified_from || s.qualification.qualified_from,
+      qualified_to: form.value.qualified_to || s.qualification.qualified_to,
+      maximum_order_value: newMaxOrder,
+      currency_id: form.value.currency_id || s.qualification.currency_id,
+      kpi_group_id: form.value.supplier_kpi_group_id ? Number(form.value.supplier_kpi_group_id) : null,
+      requested_category_names: requestedCatNames,
+      documents: documentRows.value
+        .filter((d) => d.document_type_lookup_value_id)
+        .map((d, idx) => ({
+          id: d.id ?? Date.now() + 100 + idx,
+          document_type:
+            supplierDocumentTypeOptions.find((o) => o.value === d.document_type_lookup_value_id)?.label ??
+            String(d.document_type_lookup_value_id),
+          reference_number: d.reference_number.trim() || `REF-${idx + 1}`,
+          issued_at: d.issued_at || today,
+          expires_at: d.expires_at || null,
+          is_mandatory: d.is_mandatory,
+          review_result: 'pending',
+          verified_by: null
+        })),
+      submitted_at: today,
+      submitted_by: 'Marta Tadesse',
+      status: 'submitted'
+    };
 
     s.status_logs.unshift({
-      id: Date.now() + 1,
+      id: Date.now() + 200,
       scope: 'Qualification Renewal',
-      from_status: 'approved',
+      from_status: s.qualification.status,
       to_status: 'submitted',
       effective_from: today,
       effective_to: null,
       changed_at: today,
       changed_by: 'Marta Tadesse',
-      reason: `Qualification renewal submitted (${s.qualification.qualified_from} â†’ ${s.qualification.qualified_to}).`
+      reason: `Qualification renewal ${pendingQualNo} submitted (${s.pending_qualification.qualified_from} → ${s.pending_qualification.qualified_to}); active qualification stays in force until approved.`
     });
   }
 
@@ -982,12 +979,12 @@ const persistSupplierUpdate = () => {
   }
 
   isSaved.value = true;
-  if (createdChangeReq && qualChanged) {
-    toast.success('Supplier change request and qualification renewal submitted for approval.');
-  } else if (createdChangeReq) {
-    toast.success('Supplier change request submitted â€” current approved values remain live until approved.');
+  if (createdChangeReqCount > 0 && qualChanged) {
+    toast.success(`${createdChangeReqCount} change request(s) and qualification renewal submitted for approval.`);
+  } else if (createdChangeReqCount > 0) {
+    toast.success(`${createdChangeReqCount} change request(s) submitted — current approved values remain live until approved.`);
   } else if (qualChanged) {
-    toast.success('Qualification renewal submitted for review.');
+    toast.success('Qualification renewal submitted — existing approved qualification stays active until reviewed.');
   } else {
     toast.success('Supplier profile update submitted.');
   }

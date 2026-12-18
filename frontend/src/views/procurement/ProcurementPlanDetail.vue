@@ -3215,11 +3215,39 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   }
 }
 
+@media (max-width: 768px) {
+  .preview-modal-backdrop {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .preview-modal-card {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .preview-modal-header,
+  .preview-modal-body {
+    padding: 16px;
+  }
+
+  .preview-modal-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 640px) {
   .detail-grid-3,
-  .progress-metrics-grid-4,
   .version-meta-strip {
     grid-template-columns: 1fr;
+  }
+
+  .progress-metrics-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 </style>

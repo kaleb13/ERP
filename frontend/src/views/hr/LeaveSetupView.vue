@@ -372,6 +372,7 @@ const paginatedTypes = computed(() => {
                   v-for="(item, _rowIdx) in paginatedPolicies" 
                   :key="item.id"
                   class="erp-row clickable-row"
+                  :class="{ 'row-selected': selectedPolicyIds.includes(item.id) }"
                   @click="goToPolicyDetail(item.id)"
                 >
                   <!-- Checkbox -->
@@ -530,6 +531,7 @@ const paginatedTypes = computed(() => {
                   v-for="(item, _rowIdx) in paginatedTypes" 
                   :key="item.id"
                   class="erp-row"
+                  :class="{ 'row-selected': selectedTypeIds.includes(item.id) }"
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox">

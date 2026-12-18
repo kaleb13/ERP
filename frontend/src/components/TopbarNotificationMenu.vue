@@ -488,6 +488,10 @@ const handleRestoreItem = (item: NotificationItem) => {
   toast.success(`Restored "${item.title}" to inbox.`);
 };
 
+const pendingApprovalCount = computed(
+  () => allNotifications.value.filter((item) => !item.dismissed && item.approval?.status === 'pending').length
+);
+
 const openAllNotifications = () => {
   drawerModule.value = popoverModule.value;
   drawerScope.value = popoverScope.value;
@@ -496,6 +500,22 @@ const openAllNotifications = () => {
   close();
   showAllDrawer.value = true;
 };
+
+const openApprovalsDrawer = () => {
+  drawerModule.value = 'all';
+  drawerScope.value = 'approvals';
+  drawerSort.value = 'newest';
+  drawerSearch.value = '';
+  close();
+  showAllDrawer.value = true;
+};
+
+defineExpose({
+  openApprovalsDrawer,
+  openAllNotifications,
+  pendingApprovalCount,
+  unreadCount
+});
 
 const handleOutsideClick = (event: MouseEvent) => {
   if (!isOpen.value) return;
@@ -539,6 +559,11 @@ onUnmounted(() => {
     <slot name="trigger" :toggle="toggle" :is-open="isOpen" :unread-count="unreadCount" />
 
     <Teleport to="body">
+      <div
+        v-if="isOpen"
+        class="notif-mobile-backdrop"
+        @click="close"
+      />
       <Transition name="qmt-popover-fade">
         <section
           v-if="isOpen"
@@ -1027,6 +1052,10 @@ onUnmounted(() => {
   align-items: center;
 }
 
+.notif-mobile-backdrop {
+  display: none;
+}
+
 .notif-panel {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1375,5 +1404,57 @@ onUnmounted(() => {
 .qmt-popover-fade-leave-to {
   opacity: 0;
   transform: translateY(-6px) scale(0.98);
+}
+
+@keyframes notifBottomDrawerUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .notif-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: var(--alias-color-background-overlay, rgba(0, 0, 0, 0.42));
+    backdrop-filter: blur(2px);
+    z-index: 99990;
+  }
+
+  .notif-panel {
+    top: 44px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: calc(100dvh - 44px) !important;
+    max-height: calc(100dvh - 44px) !important;
+    border-radius: 16px 16px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    animation: notifBottomDrawerUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .notif-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .notif-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .drawer-controls {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
 }
 </style>

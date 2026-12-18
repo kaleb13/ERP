@@ -207,4 +207,51 @@ withDefaults(
   align-items: center;
   gap: 8px;
 }
+
+@media (max-width: 768px) {
+  .breadcrumb-nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 3px;
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .breadcrumb-nav :deep(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .breadcrumb-root-link {
+    padding: 1px;
+  }
+
+  .breadcrumb-link,
+  .breadcrumb-current,
+  .breadcrumb-inactive {
+    font-size: 11px;
+    line-height: 15px;
+    gap: 3px;
+    padding: 1px 2px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .breadcrumb-link > span,
+  .breadcrumb-current > span,
+  .breadcrumb-inactive > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .breadcrumb-extra {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+}
 </style>

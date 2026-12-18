@@ -7,7 +7,6 @@ import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
 import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
 import StatusTransitionModal from './components/StatusTransitionModal.vue'
 import FloatingHelpButton from './components/FloatingHelpButton.vue'
-import GuidedTourOverlay from './components/GuidedTourOverlay.vue'
 import AppLoadingOverlay from './components/AppLoadingOverlay.vue'
 import { useTheme } from './composables/useTheme'
 import { isFormRoutePath } from './composables/useUnsavedFormGuard'
@@ -22,7 +21,6 @@ useTheme()
   <DeleteConfirmModal global />
   <UnsavedChangesModal />
   <StatusTransitionModal />
-  <GuidedTourOverlay />
   <FloatingHelpButton v-if="!route.meta.portalLayout" />
   <SupplierPortalLayout v-if="route.meta.portalLayout">
     <RouterView />

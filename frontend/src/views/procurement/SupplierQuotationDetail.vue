@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ExternalLink } from 'lucide-vue-next';
+import { ExternalLink, MoreVertical, ArrowRight, CheckCircle2, Copy, RefreshCw, Ban } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { getEntityLabel, formatMoney } from './purchaseRequisitionData';
 import {
   quotationEvaluationScoresStore,
   awardRecommendationLinesStore,
   awardRecommendationsStore,
+  quotationStatusOptions,
+  sourcingActivityLogsStore,
+  type QuotationStatus,
   getQuotationById,
   getQuotationLines,
   getRfqById,
@@ -31,9 +37,115 @@ import {
 
 const route = useRoute();
 const router = useRouter();
+const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
 
 const qId = computed(() => Number(route.params.id));
 const quotation = computed(() => getQuotationById(qId.value));
+const qStatus = computed<QuotationStatus>(() => quotation.value?.quotation_status_lookup_value_id ?? 'received');
+
+const openQuotationStatusTransition = () => {
+  const q = quotation.value;
+  if (!q) return;
+  const reasonRequired = new Set(['non_responsive', 'rejected', 'superseded']);
+  openStatusModal({
+    entityType: 'Supplier Quotation',
+    entityName: q.quotation_number,
+    current: q.quotation_status_lookup_value_id,
+    currentLabel: getQuotationStatusLabel(q.quotation_status_lookup_value_id),
+    currentColor: getQuotationStatusColor(q.quotation_status_lookup_value_id),
+    options: quotationStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: opt.color,
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why quotation ${q.quotation_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      const next = nextStatus as QuotationStatus;
+      q.quotation_status_lookup_value_id = next;
+      if (next === 'non_responsive') {
+        q.non_responsive_reason = reason?.trim() || q.non_responsive_reason || '';
+      } else if (next === 'rejected' && reason?.trim()) {
+        q.notes = [q.notes, `Rejected: ${reason.trim()}`].filter(Boolean).join(' · ');
+      } else if (['received', 'under_evaluation', 'shortlisted', 'negotiating'].includes(next)) {
+        q.non_responsive_reason = '';
+      }
+      if (parentRfq.value) {
+        sourcingActivityLogsStore.value.unshift({
+          id: Date.now(),
+          entityType: 'rfq',
+          entityId: parentRfq.value.id,
+          actor: 'Hanna Girma',
+          action: `marked ${q.quotation_number} as ${getQuotationStatusLabel(next)}${reason ? ` — ${reason}` : '.'}`,
+          timestamp: formatDisplayDate(new Date().toISOString().split('T')[0])
+        });
+      }
+      toast.success(`${q.quotation_number} marked ${getQuotationStatusLabel(next)}.`);
+    }
+  });
+};
+
+const moveQuotationStatus = (next: QuotationStatus) => {
+  const q = quotation.value;
+  if (!q) return;
+  q.quotation_status_lookup_value_id = next;
+  toast.success(`${q.quotation_number} updated to ${getQuotationStatusLabel(next)}.`);
+};
+
+const openCreateAwardFromQuotation = () => {
+  if (!quotation.value) return;
+  router.push({
+    path: '/procurement/awards/create',
+    query: { rfqId: String(quotation.value.rfq_id), quotationId: String(quotation.value.id) }
+  });
+};
+
+const topMoreMenu = computed<DropdownMenuItem[]>(() => {
+  const q = quotation.value;
+  if (!q) return [];
+  const items: DropdownMenuItem[] = [
+    {
+      key: 'change_status',
+      label: 'Change Status',
+      icon: RefreshCw,
+      onClick: openQuotationStatusTransition
+    }
+  ];
+  if (!['superseded', 'awarded', 'rejected', 'expired'].includes(q.quotation_status_lookup_value_id)) {
+    items.push({
+      key: 'revise',
+      label: 'Create Revised Offer',
+      icon: ArrowRight,
+      onClick: () =>
+        router.push({
+          path: '/procurement/quotations/create',
+          query: { reviseFromId: String(q.id) }
+        })
+    });
+  }
+  if (q.quotation_status_lookup_value_id !== 'non_responsive') {
+    items.push({
+      key: 'non_responsive',
+      label: 'Mark Non-Responsive',
+      icon: Ban,
+      destructive: true,
+      onClick: openQuotationStatusTransition
+    });
+  }
+  items.push({ key: 'div', divider: true });
+  items.push({
+    key: 'copy',
+    label: 'Copy Quotation Number',
+    icon: Copy,
+    onClick: () => {
+      navigator.clipboard?.writeText(q.quotation_number);
+      toast.info(`Copied ${q.quotation_number}.`);
+    }
+  });
+  return items;
+});
 const parentRfq = computed(() => (quotation.value ? getRfqById(quotation.value.rfq_id) : null));
 const lines = computed(() => getQuotationLines(qId.value));
 
@@ -67,13 +179,66 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 <template>
   <div class="quotation-detail-page">
-    <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
-      <template v-if="quotation" #badge>
-        <BaseBadge :color="getQuotationStatusColor(quotation.quotation_status_lookup_value_id)" size="sm">
-          {{ getQuotationStatusLabel(quotation.quotation_status_lookup_value_id) }}
-        </BaseBadge>
-      </template>
-    </AppBreadcrumb>
+    <div class="detail-top-bar">
+      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+        <template v-if="quotation" #badge>
+          <BaseBadge
+            :color="getQuotationStatusColor(quotation.quotation_status_lookup_value_id)"
+            size="sm"
+            clickable
+            title="Click to update quotation status"
+            @click="openQuotationStatusTransition"
+          >
+            {{ getQuotationStatusLabel(quotation.quotation_status_lookup_value_id) }}
+          </BaseBadge>
+        </template>
+      </AppBreadcrumb>
+
+      <div v-if="quotation" class="top-bar-actions">
+        <BaseDropdownMenu :items="topMoreMenu" minWidth="210px">
+          <template #trigger="{ isOpen, toggle }">
+            <AppButton
+              variant="secondary-gray"
+              size="md"
+              :iconOnly="true"
+              :active="isOpen"
+              title="More Quotation Actions"
+              @click.stop="toggle"
+            >
+              <MoreVertical :size="18" />
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+
+        <AppButton
+          v-if="qStatus === 'received'"
+          variant="primary"
+          size="sm"
+          @click="moveQuotationStatus('under_evaluation')"
+        >
+          <template #icon-left><ArrowRight :size="14" /></template>
+          Start Evaluation
+        </AppButton>
+        <AppButton
+          v-else-if="qStatus === 'under_evaluation'"
+          variant="primary"
+          size="sm"
+          @click="moveQuotationStatus('shortlisted')"
+        >
+          <template #icon-left><CheckCircle2 :size="14" /></template>
+          Shortlist Offer
+        </AppButton>
+        <AppButton
+          v-else-if="['shortlisted', 'negotiating'].includes(qStatus) && !linkedAward"
+          variant="primary"
+          size="sm"
+          @click="openCreateAwardFromQuotation"
+        >
+          <template #icon-left><ExternalLink :size="14" /></template>
+          Create Award Recommendation
+        </AppButton>
+      </div>
+    </div>
 
     <div v-if="!quotation" class="detail-card empty-detail-card">
       <p class="empty-title">Supplier quotation not found</p>
@@ -351,6 +516,23 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.detail-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: transparent;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .detail-card {
@@ -666,6 +848,11 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 @media (max-width: 640px) {
   .detail-grid-3 {
     grid-template-columns: 1fr;
+  }
+
+  .card-accordion-header,
+  .card-accordion-body {
+    padding: 14px 16px;
   }
 }
 </style>

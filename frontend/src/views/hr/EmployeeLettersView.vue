@@ -673,6 +673,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
                 v-for="(letter, _rowIdx) in paginatedLetters"
                 :key="letter.id"
                 class="table-row-hover"
+                :class="{ 'row-selected': selectedLetterIds.includes(letter.id) }"
                 @click="handleViewDocument(letter)"
               >
                 <!-- Checkbox -->

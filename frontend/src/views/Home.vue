@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Box, ShoppingCart, Users, Calculator, 
@@ -89,8 +89,25 @@ const activeFilter = ref<'all' | 'subscribed' | 'unsubscribed'>('all');
 const searchQuery = ref('');
 const heroSearchWrapRef = ref<HTMLElement | null>(null);
 const heroSearchInputRef = ref<HTMLInputElement | null>(null);
+const mobileTopSearchWrapRef = ref<HTMLElement | null>(null);
+const mobileTopSearchInputRef = ref<HTMLInputElement | null>(null);
 const isHeroSearchOpen = ref(false);
+const isMobileTopSearchActive = ref(false);
 const activeHeroSearchIdx = ref(0);
+
+const openMobileTopSearch = async () => {
+  isMobileTopSearchActive.value = true;
+  isHeroSearchOpen.value = true;
+  activeHeroSearchIdx.value = 0;
+  await nextTick();
+  mobileTopSearchInputRef.value?.focus();
+};
+
+const closeMobileTopSearch = () => {
+  isMobileTopSearchActive.value = false;
+  isHeroSearchOpen.value = false;
+  mobileTopSearchInputRef.value?.blur();
+};
 
 const {
   calcResult: heroCalcResult,
@@ -117,12 +134,16 @@ const copyHeroCalculation = async (calc: CalculationResult) => {
     toast.info(`Result: ${calc.formatted}`);
   }
   isHeroSearchOpen.value = false;
+  isMobileTopSearchActive.value = false;
   heroSearchInputRef.value?.blur();
+  mobileTopSearchInputRef.value?.blur();
 };
 
 const selectHeroSearchItem = (item: GlobalSearchItem) => {
   isHeroSearchOpen.value = false;
+  isMobileTopSearchActive.value = false;
   heroSearchInputRef.value?.blur();
+  mobileTopSearchInputRef.value?.blur();
   searchQuery.value = '';
   executeHeroPaletteItem(item, router);
 };
@@ -131,7 +152,9 @@ const handleHeroSearchKeydown = (e: KeyboardEvent) => {
   if (!isHeroSearchOpen.value) return;
   if (e.key === 'Escape') {
     isHeroSearchOpen.value = false;
+    isMobileTopSearchActive.value = false;
     heroSearchInputRef.value?.blur();
+    mobileTopSearchInputRef.value?.blur();
   } else if (e.key === 'ArrowDown') {
     e.preventDefault();
     if (heroTotalSelectable.value > 0) {
@@ -161,12 +184,12 @@ const handleHeroSearchKeydown = (e: KeyboardEvent) => {
 };
 
 const handleHeroOutsideClick = (e: MouseEvent) => {
-  if (
-    isHeroSearchOpen.value &&
-    heroSearchWrapRef.value &&
-    !heroSearchWrapRef.value.contains(e.target as Node)
-  ) {
+  const target = e.target as Node;
+  const insideDesktop = heroSearchWrapRef.value?.contains(target);
+  const insideMobile = mobileTopSearchWrapRef.value?.contains(target);
+  if ((isHeroSearchOpen.value || isMobileTopSearchActive.value) && !insideDesktop && !insideMobile) {
     isHeroSearchOpen.value = false;
+    isMobileTopSearchActive.value = false;
   }
 };
 
@@ -363,7 +386,7 @@ const handleModuleClick = (mod: any) => {
     <!-- BLUE HERO HEADER SECTION -->
     <div class="hero-section">
       <!-- Transparent Top Bar -->
-      <header class="home-topbar">
+      <header class="home-topbar" :class="{ 'is-mobile-searching': isMobileTopSearchActive }">
         <div class="topbar-left">
           <div class="logo-box-portal">
             <img
@@ -378,10 +401,59 @@ const handleModuleClick = (mod: any) => {
           </div>
         </div>
 
+        <!-- Mobile Topbar Search Field (Activated by Search Icon in Top Header) -->
+        <div
+          v-if="isMobileTopSearchActive"
+          ref="mobileTopSearchWrapRef"
+          class="home-mobile-search-bar home-mobile-only"
+        >
+          <Search :size="16" class="home-mobile-search-icon" />
+          <input
+            ref="mobileTopSearchInputRef"
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search modules, pages & records..."
+            class="home-mobile-search-input"
+            aria-label="Search Everything"
+            @focus="isHeroSearchOpen = true; activeHeroSearchIdx = 0"
+            @input="isHeroSearchOpen = true; activeHeroSearchIdx = 0"
+            @keydown="handleHeroSearchKeydown"
+          />
+          <button
+            type="button"
+            class="home-mobile-search-close"
+            @click="closeMobileTopSearch"
+          >
+            Close
+          </button>
+
+          <GlobalSearchPopover
+            v-if="isHeroSearchOpen && (heroCalcResult || heroSearchSections.length > 0)"
+            :query="searchQuery"
+            :sections="heroSearchSections"
+            :calc-result="heroCalcResult"
+            :is-pinned-favorite="isPinnedFavorite"
+            v-model:active-index="activeHeroSearchIdx"
+            variant="topbar"
+            @select-item="selectHeroSearchItem"
+            @copy-calculation="copyHeroCalculation"
+            @toggle-pin="togglePinFavorite"
+          />
+        </div>
+
         <div class="topbar-right" data-tour="home-topbar-tools">
           <button
             type="button"
-            class="btn-icon-portal"
+            class="btn-icon-portal home-mobile-only"
+            title="Search Everything"
+            aria-label="Search Everything"
+            @click="openMobileTopSearch"
+          >
+            <Search :size="18" />
+          </button>
+          <button
+            type="button"
+            class="btn-icon-portal home-desktop-only"
             :class="{ 'is-active': isFullscreen }"
             :title="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
             :aria-label="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
@@ -404,7 +476,7 @@ const handleModuleClick = (mod: any) => {
           </button>
           <button
             type="button"
-            class="btn-icon-portal"
+            class="btn-icon-portal home-desktop-only"
             :class="{ 'is-active': isHighContrast }"
             :title="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
             :aria-label="isHighContrast ? 'Disable High Contrast' : 'Enable High Contrast'"
@@ -413,7 +485,7 @@ const handleModuleClick = (mod: any) => {
           >
             <Contrast :size="18" />
           </button>
-          <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px">
+          <BaseDropdownMenu :items="languageMenuItems" align="right" min-width="184px" class="home-desktop-only">
             <template #trigger="{ toggle, isOpen }">
               <button
                 type="button"
@@ -429,7 +501,7 @@ const handleModuleClick = (mod: any) => {
               </button>
             </template>
           </BaseDropdownMenu>
-          <BaseDropdownMenu :items="calendarMenuItems" align="right" min-width="184px">
+          <BaseDropdownMenu :items="calendarMenuItems" align="right" min-width="184px" class="home-desktop-only">
             <template #trigger="{ toggle, isOpen }">
               <button
                 type="button"
@@ -462,7 +534,7 @@ const handleModuleClick = (mod: any) => {
             </template>
           </TopbarNotificationMenu>
           
-          <div class="topbar-separator-portal"></div>
+          <div class="topbar-separator-portal home-desktop-only"></div>
           
           <TopbarProfileMenu
             name="Marta Tadesse Bekele"
@@ -485,11 +557,11 @@ const handleModuleClick = (mod: any) => {
                   size="xs"
                   status="online"
                 />
-                <div class="profile-info-text-portal">
+                <div class="profile-info-text-portal home-desktop-only">
                   <span class="profile-name-text-portal">Marta Tadesse Bekele</span>
                   <span class="profile-role-text-portal">Super Admin</span>
                 </div>
-                <ChevronDown :size="14" class="profile-chevron-portal" :class="{ 'is-rotated': isOpen }" />
+                <ChevronDown :size="14" class="profile-chevron-portal home-desktop-only" :class="{ 'is-rotated': isOpen }" />
               </button>
             </template>
           </TopbarProfileMenu>
@@ -1361,5 +1433,188 @@ const handleModuleClick = (mod: any) => {
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-shrink: 0;
+}
+
+@keyframes homeModalDrawerUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (min-width: 769px) {
+  .home-mobile-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-desktop-only {
+    display: none !important;
+  }
+
+  .hero-section {
+    padding-bottom: 0;
+  }
+
+  .welcome-container {
+    display: none !important;
+  }
+
+  .home-topbar {
+    height: 56px;
+    padding: 0 14px;
+    border-bottom: none;
+    position: relative;
+  }
+
+  .home-topbar.is-mobile-searching .topbar-left,
+  .home-topbar.is-mobile-searching .topbar-right {
+    display: none;
+  }
+
+  .home-mobile-search-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px 0 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .home-mobile-search-icon {
+    color: rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+  }
+
+  .home-mobile-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  .home-mobile-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .home-mobile-search-close {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .home-mobile-search-bar :deep(.qmt-search-popover) {
+    position: fixed;
+    top: 60px;
+    left: 10px;
+    right: 10px;
+    max-height: calc(100dvh - 80px);
+  }
+
+  .logo-box-portal {
+    margin-left: 0;
+  }
+
+  .logo-mark-portal {
+    width: 28px;
+  }
+
+  .brand-title-portal {
+    font-size: 13.5px;
+  }
+
+  .brand-subtitle-portal {
+    font-size: 10.5px;
+  }
+
+  .home-topbar .topbar-right {
+    gap: 4px;
+  }
+
+  .home-topbar .btn-icon-portal {
+    padding: 6px;
+    margin: 0 !important;
+  }
+
+  .profile-wrapper-portal {
+    padding: 2px;
+    gap: 0;
+  }
+
+  .portal-body {
+    padding: 18px 0 36px;
+  }
+
+  .portal-container {
+    padding: 0 14px;
+  }
+
+  .toolbar-section {
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .subscribed-summary {
+    font-size: 12px;
+  }
+
+  .modules-grid-wrapper {
+    gap: 24px;
+  }
+
+  .cards-grid {
+    gap: 12px;
+  }
+
+  .module-card {
+    padding: 16px;
+    min-height: auto;
+  }
+
+  .portal-footer {
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer-links {
+    gap: 8px 10px;
+    font-size: 11px;
+  }
+
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 44px 0 0 0;
+  }
+
+  .modal-card {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 44px);
+    max-height: calc(100dvh - 44px);
+    border-radius: 16px 16px 0 0;
+    animation: homeModalDrawerUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-card-body {
+    padding: 20px 16px;
+  }
+
+  .modal-footer-row {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>
