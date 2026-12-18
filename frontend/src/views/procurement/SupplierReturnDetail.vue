@@ -26,11 +26,13 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import ApprovalWorkflowRail, {
   type ApprovalWorkflowStep,
   type ApprovalResolutionOption
 } from '../../components/ApprovalWorkflowRail.vue';
 import { formatDisplayDate, todayIso } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierReturnsStore,
   supplierReturnTypeOptions,
@@ -909,7 +911,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Compact Hero, Contextual Alerts & 6-Field Metadata Grid -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="rtv.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(rtv.supplier_id, rtv.supplier_name)"
+              :name="rtv.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(rtv.supplier_id, rtv.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ rtv.supplier_name }}</h1>
@@ -1420,24 +1429,24 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
       <div v-if="inspectedLine" class="drawer-stack">
         <div class="drawer-metrics-strip">
-          <div class="drawer-metric-box">
-            <span class="meta-label">Returned Qty</span>
-            <span class="drawer-metric-val tabular-nums">
-              {{ formatNumber(inspectedLine.returned_quantity) }} {{ inspectedLine.unit }}
-            </span>
-          </div>
-          <div class="drawer-metric-box">
-            <span class="meta-label">Replaced Qty</span>
-            <span class="drawer-metric-val tabular-nums">
-              {{ formatNumber(inspectedLine.replaced_quantity) }} {{ inspectedLine.unit }}
-            </span>
-          </div>
-          <div class="drawer-metric-box">
-            <span class="meta-label">Line Return Value</span>
-            <span class="drawer-metric-val tabular-nums">
-              <MoneyValue :value="formatCurrency( Number(inspectedLine.returned_quantity || 0) * Number(inspectedLine.unit_price || 0), currencyCode )" />
-            </span>
-          </div>
+          <MetricCard
+            label="Returned Qty"
+            :value="`${formatNumber(inspectedLine.returned_quantity)} ${inspectedLine.unit}`"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Replaced Qty"
+            :value="`${formatNumber(inspectedLine.replaced_quantity)} ${inspectedLine.unit}`"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Line Return Value"
+            :value="formatCurrency(Number(inspectedLine.returned_quantity || 0) * Number(inspectedLine.unit_price || 0), currencyCode)"
+            :show-change="false"
+            :show-menu="false"
+          />
         </div>
 
         <div class="drawer-meta-grid">
@@ -1999,22 +2008,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-
-.drawer-metric-box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  background: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
-}
-
-.drawer-metric-val {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 .drawer-meta-grid {

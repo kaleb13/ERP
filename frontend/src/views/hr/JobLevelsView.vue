@@ -78,7 +78,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 8,
     sample_titles: ['Junior Accountant', 'Junior Developer', 'Office Assistant'],
     state: 'active'
@@ -93,7 +93,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 14,
     sample_titles: ['HR Officer', 'Procurement Officer', 'Cashier'],
     state: 'active'
@@ -108,7 +108,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 11,
     sample_titles: ['Senior Financial Accountant', 'Senior Cashier', 'Senior Systems Analyst'],
     state: 'active'
@@ -123,7 +123,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 6,
     sample_titles: ['Lead Architect', 'Payroll Lead', 'Operations Lead'],
     state: 'active'
@@ -138,7 +138,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 4,
     sample_titles: ['Finance Manager', 'HR Manager', 'Branch Manager'],
     state: 'active'
@@ -153,7 +153,7 @@ const jobLevels = ref<JobLevelRecord[]>([
     entity_id: 1,
     entity_name: 'QMT Business Group',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 2,
     sample_titles: ['Director of Operations', 'Director of Human Capital'],
     state: 'active'
@@ -256,8 +256,8 @@ const handleSaveQuickCreate = () => {
   const selectedEntity = entityOptions.find(e => e.value === quickForm.value.entity_id);
 
   const statusMap: Record<GovernanceStatus, string> = {
-    acceptForAll: 'Approved for All Entities',
-    acceptForThis: 'Approved for This Entity Only',
+    acceptForAll: 'Approved for All',
+    acceptForThis: 'Approved for This',
     pending: 'Pending Approval',
     reject: 'Rejected'
   };
@@ -635,8 +635,8 @@ const paginatedLevels = computed(() => {
             label="Governance Approval Scope"
             v-model="quickForm.status"
             :options="[
-              { label: 'Approved for All Entities (acceptForAll)', value: 'acceptForAll' },
-              { label: 'Approved for This Entity Only (acceptForThis)', value: 'acceptForThis' }
+              { label: 'Approved for All (acceptForAll)', value: 'acceptForAll' },
+              { label: 'Approved for This (acceptForThis)', value: 'acceptForThis' }
             ]"
             placeholder="Select"
             required

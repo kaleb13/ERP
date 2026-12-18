@@ -684,9 +684,9 @@ export const supplierContactPartyOptions: SupplierContactPartyOption[] = [
   },
   {
     value: '702',
-    label: 'Dawit Alemu — Managing Director (National Cleaning)',
-    supplier_id: 530,
-    contact_name: 'Dawit Alemu',
+    label: 'Lemlem Haile — Managing Director (Queens Supermarket)',
+    supplier_id: 540,
+    contact_name: 'Lemlem Haile',
     contact_title: 'Managing Director'
   },
   {
@@ -698,17 +698,17 @@ export const supplierContactPartyOptions: SupplierContactPartyOption[] = [
   },
   {
     value: '704',
-    label: 'Hanna Tesfaye — Commercial Lead (Awash Fresh Produce)',
-    supplier_id: 520,
-    contact_name: 'Hanna Tesfaye',
-    contact_title: 'Commercial Lead'
+    label: 'Yonas Tadesse — Operations Director (Shoa Supermarket)',
+    supplier_id: 502,
+    contact_name: 'Yonas Tadesse',
+    contact_title: 'Operations Director'
   },
   {
     value: '705',
-    label: 'Yonas Bekele — Operations Director (Mohamed Chemical & Hygiene)',
-    supplier_id: 535,
-    contact_name: 'Yonas Bekele',
-    contact_title: 'Operations Director'
+    label: 'Lukas Weber — Export Director (Siemens AG)',
+    supplier_id: 503,
+    contact_name: 'Lukas Weber',
+    contact_title: 'Export Director'
   }
 ];
 
@@ -723,14 +723,14 @@ export function getSupplierContactsForSupplier(
 export const bidSubmissionOptions = [
   {
     value: '1',
-    label: 'BID-2026-001 — Siemens Industrial Systems GmbH (RFQ-2026-041)',
+    label: 'BID-2026-001 — Siemens AG (RFQ-2026-041)',
     supplier_id: 503,
     currency_id: 1
   },
   {
     value: '2',
-    label: 'BID-2026-002 — National Cleaning & Facility Services (RFP-2026-019)',
-    supplier_id: 530,
+    label: 'BID-2026-002 — Queens Supermarket (RFP-2026-019)',
+    supplier_id: 540,
     currency_id: 1
   },
   {
@@ -1406,7 +1406,7 @@ export const procurementContractsStore = ref<ProcurementContractRecord[]>([
     parent_contract_id: null,
     entity_id: 2,
     supplier_id: 503,
-    supplier_name: 'Siemens Industrial Systems GmbH',
+    supplier_name: 'Siemens AG',
     supplier_contact_party_id: 701,
     supplier_contact_name: 'Klaus Berger',
     currency_id: 3,
@@ -1632,10 +1632,10 @@ export const procurementContractsStore = ref<ProcurementContractRecord[]>([
     award_recommendation_id: null,
     parent_contract_id: null,
     entity_id: 2,
-    supplier_id: 530,
-    supplier_name: 'National Cleaning & Facility Services',
+    supplier_id: 540,
+    supplier_name: 'Queens Supermarket',
     supplier_contact_party_id: 702,
-    supplier_contact_name: 'Dawit Alemu',
+    supplier_contact_name: 'Lemlem Haile',
     currency_id: 1,
     currency_code: 'ETB',
     payment_term_id: 3,
@@ -1787,8 +1787,8 @@ export const procurementContractsStore = ref<ProcurementContractRecord[]>([
     award_recommendation_id: null,
     parent_contract_id: null,
     entity_id: 2,
-    supplier_id: 535,
-    supplier_name: 'Mohamed Chemical & Hygiene Products',
+    supplier_id: 502,
+    supplier_name: 'Shoa Supermarket',
     supplier_contact_party_id: null,
     supplier_contact_name: 'Operations Desk',
     currency_id: 1,
@@ -1885,7 +1885,7 @@ export const supplierGuaranteesStore = ref<SupplierGuaranteeRecord[]>([
     bid_submission_number: 'BID-2026-001',
     entity_id: 2,
     supplier_id: 503,
-    supplier_name: 'Siemens Industrial Systems GmbH',
+    supplier_name: 'Siemens AG',
     currency_id: 1,
     currency_code: 'ETB',
     bank_guarantee_id: 81001,
@@ -1946,7 +1946,7 @@ export const supplierGuaranteesStore = ref<SupplierGuaranteeRecord[]>([
     bid_submission_id: null,
     entity_id: 2,
     supplier_id: 503,
-    supplier_name: 'Siemens Industrial Systems GmbH',
+    supplier_name: 'Siemens AG',
     currency_id: 3,
     currency_code: 'EUR',
     bank_guarantee_id: 81002,
@@ -2007,7 +2007,7 @@ export const supplierGuaranteesStore = ref<SupplierGuaranteeRecord[]>([
     bid_submission_id: null,
     entity_id: 2,
     supplier_id: 503,
-    supplier_name: 'Siemens Industrial Systems GmbH',
+    supplier_name: 'Siemens AG',
     currency_id: 3,
     currency_code: 'EUR',
     bank_guarantee_id: 81003,
@@ -2218,8 +2218,8 @@ export const supplierClaimsStore = ref<SupplierClaimRecord[]>([
     supplier_return_id: null,
     supplier_invoice_reference_id: null,
     entity_id: 2,
-    supplier_id: 530,
-    supplier_name: 'National Cleaning & Facility Services',
+    supplier_id: 540,
+    supplier_name: 'Queens Supermarket',
     currency_id: 1,
     currency_code: 'ETB',
     supplier_debit_note_id: null,

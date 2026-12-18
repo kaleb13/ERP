@@ -33,6 +33,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   procurementContractsStore,
   type ContractAmendmentType,
@@ -797,7 +798,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Compact Hero, Contextual Alerts & 6-Field Contract Summary -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="contract.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(contract.supplier_id, contract.supplier_name)"
+              :name="contract.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(contract.supplier_id, contract.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ contract.supplier_name }}</h1>

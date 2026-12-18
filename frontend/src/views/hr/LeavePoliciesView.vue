@@ -9,6 +9,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type SortOption } from '../../components/AppDataTable.vue';
+import ParkedDraftBanner from '../../components/ParkedDraftBanner.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -231,6 +232,7 @@ const paginatedPolicies = computed(() => {
 
     <!-- ─── VIEW 1: MINIMALIST CARDS VIEW (Figma Node 7009:113269 Default) ─── -->
     <div v-if="viewMode === 'cards'" class="cards-view-wrapper">
+      <ParkedDraftBanner />
       <div class="policy-cards-grid">
         <div 
           v-for="item in filteredPolicies" 
@@ -523,6 +525,10 @@ const paginatedPolicies = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.cards-view-wrapper :deep(.parked-draft-stack) {
+  margin-bottom: 0;
 }
 
 .policy-cards-grid {

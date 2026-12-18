@@ -35,9 +35,11 @@ import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   procurementContractsStore,
   procurementClausesStore,
@@ -1017,7 +1019,17 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
                 </div>
               </td>
               <td v-if="isContractColVisible('supplier_name')">
-                <span class="cell-tertiary-text cell-truncate">{{ c.supplier_name }}</span>
+                <div class="supplier-inline">
+                  <BaseAvatar
+                    :src="getSupplierLogoUrl(c.supplier_id, c.supplier_name)"
+                    :name="c.supplier_name"
+                    size="xs"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoUrl(c.supplier_id, c.supplier_name)"
+                  />
+                  <span class="cell-tertiary-text cell-truncate">{{ c.supplier_name }}</span>
+                </div>
               </td>
               <td v-if="isContractColVisible('contract_value')" class="td-right">
                 <span class="cell-amount-text tabular-nums">
@@ -1833,5 +1845,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
   gap: 8px;
   padding-top: 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

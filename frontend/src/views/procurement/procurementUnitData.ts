@@ -123,8 +123,8 @@ export const entityOptions = [
 ];
 
 export const governanceStatusOptions = [
-  { value: 'acceptForAll', label: 'Approved for All Entities' },
-  { value: 'acceptForThis', label: 'Approved for This Entity Only' },
+  { value: 'acceptForAll', label: 'Approved for All' },
+  { value: 'acceptForThis', label: 'Approved for This' },
   { value: 'pending', label: 'Pending Approval' },
   { value: 'reject', label: 'Rejected' }
 ];

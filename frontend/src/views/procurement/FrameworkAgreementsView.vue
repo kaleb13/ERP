@@ -20,6 +20,7 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -30,6 +31,7 @@ import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   agreementStatusOptions,
   agreementTypeOptions,
@@ -647,7 +649,17 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
               </div>
             </td>
             <td v-if="isColVisible('supplier_name')" class="cell-nowrap">
-              <span class="cell-primary">{{ fa.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(fa.supplier_id, fa.supplier_name)"
+                  :name="fa.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(fa.supplier_id, fa.supplier_name)"
+                />
+                <span class="cell-primary">{{ fa.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('agreement_type')" class="cell-nowrap">
               <BaseBadge :color="getAgreementTypeBadgeColor(fa.agreement_type)" size="sm">
@@ -933,5 +945,13 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
   .metrics-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

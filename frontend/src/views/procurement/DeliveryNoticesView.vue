@@ -19,6 +19,7 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -29,6 +30,7 @@ import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   deliveryNoticesStore,
   getNoticeStatusBadgeColor,
@@ -590,7 +592,17 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
               {{ n.purchase_order_number }}
             </td>
             <td v-if="isColVisible('supplier_name')" class="cell-nowrap">
-              <span class="cell-primary">{{ n.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(n.supplier_id, n.supplier_name)"
+                  :name="n.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(n.supplier_id, n.supplier_name)"
+                />
+                <span class="cell-primary">{{ n.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('location_name')" class="cell-nowrap">
               <span class="cell-muted">{{ n.location_name }}</span>
@@ -845,5 +857,13 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
   .metrics-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

@@ -10,6 +10,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormToggle from '../../components/FormToggle.vue';
@@ -406,33 +407,34 @@ const formatDate = (val?: string | null) => {
           </div>
 
           <div class="kpi-grid">
-            <!-- 1. BASE ALLOCATED -->
-            <div class="kpi-card">
-              <span class="kpi-label">BASE ALLOCATED</span>
-              <span class="kpi-value">{{ allocation.allocated_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Statutory grant from policy</span>
-            </div>
-
-            <!-- 2. CARRIED FORWARD -->
-            <div class="kpi-card">
-              <span class="kpi-label">CARRIED FORWARD</span>
-              <span class="kpi-value">{{ allocation.carried_forward_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Rolled over (2-yr statutory cap)</span>
-            </div>
-
-            <!-- 3. TAKEN / CONSUMED -->
-            <div class="kpi-card">
-              <span class="kpi-label">TAKEN / CONSUMED</span>
-              <span class="kpi-value">{{ allocation.taken_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Deducted by leave requests</span>
-            </div>
-
-            <!-- 4. AVAILABLE BALANCE (Brand Blue Highlight Card) -->
-            <div class="kpi-card kpi-card-brand">
-              <span class="kpi-label">AVAILABLE BALANCE</span>
-              <span class="kpi-value kpi-value-brand">{{ allocation.available_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Out of {{ allocation.total_entitled_days.toFixed(1) }}d authorized</span>
-            </div>
+            <MetricCard
+              label="Base Allocated"
+              :value="`${allocation.allocated_days.toFixed(1)} Days`"
+              subtext="Statutory grant from policy"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Carried Forward"
+              :value="`${allocation.carried_forward_days.toFixed(1)} Days`"
+              subtext="Rolled over (2-yr statutory cap)"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Taken / Consumed"
+              :value="`${allocation.taken_days.toFixed(1)} Days`"
+              subtext="Deducted by leave requests"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Available Balance"
+              :value="`${allocation.available_days.toFixed(1)} Days`"
+              :subtext="`Out of ${allocation.total_entitled_days.toFixed(1)}d authorized`"
+              :show-change="false"
+              :show-menu="false"
+            />
           </div>
         </div>
 
@@ -1432,48 +1434,20 @@ const formatDate = (val?: string | null) => {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.kpi-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.kpi-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  line-height: 18px;
-}
-
-.kpi-value {
-  font-size: var(--qmt-font-size-lg, 16px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 28px;
-}
-
-.kpi-sub {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 18px;
-}
-
-.kpi-card-brand {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border-color: var(--alias-color-border-brand, #83bff6);
-}
-
-.kpi-value-brand {
-  color: var(--alias-color-text-brand-primary, #0b529c);
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ─── 3. Sub-Table Styling (Figma Node 7009:114645 Clean Standard) ─── */

@@ -9,6 +9,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import PrintPreviewDrawer from '../../components/PrintPreviewDrawer.vue';
@@ -425,33 +426,34 @@ const handleDownloadPass = () => {
           </div>
 
           <div class="kpi-grid">
-            <!-- 1. Annual Entitled -->
-            <div class="kpi-card">
-              <span class="kpi-label">ANNUAL ENTITLED</span>
-              <span class="kpi-value">{{ currentItem.entitled_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">FY 2026/27 Accrual Quota</span>
-            </div>
-
-            <!-- 2. Taken to Date -->
-            <div class="kpi-card">
-              <span class="kpi-label">TAKEN TO DATE</span>
-              <span class="kpi-value">{{ currentItem.taken_days.toFixed(0) }} Days</span>
-              <span class="kpi-sub">Utilized absence this cycle</span>
-            </div>
-
-            <!-- 3. Currently Available -->
-            <div class="kpi-card">
-              <span class="kpi-label">CURRENTLY AVAILABLE</span>
-              <span class="kpi-value">{{ currentItem.available_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Net of 2.5d other pending</span>
-            </div>
-
-            <!-- 4. Requested Balance (Brand Blue Highlight Card) -->
-            <div class="kpi-card kpi-card-brand">
-              <span class="kpi-label">REQUESTED BALANCE</span>
-              <span class="kpi-value kpi-value-brand">{{ currentItem.requested_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Requested Leave days</span>
-            </div>
+            <MetricCard
+              label="Annual Entitled"
+              :value="`${currentItem.entitled_days.toFixed(1)} Days`"
+              subtext="FY 2026/27 Accrual Quota"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Taken to Date"
+              :value="`${currentItem.taken_days.toFixed(0)} Days`"
+              subtext="Utilized absence this cycle"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Currently Available"
+              :value="`${currentItem.available_days.toFixed(1)} Days`"
+              subtext="Net of 2.5d other pending"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Requested Balance"
+              :value="`${currentItem.requested_days.toFixed(1)} Days`"
+              subtext="Requested Leave days"
+              :show-change="false"
+              :show-menu="false"
+            />
           </div>
         </div>
 
@@ -1192,49 +1194,20 @@ const handleDownloadPass = () => {
 /* ─── 2. KPI Metrics Grid (Figma Node 7009:114587) ─── */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.kpi-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.kpi-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  line-height: 18px;
-}
-
-.kpi-value {
-  font-size: var(--qmt-font-size-lg, 16px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 28px;
-}
-
-.kpi-sub {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 18px;
-}
-
-/* Brand blue highlight card */
-.kpi-card-brand {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border-color: var(--alias-color-border-brand, #83bff6);
-}
-
-.kpi-value-brand {
-  color: var(--alias-color-text-brand-primary, #0b529c);
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ─── 3. Standalone Key Params Strip (Figma Node 7009:114608) ─── */

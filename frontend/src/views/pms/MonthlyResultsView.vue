@@ -1024,28 +1024,24 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
       <div v-if="selectedRow" class="drawer-stack">
         <!-- 3-Box Snapshot Strip -->
         <div class="summary-boxes-3">
-          <div class="summary-box">
-            <span class="kv-label">Month Score</span>
-            <span class="summary-box-val tabular-nums">
-              {{ selectedRow.score !== null ? `${selectedRow.score.toFixed(1)}%` : '—' }}
-            </span>
-          </div>
-          <div class="summary-box">
-            <span class="kv-label">Period Average</span>
-            <span class="summary-box-val tabular-nums">
-              {{
-                drawerPeriodTrend.derivedAverage !== null
-                  ? `${drawerPeriodTrend.derivedAverage.toFixed(1)}%`
-                  : '—'
-              }}
-            </span>
-          </div>
-          <div class="summary-box">
-            <span class="kv-label">Unit Rank</span>
-            <span class="summary-box-val tabular-nums">
-              {{ drawerRank ? `#${drawerRank.rank} of ${drawerRank.total}` : '—' }}
-            </span>
-          </div>
+          <MetricCard
+            label="Month Score"
+            :value="selectedRow.score !== null ? `${selectedRow.score.toFixed(1)}%` : '—'"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Period Average"
+            :value="drawerPeriodTrend.derivedAverage !== null ? `${drawerPeriodTrend.derivedAverage.toFixed(1)}%` : '—'"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Unit Rank"
+            :value="drawerRank ? `#${drawerRank.rank} of ${drawerRank.total}` : '—'"
+            :show-change="false"
+            :show-menu="false"
+          />
         </div>
 
         <!-- Inline Supervisor Confirmation or Read-Only Notice -->
@@ -1379,24 +1375,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 .summary-boxes-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.summary-box {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.summary-box-val {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  line-height: 24px;
-  color: var(--alias-color-text-secondary, #404040);
+  gap: 12px;
 }
 
 .detail-card {

@@ -28,6 +28,7 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, todayIso } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   applyPostedGrnToPo,
   evaluateReceiptTolerance,
@@ -874,7 +875,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- CARD 1: Compact Hero, Contextual Nested Alerts & 6-Field Dossier Grid -->
     <section class="detail-card">
       <div class="hero-header">
-        <BaseAvatar :name="receipt.supplier_name" size="lg" status="company" />
+        <BaseAvatar
+          :src="getSupplierLogoUrl(receipt.supplier_id, receipt.supplier_name)"
+          :name="receipt.supplier_name"
+          size="lg"
+          status="company"
+          :bordered="true"
+          :placeholder="!getSupplierLogoUrl(receipt.supplier_id, receipt.supplier_name)"
+        />
         <div class="hero-body">
           <div class="hero-title-row">
             <h1 class="hero-title">{{ receipt.supplier_name }}</h1>

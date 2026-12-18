@@ -8,6 +8,7 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -17,6 +18,7 @@ import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { formatMoney } from './purchaseRequisitionData';
 import {
   awardRecommendationsStore,
@@ -432,7 +434,17 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
                 </div>
               </td>
               <td v-if="isColVisible('supplier')">
-                <span class="cell-muted">{{ getAwardSupplierSummary(row.id) }}</span>
+                <div class="supplier-inline">
+                  <BaseAvatar
+                    :src="getSupplierLogoUrl(null, getAwardSupplierSummary(row.id))"
+                    :name="getAwardSupplierSummary(row.id)"
+                    size="xs"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoUrl(null, getAwardSupplierSummary(row.id))"
+                  />
+                  <span class="cell-muted">{{ getAwardSupplierSummary(row.id) }}</span>
+                </div>
               </td>
               <td v-if="isColVisible('award_basis')">
                 <BaseBadge :color="getAwardBasisColor(row.award_basis_lookup_value_id)" size="sm">
@@ -663,5 +675,13 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
   .filter-panel-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

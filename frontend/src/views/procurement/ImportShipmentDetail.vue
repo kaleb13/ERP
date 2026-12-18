@@ -33,6 +33,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -771,7 +772,14 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <!-- Hero Dossier Card (Contextual Alerts Nested Inside Owning Card) -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="shipment.supplier_name" size="lg" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(shipment.supplier_id, shipment.supplier_name)"
+              :name="shipment.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(shipment.supplier_id, shipment.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title tabular-nums">{{ shipment.shipment_number }}</h1>

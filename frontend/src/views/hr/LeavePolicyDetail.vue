@@ -11,6 +11,7 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import { useToast } from '../../composables/useToast';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -254,31 +255,39 @@ const simProgressionRows = computed(() => {
 
       <!-- SECTION 2: MASTER WORKSPACE CARD (White Card Container, 4 KPIs, Narrative & Flush Underline Tabs) -->
       <div class="white-card master-workspace-card">
-        <!-- Row 1: KPI Metrics Grid (20px gap, 20px padding) -->
+        <!-- Row 1: KPI Metrics Grid (20px gap) -->
         <div class="metrics-kpi-grid">
-          <div class="metric-box">
-            <span class="metric-label">ENTITLEMENT RULES</span>
-            <span class="metric-value">{{ policy.rules.length }} Rules</span>
-            <span class="metric-subtext">Configured grant formulas</span>
-          </div>
-          <div class="metric-box">
-            <div class="metric-header-row">
-              <span class="metric-label">FULLY PAID (100%)</span>
-              <BaseBadge color="success" size="sm">100%</BaseBadge>
-            </div>
-            <span class="metric-value">{{ policy.rules.filter(r => r.pay_percent === 100).length }} Types</span>
-            <span class="metric-subtext">Basic salary protection</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">STATUTORY CAP</span>
-            <span class="metric-value">30.0 Days</span>
-            <span class="metric-subtext">Annual legal maximum</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">MAX ROLLOVER</span>
-            <span class="metric-value">10.0 Days</span>
-            <span class="metric-subtext">2-year statutory rollover</span>
-          </div>
+          <MetricCard
+            label="Entitlement Rules"
+            :value="`${policy.rules.length} Rules`"
+            subtext="Configured grant formulas"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Fully Paid (100%)"
+            :value="`${policy.rules.filter(r => r.pay_percent === 100).length} Types`"
+            :show-change="true"
+            change="100%"
+            direction="None"
+            sentiment="Positive"
+            comparison="basic salary protection"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Statutory Cap"
+            value="30.0 Days"
+            subtext="Annual legal maximum"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Max Rollover"
+            value="10.0 Days"
+            subtext="2-year statutory rollover"
+            :show-change="false"
+            :show-menu="false"
+          />
         </div>
 
         <!-- Row 2: Explanatory Narrative with Inline Action Link (The ONLY edit trigger) -->
@@ -938,53 +947,23 @@ const simProgressionRows = computed(() => {
   gap: 20px;
 }
 
-/* KPI 4-Card Grid (Figma 4965:57281: 20px gap, 20px padding) */
+/* KPI 4-Card Grid (Figma 4965:57281: 20px gap) */
 .metrics-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
 @media (max-width: 1024px) {
   .metrics-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.metric-box {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.metric-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.metric-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.metric-value {
-  font-size: var(--qmt-font-size-2xl, 21px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 32px;
-}
-
-.metric-subtext {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
+@media (max-width: 640px) {
+  .metrics-kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Workspace Narrative Row with Inline Link (The ONLY edit trigger) */

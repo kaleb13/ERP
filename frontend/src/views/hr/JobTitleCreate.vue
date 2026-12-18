@@ -48,8 +48,8 @@ const entityOptions = [
 ];
 
 const statusOptions = [
-  { label: 'Approved for All Entities (acceptForAll)', value: 'acceptForAll' },
-  { label: 'Approved for This Entity Only (acceptForThis)', value: 'acceptForThis' },
+  { label: 'Approved for All (acceptForAll)', value: 'acceptForAll' },
+  { label: 'Approved for This (acceptForThis)', value: 'acceptForThis' },
   { label: 'Pending Approval (pending)', value: 'pending' }
 ];
 

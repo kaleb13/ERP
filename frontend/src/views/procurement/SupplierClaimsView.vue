@@ -31,9 +31,11 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierClaimsStore,
   type SupplierClaimRecord,
@@ -718,7 +720,17 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
               </div>
             </td>
             <td v-if="isColVisible('supplier_name')">
-              <span class="cell-tertiary-text cell-truncate">{{ c.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(c.supplier_id, c.supplier_name)"
+                  :name="c.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(c.supplier_id, c.supplier_name)"
+                />
+                <span class="cell-tertiary-text cell-truncate">{{ c.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('claim_type')">
               <span class="cell-tertiary-text">{{ formatClaimTypeLabel(c.claim_type) }}</span>
@@ -1149,5 +1161,13 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

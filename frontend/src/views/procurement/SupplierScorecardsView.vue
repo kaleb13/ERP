@@ -8,6 +8,7 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -17,6 +18,7 @@ import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierScorecardsStore,
   type SupplierScorecardRecord,
@@ -335,7 +337,14 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
             <td>
               <div class="name-cell-content">
-
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(row.supplier_id, getPerformanceSupplierLabel(row.supplier_id))"
+                  :name="getPerformanceSupplierLabel(row.supplier_id)"
+                  size="sm"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(row.supplier_id, getPerformanceSupplierLabel(row.supplier_id))"
+                />
                 <div class="cell-stack">
                   <span class="cell-primary">{{ getPerformanceSupplierLabel(row.supplier_id) }}</span>
                   <span class="cell-sub">{{ row.scorecard_number }}</span>

@@ -8,6 +8,7 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -26,6 +27,7 @@ import {
   incotermOptions,
   getRfqById,
   getSupplierForRfqSupplier,
+  getSupplierLogoForRfqSupplier,
   getQuotationStatusLabel,
   getQuotationStatusColor,
   getIncotermLabel,
@@ -398,7 +400,14 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
               <td>
                 <div class="name-cell-content">
-
+                  <BaseAvatar
+                    :src="getSupplierLogoForRfqSupplier(row.rfq_supplier_id)"
+                    :name="getSupplierForRfqSupplier(row.rfq_supplier_id)"
+                    size="sm"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoForRfqSupplier(row.rfq_supplier_id)"
+                  />
                   <div class="cell-stack">
                     <span class="cell-primary">{{ row.quotation_number }}</span>
                     <span class="cell-sub">{{ getSupplierForRfqSupplier(row.rfq_supplier_id) }}</span>

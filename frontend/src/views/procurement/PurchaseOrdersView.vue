@@ -13,12 +13,14 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   purchaseOrdersStore,
   purchaseOrderStatusOptions,
@@ -661,7 +663,17 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
               </div>
             </td>
             <td v-if="isColVisible('supplier_name')">
-              <span class="cell-secondary-text cell-truncate">{{ po.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(po.supplier_id, po.supplier_name)"
+                  :name="po.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(po.supplier_id, po.supplier_name)"
+                />
+                <span class="cell-secondary-text cell-truncate">{{ po.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('order_date')">
               <span class="tertiary-plain-text">{{ formatDisplayDate(po.order_date) }}</span>
@@ -996,5 +1008,13 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
   .filter-panel-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

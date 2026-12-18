@@ -25,6 +25,7 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   computeAgreementUtilization,
   formatCurrency,
@@ -739,7 +740,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Compact Hero, Utilization Strip, Alerts & Commercial Summary -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="agreement.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(agreement.supplier_id, agreement.supplier_name)"
+              :name="agreement.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(agreement.supplier_id, agreement.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ agreement.title }}</h1>

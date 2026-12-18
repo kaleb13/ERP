@@ -16,12 +16,15 @@ import ApprovalWorkflowRail, {
   type ApprovalStatusSummary
 } from '../../components/ApprovalWorkflowRail.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import StarRating from '../../components/StarRating.vue';
 import ImprovementActionCreateDrawer from './ImprovementActionCreateDrawer.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { getEntityLabel } from './purchaseRequisitionData';
 import {
   supplierImprovementActionsStore,
@@ -54,6 +57,12 @@ const lines = computed(() => getScorecardLines(scId.value));
 const kpiGroup = computed(() => (scorecard.value ? getKpiGroupById(scorecard.value.supplier_kpi_group_id) : null));
 const band = computed(() => (scorecard.value ? getRatingBandById(scorecard.value.supplier_rating_band_id) : null));
 const status = computed<ScorecardStatus>(() => scorecard.value?.scorecard_status_lookup_value_id ?? 'draft');
+const scorecardStars = computed(() => {
+  const s = Number(scorecard.value?.overall_score || 0);
+  return s <= 0 ? 0 : Math.max(0.5, Math.min(5, Math.round((s / 20) * 2) / 2));
+});
+const getWeightedScore = (score: number, weightPercent: number) =>
+  Number(((Math.min(100, Math.max(0, Number(score || 0))) * Number(weightPercent || 0)) / 100).toFixed(1));
 
 const linkedActions = computed(() =>
   supplierImprovementActionsStore.value.filter((a) => a.supplier_scorecard_id === scId.value)
@@ -283,25 +292,41 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       <div class="dossier-column">
         <!-- Card 1: Compact Hero Card -->
         <div class="detail-card hero-card">
-          <div class="hero-identity">
-            <h2 class="hero-title">{{ getPerformanceSupplierLabel(scorecard.supplier_id) }}</h2>
-            <span class="hero-meta">
-              {{ scorecard.scorecard_number }} ·
-              {{ getPeriodTypeLabel(scorecard.period_type_lookup_value_id) }} ·
-              {{ formatDisplayDateRange(scorecard.evaluation_period_start, scorecard.evaluation_period_end) }}
-            </span>
+          <div class="hero-identity-row">
+            <BaseAvatar
+              :src="getSupplierLogoUrl(scorecard.supplier_id, getPerformanceSupplierLabel(scorecard.supplier_id))"
+              :name="getPerformanceSupplierLabel(scorecard.supplier_id)"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(scorecard.supplier_id, getPerformanceSupplierLabel(scorecard.supplier_id))"
+            />
+            <div class="hero-identity">
+              <h2 class="hero-title">{{ getPerformanceSupplierLabel(scorecard.supplier_id) }}</h2>
+              <span class="hero-meta">
+                {{ scorecard.scorecard_number }} ·
+                {{ getPeriodTypeLabel(scorecard.period_type_lookup_value_id) }} ·
+                {{ formatDisplayDateRange(scorecard.evaluation_period_start, scorecard.evaluation_period_end) }}
+              </span>
+              <div class="hero-rating-inline">
+                <StarRating
+                  :model-value="scorecardStars"
+                  :size="16"
+                  :interactive="false"
+                  :allow-half="true"
+                  :aria-label="`Scorecard rating ${scorecard.overall_score.toFixed(1)} out of 100`"
+                />
+                <BaseBadge :color="getScorecardGradeColor(band?.grade_lookup_value_id ?? 'satisfactory')" size="sm">
+                  {{ getScorecardGradeLabel(band?.grade_lookup_value_id ?? 'satisfactory') }}
+                </BaseBadge>
+              </div>
+            </div>
           </div>
 
           <div class="hero-right">
             <div class="hero-meta-grid">
               <div class="meta-pair">
-                <span class="meta-label">Grade</span>
-                <BaseBadge :color="getScorecardGradeColor(band?.grade_lookup_value_id ?? 'satisfactory')" size="sm">
-                  {{ getScorecardGradeLabel(band?.grade_lookup_value_id ?? 'satisfactory') }}
-                </BaseBadge>
-              </div>
-              <div class="meta-pair">
-                <span class="meta-label">Score</span>
+                <span class="meta-label">Final Score</span>
                 <span class="meta-value meta-value-accent">{{ scorecard.overall_score.toFixed(1) }} / 100</span>
               </div>
               <div class="meta-pair">
@@ -377,6 +402,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <th class="th-right">Weight</th>
                 <th class="th-right">Measured</th>
                 <th class="th-right">Score</th>
+                <th class="th-right">Weighted Score</th>
                 <th>Note</th>
               </tr>
             </thead>
@@ -404,6 +430,11 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   </span>
                 </td>
                 <td class="td-right"><span class="numeric-cell">{{ l.score.toFixed(1) }}</span></td>
+                <td class="td-right">
+                  <span class="numeric-cell numeric-cell--weighted">
+                    {{ getWeightedScore(l.score, getKpiGroupLineById(l.supplier_kpi_group_line_id)?.weight_percent ?? 0).toFixed(1) }}%
+                  </span>
+                </td>
                 <td>
                   <span class="cell-muted">{{ l.comment || (l.evaluator_employee_id ? getPerformanceEmployeeLabel(l.evaluator_employee_id) : '—') }}</span>
                 </td>
@@ -553,9 +584,11 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .empty-title { margin: 0; font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .empty-sub { margin: 6px 0 0; font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-tertiary, #737373); }
 .hero-card { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero-identity-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .hero-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hero-title { margin: 0; font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .hero-meta { font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-tertiary, #737373); }
+.hero-rating-inline { display: flex; align-items: center; gap: 10px; margin-top: 2px; flex-wrap: wrap; }
 .hero-right { display: flex; align-items: center; gap: 16px; }
 .hero-meta-grid { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .meta-pair { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
@@ -583,6 +616,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .cell-sub { font-size: var(--qmt-font-size-xs, 11px); color: var(--alias-color-text-tertiary, #737373); }
 .cell-muted { color: var(--alias-color-text-secondary, #404040); }
 .numeric-cell { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--alias-color-text-secondary, #404040); }
+.numeric-cell--weighted { font-weight: 600; color: var(--alias-color-text-brand-primary, #0b529c); }
 .card-accordion-header { padding: 16px 24px; display: flex; align-items: center; justify-content: flex-start; gap: 4px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); transition: background-color 0.15s ease; }
 .card-accordion-header:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .card-accordion-header.is-collapsed { border-bottom: none; }

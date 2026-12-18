@@ -32,6 +32,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, todayIso } from '../../utils/dateFormat';
 import { procurementCategoriesStore } from './procurementCategoryData';
@@ -1345,7 +1346,14 @@ function handleConfirmCancel() {
         <!-- CARD 1: Compact Hero, Alerts & Commercial Summary -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="order.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(order.supplier_id, order.supplier_name)"
+              :name="order.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(order.supplier_id, order.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ order.supplier_name }}</h1>

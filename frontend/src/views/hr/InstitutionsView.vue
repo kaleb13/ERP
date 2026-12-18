@@ -107,7 +107,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -128,7 +128,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -149,7 +149,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -170,7 +170,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -191,7 +191,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -212,7 +212,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -233,7 +233,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   },
   {
@@ -254,7 +254,7 @@ const institutions = ref<InstitutionRecord[]>([
     entity_name: 'Platform Standard',
     is_system: true,
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     state: 'active'
   }
 ]);
@@ -280,8 +280,8 @@ const countryOptions = [
 ];
 
 const governanceStatusOptions = [
-  { value: 'acceptForAll', label: 'Approved for All Entities (acceptForAll)' },
-  { value: 'acceptForThis', label: 'Approved for This Entity Only (acceptForThis)' },
+  { value: 'acceptForAll', label: 'Approved for All (acceptForAll)' },
+  { value: 'acceptForThis', label: 'Approved for This (acceptForThis)' },
   { value: 'pending', label: 'Pending Verification (pending)' },
   { value: 'reject', label: 'Rejected (reject)' }
 ];
@@ -459,7 +459,7 @@ const handleSaveQuickCreate = () => {
       target.entity_id = quickForm.value.entity_id === 0 ? null : quickForm.value.entity_id;
       target.entity_name = entityObj ? entityObj.label : 'Platform Standard';
       target.status = quickForm.value.status;
-      target.status_label = statusObj ? statusObj.label : 'Approved for All Entities';
+      target.status_label = statusObj ? statusObj.label : 'Approved for All';
       showToast(`Institution "${target.name}" updated successfully.`);
     }
   } else {
@@ -483,7 +483,7 @@ const handleSaveQuickCreate = () => {
       entity_name: entityObj ? entityObj.label : 'Platform Standard',
       is_system: false,
       status: quickForm.value.status,
-      status_label: statusObj ? statusObj.label : 'Approved for All Entities',
+      status_label: statusObj ? statusObj.label : 'Approved for All',
       state: 'active'
     });
     showToast(`Institution "${quickForm.value.name.trim()}" registered successfully.`);

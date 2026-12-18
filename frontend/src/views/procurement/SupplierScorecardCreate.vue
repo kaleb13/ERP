@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Award, ListChecks, MoreVertical, FileText, ChevronDown, ChevronRight, RefreshCw } from 'lucide-vue-next';
+import { Award, ListChecks, MoreVertical, FileText, ChevronDown, ChevronRight, RefreshCw, Link2 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -15,6 +15,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -22,6 +23,7 @@ import { entityOptions } from './purchaseRequisitionData';
 import {
   supplierScorecardsStore,
   supplierScorecardLinesStore,
+  supplierKpiGroupsStore,
   performanceActivityLogsStore,
   scorecardPeriodTypeOptions,
   performanceSupplierOptions,
@@ -38,8 +40,8 @@ import {
   formatKpiThresholdValue,
   computeKpiScoreFromMeasured,
   describeKpiRule,
-  getDefaultKpiGroup,
-  getSupplierAssignedKpiGroup,
+  getExplicitSupplierKpiGroup,
+  setSupplierKpiGroup,
   resolveRatingBandForScore,
   getScorecardGradeLabel,
   generateScorecardNumber
@@ -66,12 +68,11 @@ const isRecommendationOpen = ref(false);
 const initialSupplierId = existing.value?.supplier_id ?? (route.query.supplierId ? String(route.query.supplierId) : '');
 const initialGroup =
   (existing.value ? getKpiGroupById(existing.value.supplier_kpi_group_id) : null) ??
-  (initialSupplierId ? getSupplierAssignedKpiGroup(initialSupplierId) : null) ??
-  getDefaultKpiGroup();
+  (initialSupplierId ? getExplicitSupplierKpiGroup(initialSupplierId) : null);
 
 const form = ref({
   supplier_id: initialSupplierId,
-  supplier_kpi_group_id: initialGroup?.id ?? 1,
+  supplier_kpi_group_id: initialGroup?.id ?? (0 as number),
   entity_id: existing.value?.entity_id ?? 'ENT-SA',
   period_type_lookup_value_id: (existing.value?.period_type_lookup_value_id ?? 'quarterly') as ScorecardPeriodType,
   procurement_category_id: existing.value?.procurement_category_id ?? '',
@@ -81,13 +82,42 @@ const form = ref({
   recommendation: existing.value?.recommendation ?? ''
 });
 
-const activeKpiGroup = computed(
-  () => getKpiGroupById(form.value.supplier_kpi_group_id) ?? getDefaultKpiGroup()
+const activeKpiGroup = computed(() =>
+  form.value.supplier_kpi_group_id ? getKpiGroupById(form.value.supplier_kpi_group_id) : null
 );
 
-const activeGroupLines = computed(() =>
-  activeKpiGroup.value ? getKpiGroupLines(activeKpiGroup.value.id) : []
+const showLinkKpiModal = ref(false);
+const selectedLinkGroupId = ref<string>('');
+const linkGroupOptions = computed(() =>
+  supplierKpiGroupsStore.value
+    .filter((g) => g.state === 'active')
+    .map((g) => ({
+      value: String(g.id),
+      label: `${g.code} — ${g.name}`
+    }))
 );
+
+const openLinkKpiModal = () => {
+  selectedLinkGroupId.value = linkGroupOptions.value[0]?.value ?? '';
+  showLinkKpiModal.value = true;
+};
+
+const confirmLinkKpiGroup = () => {
+  const gid = Number(selectedLinkGroupId.value);
+  if (!gid) {
+    toast.error('Select a KPI group to link.');
+    return;
+  }
+  if (form.value.supplier_id) {
+    setSupplierKpiGroup(form.value.supplier_id, gid);
+  }
+  form.value.supplier_kpi_group_id = gid;
+  lineRows.value = buildLinesFromGroup(gid);
+  syncMeasuredTracker(lineRows.value);
+  showLinkKpiModal.value = false;
+  const grp = getKpiGroupById(gid);
+  toast.success(`Linked ${grp?.name ?? 'KPI Group'} and imported ${lineRows.value.length} KPI lines (100%).`);
+};
 
 interface ScorecardLineDraft {
   id: number;
@@ -99,12 +129,40 @@ interface ScorecardLineDraft {
   comment: string;
 }
 
-const formatTargetDisplay = (lineId: number): string => {
+const getCrit = (row: ScorecardLineDraft) => getKpiGroupLineById(Number(row.supplier_kpi_group_line_id));
+
+const isManualLine = (row: ScorecardLineDraft): boolean =>
+  getCrit(row)?.source_lookup_value_id === 'manual';
+
+const isScoreReadOnly = (row: ScorecardLineDraft): boolean => {
+  const crit = getCrit(row);
+  if (!crit) return true;
+  if (crit.source_lookup_value_id !== 'manual') return true;
+  // Manual KPI becomes auto-calculated when a 1–5 Measured Value is supplied; blank allows direct 0–100 score
+  return String(row.measured_value ?? '').trim() !== '';
+};
+
+const getTargetBoundsDisplay = (lineId: number): { target: string; floor: string | null; directionNote: string } => {
   const crit = getKpiGroupLineById(lineId);
-  if (!crit || crit.target_value === null) return '—';
+  if (!crit || crit.target_value === null) {
+    return { target: '—', floor: null, directionNote: 'No threshold configured' };
+  }
+  const meta = getCriterionSourceMeta(crit.source_lookup_value_id);
   const targetStr = formatKpiThresholdValue(crit.target_value, crit.source_lookup_value_id);
-  const floorStr = crit.floor_value !== null ? formatKpiThresholdValue(crit.floor_value, crit.source_lookup_value_id) : null;
-  return floorStr !== null ? `${targetStr} (Floor ${floorStr})` : targetStr;
+  const floorStr =
+    crit.floor_value !== null ? formatKpiThresholdValue(crit.floor_value, crit.source_lookup_value_id) : null;
+  const directionNote =
+    crit.source_lookup_value_id === 'manual'
+      ? '1–5 or 0–100'
+      : meta.direction === 'lower_better'
+      ? 'Lower is better'
+      : 'Higher is better';
+  return { target: targetStr, floor: floorStr, directionNote };
+};
+
+const formatTargetDisplay = (lineId: number): string => {
+  const info = getTargetBoundsDisplay(lineId);
+  return info.floor !== null ? `${info.target} → ${info.floor}` : info.target;
 };
 
 const getScorecardLineHint = (lineId: string | number): string => {
@@ -113,8 +171,15 @@ const getScorecardLineHint = (lineId: string | number): string => {
   return describeKpiRule(crit.source_lookup_value_id, crit.target_value, crit.floor_value);
 };
 
+const getWeightedContribution = (row: ScorecardLineDraft): number => {
+  const crit = getCrit(row);
+  if (!crit) return 0;
+  const s = Math.min(100, Math.max(0, Number(row.score || 0)));
+  return Number(((s * crit.weight_percent) / 100).toFixed(1));
+};
+
 const syncScoreFromMeasuredValue = (row: ScorecardLineDraft) => {
-  const crit = getKpiGroupLineById(Number(row.supplier_kpi_group_line_id));
+  const crit = getCrit(row);
   if (!crit) return;
   const trimmed = String(row.measured_value ?? '').trim();
   if (!trimmed || Number.isNaN(Number(trimmed))) return;
@@ -125,20 +190,21 @@ const syncScoreFromMeasuredValue = (row: ScorecardLineDraft) => {
 };
 
 const isBelowFloor = (row: ScorecardLineDraft): boolean => {
-  const crit = getKpiGroupLineById(Number(row.supplier_kpi_group_line_id));
+  const crit = getCrit(row);
   if (!crit || crit.floor_value === null) return false;
-  const val = row.measured_value.trim() !== '' && !Number.isNaN(Number(row.measured_value))
-    ? Number(row.measured_value)
-    : Number(row.score);
-  // For price_variance / claims, lower is better (target < floor); otherwise higher is better (value < floor = breach)
+  const trimmed = String(row.measured_value ?? '').trim();
+  if (!trimmed || Number.isNaN(Number(trimmed))) return false;
+  const val = Number(trimmed);
+  // For price_variance / claims, lower is better (floor > target); otherwise higher is better (value < floor = breach)
   if (crit.target_value !== null && crit.floor_value > crit.target_value) {
     return val > crit.floor_value;
   }
   return val < crit.floor_value;
 };
 
-const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] =>
-  getKpiGroupLines(groupId).map((l, idx) => {
+const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] => {
+  if (!groupId) return [];
+  return getKpiGroupLines(groupId).map((l, idx) => {
     const initialMeasured = l.source_lookup_value_id === 'manual' ? '' : String(l.target_value ?? 85);
     const derived =
       initialMeasured !== '' && !Number.isNaN(Number(initialMeasured))
@@ -154,6 +220,7 @@ const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] =>
       comment: ''
     };
   });
+};
 
 const seedDefaultLines = (): ScorecardLineDraft[] => {
   if (editId.value) {
@@ -167,7 +234,7 @@ const seedDefaultLines = (): ScorecardLineDraft[] => {
       comment: l.comment
     }));
   }
-  return buildLinesFromGroup(form.value.supplier_kpi_group_id);
+  return form.value.supplier_kpi_group_id ? buildLinesFromGroup(form.value.supplier_kpi_group_id) : [];
 };
 
 const lineRows = ref<ScorecardLineDraft[]>(seedDefaultLines());
@@ -176,19 +243,24 @@ const lineRows = ref<ScorecardLineDraft[]>(seedDefaultLines());
 watch(
   () => form.value.supplier_id,
   (newSupplierId) => {
-    if (isEditMode.value || !newSupplierId) return;
-    const assigned = getSupplierAssignedKpiGroup(newSupplierId);
-    if (!assigned) return;
+    if (isEditMode.value) return;
+    if (!newSupplierId) {
+      form.value.supplier_kpi_group_id = 0;
+      lineRows.value = [];
+      syncMeasuredTracker([]);
+      return;
+    }
+    const assigned = getExplicitSupplierKpiGroup(newSupplierId);
+    if (!assigned) {
+      form.value.supplier_kpi_group_id = 0;
+      lineRows.value = [];
+      syncMeasuredTracker([]);
+      return;
+    }
     form.value.supplier_kpi_group_id = assigned.id;
     lineRows.value = buildLinesFromGroup(assigned.id);
+    syncMeasuredTracker(lineRows.value);
   }
-);
-
-const criterionSelectOptions = computed(() =>
-  activeGroupLines.value.map((l) => ({
-    value: String(l.id),
-    label: `${l.code} — ${l.name} (${l.weight_percent}%)`
-  }))
 );
 
 const evaluatorOptions = [
@@ -279,38 +351,59 @@ const handleAutoCalculateKpis = () => {
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'supplier_kpi_group_line_id',
-    label: 'KPI Criterion (Group-Locked)',
-    type: 'select',
-    options: criterionSelectOptions.value,
-    unique: true,
-    placeholder: 'Select Group KPI',
-    searchable: true,
+    label: 'KPI Criterion',
+    type: 'custom',
+    width: '260px',
     minWidth: '240px'
   },
   {
     key: 'target_display',
-    label: 'Target',
-    type: 'readonly',
-    tooltipTitle: 'Target & Floor Threshold',
-    tooltipDesc: 'Compare the measured value against the KPI target. Red values indicate performance has fallen below the floor threshold.',
+    label: 'Target & Floor',
+    type: 'custom',
+    tooltipTitle: 'Target vs Floor',
+    tooltipDesc:
+      'Target → Floor numeric bounds (100 pts at target, 0 pts at floor).',
+    width: '155px',
     minWidth: '145px'
   },
   {
     key: 'measured_value',
     label: 'Measured Value',
     type: 'custom',
-    tooltipTitle: 'Below-Floor Highlight',
-    tooltipDesc: 'Values shown in red have breached the KPI floor threshold and may require corrective action.',
-    minWidth: '140px'
+    tooltipTitle: 'Rate & Measured Value Meanings',
+    tooltipDesc:
+      'Period metric: % for OTD/Quality/Lead Time/Price Variance, count for Claims, or 1–5 for Manual KPIs. Red = floor breach (0 pts).',
+    width: '115px',
+    minWidth: '110px'
   },
-  { key: 'score', label: 'Score (0–100)', type: 'number', min: 0, max: 100, step: 0.5, minWidth: '125px' },
+  {
+    key: 'score',
+    label: 'Score (0–100)',
+    type: 'custom',
+    tooltipTitle: 'Derived vs Manual Scoring',
+    tooltipDesc:
+      'System-derived KPIs calculate Score (0–100) automatically from Measured Value. Manual KPIs allow direct 0–100 entry when Measured Value is blank.',
+    width: '125px',
+    minWidth: '115px'
+  },
+  {
+    key: 'weighted_score',
+    label: 'Weighted Score',
+    type: 'custom',
+    tooltipTitle: 'Actual Weighted Contribution',
+    tooltipDesc: 'Calculated as (Score × KPI Weight %) ÷ 100. The sum across all lines equals the Scorecard Result.',
+    width: '130px',
+    minWidth: '125px'
+  },
   {
     key: 'evaluator_employee_id',
     label: 'Evaluator',
     type: 'select',
     options: evaluatorOptions,
-    placeholder: 'Select Evaluator',
-    minWidth: '175px'
+    placeholder: 'Derived (System)',
+    disabled: (row) => !isManualLine(row as ScorecardLineDraft),
+    width: '170px',
+    minWidth: '160px'
   }
 ]);
 
@@ -480,10 +573,9 @@ const persistScorecard = (targetStatus: ScorecardStatus) => {
 };
 
 const clearForm = () => {
-  const defaultGrp = getDefaultKpiGroup();
   form.value = {
     supplier_id: '',
-    supplier_kpi_group_id: defaultGrp?.id ?? 1,
+    supplier_kpi_group_id: 0,
     entity_id: 'ENT-SA',
     period_type_lookup_value_id: 'quarterly',
     procurement_category_id: '',
@@ -492,7 +584,8 @@ const clearForm = () => {
     review_note: '',
     recommendation: ''
   };
-  lineRows.value = buildLinesFromGroup(form.value.supplier_kpi_group_id);
+  lineRows.value = [];
+  syncMeasuredTracker([]);
   errors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -582,14 +675,6 @@ const topMoreMenu: DropdownMenuItem[] = [
             required
           />
         </div>
-
-        <BaseAlert
-          v-if="resolvedBand.requires_improvement_action"
-          type="subtle"
-          status="warning"
-          title="Improvement Action Triggered by Rating Band"
-          :description="`The resolved band '${getScorecardGradeLabel(resolvedBand.grade_lookup_value_id)}' requires opening a formal Supplier Improvement Action upon approval.`"
-        />
       </div>
 
       <!-- Collapsible Review Note Accordion -->
@@ -621,81 +706,166 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div v-else-if="activeTab === 'lines'" class="subtable-card">
       <div class="subtable-header-row">
         <div class="subtable-heading">
-          <h3 class="subtable-title">KPI Lines</h3>
+          <h3 class="subtable-title">
+            KPI Lines
+            <template v-if="activeKpiGroup"> · {{ activeKpiGroup.name }}</template>
+          </h3>
           <p class="subtable-subtitle">
-            Auto-calculate system KPIs from ERP transactions or record and override scores (0–100) manually.
+            Imported 100% KPI criteria from the supplier’s assigned KPI group. Enter or auto-calculate measured values to compute weighted scores.
           </p>
         </div>
         <div class="subtable-header-actions">
-          <div class="subtable-stat-outline">
-            <span class="subtable-stat-label">Total Weight</span>
-            <span class="subtable-stat-value tabular-nums">{{ totalCriteriaWeight }}%</span>
-          </div>
-          <AppButton variant="secondary-gray" size="sm" @click="handleAutoCalculateKpis">
+          <AppButton
+            v-if="lineRows.length > 0"
+            variant="secondary-gray"
+            size="sm"
+            @click="handleAutoCalculateKpis"
+          >
             <template #icon-left><RefreshCw :size="14" /></template>
-            Auto-Calculate KPIs
+            Auto
           </AppButton>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Actual Score</span>
+            <span class="subtable-stat-value tabular-nums">{{ computedOverallScore.toFixed(1) }} / 100%</span>
+          </div>
         </div>
       </div>
 
       <BaseAlert
+        v-if="lineRows.length > 0 && resolvedBand.requires_improvement_action"
         type="subtle"
-        :status="totalCriteriaWeight === 100 ? 'info' : 'warning'"
-        :title="
-          totalCriteriaWeight === 100
-            ? `${activeKpiGroup?.name ?? 'KPI Group'} — Weights Verified (100%)`
-            : `${activeKpiGroup?.name ?? 'KPI Group'} — Missing KPI Weight (${totalCriteriaWeight}% / 100%)`
-        "
-        :description="
-          totalCriteriaWeight === 100
-            ? 'Lines are locked to this supplier’s assigned KPI group. Use Auto-Calculate KPIs to pull ERP metrics — or enter and override any score manually.'
-            : 'Include every KPI line from the supplier’s assigned KPI group so total weight equals 100% before submitting.'
-        "
+        status="warning"
+        title="Improvement Action Triggered by Rating Band"
+        :description="`Overall score ${computedOverallScore.toFixed(1)} / 100 falls in '${getScorecardGradeLabel(resolvedBand.grade_lookup_value_id)}' (${resolvedBand.consequence}).`"
       >
         <template #title-badge>
-          <BaseBadge size="sm" :color="totalCriteriaWeight === 100 ? 'blue' : 'warning'">
-            {{ totalCriteriaWeight === 100 ? `${activeKpiGroup?.code ?? '100%'} · 100%` : `${totalCriteriaWeight}%` }}
+          <BaseBadge color="warning" size="sm">
+            {{ getScorecardGradeLabel(resolvedBand.grade_lookup_value_id) }}
           </BaseBadge>
-        </template>
-        <template v-if="activeKpiGroup" #button>
-          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/performance-setup')">
-            Manage KPI Groups
-          </AppButton>
         </template>
       </BaseAlert>
 
+      <!-- Empty / Unlinked KPI Group State -->
+      <div v-if="!activeKpiGroup || lineRows.length === 0" class="kpi-unlinked-box">
+        <div class="kpi-unlinked-copy">
+          <p class="kpi-unlinked-title">
+            {{ form.supplier_id ? 'No KPI Group Linked to This Supplier' : 'Select a Supplier First' }}
+          </p>
+          <p class="kpi-unlinked-sub">
+            {{
+              form.supplier_id
+                ? 'This supplier has no assigned 100% KPI Group yet. Link one now to import all weighted KPI lines.'
+                : 'Choose a supplier under Scorecard Details to auto-load their assigned 100% KPI group.'
+            }}
+          </p>
+        </div>
+        <AppButton v-if="form.supplier_id" variant="primary" size="sm" @click="openLinkKpiModal">
+          <template #icon-left><Link2 :size="14" /></template>
+          Link KPI Group
+        </AppButton>
+        <AppButton v-else variant="secondary-gray" size="sm" @click="activeTab = 'details'">
+          Go to Scorecard Details
+        </AppButton>
+      </div>
+
       <DynamicSubTable
+        v-else
         v-model="lineRows"
         :columns="lineColumns"
         entityName="KPI Line"
         entityNamePlural="KPI Lines"
-        :defaultInitialRow="true"
+        :defaultInitialRow="false"
+        :canAddRow="false"
+        :canDelete="false"
+        :canDuplicate="false"
         :newRowFactory="createDefaultLine"
       >
-        <template #cell-measured_value="{ row }">
-          <div class="cell-measured-wrap">
-            <input
-              v-model="row.measured_value"
-              type="text"
-              class="cell-measured-input"
-              :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }"
-              :title="isBelowFloor(row as ScorecardLineDraft) ? 'Below KPI floor threshold' : getScorecardLineHint(row.supplier_kpi_group_line_id)"
-              placeholder="—"
-            />
-            <span v-if="row.supplier_kpi_group_line_id" class="cell-measured-unit">
-              {{ getCriterionSourceMeta(getKpiGroupLineById(Number(row.supplier_kpi_group_line_id))?.source_lookup_value_id).unit }}
+        <template #cell-supplier_kpi_group_line_id="{ row }">
+          <div class="cell-readonly-stack">
+            <span class="cell-primary-val">
+              {{ getCrit(row as ScorecardLineDraft)?.name ?? 'KPI Line' }}
+            </span>
+            <span class="cell-sub-caption">
+              {{ getCrit(row as ScorecardLineDraft)?.code ?? '—' }} · {{ getCrit(row as ScorecardLineDraft)?.weight_percent ?? 0 }}% weight
             </span>
           </div>
         </template>
-        <template #expand-modal="{ row, getRowOptions }">
+
+        <template #cell-target_display="{ row }">
+          <div class="cell-target-stack">
+            <span class="cell-target-range">
+              <template v-if="getTargetBoundsDisplay(Number(row.supplier_kpi_group_line_id)).floor !== null">
+                {{ getTargetBoundsDisplay(Number(row.supplier_kpi_group_line_id)).target }} → {{ getTargetBoundsDisplay(Number(row.supplier_kpi_group_line_id)).floor }}
+              </template>
+              <template v-else>
+                {{ getTargetBoundsDisplay(Number(row.supplier_kpi_group_line_id)).target }}
+              </template>
+            </span>
+            <span class="cell-sub-caption">
+              {{ getTargetBoundsDisplay(Number(row.supplier_kpi_group_line_id)).directionNote }}
+            </span>
+          </div>
+        </template>
+
+        <template #cell-measured_value="{ row }">
+          <div class="cell-measured-stack">
+            <div class="cell-measured-wrap">
+              <input
+                v-model="row.measured_value"
+                type="text"
+                size="6"
+                class="cell-measured-input"
+                :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }"
+                :title="isBelowFloor(row as ScorecardLineDraft) ? 'Measured value breached floor threshold (0 pts)' : getScorecardLineHint(row.supplier_kpi_group_line_id)"
+                :placeholder="isManualLine(row as ScorecardLineDraft) ? '1–5 or —' : '—'"
+              />
+              <span v-if="row.supplier_kpi_group_line_id" class="cell-measured-unit">
+                {{ getCriterionSourceMeta(getKpiGroupLineById(Number(row.supplier_kpi_group_line_id))?.source_lookup_value_id).unit }}
+              </span>
+            </div>
+            <span v-if="isBelowFloor(row as ScorecardLineDraft)" class="cell-floor-alert">
+              Below floor · 0 pts
+            </span>
+          </div>
+        </template>
+
+        <template #cell-score="{ row }">
+          <div v-if="isScoreReadOnly(row as ScorecardLineDraft)" class="cell-readonly-stack">
+            <span class="cell-score-readonly tabular-nums" :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }">
+              {{ Number(row.score || 0).toFixed(1) }}
+            </span>
+            <span class="cell-sub-caption">Auto-calculated</span>
+          </div>
+          <input
+            v-else
+            v-model.number="row.score"
+            type="number"
+            size="6"
+            min="0"
+            max="100"
+            step="0.5"
+            class="cell-score-input tabular-nums"
+            placeholder="0–100"
+          />
+        </template>
+
+        <template #cell-weighted_score="{ row }">
+          <div class="cell-readonly-stack">
+            <span class="cell-weighted-val tabular-nums">
+              {{ getWeightedContribution(row as ScorecardLineDraft).toFixed(1) }}%
+            </span>
+            <span class="cell-sub-caption">
+              of {{ getCrit(row as ScorecardLineDraft)?.weight_percent ?? 0 }}% weight
+            </span>
+          </div>
+        </template>
+
+        <template #expand-modal="{ row }">
           <div class="modal-grid-2">
-            <FormSelect
-              v-model="row.supplier_kpi_group_line_id"
-              label="KPI Criterion (Group-Locked)"
-              placeholder="Select Group KPI"
-              :options="getRowOptions('supplier_kpi_group_line_id')"
-              searchable
-              required
+            <FormInput
+              :modelValue="`${getCrit(row as ScorecardLineDraft)?.code ?? ''} — ${getCrit(row as ScorecardLineDraft)?.name ?? ''} (${getCrit(row as ScorecardLineDraft)?.weight_percent ?? 0}%)`"
+              label="KPI Criterion"
+              disabled
             />
             <FormInput
               :modelValue="row.measured_value"
@@ -703,12 +873,27 @@ const topMoreMenu: DropdownMenuItem[] = [
               :hint="getScorecardLineHint(row.supplier_kpi_group_line_id)"
               @update:modelValue="(val) => { row.measured_value = String(val ?? ''); syncScoreFromMeasuredValue(row as ScorecardLineDraft); }"
             />
-            <FormInput v-model.number="row.score" type="number" label="Score (0 – 100)" :min="0" :max="100" required />
+            <FormInput
+              v-model.number="row.score"
+              type="number"
+              label="Score (0 – 100)"
+              :min="0"
+              :max="100"
+              :disabled="isScoreReadOnly(row as ScorecardLineDraft)"
+              :hint="isScoreReadOnly(row as ScorecardLineDraft) ? 'Auto-calculated from Measured Value vs Target & Floor.' : 'Manual KPI score (0–100).'"
+              required
+            />
+            <FormInput
+              :modelValue="`${getWeightedContribution(row as ScorecardLineDraft).toFixed(1)}% / ${getCrit(row as ScorecardLineDraft)?.weight_percent ?? 0}%`"
+              label="Weighted Score Contribution"
+              disabled
+            />
             <FormSelect
               v-model="row.evaluator_employee_id"
-              label="Evaluator (Manual / Override)"
-              placeholder="Select Evaluator"
+              label="Evaluator"
+              placeholder="Derived (System)"
               :options="evaluatorOptions"
+              :disabled="!isManualLine(row as ScorecardLineDraft)"
             />
           </div>
           <div class="modal-extra-stack">
@@ -717,6 +902,23 @@ const topMoreMenu: DropdownMenuItem[] = [
         </template>
       </DynamicSubTable>
     </div>
+
+    <QuickCreateModal
+      v-model:show="showLinkKpiModal"
+      title="Link KPI Group to Supplier"
+      width="sm"
+      saveLabel="Link & Import KPIs"
+      :showExpandButton="false"
+      @save="confirmLinkKpiGroup"
+    >
+      <FormSelect
+        v-model="selectedLinkGroupId"
+        label="KPI Group (100%)"
+        placeholder="Select KPI Group"
+        :options="linkGroupOptions"
+        required
+      />
+    </QuickCreateModal>
   </div>
 </template>
 
@@ -746,9 +948,25 @@ const topMoreMenu: DropdownMenuItem[] = [
 .card-accordion-body { padding: 20px 24px; }
 .modal-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .modal-extra-stack { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.cell-measured-stack { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 8px 14px; box-sizing: border-box; }
 .cell-measured-wrap { display: flex; align-items: center; gap: 6px; width: 100%; }
-.cell-measured-input { flex: 1; min-width: 0; border: none; background: transparent; font-size: var(--qmt-font-size-sm, 13px); font-weight: 500; color: var(--alias-color-text-secondary, #404040); padding: 4px 2px; outline: none; font-variant-numeric: tabular-nums; }
-.cell-measured-unit { font-size: var(--qmt-font-size-xs, 11px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); flex-shrink: 0; user-select: none; }
-.cell-measured-input.is-below-floor { color: var(--alias-color-text-error, #e7000b); font-weight: 600; }
+.cell-measured-input { flex: 1; width: 100%; min-width: 0; border: none; background: transparent; font-size: var(--qmt-font-size-sm, 13px); font-weight: 500; color: var(--alias-color-text-secondary, #404040); padding: 2px 0; outline: none; font-variant-numeric: tabular-nums; }
+.cell-measured-unit { font-size: var(--qmt-font-size-xs, 11px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); padding: 2px 6px; flex-shrink: 0; user-select: none; white-space: nowrap; }
+.cell-measured-input.is-below-floor,
+.cell-score-readonly.is-below-floor { color: var(--alias-color-text-error, #e7000b); font-weight: 600; }
+.cell-floor-alert { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--alias-color-text-error, #e7000b); }
+.cell-readonly-stack,
+.cell-target-stack { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; padding: 8px 14px; box-sizing: border-box; cursor: default; }
+.cell-target-range { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell-primary-val,
+.cell-score-readonly,
+.cell-weighted-val { font-size: var(--qmt-font-size-sm, 13px); line-height: 18px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.cell-weighted-val { color: var(--alias-color-text-brand-primary, #0b529c); }
+.cell-sub-caption { font-size: 11px; line-height: 14px; color: var(--alias-color-text-tertiary, #737373); }
+.cell-score-input { width: 100%; min-width: 0; min-height: 42px; box-sizing: border-box; border: none; background: transparent; font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); padding: 8px 14px; outline: none; font-variant-numeric: tabular-nums; }
+.kpi-unlinked-box { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border: 1px dashed var(--alias-color-border-primary, #d4d4d4); border-radius: 12px; background-color: var(--alias-color-background-surface-elevated, #ffffff); }
+.kpi-unlinked-copy { display: flex; flex-direction: column; gap: 4px; }
+.kpi-unlinked-title { margin: 0; font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.kpi-unlinked-sub { margin: 0; font-size: var(--qmt-font-size-xs, 11px); color: var(--alias-color-text-tertiary, #737373); }
 @media (max-width: 820px) { .form-grid-3, .modal-grid-2 { grid-template-columns: 1fr; } }
 </style>

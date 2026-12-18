@@ -27,6 +27,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierGuaranteesStore,
   getGuaranteeRemainingAmount,
@@ -445,7 +446,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Hero, Contextual Alerts & 6-Field Summary Grid -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="guarantee.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(guarantee.supplier_id, guarantee.supplier_name)"
+              :name="guarantee.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(guarantee.supplier_id, guarantee.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ guarantee.supplier_name }}</h1>

@@ -351,7 +351,7 @@ const isColVisible = (key: string) => {
     - ❌ **Forbidden**: Rendering an `Active` badge in the Status column (causes confusing collision with the State column).
     - ✅ **Mandatory**: The UI must synthesize an appropriate business domain term:
       - **Employees (`EMPLOYMENT_STATUS`)**: `active` ➔ **`In Service`** (e.g. `In Service`, `Probation`, `Suspended`, `On Leave`, `Separated`).
-      - **Governance Catalogues (`status_lookup_value_id`)**: `acceptForAll` ➔ **`Approved for All Entities`**, `acceptForThis` ➔ **`Approved for This Entity Only`**, `pending` ➔ **`Pending Approval`**.
+      - **Governance Catalogues (`status_lookup_value_id`)**: `acceptForAll` ➔ **`Approved for All`**, `acceptForThis` ➔ **`Approved for This`**, `pending` ➔ **`Pending Approval`**.
       - **Versioned Blueprints (`structure_state_lookup_value_id`)**: `active` ➔ **`Current / In Effect`**, `draft` ➔ **`Draft`**, `superseded` ➔ **`Superseded`**.
 
 ---

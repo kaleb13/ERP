@@ -24,6 +24,7 @@ import { useStatusTransitionModal } from '../../composables/useStatusTransitionM
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
@@ -34,6 +35,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { formatDisplayDate, todayIso } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   goodsInspectionsStore,
   goodsReceiptsStore,
@@ -46,6 +48,8 @@ import {
   inspectionTypeOptions,
   getInspectionResultBadgeColor,
   getInspectionStatusBadgeColor,
+  getCommitteeMandateForInspection,
+  applyApprovedInspectionToGrn,
   isChecklistInUse,
   getInspectionMeasurementById,
   formatInspectionTypeLabel,
@@ -57,6 +61,12 @@ const route = useRoute();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const formatResultLabel = (r: InspectionResult): string =>
+  r === 'passed' ? 'Passed' : r === 'conditional' ? 'Conditional' : 'Failed';
+
+const formatStatusLabel = (s: string): string =>
+  s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const inspectionStatusOptions = (['draft', 'submitted', 'approved', 'rejected', 'cancelled'] as const).map((st) => ({
   value: st,
@@ -76,7 +86,33 @@ const handleOpenInspectionStatusTransition = (insp: GoodsInspectionRecord) => {
     currentColor: getInspectionStatusBadgeColor(insp.status),
     options: inspectionStatusOptions,
     onApply: (nextStatus, reason) => {
+      if (nextStatus === 'approved' && insp.committee_id) {
+        const mandate = getCommitteeMandateForInspection(insp.committee_id);
+        const requiredQuorum = mandate?.quorum ?? 0;
+        const signedCount = (insp.attendance || []).filter(
+          (a) => a.is_present && Boolean(a.signed_at)
+        ).length;
+        if (requiredQuorum > 0 && signedCount < requiredQuorum) {
+          toast.error(
+            `Committee quorum pending (${signedCount}/${requiredQuorum} signed). Open detail page to sign attendance before approving.`
+          );
+          return;
+        }
+      }
+      const prevStatus = insp.status;
       insp.status = nextStatus as GoodsInspectionRecord['status'];
+      if (!insp.status_logs) insp.status_logs = [];
+      insp.status_logs.push({
+        id: Date.now(),
+        from_status: prevStatus,
+        to_status: insp.status,
+        changed_at: new Date().toISOString(),
+        changed_by: 'QA Approver',
+        reason: reason || `Status updated to ${formatStatusLabel(insp.status)}.`
+      });
+      if (insp.status === 'approved') {
+        applyApprovedInspectionToGrn(insp);
+      }
       toast.success(
         `${insp.inspection_number} updated to ${formatStatusLabel(insp.status)}${reason ? ` (${reason})` : ''}.`
       );
@@ -154,12 +190,6 @@ const getGrnLocationName = (grnId: number): string => {
   const grn = goodsReceiptsStore.value.find((g) => g.id === grnId);
   return grn?.location_name || '—';
 };
-
-const formatResultLabel = (r: InspectionResult): string =>
-  r === 'passed' ? 'Passed' : r === 'conditional' ? 'Conditional' : 'Failed';
-
-const formatStatusLabel = (s: string): string =>
-  s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const getNextChecklistVersion = (code: string): number => {
   const versions = inspectionChecklistsStore.value
@@ -1085,7 +1115,17 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
                 </div>
               </td>
               <td v-if="isColVisible('supplier_name')">
-                <span class="cell-tertiary-text cell-truncate">{{ insp.supplier_name }}</span>
+                <div class="supplier-inline">
+                  <BaseAvatar
+                    :src="getSupplierLogoUrl(insp.supplier_id, insp.supplier_name)"
+                    :name="insp.supplier_name"
+                    size="xs"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoUrl(insp.supplier_id, insp.supplier_name)"
+                  />
+                  <span class="cell-tertiary-text cell-truncate">{{ insp.supplier_name }}</span>
+                </div>
               </td>
               <td v-if="isColVisible('inspection_type')">
                 <span class="cell-tertiary-text">
@@ -1643,16 +1683,19 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 .erp-table thead th {
   text-align: left;
+  height: 34px;
   font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  padding: 12px 16px;
+  font-weight: var(--qmt-font-weight-semibold, 600);
+  color: var(--alias-color-text-secondary, #404040);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  padding: var(--qmt-table-head-compact-padding-y, 7px) 14px;
   white-space: nowrap;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table tbody td {
-  padding: 13px 16px;
+  height: 38px;
+  padding: 7px 14px;
   vertical-align: middle;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: var(--qmt-font-size-sm, 13px);
@@ -1675,8 +1718,8 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-.th-lead,
-.td-lead {
+.drawer-table-card .th-lead,
+.drawer-table-card .td-lead {
   padding-left: 24px !important;
 }
 
@@ -1888,5 +1931,13 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
   .kv-grid-3 {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

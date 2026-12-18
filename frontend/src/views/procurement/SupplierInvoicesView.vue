@@ -32,6 +32,7 @@ import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierInvoicesStore,
   invoiceStatusOptions,
@@ -646,7 +647,14 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
             <td v-if="isColVisible('supplier_name')">
               <div class="supplier-inline">
-                <BaseAvatar :name="row.supplier_name" size="xs" />
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(row.supplier_id, row.supplier_name)"
+                  :name="row.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(row.supplier_id, row.supplier_name)"
+                />
                 <span class="cell-tertiary-text cell-truncate">{{ row.supplier_name }}</span>
               </div>
             </td>

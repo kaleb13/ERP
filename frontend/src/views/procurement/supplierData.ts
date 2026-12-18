@@ -1012,3 +1012,67 @@ export const suppliersStore = ref<SupplierRecord[]>([
     linked_counts: { purchase_orders: 3, returns: 1, invoices: 2, contracts: 0 }
   }
 ]);
+
+const SUPPLIER_ALIAS_ID_MAP: Record<number, number> = {
+  512: 501,
+  520: 502,
+  530: 540,
+  535: 503
+};
+
+/**
+ * Resolves a live SupplierRecord (with its authoritative logo_url) by numeric ID,
+ * supplier code (e.g. 'SUP-501'), legacy alias ID, or supplier name substring.
+ */
+export function resolveSupplierRecord(
+  supplierRef?: number | string | null,
+  supplierName?: string | null
+): SupplierRecord | undefined {
+  const list = suppliersStore.value;
+  if (supplierRef !== null && supplierRef !== undefined && String(supplierRef).trim() !== '') {
+    const raw = String(supplierRef).trim();
+    const num = Number(raw);
+    if (Number.isFinite(num) && num > 0) {
+      const mapped = SUPPLIER_ALIAS_ID_MAP[num] ?? num;
+      const byId = list.find((s) => s.id === mapped || s.id === num);
+      if (byId) return byId;
+    }
+    const upper = raw.toUpperCase();
+    const byCode = list.find((s) => s.code.toUpperCase() === upper);
+    if (byCode) return byCode;
+  }
+
+  const normalizedName = (supplierName ?? (typeof supplierRef === 'string' ? supplierRef : ''))
+    .trim()
+    .toLowerCase();
+  if (!normalizedName) return undefined;
+
+  const exact = list.find(
+    (s) =>
+      s.legal_name.toLowerCase() === normalizedName ||
+      s.trade_name.toLowerCase() === normalizedName
+  );
+  if (exact) return exact;
+
+  if (normalizedName.includes('ethio telecom') || normalizedName.includes('ethiotelecom')) {
+    return list.find((s) => s.id === 501);
+  }
+  if (normalizedName.includes('shoa')) {
+    return list.find((s) => s.id === 502);
+  }
+  if (normalizedName.includes('siemens')) {
+    return list.find((s) => s.id === 503);
+  }
+  if (normalizedName.includes('queens')) {
+    return list.find((s) => s.id === 540);
+  }
+
+  return undefined;
+}
+
+export function getSupplierLogoUrl(
+  supplierRef?: number | string | null,
+  supplierName?: string | null
+): string | undefined {
+  return resolveSupplierRecord(supplierRef, supplierName)?.logo_url;
+}

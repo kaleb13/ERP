@@ -32,6 +32,7 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import ParkedDraftBanner from '../../components/ParkedDraftBanner.vue';
 import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
@@ -530,6 +531,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
     <!-- VIEW 1: SUPPLIER PORTAL CARDS VIEW (DEFAULT — Figma 10734:32445 2-Column Grid) -->
     <div v-if="viewMode === 'cards'" class="cards-view-wrapper">
+      <ParkedDraftBanner />
       <div v-if="filteredSummaries.length > 0" class="supplier-cards-grid">
         <div
           v-for="item in filteredSummaries"

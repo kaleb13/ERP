@@ -60,6 +60,7 @@ import {
   getKpiGroupLines,
   setSupplierKpiGroup,
   getDerivedSupplierRating,
+  getScorecardGradeColor,
   getImprovementStatusLabel,
   getImprovementStatusColor
 } from './supplierPerformanceData';
@@ -1091,7 +1092,10 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                 </div>
                 <template v-if="derivedRating">
                   <span class="hero-score-val">{{ Math.round(derivedRating.overall_score) }}</span>
-                  <span class="hero-score-rest">/ 100 • {{ derivedRating.gradeLabel }}</span>
+                  <span class="hero-score-rest">/ 100</span>
+                  <BaseBadge :color="getScorecardGradeColor(derivedRating.grade)" size="sm">
+                    {{ derivedRating.gradeLabel }}
+                  </BaseBadge>
                 </template>
                 <span v-else class="hero-score-rest">Not rated yet</span>
               </div>

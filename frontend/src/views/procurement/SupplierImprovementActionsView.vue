@@ -8,6 +8,7 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -17,6 +18,7 @@ import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierImprovementActionsStore,
   type SupplierImprovementActionRecord,
@@ -382,7 +384,19 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
                 </div>
               </div>
             </td>
-            <td v-if="isColVisible('supplier')"><span class="cell-muted">{{ getPerformanceSupplierLabel(row.supplier_id) }}</span></td>
+            <td v-if="isColVisible('supplier')">
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(row.supplier_id, getPerformanceSupplierLabel(row.supplier_id))"
+                  :name="getPerformanceSupplierLabel(row.supplier_id)"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(row.supplier_id, getPerformanceSupplierLabel(row.supplier_id))"
+                />
+                <span class="cell-muted">{{ getPerformanceSupplierLabel(row.supplier_id) }}</span>
+              </div>
+            </td>
             <td v-if="isColVisible('action_type')">
               <BaseBadge :color="getImprovementTypeColor(row.action_type_lookup_value_id)" size="sm">
                 {{ getImprovementTypeLabel(row.action_type_lookup_value_id) }}
@@ -465,4 +479,5 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 .btn-action-dots:hover { background-color: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 @media (max-width: 1024px) { .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .kpi-grid-4, .filter-panel-grid { grid-template-columns: 1fr; } }
+.supplier-inline { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 220px; }
 </style>

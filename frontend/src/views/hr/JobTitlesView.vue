@@ -88,7 +88,7 @@ const jobTitles = ref<JobTitleRecord[]>([
     category: 'non_management',
     category_label: 'Non-Management',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 2,
     state: 'active'
   },
@@ -106,7 +106,7 @@ const jobTitles = ref<JobTitleRecord[]>([
     category: 'non_management',
     category_label: 'Non-Management',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 4,
     state: 'active'
   },
@@ -124,7 +124,7 @@ const jobTitles = ref<JobTitleRecord[]>([
     category: 'management',
     category_label: 'Management',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 1,
     state: 'active'
   },
@@ -142,7 +142,7 @@ const jobTitles = ref<JobTitleRecord[]>([
     category: 'non_management',
     category_label: 'Non-Management',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 3,
     state: 'active'
   },
@@ -160,7 +160,7 @@ const jobTitles = ref<JobTitleRecord[]>([
     category: 'non_management',
     category_label: 'Non-Management',
     status: 'acceptForAll',
-    status_label: 'Approved for All Entities',
+    status_label: 'Approved for All',
     positions_count: 2,
     state: 'active'
   }
@@ -283,8 +283,8 @@ const handleQuickSave = () => {
   };
 
   const statusMap: Record<GovernanceStatus, string> = {
-    acceptForAll: 'Approved for All Entities',
-    acceptForThis: 'Approved for This Entity Only',
+    acceptForAll: 'Approved for All',
+    acceptForThis: 'Approved for This',
     pending: 'Pending Approval',
     reject: 'Rejected'
   };
@@ -420,7 +420,7 @@ const paginatedJobTitles = computed(() => {
             <FormSelect
               label="Status"
               v-model="filterStatus"
-              :options="['All', 'Approved for All Entities', 'Approved for This Entity Only']"
+              :options="['All', 'Approved for All', 'Approved for This']"
               clearable
               clear-value="All"
             />

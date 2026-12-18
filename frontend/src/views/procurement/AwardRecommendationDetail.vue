@@ -16,11 +16,13 @@ import ApprovalWorkflowRail, {
   type ApprovalStatusSummary
 } from '../../components/ApprovalWorkflowRail.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { getEntityLabel, getBuyerLabel, formatMoney } from './purchaseRequisitionData';
 import {
   awardRecommendationsStore,
@@ -440,16 +442,26 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               </tr>
               <tr v-for="item in resolvedLines" :key="item.line.id" class="erp-row">
                 <td>
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ item.supplierName }}</span>
-                    <button
-                      v-if="item.quotation"
-                      type="button"
-                      class="cell-link-sub"
-                      @click="router.push(`/procurement/quotations/${item.quotation.id}`)"
-                    >
-                      {{ item.quotation.quotation_number }}
-                    </button>
+                  <div class="supplier-line-row">
+                    <BaseAvatar
+                      :src="getSupplierLogoUrl(null, item.supplierName)"
+                      :name="item.supplierName"
+                      size="xs"
+                      status="company"
+                      :bordered="true"
+                      :placeholder="!getSupplierLogoUrl(null, item.supplierName)"
+                    />
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ item.supplierName }}</span>
+                      <button
+                        v-if="item.quotation"
+                        type="button"
+                        class="cell-link-sub"
+                        @click="router.push(`/procurement/quotations/${item.quotation.id}`)"
+                      >
+                        {{ item.quotation.quotation_number }}
+                      </button>
+                    </div>
                   </div>
                 </td>
                 <td><span class="cell-muted">{{ item.quotationLine?.description ?? '—' }}</span></td>
@@ -1106,5 +1118,11 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   .detail-grid-3 {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-line-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 </style>

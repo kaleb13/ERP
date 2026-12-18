@@ -24,6 +24,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   goodsInspectionsStore,
   goodsReceiptsStore,
@@ -625,7 +626,14 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
         <!-- CARD 1: Compact Hero, Contextual Alerts & 6-Field Inspection Summary -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="inspection.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(inspection.supplier_id, inspection.supplier_name)"
+              :name="inspection.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(inspection.supplier_id, inspection.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ inspection.supplier_name }}</h1>
@@ -1545,17 +1553,19 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
 
 .erp-table thead th {
   text-align: left;
+  height: 34px;
   font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  padding: 12px 16px;
+  font-weight: var(--qmt-font-weight-semibold, 600);
+  color: var(--alias-color-text-secondary, #404040);
+  padding: 7px 14px;
   white-space: nowrap;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
-  padding: 13px 16px;
+  height: 38px;
+  padding: 8px 14px;
   vertical-align: middle;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-size: var(--qmt-font-size-sm, 13px);

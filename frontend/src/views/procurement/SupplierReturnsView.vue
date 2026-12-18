@@ -28,9 +28,11 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierReturnsStore,
   type SupplierReturnRecord,
@@ -703,7 +705,17 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
               </div>
             </td>
             <td v-if="isColVisible('supplier_name')">
-              <span class="cell-tertiary-text cell-truncate">{{ rtv.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(rtv.supplier_id, rtv.supplier_name)"
+                  :name="rtv.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(rtv.supplier_id, rtv.supplier_name)"
+                />
+                <span class="cell-tertiary-text cell-truncate">{{ rtv.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('return_type')">
               <span class="cell-tertiary-text">{{ formatTypeShortLabel(rtv.return_type) }}</span>
@@ -1065,5 +1077,13 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
   margin: 0;
   font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

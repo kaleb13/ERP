@@ -27,6 +27,7 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { purchaseOrdersStore } from './purchaseOrderData';
 import {
   supplierInvoicesStore,
@@ -397,7 +398,14 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <!-- Hero Dossier Card (Contextual Alerts Nested Inside Card) -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="match.supplier_name" size="lg" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(match.supplier_id, match.supplier_name)"
+              :name="match.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(match.supplier_id, match.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title tabular-nums">{{ match.match_number }}</h1>

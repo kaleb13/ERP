@@ -24,6 +24,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   serviceAcceptancesStore,
   type ServiceAcceptanceLineRecord,
@@ -522,7 +523,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Compact Hero, Contextual Alerts & 6-Field Certification Summary -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="acceptance.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(acceptance.supplier_id, acceptance.supplier_name)"
+              :name="acceptance.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(acceptance.supplier_id, acceptance.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ acceptance.supplier_name }}</h1>

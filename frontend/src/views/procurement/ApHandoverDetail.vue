@@ -22,6 +22,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { purchaseOrdersStore } from './purchaseOrderData';
 import {
   supplierInvoicesStore,
@@ -353,7 +354,14 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <!-- Hero Dossier Card (Contextual Alerts Nested Inside Card) -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="handover.supplier_name" size="lg" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(handover.supplier_id, handover.supplier_name)"
+              :name="handover.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(handover.supplier_id, handover.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title tabular-nums">{{ handover.handover_number }}</h1>

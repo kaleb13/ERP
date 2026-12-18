@@ -6,7 +6,7 @@ import {
   currencyCatalogue,
   taxRateCatalogue
 } from './purchaseOrderData';
-import { suppliersStore } from './supplierData';
+import { suppliersStore, getSupplierLogoUrl } from './supplierData';
 import { supplierInvoicesStore } from './invoiceMatchingData';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -406,27 +406,27 @@ export interface ForeignSupplierProfile {
 
 const supplementalForeignProfiles: Record<number, ForeignSupplierProfile> = {
   801: {
-    supplier_id: 801,
-    name: 'Rational AG Commercial Kitchens (Germany)',
+    supplier_id: 503,
+    name: 'Siemens AG',
     country: 'Germany',
-    tin: 'DE-811160012',
-    vat: 'EORI-DE4491820',
+    tin: 'DE-812904411',
+    vat: 'DE812904411',
     defaultUnit: 'Foreign Procurement & Import Desk'
   },
   802: {
-    supplier_id: 802,
-    name: 'Electrolux Professional S.p.A. (Italy)',
-    country: 'Italy',
-    tin: 'IT-00072220932',
-    vat: 'EORI-IT9920144',
+    supplier_id: 503,
+    name: 'Siemens AG',
+    country: 'Germany',
+    tin: 'DE-812904411',
+    vat: 'DE812904411',
     defaultUnit: 'Foreign Procurement & Import Desk'
   },
   803: {
-    supplier_id: 803,
-    name: 'Dubai Cold-Chain Systems FZE (UAE)',
-    country: 'United Arab Emirates',
-    tin: 'AE-100442198',
-    vat: 'TRN-1004421980003',
+    supplier_id: 503,
+    name: 'Siemens AG',
+    country: 'Germany',
+    tin: 'DE-812904411',
+    vat: 'DE812904411',
     defaultUnit: 'HQ Capital & Equipment Unit'
   }
 };
@@ -439,17 +439,17 @@ export function getForeignSupplierProfile(id: number | string | null | undefined
     return {
       supplier_id: liveSup.id,
       name: liveSup.trade_name || liveSup.legal_name,
-      country: liveSup.origin === 'foreign' ? 'International' : 'Ethiopia',
+      country: liveSup.origin === 'foreign' ? 'Germany' : 'Ethiopia',
       tin: liveSup.tin || meta?.tin || '—',
       vat: liveSup.vat_registration_number || meta?.vatNumber || '—',
-      logoUrl: liveSup.logo_url || meta?.logoUrl,
+      logoUrl: liveSup.logo_url || meta?.logoUrl || getSupplierLogoUrl(liveSup.id, liveSup.legal_name),
       defaultUnit: 'Foreign Procurement & Import Desk'
     };
   }
   if (supplementalForeignProfiles[num]) {
     return {
       ...supplementalForeignProfiles[num],
-      logoUrl: meta?.logoUrl
+      logoUrl: getSupplierLogoUrl(supplementalForeignProfiles[num].supplier_id, supplementalForeignProfiles[num].name) || meta?.logoUrl
     };
   }
   return {
@@ -458,7 +458,7 @@ export function getForeignSupplierProfile(id: number | string | null | undefined
     country: 'International',
     tin: meta?.tin || '—',
     vat: meta?.vatNumber || '—',
-    logoUrl: meta?.logoUrl,
+    logoUrl: getSupplierLogoUrl(num, meta?.name) || meta?.logoUrl,
     defaultUnit: 'Foreign Procurement & Import Desk'
   };
 }
@@ -514,9 +514,9 @@ const seedForeignPoFallback: UpstreamForeignPo[] = [
   {
     purchase_order_id: 501,
     purchase_order_number: 'PO-2026-501',
-    label: 'PO-2026-501 — Rational AG Commercial Kitchens (USD 14,200.00 FOB)',
-    supplier_id: 801,
-    supplier_name: 'Rational AG Commercial Kitchens (Germany)',
+    label: 'PO-2026-501 — Siemens AG (USD 14,200.00 FOB)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     currency_id: 2,
     currency_code: 'USD',
     incoterm: 'fob',
@@ -528,9 +528,9 @@ const seedForeignPoFallback: UpstreamForeignPo[] = [
   {
     purchase_order_id: 562,
     purchase_order_number: 'PO-2026-562',
-    label: 'PO-2026-562 — Electrolux Professional S.p.A. (USD 3,650.00 CIF)',
-    supplier_id: 802,
-    supplier_name: 'Electrolux Professional S.p.A. (Italy)',
+    label: 'PO-2026-562 — Siemens AG (USD 3,650.00 CIF)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     currency_id: 2,
     currency_code: 'USD',
     incoterm: 'cif',
@@ -542,9 +542,9 @@ const seedForeignPoFallback: UpstreamForeignPo[] = [
   {
     purchase_order_id: 578,
     purchase_order_number: 'PO-2026-578',
-    label: 'PO-2026-578 — Dubai Cold-Chain Systems FZE (USD 9,800.00 CFR)',
-    supplier_id: 803,
-    supplier_name: 'Dubai Cold-Chain Systems FZE (UAE)',
+    label: 'PO-2026-578 — Siemens AG (USD 9,800.00 CFR)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     currency_id: 2,
     currency_code: 'USD',
     incoterm: 'cfr',
@@ -798,8 +798,8 @@ export const importShipmentsStore = ref<ImportShipmentRecord[]>([
     incoterm: 'fob',
     entity_id: 1,
     entity_name: 'Haleta Hospitality Group HQ',
-    supplier_id: 801,
-    supplier_name: 'Rational AG Commercial Kitchens (Germany)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     clearing_agent_supplier_id: 901,
     clearing_agent_name: 'ESLSE Clearing & Transit Services',
     commission_agent_supplier_id: 911,
@@ -1094,8 +1094,8 @@ export const importShipmentsStore = ref<ImportShipmentRecord[]>([
     incoterm: 'cif',
     entity_id: 1,
     entity_name: 'Haleta Hospitality Group HQ',
-    supplier_id: 802,
-    supplier_name: 'Electrolux Professional S.p.A. (Italy)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     clearing_agent_supplier_id: 902,
     clearing_agent_name: 'MACCFA Freight Logistics PLC',
     commission_agent_supplier_id: null,
@@ -1242,8 +1242,8 @@ export const importShipmentsStore = ref<ImportShipmentRecord[]>([
     incoterm: 'fob',
     entity_id: 1,
     entity_name: 'Haleta Hospitality Group HQ',
-    supplier_id: 802,
-    supplier_name: 'Electrolux Professional S.p.A. (Italy)',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     clearing_agent_supplier_id: 901,
     clearing_agent_name: 'ESLSE Clearing & Transit Services',
     commission_agent_supplier_id: null,

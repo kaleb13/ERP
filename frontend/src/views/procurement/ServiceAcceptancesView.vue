@@ -23,6 +23,7 @@ import { useStatusTransitionModal } from '../../composables/useStatusTransitionM
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -31,6 +32,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import { formatCompactCurrency } from './purchaseOrderData';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   serviceAcceptancesStore,
   type ServiceAcceptanceRecord,
@@ -711,7 +713,17 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
               </div>
             </td>
             <td v-if="isColVisible('supplier_name')">
-              <span class="cell-tertiary-text cell-truncate">{{ acc.supplier_name }}</span>
+              <div class="supplier-inline">
+                <BaseAvatar
+                  :src="getSupplierLogoUrl(acc.supplier_id, acc.supplier_name)"
+                  :name="acc.supplier_name"
+                  size="xs"
+                  status="company"
+                  :bordered="true"
+                  :placeholder="!getSupplierLogoUrl(acc.supplier_id, acc.supplier_name)"
+                />
+                <span class="cell-tertiary-text cell-truncate">{{ acc.supplier_name }}</span>
+              </div>
             </td>
             <td v-if="isColVisible('service_period')">
               <span class="cell-tertiary-text tabular-nums">
@@ -1039,5 +1051,13 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
   .metrics-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

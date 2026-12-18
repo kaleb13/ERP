@@ -9,7 +9,9 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import ParkedDraftBanner from '../../components/ParkedDraftBanner.vue';
 import AppButton from '../../components/AppButton.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
@@ -404,33 +406,34 @@ const paginatedTableSwaps = computed(() => {
 
       <!-- Row 2: 4 Metric Cards in a single row (Figma Node 6328:117898) -->
       <div class="metrics-row">
-        <!-- Metric 1: Total Requests -->
-        <div class="metric-card-item">
-          <span class="metric-label">TOTAL REQUESTS</span>
-          <span class="metric-value">{{ stats.total }}</span>
-          <span class="metric-subtext">Current Scheduling Cycle</span>
-        </div>
-
-        <!-- Metric 2: Pending Approval -->
-        <div class="metric-card-item">
-          <span class="metric-label">PENDING APPROVAL</span>
-          <span class="metric-value">{{ stats.pendingApproval }}</span>
-          <span class="metric-subtext">Awaiting Supervisor Authorization</span>
-        </div>
-
-        <!-- Metric 3: Open Giveaways -->
-        <div class="metric-card-item">
-          <span class="metric-label">OPEN GIVEAWAYS</span>
-          <span class="metric-value">{{ stats.openGiveaways }}</span>
-          <span class="metric-subtext">Available for Peer Cover Claim</span>
-        </div>
-
-        <!-- Metric 4: Approved this Month -->
-        <div class="metric-card-item">
-          <span class="metric-label">APPROVED THIS MONTH</span>
-          <span class="metric-value">{{ stats.approved }}</span>
-          <span class="metric-subtext">Roster Assignment Updated</span>
-        </div>
+        <MetricCard
+          label="Total Requests"
+          :value="stats.total"
+          subtext="Current scheduling cycle"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Pending Approval"
+          :value="stats.pendingApproval"
+          subtext="Awaiting supervisor authorization"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Open Giveaways"
+          :value="stats.openGiveaways"
+          subtext="Available for peer cover claim"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Approved This Month"
+          :value="stats.approved"
+          subtext="Roster assignment updated"
+          :show-change="false"
+          :show-menu="false"
+        />
       </div>
 
       <!-- Row 3: Primary Tab Group (Figma Node 5603:2799 / BaseTabs Capsule) -->
@@ -447,6 +450,7 @@ const paginatedTableSwaps = computed(() => {
 
     <!-- ─── 1. CARD VIEW (Figma Node 6328:117880 Stack of 3 Cards) ─── -->
     <div v-if="viewMode === 'cards'" class="swaps-cards-stack">
+      <ParkedDraftBanner />
       <!-- ─── CARD 1: SWP-2026-003 with Light Blue Prompt Banner (Figma Node 6328:117928) ─── -->
       <div class="swap-card">
         <!-- Top bar: Code, Date & Status Badge -->
@@ -981,14 +985,14 @@ const paginatedTableSwaps = computed(() => {
 /* 4 Metric Cards in a Row */
 .metrics-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
   width: 100%;
 }
 
 @media (max-width: 1024px) {
   .metrics-row {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -996,40 +1000,6 @@ const paginatedTableSwaps = computed(() => {
   .metrics-row {
     grid-template-columns: 1fr;
   }
-}
-
-.metric-card-item {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  justify-content: center;
-}
-
-.metric-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  letter-spacing: 0;
-  line-height: 18px;
-}
-
-.metric-value {
-  font-size: var(--qmt-font-size-2xl, 21px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 32px;
-}
-
-.metric-subtext {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 18px;
 }
 
 /* Secondary Tab Group (Figma Node 8802:107198) */
@@ -1045,6 +1015,10 @@ const paginatedTableSwaps = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.swaps-cards-stack :deep(.parked-draft-stack) {
+  margin-bottom: 0;
 }
 
 .swap-card {

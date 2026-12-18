@@ -199,7 +199,7 @@ export const initialReceiptToleranceRules: ReceiptToleranceRuleRecord[] = [
     user_id: 12,
     state: 'active',
     category_name: 'Medical & Surgical Consumables',
-    supplier_name: 'Ethio-Pharm International Ltd.'
+    supplier_name: 'Shoa Supermarket'
   },
   {
     id: 4,
@@ -214,14 +214,14 @@ export const initialReceiptToleranceRules: ReceiptToleranceRuleRecord[] = [
     over_action_lookup_value_id: 'block',
     under_action_lookup_value_id: 'block',
     procurement_category_id: 30,
-    supplier_id: 310,
+    supplier_id: 503,
     product_id: 1004,
     tenant_id: 1,
     entity_id: 2,
     user_id: 8,
     state: 'active',
     category_name: 'Laboratory Diagnostics & Reagents',
-    supplier_name: 'Global Diagnostics Corp',
+    supplier_name: 'Siemens AG',
     product_name: 'High-Precision MRI Contrast Reagents',
     product_sku: 'SKU-MED-1004'
   },
@@ -259,14 +259,14 @@ export const initialReceiptToleranceRules: ReceiptToleranceRuleRecord[] = [
     over_action_lookup_value_id: 'warn',
     under_action_lookup_value_id: 'keep_open',
     procurement_category_id: 30,
-    supplier_id: 310,
+    supplier_id: 503,
     product_id: null,
     tenant_id: 1,
     entity_id: 2,
     user_id: 9,
     state: 'active',
     category_name: 'Laboratory Diagnostics & Reagents',
-    supplier_name: 'Global Diagnostics Corp'
+    supplier_name: 'Siemens AG'
   },
   {
     id: 7,
@@ -288,7 +288,7 @@ export const initialReceiptToleranceRules: ReceiptToleranceRuleRecord[] = [
     user_id: 12,
     state: 'active',
     category_name: 'Medical & Surgical Consumables',
-    supplier_name: 'Ethio-Pharm International Ltd.',
+    supplier_name: 'Shoa Supermarket',
     product_name: 'Sterile Nitrile Examination Gloves',
     product_sku: 'SKU-GLV-8820'
   },
@@ -305,14 +305,14 @@ export const initialReceiptToleranceRules: ReceiptToleranceRuleRecord[] = [
     over_action_lookup_value_id: 'require_approval',
     under_action_lookup_value_id: 'keep_open',
     procurement_category_id: 40,
-    supplier_id: 220,
+    supplier_id: 540,
     product_id: null,
     tenant_id: 1,
     entity_id: 2,
     user_id: 10,
     state: 'inactive',
     category_name: 'Facilities, Power & Fleet Maintenance',
-    supplier_name: 'Nile Chemical Industries'
+    supplier_name: 'Queens Supermarket'
   }
 ];
 

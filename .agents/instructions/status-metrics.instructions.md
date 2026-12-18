@@ -13,7 +13,7 @@ This document codifies the mandatory architectural distinction between **Admin M
 Schema tables in Haleta ERP feature two distinct categories of `status_lookup_id` (or status enums):
 
 ### Category A: Admin Multi-Entity Governance Status
-- **Lookup Enum Values**: `acceptForAll` (Approved for All Entities), `acceptForThis` (Approved for This Entity Only), `pending` (Pending Admin Review), `reject` (Rejected by Admin).
+- **Lookup Enum Values**: `acceptForAll` (Approved for All), `acceptForThis` (Approved for This), `pending` (Pending Admin Review), `reject` (Rejected by Admin).
 - **Entities**: Global catalogs, master classifications, and organizational taxonomies shared across tenants/entities (e.g. `JobLevel`, `JobTitle`, `FieldOfStudy`, `Institution`, `IndustrySector`).
 - **Authority**: Central System Administrator.
 - **UI Architecture**:

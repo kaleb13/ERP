@@ -5,6 +5,7 @@ import { ExternalLink } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -19,6 +20,7 @@ import {
   getRfqCriteria,
   getCriterionById,
   getSupplierForRfqSupplier,
+  getSupplierLogoForRfqSupplier,
   getQuotationStatusLabel,
   getQuotationStatusColor,
   getIncotermLabel,
@@ -81,16 +83,26 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
     <template v-else>
       <!-- Card 1: Compact Hero Card -->
       <div class="detail-card hero-card">
-        <div class="hero-identity">
-          <div class="hero-title-row">
-            <h2 class="hero-title">{{ quotation.quotation_number }} — {{ getSupplierForRfqSupplier(quotation.rfq_supplier_id) }}</h2>
-            <BaseBadge v-if="quotation.is_alternative_offer" color="purple" size="sm">Alternative Offer</BaseBadge>
+        <div class="hero-identity-row">
+          <BaseAvatar
+            :src="getSupplierLogoForRfqSupplier(quotation.rfq_supplier_id)"
+            :name="getSupplierForRfqSupplier(quotation.rfq_supplier_id)"
+            size="lg"
+            status="company"
+            :bordered="true"
+            :placeholder="!getSupplierLogoForRfqSupplier(quotation.rfq_supplier_id)"
+          />
+          <div class="hero-identity">
+            <div class="hero-title-row">
+              <h2 class="hero-title">{{ quotation.quotation_number }} — {{ getSupplierForRfqSupplier(quotation.rfq_supplier_id) }}</h2>
+              <BaseBadge v-if="quotation.is_alternative_offer" color="purple" size="sm">Alternative Offer</BaseBadge>
+            </div>
+            <span class="hero-meta">
+              Ref: {{ quotation.supplier_reference || '—' }}
+              <template v-if="parentRfq"> · {{ parentRfq.rfq_number }}</template>
+              · Rev {{ quotation.revision_number }} · {{ quotation.currency_id }}
+            </span>
           </div>
-          <span class="hero-meta">
-            Ref: {{ quotation.supplier_reference || '—' }}
-            <template v-if="parentRfq"> · {{ parentRfq.rfq_number }}</template>
-            · Rev {{ quotation.revision_number }} · {{ quotation.currency_id }}
-          </span>
         </div>
 
         <div class="hero-right">
@@ -386,6 +398,13 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.hero-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 
 .hero-title {

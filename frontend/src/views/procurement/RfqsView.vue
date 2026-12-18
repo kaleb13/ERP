@@ -9,6 +9,7 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcru
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import ParkedDraftBanner from '../../components/ParkedDraftBanner.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -470,6 +471,7 @@ const bulkDelete = async () => {
 
     <!-- VIEW 1: CARD VIEW (DEFAULT — Progress Bar & Single Status Badge, No Card Stepper) -->
     <div v-if="viewMode === 'cards'" class="rfq-cards-section">
+      <ParkedDraftBanner />
       <div v-if="filteredItems.length === 0" class="cards-empty-state">
         <p class="empty-title">No sourcing events match the active search</p>
         <p class="empty-sub">Adjust your search or create a new RFQ / Tender to start sourcing.</p>

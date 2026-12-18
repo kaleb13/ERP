@@ -8,6 +8,7 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import SalaryScalePrintModal from '../../components/SalaryScalePrintModal.vue';
 import { useToast } from '../../composables/useToast';
 
@@ -292,33 +293,34 @@ const tabs = computed(() => [
     <div class="salary-scale-middle-card clean-card no-print">
       <!-- 1. The Matrix Columns (4 Minimalist Metric Cards) -->
       <div class="metrics-grid-row">
-        <div class="metric-card-box">
-          <div class="metric-top-label">CONFIGURED JOB GRADES</div>
-          <div class="metric-main-val">{{ totalGrades }} Grades</div>
-          <div class="metric-sub-label">Seniority Level 1 through Level {{ totalGrades }}</div>
-        </div>
-
-        <div class="metric-card-box">
-          <div class="metric-top-label">PROGRESSION STEPS</div>
-          <div class="metric-main-val">{{ totalSteps }} Steps</div>
-          <div class="metric-sub-label">Present on all days</div>
-        </div>
-
-        <div class="metric-card-box">
-          <div class="metric-top-label">MINIMUM ENTRY PAY</div>
-          <div class="metric-main-val tabular-nums">
-            {{ formatCurrency(minEntryPay) }} <span class="val-currency">{{ currentScale.currency_code }}</span>
-          </div>
-          <div class="metric-sub-label">Dec 2024 Evaluation</div>
-        </div>
-
-        <div class="metric-card-box">
-          <div class="metric-top-label">MAXIMUM GRADE CEILING</div>
-          <div class="metric-main-val tabular-nums">
-            {{ formatCurrency(maxCeilingPay) }} <span class="val-currency">{{ currentScale.currency_code }}</span>
-          </div>
-          <div class="metric-sub-label">Monthly base &amp; allowances</div>
-        </div>
+        <MetricCard
+          label="Configured Job Grades"
+          :value="`${totalGrades} Grades`"
+          :subtext="`Seniority Level 1 through Level ${totalGrades}`"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Progression Steps"
+          :value="`${totalSteps} Steps`"
+          subtext="Standard matrix tiers"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Minimum Entry Pay"
+          :value="`${currentScale.currency_code} ${formatCurrency(minEntryPay)}`"
+          subtext="Base entry floor"
+          :show-change="false"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Maximum Grade Ceiling"
+          :value="`${currentScale.currency_code} ${formatCurrency(maxCeilingPay)}`"
+          subtext="Monthly base & allowances"
+          :show-change="false"
+          :show-menu="false"
+        />
       </div>
 
       <!-- 2. Centralized Information Section with Text -->
@@ -726,51 +728,21 @@ const tabs = computed(() => [
 /* ═══ METRICS CARDS ROW ═══ */
 .metrics-grid-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
 
 @media (max-width: 960px) {
   .metrics-grid-row {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.metric-card-box {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-}
-
-.metric-top-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 600;
-  color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0;
-}
-
-.metric-main-val {
-  font-size: var(--qmt-font-size-2xl, 21px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  margin: 6px 0 4px;
-}
-
-.val-currency {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.metric-sub-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
+@media (max-width: 640px) {
+  .metrics-grid-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ═══ CENTRALIZED INFO NARRATIVE SECTION ═══ */

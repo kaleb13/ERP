@@ -26,6 +26,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTooltip from '../../components/BaseTooltip.vue';
 import FormInput from '../../components/FormInput.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
@@ -697,31 +698,30 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           </BaseAlert>
 
           <div class="summary-boxes-4">
-            <div class="summary-box">
-              <span class="kv-label">Target</span>
-              <span class="summary-box-val tabular-nums">
-                {{ formatMeasureNumeric(actual.target_value, meta.unit) }}
-              </span>
-            </div>
-            <div class="summary-box">
-              <span class="kv-label">Actual</span>
-              <span class="summary-box-val tabular-nums">
-                {{ formatMeasureNumeric(actual.actual_value, meta.unit) }}
-              </span>
-            </div>
-            <div class="summary-box">
-              <span class="kv-label">Achievement</span>
-              <span class="summary-box-val tabular-nums">
-                {{ actual.achievement_percent !== null ? `${actual.achievement_percent.toFixed(1)}%` : '—' }}
-              </span>
-            </div>
-            <div class="summary-box">
-              <span class="kv-label">Band</span>
-              <BaseBadge v-if="statusBand" :color="statusBand.badge_color" size="sm">
-                {{ statusBand.name }}
-              </BaseBadge>
-              <span v-else class="summary-box-val">—</span>
-            </div>
+            <MetricCard
+              label="Target"
+              :value="formatMeasureNumeric(actual.target_value, meta.unit)"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Actual"
+              :value="formatMeasureNumeric(actual.actual_value, meta.unit)"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Achievement"
+              :value="actual.achievement_percent !== null ? `${actual.achievement_percent.toFixed(1)}%` : '—'"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Band"
+              :value="statusBand ? statusBand.name : '—'"
+              :show-change="false"
+              :show-menu="false"
+            />
           </div>
         </section>
 
@@ -1111,24 +1111,6 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-}
-
-.summary-box {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.summary-box-val {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  line-height: 24px;
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-title {

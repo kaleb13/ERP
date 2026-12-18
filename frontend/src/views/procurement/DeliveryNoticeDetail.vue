@@ -28,6 +28,7 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, todayIso } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   deliveryNoticesStore,
   formatFileSize,
@@ -585,7 +586,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- CARD 1: Compact Hero, Contextual Alerts & 6-Field Logistics Grid -->
     <section class="detail-card">
       <div class="hero-header">
-        <BaseAvatar :name="notice.supplier_name" size="lg" status="company" />
+        <BaseAvatar
+          :src="getSupplierLogoUrl(notice.supplier_id, notice.supplier_name)"
+          :name="notice.supplier_name"
+          size="lg"
+          status="company"
+          :bordered="true"
+          :placeholder="!getSupplierLogoUrl(notice.supplier_id, notice.supplier_name)"
+        />
         <div class="hero-body">
           <div class="hero-title-row">
             <h1 class="hero-title">{{ notice.supplier_name }}</h1>

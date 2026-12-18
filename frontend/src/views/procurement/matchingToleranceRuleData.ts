@@ -214,7 +214,7 @@ export const initialMatchingToleranceRules: MatchingToleranceRuleRecord[] = [
     supplier_id: 502,
     user_id: 12,
     state: 'active',
-    supplier_name: 'Ethio-Pharm International Ltd.'
+    supplier_name: 'Shoa Supermarket'
   },
   {
     id: 4,
@@ -254,11 +254,11 @@ export const initialMatchingToleranceRules: MatchingToleranceRuleRecord[] = [
     procurement_category_id: 20,
     tenant_id: 1,
     entity_id: 2,
-    supplier_id: 405,
+    supplier_id: 501,
     user_id: 14,
     state: 'inactive',
     category_name: 'Information & Communication Tech',
-    supplier_name: 'Addis IT Solutions SC'
+    supplier_name: 'Ethio Telecom'
   }
 ];
 

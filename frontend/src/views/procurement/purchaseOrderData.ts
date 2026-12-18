@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../components/BaseBadge.vue';
-import { suppliersStore } from './supplierData';
+import { suppliersStore, resolveSupplierRecord, getSupplierLogoUrl } from './supplierData';
 import { procurementUnitsStore } from './procurementUnitData';
 import { procurementCategoriesStore, type SpendClass } from './procurementCategoryData';
 import { purchaseMethodsStore, thresholdBandsStore } from './procurementMethodData';
@@ -543,10 +543,14 @@ export interface SupplierMetadataSummary {
 }
 
 const fallbackSupplierMeta: Record<number, Omit<SupplierMetadataSummary, 'id'>> = {
-  501: { name: 'Ethio Telecom', tin: '0000102938', vatNumber: 'VAT-ET-102938', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
-  512: { name: 'Ethio Telecom', tin: '0000102938', vatNumber: 'VAT-ET-102938', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
-  530: { name: 'National Cleaning PLC', tin: '0042881920', vatNumber: 'VAT-ET-428819', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
-  535: { name: 'Mohamed Chemical PLC', tin: '0051903412', vatNumber: 'VAT-ET-519034', origin: 'local', logoUrl: null, eligibilityStatus: 'active' }
+  501: { name: 'Ethio Telecom', tin: '0011223344', vatNumber: 'VAT-0044821', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
+  512: { name: 'Ethio Telecom', tin: '0011223344', vatNumber: 'VAT-0044821', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
+  502: { name: 'Shoa Supermarket', tin: '0022334455', vatNumber: 'VAT-0055102', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
+  520: { name: 'Shoa Supermarket', tin: '0022334455', vatNumber: 'VAT-0055102', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
+  503: { name: 'Siemens AG', tin: 'DE-812904411', vatNumber: 'DE812904411', origin: 'foreign', logoUrl: null, eligibilityStatus: 'active' },
+  535: { name: 'Siemens AG', tin: 'DE-812904411', vatNumber: 'DE812904411', origin: 'foreign', logoUrl: null, eligibilityStatus: 'active' },
+  540: { name: 'Queens Supermarket', tin: '0012345678', vatNumber: 'VAT-0044821', origin: 'local', logoUrl: null, eligibilityStatus: 'active' },
+  530: { name: 'Queens Supermarket', tin: '0012345678', vatNumber: 'VAT-0044821', origin: 'local', logoUrl: null, eligibilityStatus: 'active' }
 };
 
 /** Returns ONLY qualified / active suppliers from PRMS01-03 suppliersStore */
@@ -560,22 +564,27 @@ export function getQualifiedSupplierOptions(): Array<{ value: string; label: str
 }
 
 export function getSupplierMetadata(supplierId?: number | null, fallbackName?: string): SupplierMetadataSummary {
+  const resolved = resolveSupplierRecord(supplierId, fallbackName);
+  if (resolved) {
+    return {
+      id: resolved.id,
+      name: resolved.legal_name,
+      tin: resolved.tin,
+      vatNumber: resolved.vat_registration_number,
+      origin: resolved.origin,
+      logoUrl: resolved.logo_url ?? null,
+      eligibilityStatus: resolved.eligibility_status
+    };
+  }
   if (supplierId) {
-    const found = suppliersStore.value.find((s) => s.id === supplierId);
-    if (found) {
-      return {
-        id: found.id,
-        name: found.legal_name,
-        tin: found.tin,
-        vatNumber: found.vat_registration_number,
-        origin: found.origin,
-        logoUrl: found.logo_url ?? null,
-        eligibilityStatus: found.eligibility_status
-      };
-    }
     const fb = fallbackSupplierMeta[supplierId];
     if (fb) {
-      return { id: supplierId, ...fb, name: fallbackName || fb.name };
+      return {
+        id: supplierId,
+        ...fb,
+        name: fallbackName || fb.name,
+        logoUrl: getSupplierLogoUrl(supplierId, fallbackName) ?? null
+      };
     }
   }
   return {
@@ -584,7 +593,7 @@ export function getSupplierMetadata(supplierId?: number | null, fallbackName?: s
     tin: '0004921840',
     vatNumber: 'VAT-ET-492184',
     origin: 'local',
-    logoUrl: null,
+    logoUrl: getSupplierLogoUrl(supplierId, fallbackName) ?? null,
     eligibilityStatus: 'active'
   };
 }
@@ -1173,7 +1182,7 @@ export const frameworkAgreementOptions = [
 
 export const awardRecommendationOptions = [
   { value: '901', label: 'AWD-2026-004 — Enterprise Fiber Connectivity & Telecom Services (Ethio Telecom)' },
-  { value: '902', label: 'AWD-2026-005 — Industrial Hood Dishwasher (Siemens Industrial Systems)' }
+  { value: '902', label: 'AWD-2026-005 — Industrial Hood Dishwasher (Siemens AG)' }
 ];
 
 export const incotermOptions = [
@@ -1459,14 +1468,10 @@ export const currencyOptions = [
 ];
 
 export const supplierOptions = [
-  { value: '501', label: 'ABC Bakeries PLC' },
-  { value: '502', label: 'Addis Bread & Flour' },
+  { value: '501', label: 'Ethio Telecom' },
+  { value: '502', label: 'Shoa Supermarket' },
   { value: '503', label: 'Siemens AG' },
-  { value: '512', label: 'Ethio Telecom' },
-  { value: '520', label: 'Awash Produce PLC' },
-  { value: '530', label: 'National Cleaning PLC' },
-  { value: '535', label: 'Mohamed Chemical PLC' },
-  { value: '540', label: 'Bole Printing PLC' }
+  { value: '540', label: 'Queens Supermarket' }
 ];
 
 export const agreementTypeOptions = [
@@ -1956,8 +1961,8 @@ export const initialFrameworkAgreements: FrameworkAgreementRecord[] = [
     agreement_number: 'FA-2026-008',
     title: 'Facility Cleaning SLA',
     agreement_type: 'rate_contract',
-    supplier_id: 530,
-    supplier_name: 'National Cleaning PLC',
+    supplier_id: 540,
+    supplier_name: 'Queens Supermarket',
     procurement_unit_id: 2,
     unit_name: 'Branch Hotel Buying Desk',
     entity_id: 2,
@@ -2171,8 +2176,8 @@ export const initialFrameworkAgreements: FrameworkAgreementRecord[] = [
     agreement_number: 'FA-2026-010',
     title: 'Hygiene Consumables',
     agreement_type: 'value_contract',
-    supplier_id: 535,
-    supplier_name: 'Mohamed Chemical PLC',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
     procurement_unit_id: 2,
     unit_name: 'Branch Hotel Buying Desk',
     entity_id: 2,
@@ -2871,9 +2876,9 @@ export const initialPurchaseOrders: PurchaseOrderRecord[] = [
     order_date: '2026-08-01',
     expected_delivery_date: '2026-08-10',
     promised_delivery_date: '2026-08-12',
-    supplier_id: 520,
-    supplier_name: 'Awash Produce PLC',
-    supplier_code: 'SUP-520',
+    supplier_id: 502,
+    supplier_name: 'Shoa Supermarket',
+    supplier_code: 'SUP-502',
     procurement_unit_id: 4,
     unit_name: 'Food & Culinary Supply Desk',
     procurement_category_id: 3,
@@ -2961,9 +2966,9 @@ export const initialPurchaseOrders: PurchaseOrderRecord[] = [
     order_date: '2026-07-15',
     expected_delivery_date: '2027-06-30',
     promised_delivery_date: '2027-06-30',
-    supplier_id: 530,
-    supplier_name: 'National Cleaning PLC',
-    supplier_code: 'SUP-530',
+    supplier_id: 540,
+    supplier_name: 'Queens Supermarket',
+    supplier_code: 'SUP-540',
     procurement_unit_id: 2,
     unit_name: 'Branch Hotel Buying Desk',
     procurement_category_id: 6,
@@ -3052,9 +3057,9 @@ export const initialPurchaseOrders: PurchaseOrderRecord[] = [
     order_date: '2026-08-20',
     expected_delivery_date: '2026-09-05',
     promised_delivery_date: '2026-09-08',
-    supplier_id: 535,
-    supplier_name: 'Mohamed Chemical PLC',
-    supplier_code: 'SUP-535',
+    supplier_id: 503,
+    supplier_name: 'Siemens AG',
+    supplier_code: 'SUP-503',
     procurement_unit_id: 2,
     unit_name: 'Branch Hotel Buying Desk',
     procurement_category_id: 5,

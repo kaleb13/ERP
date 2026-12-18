@@ -13,7 +13,6 @@ import { Plus } from 'lucide-vue-next';
 import AppButton from '../../components/AppButton.vue';
 import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -301,6 +300,12 @@ const handleSubmit = () => {
             :options="supplierScorecardOptions"
             placeholder="Select Scorecard"
           />
+          <FormSelect
+            v-model="form.supplier_claim_id"
+            label="Linked Supplier Claim"
+            :options="performanceClaimOptions"
+            placeholder="Select Claim (Optional)"
+          />
         </div>
 
         <FormTextarea
@@ -322,20 +327,6 @@ const handleSubmit = () => {
           :error="errors.required_action"
           @update:model-value="errors.required_action = ''"
         />
-
-        <BaseCollapsible
-          title="Linked Supplier Claim (Optional)"
-          :default-open="false"
-          surface="subtle"
-          radius="md"
-        >
-          <FormSelect
-            v-model="form.supplier_claim_id"
-            label="Supplier Claim Reference"
-            :options="performanceClaimOptions"
-            placeholder="Select Claim"
-          />
-        </BaseCollapsible>
       </div>
     </div>
 

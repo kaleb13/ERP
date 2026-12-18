@@ -121,7 +121,7 @@ const grnOptions = computed(() => [
     : [{ value: '', label: 'Select Receipt' }]),
   ...inspectableGrns.value.map((g) => ({
     value: String(g.id),
-    label: `${g.receipt_number} â€” ${g.supplier_name} (${g.purchase_order_number})`
+    label: `${g.receipt_number} — ${g.supplier_name} (${g.purchase_order_number})`
   }))
 ]);
 
@@ -349,9 +349,9 @@ const formatSpecBounds = (
   const hasMin = minVal !== null && minVal !== undefined;
   const hasMax = maxVal !== null && maxVal !== undefined;
   const suffix = unit ? ` ${unit}` : '';
-  if (hasMin && hasMax) return `${minVal} â€“ ${maxVal}${suffix}`;
-  if (hasMin) return `â‰¥ ${minVal}${suffix}`;
-  if (hasMax) return `â‰¤ ${maxVal}${suffix}`;
+  if (hasMin && hasMax) return `${minVal} – ${maxVal}${suffix}`;
+  if (hasMin) return `≥ ${minVal}${suffix}`;
+  if (hasMax) return `≤ ${maxVal}${suffix}`;
   return '';
 };
 
@@ -734,14 +734,14 @@ const attendanceRows = ref<AttendanceDraft[]>(createInitialAttendanceRows());
 const inspectionLineOptions = computed(() =>
   dispositionRows.value.map((d, idx) => ({
     value: String(d.id),
-    label: `Line #${idx + 1} â€” ${d.item_description || `GRN Line #${d.goods_receipt_line_id}`}`
+    label: `Line #${idx + 1} — ${d.item_description || `GRN Line #${d.goods_receipt_line_id}`}`
   }))
 );
 
 const checklistItemOptions = computed(() =>
   (selectedChecklist.value?.items || []).map((item) => ({
     value: String(item.id),
-    label: `${item.item_code} â€” ${item.description}`
+    label: `${item.item_code} — ${item.description}`
   }))
 );
 
@@ -828,7 +828,7 @@ const getReadingRangeError = (row: Partial<ReadingDraft>): string => {
   if (!checkReadingInRange(row)) {
     const bounds = formatSpecBounds(row.min_value, row.max_value, row.measurement_unit);
     return bounds
-      ? `Out of spec range (${bounds}) â€” auto-evaluated to Failed.`
+      ? `Out of spec range (${bounds}) — auto-evaluated to Failed.`
       : 'Measured reading is outside specification limits.';
   }
   return '';
@@ -1763,12 +1763,12 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             @update:model-value="handleSourceGrnChange"
           />
           <FormInput
-            :model-value="form.supplier_name || 'â€”'"
+            :model-value="form.supplier_name || '—'"
             label="Supplier"
             disabled
           />
           <FormInput
-            :model-value="form.purchase_order_number || 'â€”'"
+            :model-value="form.purchase_order_number || '—'"
             label="Purchase Order"
             disabled
           />
@@ -1990,12 +1990,12 @@ const persistInspection = (targetStatus: InspectionStatus) => {
               :teleport="true"
             />
             <FormInput
-              :model-value="(row as ReadingDraft).checklist_item_code || 'â€”'"
+              :model-value="(row as ReadingDraft).checklist_item_code || '—'"
               label="Item Code"
               disabled
             />
             <FormInput
-              :model-value="(row as ReadingDraft).inspection_method || 'â€”'"
+              :model-value="(row as ReadingDraft).inspection_method || '—'"
               label="Inspection Method"
               disabled
             />

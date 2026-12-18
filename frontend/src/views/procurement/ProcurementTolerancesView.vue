@@ -18,7 +18,9 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   receiptToleranceRulesStore,
   type ReceiptToleranceRuleRecord,
@@ -797,26 +799,34 @@ const strictBlockCount = computed(
           <span class="dossier-section-hint">Applied automatically during Goods Receipt posting</span>
         </div>
         <div class="tolerance-limits-grid">
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Over-Receipt Limit</span>
-            <span class="tolerance-stat-value">+{{ inspectingRule.over_receipt_percent.toFixed(2) }}%</span>
-            <span class="tolerance-stat-caption">On breach: {{ getActionLabel(inspectingRule.over_action_lookup_value_id) }}</span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Under-Receipt Shortfall</span>
-            <span class="tolerance-stat-value">-{{ inspectingRule.under_receipt_percent.toFixed(2) }}%</span>
-            <span class="tolerance-stat-caption">On breach: {{ getActionLabel(inspectingRule.under_action_lookup_value_id) }}</span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Early Delivery Window</span>
-            <span class="tolerance-stat-value">{{ inspectingRule.early_delivery_days }} days</span>
-            <span class="tolerance-stat-caption">Accepted ahead of PO date</span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Late Delivery Grace</span>
-            <span class="tolerance-stat-value">{{ inspectingRule.late_delivery_days }} days</span>
-            <span class="tolerance-stat-caption">Grace period after PO date</span>
-          </div>
+          <MetricCard
+            label="Over-Receipt Limit"
+            :value="`+${inspectingRule.over_receipt_percent.toFixed(2)}%`"
+            :subtext="`On breach: ${getActionLabel(inspectingRule.over_action_lookup_value_id)}`"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Under-Receipt Shortfall"
+            :value="`-${inspectingRule.under_receipt_percent.toFixed(2)}%`"
+            :subtext="`On breach: ${getActionLabel(inspectingRule.under_action_lookup_value_id)}`"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Early Delivery Window"
+            :value="`${inspectingRule.early_delivery_days} days`"
+            subtext="Accepted ahead of PO date"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Late Delivery Grace"
+            :value="`${inspectingRule.late_delivery_days} days`"
+            subtext="Grace period after PO date"
+            :show-change="false"
+            :show-menu="false"
+          />
         </div>
       </div>
 
@@ -882,26 +892,34 @@ const strictBlockCount = computed(
           </span>
         </div>
         <div class="tolerance-limits-grid">
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Price Variance Limit</span>
-            <span class="tolerance-stat-value">±{{ inspectingMatchingRule.price_variance_percent.toFixed(2) }}%</span>
-            <span class="tolerance-stat-caption">Cap: <MoneyValue :value="formatEtb(inspectingMatchingRule.price_variance_amount)" /></span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Quantity Variance Limit</span>
-            <span class="tolerance-stat-value">±{{ inspectingMatchingRule.quantity_variance_percent.toFixed(2) }}%</span>
-            <span class="tolerance-stat-caption">Against PO / GRN quantity</span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Invoice Total Cap</span>
-            <span class="tolerance-stat-value"><MoneyValue :value="formatEtb(inspectingMatchingRule.total_variance_amount)" /></span>
-            <span class="tolerance-stat-caption">Maximum absolute variance</span>
-          </div>
-          <div class="tolerance-stat-box">
-            <span class="meta-label">Exception Action</span>
-            <span class="tolerance-stat-value">{{ getExceptionActionLabel(inspectingMatchingRule.exception_action_lookup_value_id) }}</span>
-            <span class="tolerance-stat-caption">{{ inspectingMatchingRule.auto_match_enabled ? 'Zero-touch below cap' : 'Routed to AP review' }}</span>
-          </div>
+          <MetricCard
+            label="Price Variance Limit"
+            :value="`±${inspectingMatchingRule.price_variance_percent.toFixed(2)}%`"
+            :subtext="`Cap: ${formatEtb(inspectingMatchingRule.price_variance_amount)}`"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Quantity Variance Limit"
+            :value="`±${inspectingMatchingRule.quantity_variance_percent.toFixed(2)}%`"
+            subtext="Against PO / GRN quantity"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Invoice Total Cap"
+            :value="formatEtb(inspectingMatchingRule.total_variance_amount)"
+            subtext="Maximum absolute variance"
+            :show-change="false"
+            :show-menu="false"
+          />
+          <MetricCard
+            label="Exception Action"
+            :value="getExceptionActionLabel(inspectingMatchingRule.exception_action_lookup_value_id)"
+            :subtext="inspectingMatchingRule.auto_match_enabled ? 'Zero-touch below cap' : 'Routed to AP review'"
+            :show-change="false"
+            :show-menu="false"
+          />
         </div>
       </div>
 
@@ -1219,7 +1237,18 @@ const strictBlockCount = computed(
 
               <!-- Supplier Scope (Secondary) -->
               <td v-if="isColumnVisible('supplier_scope')">
-                <span class="tertiary-subtext">{{ rule.supplier_name || 'All Suppliers' }}</span>
+                <div v-if="rule.supplier_name" class="supplier-inline">
+                  <BaseAvatar
+                    :src="getSupplierLogoUrl(rule.supplier_id, rule.supplier_name)"
+                    :name="rule.supplier_name"
+                    size="xs"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoUrl(rule.supplier_id, rule.supplier_name)"
+                  />
+                  <span class="tertiary-subtext">{{ rule.supplier_name }}</span>
+                </div>
+                <span v-else class="tertiary-subtext">All Suppliers</span>
               </td>
 
               <!-- Product Scope (Secondary) -->
@@ -1533,7 +1562,18 @@ const strictBlockCount = computed(
               </td>
 
               <td v-if="isMatchColVisible('supplier_scope')">
-                <span class="secondary-cell-text">{{ item.supplier_name || 'All Suppliers' }}</span>
+                <div v-if="item.supplier_name" class="supplier-inline">
+                  <BaseAvatar
+                    :src="getSupplierLogoUrl(item.supplier_id, item.supplier_name)"
+                    :name="item.supplier_name"
+                    size="xs"
+                    status="company"
+                    :bordered="true"
+                    :placeholder="!getSupplierLogoUrl(item.supplier_id, item.supplier_name)"
+                  />
+                  <span class="secondary-cell-text">{{ item.supplier_name }}</span>
+                </div>
+                <span v-else class="secondary-cell-text">All Suppliers</span>
               </td>
 
               <td v-if="isMatchColVisible('validity')">
@@ -1734,28 +1774,6 @@ const strictBlockCount = computed(
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-}
-
-.tolerance-stat-box {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tolerance-stat-value {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  font-variant-numeric: tabular-nums;
-}
-
-.tolerance-stat-caption {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
 }
 
 @media (max-width: 1024px) {
@@ -2053,5 +2071,13 @@ const strictBlockCount = computed(
   .detail-meta-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.supplier-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
 }
 </style>

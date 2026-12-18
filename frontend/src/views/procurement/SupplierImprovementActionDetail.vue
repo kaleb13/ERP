@@ -20,6 +20,7 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
+import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
@@ -29,6 +30,7 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { getSupplierLogoUrl } from './supplierData';
 import { getEntityLabel } from './purchaseRequisitionData';
 import {
   performanceActivityLogsStore,
@@ -498,16 +500,26 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <div v-else class="dossier-column">
       <!-- CARD 1: Compact Single-Row Hero Card -->
       <div class="detail-card hero-card">
-        <div class="hero-identity">
-          <div class="hero-title-row">
-            <h2 class="hero-title">{{ actionItem.code }} — {{ actionItem.title }}</h2>
-            <BaseBadge :color="getImprovementTypeColor(actionItem.action_type_lookup_value_id)" size="sm">
-              {{ getImprovementTypeLabel(actionItem.action_type_lookup_value_id) }}
-            </BaseBadge>
+        <div class="hero-identity-row">
+          <BaseAvatar
+            :src="getSupplierLogoUrl(actionItem.supplier_id, getPerformanceSupplierLabel(actionItem.supplier_id))"
+            :name="getPerformanceSupplierLabel(actionItem.supplier_id)"
+            size="lg"
+            status="company"
+            :bordered="true"
+            :placeholder="!getSupplierLogoUrl(actionItem.supplier_id, getPerformanceSupplierLabel(actionItem.supplier_id))"
+          />
+          <div class="hero-identity">
+            <div class="hero-title-row">
+              <h2 class="hero-title">{{ actionItem.code }} — {{ actionItem.title }}</h2>
+              <BaseBadge :color="getImprovementTypeColor(actionItem.action_type_lookup_value_id)" size="sm">
+                {{ getImprovementTypeLabel(actionItem.action_type_lookup_value_id) }}
+              </BaseBadge>
+            </div>
+            <span class="hero-meta">
+              {{ getPerformanceSupplierLabel(actionItem.supplier_id) }} · {{ getEntityLabel(actionItem.entity_id) }} · Owner: {{ getPerformanceEmployeeLabel(actionItem.owner_employee_id) }}
+            </span>
           </div>
-          <span class="hero-meta">
-            {{ getPerformanceSupplierLabel(actionItem.supplier_id) }} · {{ getEntityLabel(actionItem.entity_id) }} · Owner: {{ getPerformanceEmployeeLabel(actionItem.owner_employee_id) }}
-          </span>
         </div>
 
         <div class="hero-right">
@@ -783,6 +795,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .empty-title { margin: 0; font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .empty-sub { margin: 6px 0 0; font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-tertiary, #737373); }
 .hero-card { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero-identity-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .hero-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .hero-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hero-title { margin: 0; font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }

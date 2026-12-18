@@ -9,6 +9,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import MetricCard from '../../components/MetricCard.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormToggle from '../../components/FormToggle.vue';
@@ -328,37 +329,34 @@ onUnmounted(() => {
           </div>
 
           <div class="kpi-grid">
-            <!-- 1. Available Balance -->
-            <div class="kpi-card">
-              <span class="kpi-label">AVAILABLE BALANCE</span>
-              <span class="kpi-value">{{ currentItem.available_balance_before.toFixed(1) }} Days</span>
-              <span class="kpi-sub">{{ currentItem.total_entitled_days }}d entitled &bull; {{ currentItem.taken_days }}d taken</span>
-            </div>
-
-            <!-- 2. Requested Units -->
-            <div class="kpi-card">
-              <span class="kpi-label">REQUESTED ENCASHMENT</span>
-              <span class="kpi-value">{{ currentItem.requested_days.toFixed(1) }} Days</span>
-              <span class="kpi-sub">Provisional quota deduction</span>
-            </div>
-
-            <!-- 3. Frozen Daily Rate -->
-            <div class="kpi-card">
-              <span class="kpi-label">FROZEN DAILY RATE</span>
-              <span class="kpi-value">ETB {{ formatCurrency(currentItem.daily_rate) }}</span>
-              <span class="kpi-sub">Basic salary &divide; {{ currentItem.payroll_days_basis }}d basis</span>
-            </div>
-
-            <!-- 4. Payout Amount (Brand Blue Highlight Card) -->
-            <div class="kpi-card kpi-card-brand">
-              <span class="kpi-label">{{ currentItem.approved_days !== null ? 'FINAL APPROVED PAYOUT' : 'ESTIMATED GROSS PAYOUT' }}</span>
-              <span class="kpi-value kpi-value-brand">
-                ETB {{ formatCurrency(currentItem.approved_days !== null ? currentItem.amount : computedAdjustedPayout) }}
-              </span>
-              <span class="kpi-sub">
-                {{ (currentItem.approved_days ?? computedEffectiveDays).toFixed(1) }}d &times; ETB {{ formatCurrency(currentItem.daily_rate) }}
-              </span>
-            </div>
+            <MetricCard
+              label="Available Balance"
+              :value="`${currentItem.available_balance_before.toFixed(1)} Days`"
+              :subtext="`${currentItem.total_entitled_days}d entitled · ${currentItem.taken_days}d taken`"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Requested Encashment"
+              :value="`${currentItem.requested_days.toFixed(1)} Days`"
+              subtext="Provisional quota deduction"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              label="Frozen Daily Rate"
+              :value="`ETB ${formatCurrency(currentItem.daily_rate)}`"
+              :subtext="`Basic salary ÷ ${currentItem.payroll_days_basis}d basis`"
+              :show-change="false"
+              :show-menu="false"
+            />
+            <MetricCard
+              :label="currentItem.approved_days !== null ? 'Final Approved Payout' : 'Estimated Gross Payout'"
+              :value="`ETB ${formatCurrency(currentItem.approved_days !== null ? currentItem.amount : computedAdjustedPayout)}`"
+              :subtext="`${(currentItem.approved_days ?? computedEffectiveDays).toFixed(1)}d × ETB ${formatCurrency(currentItem.daily_rate)}`"
+              :show-change="false"
+              :show-menu="false"
+            />
           </div>
         </div>
 
@@ -1173,56 +1171,21 @@ onUnmounted(() => {
 /* ─── 2. Metric Cards (Standard 4-KPI Grid) ─── */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
   width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.kpi-card {
-  background-color: var(--color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.kpi-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  line-height: 18px;
-}
-
-.kpi-value {
-  font-size: var(--qmt-font-size-lg, 16px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 28px;
-}
-
-.kpi-sub {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 18px;
-}
-
-/* Brand blue highlight card */
-.kpi-card-brand {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border-color: var(--alias-color-border-brand, #83bff6);
-}
-
-.kpi-value-brand {
-  color: var(--alias-color-text-brand-primary, #0b529c);
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ─── 3. Justification Statement Box ─── */

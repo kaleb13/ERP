@@ -29,6 +29,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierClaimsStore,
   type SupplierClaimLineRecord,
@@ -464,7 +465,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <!-- CARD 1: Hero, Alerts & 6-Field Reconciliation Grid -->
         <section class="detail-card">
           <div class="hero-header">
-            <BaseAvatar :name="claim.supplier_name" size="lg" status="company" />
+            <BaseAvatar
+              :src="getSupplierLogoUrl(claim.supplier_id, claim.supplier_name)"
+              :name="claim.supplier_name"
+              size="lg"
+              status="company"
+              :bordered="true"
+              :placeholder="!getSupplierLogoUrl(claim.supplier_id, claim.supplier_name)"
+            />
             <div class="hero-body">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ claim.supplier_name }}</h1>

@@ -938,11 +938,14 @@ export function getDefaultKpiGroup(): SupplierKpiGroupRecord {
   );
 }
 
-export function getSupplierAssignedKpiGroup(supplierId: string): SupplierKpiGroupRecord {
+export function getExplicitSupplierKpiGroup(supplierId: string): SupplierKpiGroupRecord | null {
   const assignedId = supplierKpiAssignmentsStore.value[supplierId];
   const group = assignedId ? getKpiGroupById(assignedId) : null;
-  if (group && group.state === 'active') return group;
-  return getDefaultKpiGroup();
+  return group && group.state === 'active' ? group : null;
+}
+
+export function getSupplierAssignedKpiGroup(supplierId: string): SupplierKpiGroupRecord {
+  return getExplicitSupplierKpiGroup(supplierId) ?? getDefaultKpiGroup();
 }
 
 export function setSupplierKpiGroup(supplierId: string, groupId: number | null): void {
