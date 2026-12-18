@@ -12,7 +12,7 @@
   - DO NOT use inside modal dialogs or sub-tables with inline row actions.
 -->
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue';
 import { 
   Copy, Pencil, Trash2, RotateCw, MoreVertical, 
   CheckCircle2, XCircle, Clock, Lock, History, 
@@ -120,33 +120,221 @@ const closePopovers = () => {
   showMorePopover.value = false;
 };
 
+const wrapRef = ref<HTMLElement | null>(null);
+const barRef = ref<HTMLElement | null>(null);
+const dragPosition = ref<{ left: number; top: number } | null>(null);
+const isDragging = ref(false);
+let dragOffset = { x: 0, y: 0 };
+
+type OverflowableAction = 'selectAll' | 'duplicate' | 'edit' | 'delete' | 'activate' | 'changeStatus';
+
+const hiddenActionKeys = ref<Set<OverflowableAction>>(new Set());
+const isCalculatingLayout = ref(false);
+let measureRunId = 0;
+
+const activeOverflowOrder = computed<OverflowableAction[]>(() => {
+  const list: OverflowableAction[] = [];
+  if (effectiveTotalCount.value > effectiveSelectedCount.value) list.push('selectAll');
+  if (props.showDuplicate) list.push('duplicate');
+  if (props.showEdit) list.push('edit');
+  if (props.showDelete) list.push('delete');
+  if (props.showActivate) list.push('activate');
+  if (props.showChangeStatus) list.push('changeStatus');
+  return list;
+});
+
+const isActionOverflowed = (key: OverflowableAction) => hiddenActionKeys.value.has(key);
+
+const hasOverflowedActions = computed(() => hiddenActionKeys.value.size > 0);
+const showInlineActions = computed(() => {
+  return (
+    (props.showChangeStatus && !isActionOverflowed('changeStatus')) ||
+    (props.showActivate && !isActionOverflowed('activate')) ||
+    (props.showDuplicate && !isActionOverflowed('duplicate')) ||
+    (props.showEdit && !isActionOverflowed('edit')) ||
+    (props.showDelete && !isActionOverflowed('delete'))
+  );
+});
+const showMoreButton = computed(() => {
+  return hasOverflowedActions.value || (props.showMore && (props.showExport || props.showDeactivate));
+});
+
+const recomputeOverflow = async (hideDuringMeasure = false) => {
+  if (!isVisible.value) return;
+  const runId = ++measureRunId;
+  if (hideDuringMeasure) isCalculatingLayout.value = true;
+
+  const order = activeOverflowOrder.value;
+  const budget = Math.max(220, window.innerWidth - 24);
+
+  hiddenActionKeys.value = new Set();
+  await nextTick();
+  if (runId !== measureRunId || !isVisible.value) {
+    isCalculatingLayout.value = false;
+    return;
+  }
+
+  for (let i = 0; i < order.length; i++) {
+    const el = barRef.value;
+    if (!el || el.offsetWidth <= budget) break;
+    const next = new Set(hiddenActionKeys.value);
+    next.add(order[i]);
+    hiddenActionKeys.value = next;
+    await nextTick();
+    if (runId !== measureRunId || !isVisible.value) {
+      isCalculatingLayout.value = false;
+      return;
+    }
+  }
+
+  isCalculatingLayout.value = false;
+};
+
+const wrapStyle = computed(() => {
+  const base: Record<string, string> = {};
+  if (isCalculatingLayout.value) {
+    base.visibility = 'hidden';
+  }
+  if (dragPosition.value) {
+    base.left = `${dragPosition.value.left}px`;
+    base.top = `${dragPosition.value.top}px`;
+    base.bottom = 'auto';
+    base.transform = 'none';
+  }
+  return Object.keys(base).length > 0 ? base : undefined;
+});
+
+const openPopoversDownward = computed(() => {
+  return dragPosition.value !== null && dragPosition.value.top < 220;
+});
+
+const handlePointerMove = (e: PointerEvent) => {
+  if (!isDragging.value) return;
+  dragPosition.value = {
+    left: e.clientX - dragOffset.x,
+    top: e.clientY - dragOffset.y
+  };
+};
+
+const stopDrag = () => {
+  if (!isDragging.value) return;
+  isDragging.value = false;
+  window.removeEventListener('pointermove', handlePointerMove);
+  window.removeEventListener('pointerup', stopDrag);
+  window.removeEventListener('pointercancel', stopDrag);
+};
+
+const startDrag = (e: PointerEvent) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  const el = wrapRef.value;
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  const rect = el.getBoundingClientRect();
+  dragOffset = {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+  dragPosition.value = {
+    left: rect.left,
+    top: rect.top
+  };
+  isDragging.value = true;
+
+  window.addEventListener('pointermove', handlePointerMove);
+  window.addEventListener('pointerup', stopDrag);
+  window.addEventListener('pointercancel', stopDrag);
+};
+
+const resetDragPosition = () => {
+  dragPosition.value = null;
+};
+
+const handleViewportResize = () => {
+  if (isVisible.value && !dragPosition.value) {
+    void recomputeOverflow(false);
+  }
+};
+
+watch(isVisible, (visible) => {
+  if (visible) {
+    dragPosition.value = null;
+    void recomputeOverflow(true);
+  } else {
+    stopDrag();
+    closePopovers();
+    dragPosition.value = null;
+    hiddenActionKeys.value = new Set();
+  }
+});
+
+watch(
+  [
+    effectiveSelectedCount,
+    effectiveTotalCount,
+    () => props.showChangeStatus,
+    () => props.showActivate,
+    () => props.showDuplicate,
+    () => props.showEdit,
+    () => props.showDelete
+  ],
+  () => {
+    if (isVisible.value && !isDragging.value) {
+      void recomputeOverflow(false);
+    }
+  }
+);
+
 onMounted(() => {
   window.addEventListener('click', closePopovers);
+  window.addEventListener('resize', handleViewportResize);
+  if (isVisible.value) {
+    void recomputeOverflow(true);
+  }
 });
 
 onUnmounted(() => {
+  stopDrag();
   window.removeEventListener('click', closePopovers);
+  window.removeEventListener('resize', handleViewportResize);
 });
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="floating-slide" appear>
-      <div v-if="isVisible" class="floating-action-bar-wrap">
-      <div class="floating-action-bar" @click.stop>
+      <div
+        v-if="isVisible"
+        ref="wrapRef"
+        class="floating-action-bar-wrap"
+        :class="{ 'is-custom-pos': dragPosition !== null, 'is-dragging': isDragging }"
+        :style="wrapStyle"
+      >
+      <div ref="barRef" class="floating-action-bar" :class="{ 'is-dragging': isDragging }" @click.stop>
         <!-- Drag Handle (6 dots) -->
-        <div class="floating-grip" title="Bulk Action Bar">
+        <button
+          type="button"
+          class="floating-grip"
+          title="Drag to move (double-click to reset)"
+          aria-label="Drag floating action bar"
+          @pointerdown="startDrag"
+          @dblclick.stop="resetDragPosition"
+        >
           <GripVertical :size="14" class="grip-icon" />
-        </div>
+        </button>
 
         <div class="floating-sep" />
 
         <!-- Count & Select All Option -->
         <div class="floating-count-info">
           <span class="count-bold">{{ effectiveSelectedCount }} Selected</span>
-          <span v-if="effectiveTotalCount && effectiveTotalCount > effectiveSelectedCount" class="count-divider">•</span>
+          <span
+            v-if="effectiveTotalCount && effectiveTotalCount > effectiveSelectedCount && !isActionOverflowed('selectAll')"
+            class="count-divider"
+          >•</span>
           <button 
-            v-if="effectiveTotalCount && effectiveTotalCount > effectiveSelectedCount" 
+            v-if="effectiveTotalCount && effectiveTotalCount > effectiveSelectedCount && !isActionOverflowed('selectAll')" 
             type="button" 
             class="count-select-all" 
             @click="$emit('selectAll')"
@@ -160,7 +348,7 @@ onUnmounted(() => {
         <!-- Action Items -->
         <div class="floating-actions-row">
           <!-- 1. Change Status (with Popover Dropdown) -->
-          <div v-if="props.showChangeStatus" class="relative">
+          <div v-if="props.showChangeStatus && !isActionOverflowed('changeStatus')" class="relative">
             <button 
               type="button" 
               class="floating-btn status-pill-btn" 
@@ -173,7 +361,11 @@ onUnmounted(() => {
 
             <!-- Status Dropdown Popover -->
             <Transition name="popover-fade">
-              <div v-if="showStatusPopover" class="floating-popover-menu status-popover">
+              <div
+                v-if="showStatusPopover"
+                class="floating-popover-menu status-popover"
+                :class="{ 'is-downward': openPopoversDownward }"
+              >
                 <button type="button" class="popover-item popover-item--lifecycle popover-item--success" @click="handleSelectStatus('Approved')">
                   <CheckCircle2 :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Approve</span>
@@ -201,7 +393,7 @@ onUnmounted(() => {
 
           <!-- Optional Activate action -->
           <button
-            v-if="props.showActivate"
+            v-if="props.showActivate && !isActionOverflowed('activate')"
             type="button"
             class="floating-btn btn-activate"
             @click="$emit('activate')"
@@ -218,7 +410,7 @@ onUnmounted(() => {
 
           <!-- 2. Duplicate -->
           <button 
-            v-if="props.showDuplicate" 
+            v-if="props.showDuplicate && !isActionOverflowed('duplicate')" 
             type="button" 
             class="floating-btn" 
             @click="$emit('duplicate')"
@@ -229,7 +421,7 @@ onUnmounted(() => {
 
           <!-- 3. Edit -->
           <button 
-            v-if="props.showEdit" 
+            v-if="props.showEdit && !isActionOverflowed('edit')" 
             type="button" 
             class="floating-btn" 
             @click="$emit('edit')"
@@ -240,7 +432,7 @@ onUnmounted(() => {
 
           <!-- 4. Delete (Calm Secondary/Tertiary at rest; Error Red bg, text & icon on hover) -->
           <button 
-            v-if="props.showDelete" 
+            v-if="props.showDelete && !isActionOverflowed('delete')" 
             type="button" 
             class="floating-btn btn-delete" 
             @click="$emit('delete')"
@@ -249,10 +441,10 @@ onUnmounted(() => {
             <span>Delete</span>
           </button>
 
-          <div v-if="props.showMore && (props.showExport || props.showDeactivate)" class="floating-sep" />
+          <div v-if="showMoreButton && showInlineActions" class="floating-sep" />
 
           <!-- 5. More Actions (...) -->
-          <div v-if="props.showMore && (props.showExport || props.showDeactivate)" class="relative">
+          <div v-if="showMoreButton" class="relative">
             <button 
               type="button" 
               class="floating-btn-icon" 
@@ -266,15 +458,98 @@ onUnmounted(() => {
 
             <!-- More Popover -->
             <Transition name="popover-fade">
-              <div v-if="showMorePopover" class="floating-popover-menu more-popover">
-                <button v-if="props.showExport" type="button" class="popover-item" @click="handleExport">
+              <div
+                v-if="showMorePopover"
+                class="floating-popover-menu more-popover"
+                :class="{ 'is-downward': openPopoversDownward }"
+              >
+                <button
+                  v-if="isActionOverflowed('selectAll') && effectiveTotalCount > effectiveSelectedCount"
+                  type="button"
+                  class="popover-item"
+                  @click="$emit('selectAll'); showMorePopover = false"
+                >
+                  <CheckCircle2 :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Select all {{ effectiveTotalCount }}</span>
+                </button>
+                <button
+                  v-if="props.showActivate && isActionOverflowed('activate')"
+                  type="button"
+                  class="popover-item popover-item--lifecycle popover-item--success"
+                  @click="$emit('activate'); showMorePopover = false"
+                >
+                  <ToggleRight :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Activate</span>
+                </button>
+                <button
+                  v-if="props.showDuplicate && isActionOverflowed('duplicate')"
+                  type="button"
+                  class="popover-item"
+                  @click="$emit('duplicate'); showMorePopover = false"
+                >
+                  <Copy :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Duplicate</span>
+                </button>
+                <button
+                  v-if="props.showEdit && isActionOverflowed('edit')"
+                  type="button"
+                  class="popover-item"
+                  @click="$emit('edit'); showMorePopover = false"
+                >
+                  <Pencil :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  v-if="props.showExport"
+                  type="button"
+                  class="popover-item"
+                  @click="handleExport"
+                >
                   <Download :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Export</span>
                 </button>
-                <div v-if="props.showExport && props.showDeactivate" class="popover-divider" role="separator" />
-                <button v-if="props.showDeactivate" type="button" class="popover-item popover-item--lifecycle popover-item--warning" @click="handleDeactivate">
+                <template v-if="props.showChangeStatus && isActionOverflowed('changeStatus')">
+                  <div class="popover-divider" role="separator" />
+                  <div class="popover-section-label">Change Status</div>
+                  <button type="button" class="popover-item popover-item--lifecycle popover-item--success" @click="handleSelectStatus('Approved'); showMorePopover = false">
+                    <CheckCircle2 :size="15" class="popover-item-icon flex-shrink-0" />
+                    <span>Approve</span>
+                  </button>
+                  <button type="button" class="popover-item popover-item--lifecycle popover-item--warning" @click="handleSelectStatus('Pending'); showMorePopover = false">
+                    <Clock :size="15" class="popover-item-icon flex-shrink-0" />
+                    <span>Pending</span>
+                  </button>
+                  <button type="button" class="popover-item popover-item--lifecycle" @click="handleSelectStatus('Locked'); showMorePopover = false">
+                    <Lock :size="15" class="popover-item-icon flex-shrink-0" />
+                    <span>Locked</span>
+                  </button>
+                  <button type="button" class="popover-item popover-item--lifecycle" @click="handleSelectStatus('Expired'); showMorePopover = false">
+                    <History :size="15" class="popover-item-icon flex-shrink-0" />
+                    <span>Expired</span>
+                  </button>
+                  <button type="button" class="popover-item popover-item--lifecycle popover-item--danger" @click="handleSelectStatus('Rejected'); showMorePopover = false">
+                    <XCircle :size="15" class="popover-item-icon flex-shrink-0" />
+                    <span>Reject</span>
+                  </button>
+                </template>
+                <div v-if="(props.showDeactivate || (props.showDelete && isActionOverflowed('delete'))) && (props.showExport || hasOverflowedActions)" class="popover-divider" role="separator" />
+                <button
+                  v-if="props.showDeactivate"
+                  type="button"
+                  class="popover-item popover-item--lifecycle popover-item--warning"
+                  @click="handleDeactivate"
+                >
                   <ToggleLeft :size="15" class="popover-item-icon flex-shrink-0" />
                   <span>Deactivate</span>
+                </button>
+                <button
+                  v-if="props.showDelete && isActionOverflowed('delete')"
+                  type="button"
+                  class="popover-item popover-item--lifecycle popover-item--danger"
+                  @click="$emit('delete'); showMorePopover = false"
+                >
+                  <Trash2 :size="15" class="popover-item-icon flex-shrink-0" />
+                  <span>Delete</span>
                 </button>
               </div>
             </Transition>
@@ -305,13 +580,15 @@ onUnmounted(() => {
   transform: translateX(-50%);
   z-index: 12000;
   pointer-events: none;
-  max-width: calc(100vw - 32px);
+  width: max-content;
 }
 
 .floating-action-bar {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: var(--alias-spacing-lg, 12px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -322,13 +599,31 @@ onUnmounted(() => {
   user-select: none;
 }
 
+.floating-action-bar.is-dragging {
+  box-shadow: 0 20px 40px -6px rgba(0, 0, 0, 0.18), 0 8px 18px -4px rgba(0, 0, 0, 0.1);
+}
+
 .floating-grip {
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: grab;
   color: var(--qmt-icon-tertiary, #737373);
-  padding: 2px;
+  padding: 4px 2px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  touch-action: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+.floating-grip:hover {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+}
+.floating-action-bar.is-dragging .floating-grip,
+.floating-grip:active {
+  cursor: grabbing;
 }
 
 .grip-icon {
@@ -379,6 +674,7 @@ onUnmounted(() => {
 .floating-actions-row {
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
 }
 
@@ -504,6 +800,11 @@ onUnmounted(() => {
   z-index: 12010;
 }
 
+.floating-popover-menu.is-downward {
+  bottom: auto;
+  top: calc(100% + 12px);
+}
+
 .status-popover {
   left: 0;
 }
@@ -516,6 +817,13 @@ onUnmounted(() => {
   height: 1px;
   background-color: var(--qmt-dropdown-separator-color, var(--alias-color-border-subtle, #e5e5e5));
   margin: var(--qmt-dropdown-separator-margin-y, 5px) 4px;
+}
+
+.popover-section-label {
+  padding: 4px 10px 2px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 600;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .popover-item {
@@ -609,12 +917,41 @@ onUnmounted(() => {
 /* ─── Animations ─── */
 .floating-slide-enter-active,
 .floating-slide-leave-active {
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .floating-slide-enter-from,
 .floating-slide-leave-to {
   opacity: 0;
   transform: translate(-50%, 18px);
+}
+.floating-action-bar-wrap.is-custom-pos.floating-slide-enter-from,
+.floating-action-bar-wrap.is-custom-pos.floating-slide-leave-to {
+  transform: translateY(18px) !important;
+}
+
+@media (max-width: 768px) {
+  .floating-action-bar-wrap:not(.is-custom-pos) {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .floating-action-bar {
+    height: 44px;
+    flex-wrap: nowrap;
+    border-radius: 9999px;
+    padding: 5px 10px;
+    gap: 8px;
+  }
+
+  .floating-actions-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .floating-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
 }
 
 .popover-fade-enter-active,

@@ -453,7 +453,7 @@ const handleModuleClick = (mod: any) => {
           </button>
           <button
             type="button"
-            class="btn-icon-portal home-desktop-only"
+            class="btn-icon-portal"
             :class="{ 'is-active': isFullscreen }"
             :title="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
             :aria-label="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"

@@ -450,7 +450,7 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="header-action-btn desktop-only-control"
+            class="header-action-btn mobile-fullscreen-btn"
             :class="{ 'is-active': isFullscreen }"
             :title="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"
             :aria-label="isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'"

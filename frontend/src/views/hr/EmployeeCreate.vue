@@ -5828,4 +5828,32 @@ onUnmounted(() => {
   font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
 }
+
+@media (max-width: 768px) {
+  .form-grid-2,
+  .form-grid-3,
+  .form-grid-4,
+  .modal-grid-2,
+  .location-picker-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .modal-form-group.col-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .field-checkbox-item {
+    max-width: 100%;
+  }
+
+  .location-picker-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .location-breadcrumb-badge {
+    max-width: 100%;
+  }
+}
 </style>

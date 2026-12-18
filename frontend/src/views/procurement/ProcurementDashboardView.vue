@@ -1713,13 +1713,26 @@ onUnmounted(() => {
   }
 
   .donut-wrap {
-    width: 156px;
-    height: 156px;
+    width: 172px;
+    height: 172px;
+  }
+
+  .donut-pct {
+    font-size: 22px;
+  }
+
+  .donut-pct-label {
+    font-size: 10px;
   }
 
   .legend {
     width: 100%;
     gap: 10px;
+  }
+
+  .legend-item {
+    font-size: 12.5px;
+    gap: 8px;
   }
 
   .chart-body {

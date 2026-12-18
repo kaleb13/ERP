@@ -1643,4 +1643,51 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   border-radius: 12px;
   overflow: hidden;
 }
+
+@media (max-width: 768px) {
+  .card-header {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .status-card {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .distribution-body {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .donut-wrap {
+    width: 172px;
+    height: 172px;
+  }
+
+  .donut-pct {
+    font-size: 22px;
+  }
+
+  .donut-pct-label {
+    font-size: 10px;
+  }
+
+  .legend {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .legend-item {
+    font-size: 12.5px;
+    gap: 8px;
+  }
+
+  .doc-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
 </style>

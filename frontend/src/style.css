@@ -3272,41 +3272,224 @@ html[data-theme="dark"][data-contrast="high"] {
 
   /* Compact 2x2 KPI Metric Grids across all Directory, Dashboard & Detail pages */
   .metrics-grid,
+  .metrics-summary-grid,
+  .metrics-grid-row,
   .kpi-grid,
   .kpi-grid-4,
   .profile-kpi-grid,
   .metrics-kpi-grid,
+  .planning-kpis-grid,
+  .monitoring-kpis-grid,
+  .progress-metrics-grid-4,
   .qc-stats-grid,
   .summary-grid,
+  .summary-boxes-4,
+  .summary-boxes-3,
+  .summary-highlight-cards,
+  .summary-strip,
+  .sheet-metrics-strip,
+  .drawer-metrics-strip,
+  .pex-summary-metrics,
+  .award-winner-metrics,
   .stats-grid,
   .stats-row,
-  .kpi-row {
+  .kpi-row,
+  .totals-grid,
+  .totals-strip,
+  .view-summary-grid,
+  .ranked-metrics-row {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
 
-  /* Multi-column metadata & form grids collapse cleanly to 1 column */
+  /* All Form Input Grids, Checkbox Grids, Filter Grids, Card Grids & Detail Metadata Grids
+     collapse strictly to 1 item per row on Mobile (<= 768px) */
+  .form-grid-4,
+  .form-grid-4col,
+  .form-grid-3,
+  .form-grid-3col,
+  .form-grid-2,
+  .form-grid-2col,
+  .form-2col-row,
+  .form-3col-row,
+  .form-pair,
+  .form-row,
+  .form-row-2,
+  .form-row-dual,
+  .field-grid-4,
+  .field-grid-3,
+  .field-grid-2-gov,
+  .fields-compact-grid,
+  .grade-fields-grid-3,
+  .grade-specs-grid,
+  .shift-specs-grid,
+  .config-form-grid,
+  .address-form-grid,
+  .pex-form-grid,
+  .sia-form-grid,
+  .settlement-line-grid,
+  .line-spec-grid,
+  .kpi-assignment-row,
+  .buyer-assign-row,
+  .doc-checklist-row,
+  .time-adjustments-grid,
+  .time-inputs-pair,
+  .spec-guardrails-row,
+  .requester-grid,
+  .readiness-grid,
+  .review-grid,
+  .terms-grid,
+  .notes-grid,
+  .expand-grid,
+  .expand-grid-2,
+  .expand-modal-grid,
+  .location-picker-body,
+  .rule-flow-grid,
+  .tolerance-limits-grid,
+  .params-four-grid,
+  .modal-grid-2,
+  .modal-grid-2col,
+  .modal-form-grid,
+  .modal-form-grid-2,
+  .modal-form-row,
+  .modal-row-grid,
+  .modal-content-grid,
+  .default-modal-grid,
+  .quick-create-grid,
+  .quick-modal-grid,
+  .drawer-grid-2,
+  .controls-checkbox-grid,
+  .checkbox-cards-grid,
+  .checkbox-grid-2,
+  .checkbox-panels-grid,
+  .checkbox-row-2,
+  .modal-checkbox-grid,
+  .modal-checkbox-pair,
+  .modal-checkbox-stack,
+  .policy-checkboxes,
+  .policy-checkboxes-grid,
+  .sectors-checkbox-grid,
+  .permissions-grid,
+  .filter-panel-grid,
+  .filter-grid,
+  .pull-filter-bar,
   .kv-grid-3,
   .kv-grid-2,
   .kv-grid,
-  .form-grid-3,
-  .form-grid-2,
   .comparison-grid,
+  .comparison-grid-2,
   .split-grid,
   .detail-layout,
-  .detail-grid {
+  .detail-layout.has-rail,
+  .detail-layout.rail-collapsed,
+  .detail-layout.has-rail.rail-focused,
+  .detail-layout--split,
+  .detail-layout--collapsed,
+  .detail-layout-grid,
+  .detail-split-layout,
+  .detail-split-layout.is-focus-mode,
+  .detail-grid,
+  .detail-grid-3,
+  .detail-grid-4,
+  .detail-fields,
+  .detail-fields--drawer,
+  .detail-meta-grid,
+  .details-grid,
+  .doc-meta-grid,
+  .drawer-kv-grid,
+  .drawer-meta-grid,
+  .meta-grid,
+  .meta-two-col,
+  .info-grid,
+  .inspect-details-grid,
+  .overview-cards-grid,
+  .overview-fields-3col,
+  .overview-grid,
+  .overview-grid-2,
+  .scope-cards-grid,
+  .policy-cards-grid,
+  .quota-cards-grid,
+  .holidays-cards-grid,
+  .shifts-cards-grid,
+  .rfq-cards-grid,
+  .supplier-cards-grid,
+  .bank-accounts-grid,
+  .cards-grid,
+  .blueprint-grid-two,
+  .simulator-layout-grid,
+  .performance-charts-grid,
+  .stage-card-grid,
+  .clar-chat-shell,
+  .slots-grid,
+  .request-meta-grid,
+  .award-drawer-grid,
+  .award-meta-grid,
+  .quote-meta-grid-3,
+  .rfq-card-info-grid,
+  .card-meta-grid,
+  .version-meta-strip,
+  .amend-summary-strip,
+  .preview-summary-strip,
+  .lifecycle-strip,
+  .proposal-snapshot-grid,
+  .minutes-grid {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 12px !important;
   }
 
-  /* Card & Detail Section Padding Compaction */
+  /* Prevent child inputs and span utilities from creating implicit extra grid columns */
+  :is(
+    .form-grid-4, .form-grid-4col, .form-grid-3, .form-grid-3col, .form-grid-2, .form-grid-2col,
+    .form-2col-row, .form-3col-row, .form-pair, .form-row, .form-row-2, .form-row-dual,
+    .field-grid-4, .field-grid-3, .field-grid-2-gov, .fields-compact-grid,
+    .grade-fields-grid-3, .grade-specs-grid, .shift-specs-grid, .config-form-grid,
+    .address-form-grid, .pex-form-grid, .sia-form-grid, .modal-grid-2, .modal-grid-2col,
+    .modal-form-grid, .modal-form-grid-2, .detail-grid-3, .detail-grid-4, .kv-grid-3,
+    .overview-fields-3col, .overview-cards-grid
+  ) > * {
+    min-width: 0;
+  }
+
+  :is(
+    .span-2, .span-3, .span-full, .grid-span-2, .grid-span-3,
+    .col-span-2, .col-span-3, .full-width, .full-width-field,
+    .detail-field--span3, .form-group.span-2, .form-group.span-3,
+    .modal-form-group.col-span-2, .overview-field.col-span-2, .overview-field.col-span-3
+  ) {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* Card & Detail Section Padding Compaction & Flex Wrapping */
   .detail-card,
   .form-card,
   .hero-card,
   .section-card,
-  .overview-card {
+  .overview-card,
+  .subtable-card,
+  .subtable-card-container,
+  .form-card-body,
+  .card-accordion-body,
+  .detail-dossier-card,
+  .overview-section-card,
+  .content-section-card,
+  .master-workspace-card,
+  .profile-hero-banner,
+  .dossier-hero-card {
     padding: 16px !important;
     border-radius: 14px;
+  }
+
+  .card-accordion-header {
+    padding: 14px 16px !important;
+  }
+
+  .card-header-row,
+  .detail-header-row,
+  .hero-meta-grid,
+  .dossier-header-row,
+  .guarantor-header-row {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
   }
 
   .detail-card.flush-table-card,

@@ -2633,13 +2633,7 @@ onUnmounted(() => {
 
 @media (max-width: 1024px) {
   .metrics-summary-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .metrics-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3488,7 +3482,7 @@ onUnmounted(() => {
   .profile-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .overview-dual-grid {
+  .overview-cards-grid {
     grid-template-columns: 1fr;
   }
   .profile-hero-banner {
@@ -3501,9 +3495,78 @@ onUnmounted(() => {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .profile-hero-banner,
+  .master-workspace-card,
+  .overview-section-card,
+  .content-section-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .content-section-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hero-left-section {
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .hero-avatar-wrapper {
+    width: 50px;
+    height: 50px;
+  }
+
+  .hero-code-title {
+    flex-wrap: wrap;
+  }
+
+  .hero-right-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
   .profile-kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .overview-cards-grid,
+  .overview-fields-3col,
+  .fields-compact-grid,
+  .bank-accounts-grid,
+  .quick-create-grid,
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .overview-field.col-span-2,
+  .overview-field.col-span-3,
+  .span-full {
+    grid-column: 1 / -1;
+  }
+
+  .overview-disbursement-box,
+  .section-card-header,
+  .bank-card-footer,
+  .guarantor-header-row,
+  .guarantor-meta-subline,
+  .emergency-contact-display {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .guarantor-bond-badge {
+    align-items: flex-start;
+  }
+
+  .nested-mini-table th,
+  .nested-mini-table td {
+    white-space: nowrap;
   }
 }
 

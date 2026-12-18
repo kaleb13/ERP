@@ -455,4 +455,47 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
+
+@media (max-width: 768px) {
+  .qmt-chart-card {
+    padding: 16px;
+    border-radius: 14px;
+    gap: 14px;
+  }
+
+  .qmt-chart-card--bare {
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .qmt-pie-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .qmt-pie-plot {
+    width: 172px !important;
+    height: 172px !important;
+    margin: 0 auto;
+  }
+
+  .qmt-pie-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .qmt-pie-legend-col {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .qmt-donut-total {
+    font-size: 18px;
+  }
+
+  .qmt-donut-label {
+    font-size: 11px;
+  }
+}
 </style>
