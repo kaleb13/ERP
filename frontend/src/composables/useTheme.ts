@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 
 export type ThemeMode = 'light' | 'dark';
+export type ThemePreference = 'light' | 'dark' | 'system';
 export type ContrastMode = 'normal' | 'high';
 
 const STORAGE_KEY = 'haleta-theme';
@@ -10,11 +11,16 @@ const SWITCHING_CLASS = 'qmt-theme-switching';
 let rafOuter: number | null = null;
 let rafInner: number | null = null;
 
-function getInitialTheme(): ThemeMode {
+function getSystemTheme(): ThemeMode {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getInitialPreference(): ThemePreference {
   if (typeof window === 'undefined') return 'light';
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light') {
+    if (saved === 'dark' || saved === 'light' || saved === 'system') {
       return saved;
     }
   } catch {
@@ -24,7 +30,14 @@ function getInitialTheme(): ThemeMode {
   return attr === 'dark' ? 'dark' : 'light';
 }
 
-const theme = ref<ThemeMode>(getInitialTheme());
+const systemTheme = ref<ThemeMode>(getSystemTheme());
+const themePreference = ref<ThemePreference>(getInitialPreference());
+
+function resolveEffectiveTheme(pref: ThemePreference): ThemeMode {
+  return pref === 'system' ? systemTheme.value : pref;
+}
+
+const theme = ref<ThemeMode>(resolveEffectiveTheme(themePreference.value));
 
 /**
  * Applies the active theme token set atomically.
@@ -92,6 +105,24 @@ function applyContrast(mode: ContrastMode) {
   }
 }
 
+// Listen for OS light/dark theme updates when Automatic ('system') is active
+if (typeof window !== 'undefined' && window.matchMedia) {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const handleSystemChange = (event: MediaQueryListEvent) => {
+    systemTheme.value = event.matches ? 'dark' : 'light';
+    if (themePreference.value === 'system') {
+      const next = systemTheme.value;
+      theme.value = next;
+      applyTheme(next, true);
+    }
+  };
+  if (typeof mediaQuery.addEventListener === 'function') {
+    mediaQuery.addEventListener('change', handleSystemChange);
+  } else if (typeof mediaQuery.addListener === 'function') {
+    mediaQuery.addListener(handleSystemChange);
+  }
+}
+
 // Synchronize DOM immediately on module load (no transition flash)
 applyTheme(theme.value, false);
 applyContrast(contrast.value);
@@ -100,21 +131,33 @@ export function useTheme() {
   const isDark = computed(() => theme.value === 'dark');
   const isHighContrast = computed(() => contrast.value === 'high');
 
-  const setTheme = (mode: ThemeMode) => {
-    if (theme.value === mode && document.documentElement.getAttribute('data-theme') === mode) {
-      return;
-    }
-    theme.value = mode;
-    applyTheme(mode, true);
+  const setThemePreference = (pref: ThemePreference) => {
+    systemTheme.value = getSystemTheme();
+    const effective = resolveEffectiveTheme(pref);
+    const samePreference = themePreference.value === pref;
+    const sameDom = document.documentElement.getAttribute('data-theme') === effective;
+
+    themePreference.value = pref;
     try {
-      window.localStorage.setItem(STORAGE_KEY, mode);
+      window.localStorage.setItem(STORAGE_KEY, pref);
     } catch {
       // Ignore storage write errors
     }
+
+    if (samePreference && sameDom && theme.value === effective) {
+      return;
+    }
+
+    theme.value = effective;
+    applyTheme(effective, true);
+  };
+
+  const setTheme = (mode: ThemeMode) => {
+    setThemePreference(mode);
   };
 
   const toggleTheme = () => {
-    setTheme(theme.value === 'dark' ? 'light' : 'dark');
+    setThemePreference(theme.value === 'dark' ? 'light' : 'dark');
   };
 
   const setContrast = (mode: ContrastMode) => {
@@ -133,8 +176,11 @@ export function useTheme() {
 
   return {
     theme,
+    themePreference,
+    systemTheme,
     isDark,
     setTheme,
+    setThemePreference,
     toggleTheme,
     contrast,
     isHighContrast,

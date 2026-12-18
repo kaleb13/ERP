@@ -14,7 +14,7 @@ import { useToast } from '../../composables/useToast';
 const router = useRouter();
 const { toast } = useToast();
 
-// ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) ───
+// â”€â”€â”€ Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Biometric Devices', to: '/hr/attendance-devices' },
   { label: 'Register Device' }
@@ -22,12 +22,12 @@ const breadcrumbItems = [
 
 const isSaved = ref(false);
 
-// ─── Toast (Strict useToast Standard) ───
+// â”€â”€â”€ Toast (Strict useToast Standard) â”€â”€â”€
 const showToast = (msg: string) => {
   toast.success('Device Registration', msg);
 };
 
-// ─── Branch Entity Preset Coordinates ───
+// â”€â”€â”€ Branch Entity Preset Coordinates â”€â”€â”€
 const branchLocations: Record<number, { name: string; lat: number; lng: number; defaultRadius: number }> = {
   3: { name: 'Haleta Addis Ababa HQ', lat: 9.0105, lng: 38.7615, defaultRadius: 100 },
   7: { name: 'Bole Commercial Branch', lat: 8.9950, lng: 38.7885, defaultRadius: 150 },
@@ -50,7 +50,7 @@ const deviceTypeOptions = [
   { value: 'web_portal', label: 'Web Kiosk Punch Terminal' }
 ];
 
-// ─── Form State Strictly Conforming to AttendanceDevice Schema (Lines 1828–1842) ───
+// â”€â”€â”€ Form State Strictly Conforming to AttendanceDevice Schema (Lines 1828â€“1842) â”€â”€â”€
 const form = ref({
   code: 'DEV-BOLE-02',
   name: '',
@@ -79,7 +79,7 @@ watch([() => form.value.entity_id, () => form.value.device_type], () => {
 
 const isMobileGps = computed(() => form.value.device_type === 'mobile_gps');
 
-// ─── 1-Click Location Autofill ───
+// â”€â”€â”€ 1-Click Location Autofill â”€â”€â”€
 const handleCopyFromBranch = () => {
   const preset = branchLocations[Number(form.value.entity_id)];
   if (preset) {
@@ -112,7 +112,7 @@ const handleUseCurrentLocation = () => {
   );
 };
 
-// ─── Clear Form ───
+// â”€â”€â”€ Clear Form â”€â”€â”€
 const handleClearForm = () => {
   form.value = {
     code: 'DEV-BOLE-02',
@@ -128,7 +128,7 @@ const handleClearForm = () => {
   showToast('Form cleared.');
 };
 
-// ─── Save Device (Rule 4 Standard) ───
+// â”€â”€â”€ Save Device (Rule 4 Standard) â”€â”€â”€
 const executeSave = () => {
   if (!form.value.code) {
     alert('Please enter a device code.');
@@ -152,7 +152,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
 <template>
   <div class="device-create-page">
-    <!-- ═══ TOP BAR NAVIGATION (AGENTS.md Rule 4 Standard) ═══ -->
+    <!-- â•â•â• TOP BAR NAVIGATION (AGENTS.md Rule 4 Standard) â•â•â• -->
     <div class="top-nav-bar">
       <AppBreadcrumb :items="breadcrumbItems">
         <template #badge>
@@ -173,7 +173,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
     </div>
 
     <div class="form-layout-container">
-      <!-- ═══ CARD 1: GENERAL DEVICE IDENTIFIERS ═══ -->
+      <!-- â•â•â• CARD 1: GENERAL DEVICE IDENTIFIERS â•â•â• -->
       <div class="clean-card">
         <div class="card-header-bar">
           <div class="header-titles">
@@ -221,7 +221,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
         </div>
       </div>
 
-      <!-- ═══ CARD 2: NETWORK OR GEOFENCE CONFIGURATION ═══ -->
+      <!-- â•â•â• CARD 2: NETWORK OR GEOFENCE CONFIGURATION â•â•â• -->
       
       <!-- MODE A: PHYSICAL TERMINAL (ip_address & serial_number) -->
       <div v-if="!isMobileGps" class="clean-card">
@@ -362,7 +362,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   min-height: 100vh;
 }
 
-/* ─── Top Bar Navigation ─── */
+/* â”€â”€â”€ Top Bar Navigation â”€â”€â”€ */
 .top-nav-bar {
   display: flex;
   align-items: center;
@@ -395,7 +395,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -416,7 +416,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -430,7 +430,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   background: #083c73;
 }
 
-/* ─── Form Container & Clean Cards ─── */
+/* â”€â”€â”€ Form Container & Clean Cards â”€â”€â”€ */
 .form-layout-container {
   display: flex;
   flex-direction: column;
@@ -441,7 +441,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -451,14 +451,14 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 3px;
 }
@@ -484,13 +484,13 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
 .form-custom-label {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
-/* ─── Geofence Quick Strip ─── */
+/* â”€â”€â”€ Geofence Quick Strip â”€â”€â”€ */
 .quick-autofill-strip {
   display: flex;
   align-items: center;
@@ -504,7 +504,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .strip-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -520,7 +520,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   gap: 6px;
   height: 30px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -535,7 +535,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   border-color: #94a3b8;
 }
 
-/* ─── Radius Chips ─── */
+/* â”€â”€â”€ Radius Chips â”€â”€â”€ */
 .radius-chips-row {
   display: flex;
   flex-wrap: wrap;
@@ -545,7 +545,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 .radius-chip {
   height: 36px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -565,7 +565,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
 }
 
-/* ─── Map Visualizer ─── */
+/* â”€â”€â”€ Map Visualizer â”€â”€â”€ */
 .map-visualizer-container {
   display: flex;
   flex-direction: column;
@@ -611,7 +611,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .radar-distance-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -625,7 +625,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

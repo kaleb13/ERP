@@ -360,7 +360,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   box-sizing: border-box;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -391,9 +391,9 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-inline-step__label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-disabled, #a1a1a1);
   white-space: nowrap;
 }
@@ -618,7 +618,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper--compact .qmt-stepper__label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.3;
 }
 
@@ -627,12 +627,12 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper--compact .qmt-stepper__sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.3;
 }
 
 .qmt-stepper--interactive .qmt-stepper__label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.3;
 }
 

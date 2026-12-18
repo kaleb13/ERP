@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, CheckCircle2, XCircle, Search,
@@ -16,6 +16,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { 
   overtimeRequestsData, 
   OVERTIME_TYPE_MAP, 
@@ -40,6 +41,53 @@ const activeTab = ref<TabKey>('all');
 const searchQuery = ref('');
 const selectedTypeFilter = ref<string>('all');
 const { toast } = useToast();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const overtimeStatusOptions: Array<{
+  value: OvertimeRequestState;
+  label: string;
+  color: 'blue' | 'warning' | 'success' | 'error';
+  requiresReason?: boolean;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
+}> = [
+  { value: 'draft', label: 'Draft', color: 'blue' },
+  { value: 'pending', label: 'Pending', color: 'warning' },
+  { value: 'approved', label: 'Approved', color: 'success' },
+  { value: 'rejected', label: 'Rejected', color: 'error', requiresReason: true, reasonLabel: 'Rejection Reason', reasonPlaceholder: 'Explain why this overtime request is rejected...' },
+  { value: 'cancelled', label: 'Cancelled', color: 'error', requiresReason: true, reasonLabel: 'Cancellation Reason', reasonPlaceholder: 'Explain why this overtime request is cancelled...' }
+];
+
+const handleOpenOvertimeStatusTransition = (item: OvertimeRequestRecord) => {
+  openStatusModal({
+    entityType: 'Overtime Request',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.request_state,
+    currentLabel: item.request_state.toUpperCase(),
+    currentColor: getOvertimeStatusColor(item.request_state),
+    options: overtimeStatusOptions,
+    onApply: (nextStatus, reason) => {
+      updateOvertimeStatus(item.id, nextStatus as OvertimeRequestState, reason);
+      toast.success(
+        `Overtime ${item.code} updated to ${nextStatus.toUpperCase()}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenOvertimeStateTransition = (item: OvertimeRequestRecord) => {
+  openStateModal({
+    entityType: 'Overtime Request',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `${item.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const getOvertimeStatusColor = (state: string): 'warning' | 'success' | 'error' | 'blue' => {
   switch (state) {
@@ -193,6 +241,16 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   if (mins === 0) return `${hrs}h 00m`;
   return `${hrs}h ${mins}m`;
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredRequests.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedRequests = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRequests.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -239,8 +297,14 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
     <AppDataTable
       title="Overtime Authorizations"
       subtitle="Manage extra-hours duty requests, statutory Ethiopian rate multipliers (1.25×–2.5×), and compensatory rest credits."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search overtime request..."
       :columns="tableColumns"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredRequests.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Action Toolbar (Rule 10: Primary Action in #actions Slot) -->
       <template #actions>
@@ -259,6 +323,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
             <input
               type="text"
               v-model="searchQuery"
+              placeholder="Search overtime request..."
               class="table-search-input"
             />
           </div>
@@ -275,6 +340,8 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
                 { value: 'public_holiday', label: 'Statutory Public Holiday (2.50×)' }
               ]"
               placeholder="Select Overtime Type"
+              clearable
+              clear-value="all"
             />
           </div>
         </div>
@@ -292,6 +359,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
                   @update:model-value="handleToggleSelectAll(Boolean($event))"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th v-if="tableColumns.find(c => c.key === 'employee')?.visible">Employee</th>
               <th v-if="tableColumns.find(c => c.key === 'date')?.visible">Work Date</th>
               <th v-if="tableColumns.find(c => c.key === 'overtime_type')?.visible">Overtime Type</th>
@@ -308,14 +376,14 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
           <tbody>
             <!-- Empty State -->
             <tr v-if="filteredRequests.length === 0">
-              <td colspan="11" class="td-empty-state">
+              <td colspan="12" class="td-empty-state">
                 No overtime requests found for this filter view.
               </td>
             </tr>
 
             <!-- Data Rows (AGENTS.md Rule 9 Standard) -->
             <tr
-              v-for="item in filteredRequests"
+              v-for="(item, _rowIdx) in paginatedRequests"
               :key="item.id"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openInspectionModal(item)"
@@ -327,6 +395,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
                   @update:model-value="handleToggleRow(item.id)"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name & Code Column (Rule 4 & 9: Secondary Color for Name, Code underneath) -->
               <td v-if="tableColumns.find(c => c.key === 'employee')?.visible">
@@ -373,7 +442,12 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 
               <!-- Status (Rule 9: Badges strictly for lifecycle state) -->
               <td v-if="tableColumns.find(c => c.key === 'status')?.visible">
-                <BaseBadge :color="getOvertimeStatusColor(item.request_state)">
+                <BaseBadge
+                  clickable
+                  :color="getOvertimeStatusColor(item.request_state)"
+                  title="Click to change overtime status"
+                  @click="handleOpenOvertimeStatusTransition(item)"
+                >
                   {{ item.request_state.toUpperCase() }}
                 </BaseBadge>
               </td>
@@ -390,7 +464,12 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 
               <!-- State (Rule 9: Active / Inactive reserved for State) -->
               <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  title="Click to change record state"
+                  @click="handleOpenOvertimeStateTransition(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -593,7 +672,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   padding: 0 16px;
   height: 38px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -628,7 +707,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   width: 100%;
   height: 38px;
   padding: 0 12px 0 32px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -645,7 +724,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .filter-select {
   height: 38px;
   padding: 0 12px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -667,7 +746,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -678,7 +757,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 .erp-table td {
   height: 44px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -718,7 +797,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
@@ -728,13 +807,13 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Rule 9 Secondary Color */
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -748,7 +827,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .comp-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -781,7 +860,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   text-align: center;
   padding: 40px !important;
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* ─── Inspection & Review Modal ─── */
@@ -817,7 +896,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .modal-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -860,30 +939,30 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .info-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-val-bold {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .info-justification {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -901,7 +980,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .review-box-title {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin-bottom: 12px;
@@ -920,7 +999,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .form-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -931,7 +1010,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -941,13 +1020,13 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
 }
 
 .input-hint {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.35;
 }
 
 .modal-footer-row {
-  padding: 14px 20px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
   display: flex;
@@ -963,7 +1042,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -975,7 +1054,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   background: var(--alias-color-background-error-surface, #fef2f2);
   color: var(--alias-color-text-error, #c10007);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
@@ -994,7 +1073,7 @@ const formatMinutesToHours = (minutes: number | null | undefined): string => {
   border: none;
   background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;

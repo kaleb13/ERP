@@ -20,20 +20,20 @@ import { useToast } from '../../composables/useToast';
 const router = useRouter();
 const route = useRoute();
 
-// ─── Breadcrumb Navigation ───
+// â”€â”€â”€ Breadcrumb Navigation â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Job Titles & Roles', to: '/hr/job-titles' },
   { label: 'Create Job Title' }
 ];
 
-// ─── Document State ───
+// â”€â”€â”€ Document State â”€â”€â”€
 const { toast } = useToast();
 const isSaved = ref(false);
 const showIconPickerModal = ref(false);
 const iconSearchQuery = ref('');
 const selectedIconCategory = ref('All');
 
-// ─── Options & Catalogues ───
+// â”€â”€â”€ Options & Catalogues â”€â”€â”€
 const categoryOptions = [
   { label: 'Non-Management (OT & Benefits Eligible)', value: 'non_management' },
   { label: 'Management (Leadership / Salaried)', value: 'management' },
@@ -53,7 +53,7 @@ const statusOptions = [
   { label: 'Pending Approval (pending)', value: 'pending' }
 ];
 
-// ─── Form State (Schema lines 1110–1122) ───
+// â”€â”€â”€ Form State (Schema lines 1110â€“1122) â”€â”€â”€
 const form = ref({
   name: '',
   category: 'non_management',
@@ -64,7 +64,7 @@ const form = ref({
   description: ''
 });
 
-// ─── Icon Catalogue (HR_Schema_final-v4 lines 1119 & 1124) ───
+// â”€â”€â”€ Icon Catalogue (HR_Schema_final-v4 lines 1119 & 1124) â”€â”€â”€
 interface RoleIconItem {
   id: number;
   name: string;
@@ -131,12 +131,12 @@ const clearSelectedIcon = () => {
   showToast('Icon cleared.');
 };
 
-// ─── Toast Banner ───
+// â”€â”€â”€ Toast Banner â”€â”€â”€
 const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// ─── Actions ───
+// â”€â”€â”€ Actions â”€â”€â”€
 const handleSave = () => {
   if (!form.value.name.trim()) {
     showToast('Please provide a Job Title Name.');
@@ -165,7 +165,7 @@ const clearForm = () => {
   showToast('Form cleared.');
 };
 
-// ─── Mounted: Hydrate from Route Query if navigated from Quick Create ───
+// â”€â”€â”€ Mounted: Hydrate from Route Query if navigated from Quick Create â”€â”€â”€
 onMounted(() => {
   if (route.query.name) form.value.name = String(route.query.name);
   if (route.query.category) form.value.category = String(route.query.category);
@@ -204,9 +204,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
-    <!-- MASTER CARD: JOB TITLE FULL SPECIFICATIONS (Schema 1110–1131) -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- MASTER CARD: JOB TITLE FULL SPECIFICATIONS (Schema 1110â€“1131) -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div class="create-content-container">
       <div class="clean-card">
         <div class="section-title-box">
@@ -216,7 +216,7 @@ onMounted(() => {
           </p>
         </div>
 
-        <!-- ─── THE ICON SECTION CARD (Exact Pixel-Aligned Match to User UI) ─── -->
+        <!-- â”€â”€â”€ THE ICON SECTION CARD (Exact Pixel-Aligned Match to User UI) â”€â”€â”€ -->
         <div class="icon-selector-card">
           <div class="icon-card-left">
             <!-- Blank Squircle / Selected Icon Box -->
@@ -256,7 +256,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- ─── CORE ATTRIBUTES GRID (Rule 16: Zero Manual Code Input) ─── -->
+        <!-- â”€â”€â”€ CORE ATTRIBUTES GRID (Rule 16: Zero Manual Code Input) â”€â”€â”€ -->
         <div class="form-grid-2">
           <!-- Job Title Name: Schema localized name -->
           <FormInput
@@ -293,7 +293,7 @@ onMounted(() => {
           />
         </div>
 
-        <!-- ─── STRATEGIC JOB SUMMARY & SCOPE ─── -->
+        <!-- â”€â”€â”€ STRATEGIC JOB SUMMARY & SCOPE â”€â”€â”€ -->
         <div class="biography-section mt-5">
           <FormRichText
             v-model="form.description"
@@ -305,9 +305,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- ICON PICKER MODAL (Browse From Icon Library)                  -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-if="showIconPickerModal" class="icon-modal-backdrop" @click="showIconPickerModal = false">
       <div class="icon-modal-content" @click.stop>
         <div class="icon-modal-header">
@@ -399,7 +399,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .bc-home-icon {
@@ -447,7 +447,7 @@ onMounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -466,7 +466,7 @@ onMounted(() => {
   border: none;
   border-radius: 8px;
   padding: 8px 20px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -485,7 +485,7 @@ onMounted(() => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
@@ -495,19 +495,19 @@ onMounted(() => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .section-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
-/* ─── THE ICON SELECTOR CARD (Exact Match to User Image 2) ─── */
+/* â”€â”€â”€ THE ICON SELECTOR CARD (Exact Match to User Image 2) â”€â”€â”€ */
 .icon-selector-card {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
@@ -548,14 +548,14 @@ onMounted(() => {
 }
 
 .icon-card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.2;
 }
 
 .icon-card-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -568,7 +568,7 @@ onMounted(() => {
 .btn-browse-icon {
   background: transparent;
   border: none;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
@@ -585,7 +585,7 @@ onMounted(() => {
 .btn-remove-icon {
   background: transparent;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-icon-error, #e7000b);
   cursor: pointer;
@@ -611,7 +611,7 @@ onMounted(() => {
 
 .gc-field-label {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -644,7 +644,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   padding: 4px 8px;
   border-radius: 4px;
@@ -676,7 +676,7 @@ onMounted(() => {
   background: transparent;
   border-radius: 4px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
   transition: background 0.12s;
 }
@@ -698,7 +698,7 @@ onMounted(() => {
 .editor-textarea {
   width: 100%;
   padding: 12px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   outline: none;
@@ -719,12 +719,12 @@ onMounted(() => {
 }
 
 .char-count-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .editor-resize-handle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   user-select: none;
 }
@@ -763,14 +763,14 @@ onMounted(() => {
 }
 
 .icon-modal-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .icon-modal-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -816,7 +816,7 @@ onMounted(() => {
   padding: 0 12px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -838,7 +838,7 @@ onMounted(() => {
   border-radius: 9999px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   white-space: nowrap;
@@ -907,7 +907,7 @@ onMounted(() => {
 }
 
 .icon-item-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: center;
   font-weight: 500;
@@ -918,7 +918,7 @@ onMounted(() => {
   padding: 32px 16px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .icon-modal-footer {
@@ -934,7 +934,7 @@ onMounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 6px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

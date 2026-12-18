@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical,
@@ -291,6 +291,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeActionMenu);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredScales.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedScales = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredScales.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -306,7 +316,7 @@ onUnmounted(() => {
         title="Salary Scales"
         subtitle="Manage effective-dated compensation grids, define job grade structures, step progression ladders, and salary band guardrails across enterprise entities."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search by entity name..."
+        searchPlaceholder="Search salary scales..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="activeFilterCount"
@@ -316,6 +326,10 @@ onUnmounted(() => {
         :showColumns="true"
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredScales.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Primary Action (Rule 10.2 / Rule 4) -->
         <template #actions>
@@ -333,12 +347,16 @@ onUnmounted(() => {
               v-model="filterEntity"
               :options="entityOptions"
               placeholder="Select"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="State"
               v-model="filterState"
               :options="['All', 'Active', 'Inactive']"
               placeholder="Select"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -355,6 +373,7 @@ onUnmounted(() => {
                     @change="toggleSelectAll"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('entity')" class="col-entity">Owning Entity</th>
                 <th v-if="isColumnVisible('effective_period')" class="col-period">Effective Timeline</th>
                 <th v-if="isColumnVisible('number_of_steps')" class="col-steps">Steps</th>
@@ -367,7 +386,7 @@ onUnmounted(() => {
             </thead>
             <tbody>
               <tr 
-                v-for="item in filteredScales" 
+                v-for="(item, _rowIdx) in paginatedScales" 
                 :key="item.id"
                 :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
                 @click="handleViewDetails(item)"
@@ -380,6 +399,7 @@ onUnmounted(() => {
                     @change="toggleRowSelect(item.id)"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Primary Column: Entity Name (Secondary #404040, font-weight 500) -->
                 <td v-if="isColumnVisible('entity')" class="col-entity">
@@ -465,7 +485,7 @@ onUnmounted(() => {
               </tr>
 
               <tr v-if="filteredScales.length === 0">
-                <td colspan="9" class="table-empty-row">
+                <td colspan="10" class="table-empty-row">
                   <div class="empty-state-box">
                     <p class="empty-title">No Salary Scales Found</p>
                     <p class="empty-subtitle">Adjust your search criteria or create a new salary scale.</p>
@@ -597,7 +617,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background 0.15s;
@@ -617,7 +637,7 @@ onUnmounted(() => {
 .erp-table th {
   padding: 8px 16px;
   height: 34px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -628,7 +648,7 @@ onUnmounted(() => {
 .erp-table td {
   padding: 8px 16px;
   height: 38px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -643,7 +663,7 @@ onUnmounted(() => {
 }
 
 .erp-table tbody tr.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ─── Cell Specifics ─── */
@@ -664,14 +684,14 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.3;
 }
@@ -685,7 +705,7 @@ onUnmounted(() => {
 
 .period-separator {
   color: #a1a1aa;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .text-tertiary {
@@ -745,7 +765,7 @@ onUnmounted(() => {
   padding: 7px 14px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -772,13 +792,13 @@ onUnmounted(() => {
 .empty-state-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -804,7 +824,7 @@ onUnmounted(() => {
 }
 
 .quick-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -818,7 +838,7 @@ onUnmounted(() => {
 .quick-field-select {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -853,7 +873,7 @@ onUnmounted(() => {
   width: 100%;
   height: 38px;
   padding: 0 40px 0 32px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -872,7 +892,7 @@ onUnmounted(() => {
   padding: 2px 6px;
   background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   letter-spacing: 0;

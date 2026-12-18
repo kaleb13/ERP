@@ -748,6 +748,7 @@
 		- decision_note                    -- jsonb nullable -- why it was returned or rejected
 		- business_type_lookup_value_id    -- FK LookupValue (SUPPLIER_BUSINESS_TYPE) -- manufacturer, distributor ...
 		- origin_lookup_value_id           -- FK LookupValue (PROCUREMENT_ORIGIN) -- becomes core SUPPLIER_TYPE
+		/* [ADDED — KPI GROUP] */ - supplier_kpi_group_id -- FK SupplierKpiGroup nullable [FOLLOW-UP MIGRATION] -- initial KPI group requested at registration; copied to SupplierQualification on approval
 		- tenant_id
 		- entity_id                        -- the buying organisation applied to
 		- fiscal_year_id                   -- XFK Accounting FiscalYear nullable -- year an annual registration covers
@@ -760,8 +761,8 @@
 		- state
 		-- UNIQUE (entity_id, registration_number)
 		-- UNIQUE (entity_id, tin), UNIQUE (entity_id, email) WHERE status NOT IN (rejected, inactive)
-		-- on approval: match or create Party + Supplier, then SupplierQualification, its categories
-		--              and a SupplierUser
+		-- on approval: match or create Party + Supplier, then SupplierQualification
+		--              (/* [ADDED — KPI GROUP] */ carrying supplier_kpi_group_id), its categories and a SupplierUser
 		> examples:
 			| id | number   | legal_name           | type             | verified   | status               | supplier |
 			| -- | -------- | -------------------- | ---------------- | ---------- | -------------------- | -------- |
@@ -1103,7 +1104,7 @@
 		- source_reference                 -- jsonb nullable -- the reorder / MRP / renewal alert that raised it
 		- notes                            -- jsonb nullable -- free remarks
 		- type_lookup_value_id             -- FK LookupValue (REQUISITION_TYPE) -- annual need list or buy now
-		?? - source_lookup_value_id           -- FK LookupValue (REQUISITION_SOURCE) ?????, Instade of making source look up why dont we make it to be linked to the tables.
+		- source_lookup_value_id           -- FK LookupValue (REQUISITION_SOURCE)
 		- urgency_lookup_value_id          -- FK LookupValue (REQUISITION_URGENCY)
 		- origin_lookup_value_id           -- FK LookupValue (PROCUREMENT_ORIGIN)
 		- procurement_unit_id              -- FK ProcurementUnit nullable -- the unit that will buy it

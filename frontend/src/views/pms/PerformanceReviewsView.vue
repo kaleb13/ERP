@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -51,6 +52,45 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenReviewStatusTransition = (row: PerformanceReviewRecord) => {
+  openStatusModal({
+    entityType: 'Performance Review',
+    entityName: `${row.title} (${row.code})`,
+    current: row.review_state,
+    currentLabel: getReviewStateLabel(row.review_state),
+    currentColor: getReviewStateColor(row.review_state),
+    options: reviewStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getReviewStateColor(opt.value),
+      requiresReason: opt.value === 'cancelled',
+      reasonLabel: 'Cancellation Reason',
+      reasonPlaceholder: `Explain why review ${row.code} is cancelled...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.review_state = nextStatus as PerformanceReviewRecord['review_state'];
+      toast.success(
+        `Review ${row.code} updated to ${getReviewStateLabel(row.review_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenReviewStateTransition = (row: PerformanceReviewRecord) => {
+  openStateModal({
+    entityType: 'Performance Review',
+    entityName: `${row.title} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Review ${row.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Reviews' }];
 
@@ -504,15 +544,17 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('review')" class="th-lead sortable-th" @click="toggleColumnSort('review')">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                     size="sm"
                     :modelValue="allVisibleSelected"
                     @update:modelValue="toggleSelectAllVisible"
                   />
-                </span>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('review')" class="th-lead sortable-th" @click="toggleColumnSort('review')">
+              <div class="lead-cell-wrap">
+                
                 <span class="th-sort-btn">
                   <span>Review</span>
                   <ArrowUp v-if="sortKey === 'review' && sortOrder === 'asc'" :size="16" class="sort-icon" />
@@ -553,20 +595,22 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
         </thead>
         <tbody>
           <tr
-            v-for="row in paginatedReviews"
+            v-for="(row, _rowIdx) in paginatedReviews"
             :key="row.id"
             class="clickable-row"
             @click="openDetail(row)"
           >
-            <td v-if="isColVisible('review')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(c) => toggleRowSelection(row.id, c)"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('review')" class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="lead-text-stack">
                   <span class="cell-primary tabular-nums">{{ row.code }}</span>
                   <span class="cell-subtext">
@@ -593,7 +637,13 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
               <span class="tabular-nums">{{ getFollowUpSummary(row.id) }}</span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getReviewStateColor(row.review_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getReviewStateColor(row.review_state)"
+                size="sm"
+                title="Click to change review status"
+                @click="handleOpenReviewStatusTransition(row)"
+              >
                 {{ getReviewStateLabel(row.review_state) }}
               </BaseBadge>
             </td>
@@ -609,7 +659,13 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenReviewStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -630,7 +686,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
           </tr>
 
           <tr v-if="paginatedReviews.length === 0">
-            <td :colspan="columns.filter((c) => c.visible).length" class="empty-table-cell">
+            <td :colspan="columns.filter((c) => c.visible).length + 2" class="empty-table-cell">
               No performance reviews match the active search or filters.
             </td>
           </tr>
@@ -682,7 +738,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -721,7 +777,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -766,7 +822,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }

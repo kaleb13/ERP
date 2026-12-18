@@ -36,6 +36,7 @@ interface Props {
   sortOrder?: 'asc' | 'desc';
   showColumns?: boolean;
   columns?: ColumnDef[];
+  showRefresh?: boolean;
   showFullscreen?: boolean;
   cellDensity?: TableCellDensity;
   headerColor?: TableHeaderColor;
@@ -60,6 +61,7 @@ const props = withDefaults(defineProps<Props>(), {
   sortOrder: 'asc',
   showColumns: true,
   columns: () => [],
+  showRefresh: true,
   showFullscreen: true,
   cellDensity: 'compact',
   headerColor: 'gray',
@@ -78,6 +80,7 @@ const emit = defineEmits<{
   (e: 'update:sortOrder', val: 'asc' | 'desc'): void;
   (e: 'toggleColumn', colKey: string): void;
   (e: 'resetFilter'): void;
+  (e: 'refresh'): void;
 }>();
 </script>
 
@@ -96,6 +99,7 @@ const emit = defineEmits<{
     :sortOrder="props.sortOrder"
     :showColumns="props.showColumns"
     :columns="props.columns"
+    :showRefresh="props.showRefresh"
     :showFullscreen="props.showFullscreen"
     :cellDensity="props.cellDensity"
     :headerColor="props.headerColor"
@@ -111,6 +115,7 @@ const emit = defineEmits<{
     @update:sortOrder="(v) => emit('update:sortOrder', v)"
     @toggleColumn="(k) => emit('toggleColumn', k)"
     @resetFilter="() => emit('resetFilter')"
+    @refresh="() => emit('refresh')"
   >
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <template v-if="$slots['header-extra']" #header-extra><slot name="header-extra" /></template>

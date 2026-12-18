@@ -29,13 +29,13 @@ import BadgeGroup from '../../components/BadgeGroup.vue';
 const router = useRouter();
 const route = useRoute();
 
-// ─── Breadcrumb Navigation ───
+// â”€â”€â”€ Breadcrumb Navigation â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Employee Directory', to: '/hr/employees' },
   { label: 'Create Employee' }
 ];
 
-// ─── Document State ───
+// â”€â”€â”€ Document State â”€â”€â”€
 const isSaved = ref(false);
 const isVerifying = ref(false);
 const isIdVerified = ref(false);
@@ -44,7 +44,7 @@ const sigFileName = ref('');
 const guaranteeFileName = ref('');
 const medicalFileInput = ref<HTMLInputElement | null>(null);
 
-// ─── Active Tab (6 Standard Unified Domains) ───
+// â”€â”€â”€ Active Tab (6 Standard Unified Domains) â”€â”€â”€
 type TabId = 'personal' | 'job' | 'compensation' | 'credentials' | 'compliance' | 'family';
 const activeTab = ref<TabId>('personal');
 
@@ -57,7 +57,7 @@ const tabs = [
   { id: 'family' as const, label: 'Family', icon: Heart }
 ];
 
-// ─── Master Form State ───
+// â”€â”€â”€ Master Form State â”€â”€â”€
 const form = ref({
   // Avatar & Specimen
   avatar: '',
@@ -174,46 +174,46 @@ const form = ref({
   accommodation_notes: ''
 });
 
-// ─── Collapsible Sections State (Matching Screenshots) ───
+// â”€â”€â”€ Collapsible Sections State (Matching Screenshots) â”€â”€â”€
 const sections = ref({
   // Tab 1: Personal
   demographics: false,
   residenceAddress: false,
   remarksSignature: false,
 
-  // Tab 2: Employment (OrgPlacement expanded by default)
-  orgPlacement: true,
+  // Tab 2: Employment
+  orgPlacement: false,
   contractDetails: false,
   statutoryRegistration: false,
 
-  // Tab 3: Compensation (Screenshot: Remuneration and PrimaryBank expanded)
-  remuneration: true,
-  allowances: true,
-  primaryBank: true,
+  // Tab 3: Compensation
+  remuneration: false,
+  allowances: false,
+  primaryBank: false,
 
-  // Tab 4: Qualifications (Screenshot: AcademicQualifications expanded)
-  academicQualifications: true,
+  // Tab 4: Qualifications
+  academicQualifications: false,
   professionalCertifications: false,
   priorWorkExperience: false,
   skillsLanguages: false,
 
   // Tab 5: Compliance
-  regulatoryClearances: true,
+  regulatoryClearances: false,
   employeeGuarantor: false,
   workplaceAccessibility: false,
 
   // Tab 6: Family
-  emergencyContacts: true,
-  dependents: true
+  emergencyContacts: false,
+  dependents: false
 });
 
 const toggleSection = (key: keyof typeof sections.value) => {
   sections.value[key] = !sections.value[key];
 };
 
-// ─── Child Sub-Tables Data Models ───
+// â”€â”€â”€ Child Sub-Tables Data Models â”€â”€â”€
 
-// ─── Child Sub-Tables Data Models & Expand Modal System ───
+// â”€â”€â”€ Child Sub-Tables Data Models & Expand Modal System â”€â”€â”€
 export type ChildTableType = 
   | 'academicQualifications' 
   | 'professionalCertifications' 
@@ -648,7 +648,7 @@ const addStatutoryExemptionRow = () => statutoryExemptionsList.value.push(create
 const addBankAccount = () => bankAccountsList.value.push(createBlankRow('bankAccountsList'));
 const addSalaryComponent = () => salaryComponentsList.value.push(createBlankRow('salaryComponentsList'));
 
-// ─── Address Cards Repeater Helpers & Options ───
+// â”€â”€â”€ Address Cards Repeater Helpers & Options â”€â”€â”€
 const addressTypeOptions = [
   { value: 'residence', label: 'Residence / Primary Home' },
   { value: 'postal', label: 'Postal Address' },
@@ -750,7 +750,7 @@ const syncAdminUnitForRow = (row: PartyAddressRow) => {
   row.admin_unit = parts.join(' > ');
 };
 
-// ─── Exact Geographic Location Catalog & Reactive Hierarchy ───
+// â”€â”€â”€ Exact Geographic Location Catalog & Reactive Hierarchy â”€â”€â”€
 const ethiopianRegions = [
   'Addis Ababa',
   'Dire Dawa',
@@ -980,7 +980,7 @@ const setPrimaryAccount = (selectedIdx: number) => {
   });
 };
 
-// ─── Modal State & Operations ───
+// â”€â”€â”€ Modal State & Operations â”€â”€â”€
 const showRowModal = ref(false);
 const activeModalType = ref<ChildTableType>('academicQualifications');
 const activeRowData = ref<any>(null);
@@ -1130,7 +1130,7 @@ const toggleSelectAll = (list: Array<{ selected: boolean }>, e: Event) => {
   list.forEach(item => item.selected = isChecked);
 };
 
-// ─── Dynamic Floating Action Bar Engine (Matching Images 1 & 2) ───
+// â”€â”€â”€ Dynamic Floating Action Bar Engine (Matching Images 1 & 2) â”€â”€â”€
 const activeSelectedTable = computed<ChildTableType | null>(() => {
   if (salaryComponentsList.value.some(r => r.selected)) return 'salaryComponentsList';
   if (bankAccountsList.value.some(r => r.selected)) return 'bankAccountsList';
@@ -1230,7 +1230,7 @@ const degreeLevelOptions = [
   'Doctorate (PhD)'
 ];
 
-// ─── Dynamic Sub-Tables Column Definitions (Figma 6095:96580 & 3345:71204) ───
+// â”€â”€â”€ Dynamic Sub-Tables Column Definitions (Figma 6095:96580 & 3345:71204) â”€â”€â”€
 const salaryComponentsColumns: DynamicTableColumn[] = [
   { 
     key: 'component_name', 
@@ -1775,7 +1775,7 @@ watch([() => form.value.hire_date, () => form.value.probation_months], ([hDate, 
   }
 });
 
-// ─── Dynamic Position Guarantee Requirement (JobPosition.guarantee_required_amount) ───
+// â”€â”€â”€ Dynamic Position Guarantee Requirement (JobPosition.guarantee_required_amount) â”€â”€â”€
 interface PositionGuaranteeInfo {
   required: boolean;
   amount: number;
@@ -1836,7 +1836,7 @@ const applyPositionGuarantee = () => {
   }
 };
 
-// ─── Party Registry Data for Combobox Selectors (Lines 849, 851) ───
+// â”€â”€â”€ Party Registry Data for Combobox Selectors (Lines 849, 851) â”€â”€â”€
 const guarantorPartyOptions = ref<ComboboxOption[]>([
   {
     id: 941,
@@ -2071,7 +2071,7 @@ const handleSigFileSelected = (payload: SelectedSingleFilePayload) => {
   }
 };
 
-// ─── Dual-Mode Signature Canvas System ───
+// â”€â”€â”€ Dual-Mode Signature Canvas System â”€â”€â”€
 const signatureMode = ref<'upload' | 'draw'>('upload');
 const signatureTabs = [
   { id: 'upload' as const, label: 'Upload Specimen', icon: Upload },
@@ -2133,7 +2133,7 @@ const adoptDrawnSignature = () => {
   form.value.signature = canvas.toDataURL('image/png');
 };
 
-// ─── Dynamic Employment Type Logic & Watchers ───
+// â”€â”€â”€ Dynamic Employment Type Logic & Watchers â”€â”€â”€
 const isPermanentEmployment = computed(() => {
   const t = (form.value.employment_type || '').toLowerCase();
   return t.includes('permanent') || t.includes('indefinite');
@@ -2322,7 +2322,7 @@ const clearForm = () => {
   statutoryExemptionsList.value = [];
   bankAccountsList.value = [];
   salaryComponentsList.value = [];
-  sections.value.regulatoryClearances = true;
+  sections.value.regulatoryClearances = false;
   sections.value.employeeGuarantor = false;
   sections.value.workplaceAccessibility = false;
 };
@@ -2425,9 +2425,9 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 1: PERSONAL                                               -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'personal'" class="tab-content-container">
       <!-- Master Party Card (Always Open) -->
       <div class="clean-card master-party-card">
@@ -2446,7 +2446,7 @@ onUnmounted(() => {
               Upload New Photo
             </AppButton>
             <span class="avatar-advice-text">
-              At least 800×800 px recommended and size should be less than 10MB. JPG or PNG is allowed
+              At least 800Ã—800 px recommended and size should be less than 10MB. JPG or PNG is allowed
             </span>
           </div>
         </div>
@@ -2918,9 +2918,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 2: EMPLOYMENT                                             -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'job'" class="tab-content-container">
       <!-- Accordion Card 1: Organizational Placement -->
       <div class="clean-card">
@@ -3113,9 +3113,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 3: COMPENSATION (Matching Screenshot 1)                   -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'compensation'" class="tab-content-container">
       <!-- Accordion Card 1: Base Salary & Pay Scale -->
       <div class="clean-card">
@@ -3275,9 +3275,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 4: QUALIFICATIONS & CREDENTIALS                           -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'credentials'" class="tab-content-container">
       <!-- Card 1: Academic Qualifications -->
       <div class="clean-card">
@@ -3380,9 +3380,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 5: COMPLIANCE (Matching Screenshot 4)                     -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'compliance'" class="tab-content-container">
       <!-- Card 1: Statutory Registration -->
       <div class="clean-card">
@@ -3503,9 +3503,9 @@ onUnmounted(() => {
               v-model:selectedId="form.guarantor_party_id"
               :options="guarantorPartyOptions"
               placeholder="Select"
-              search-placeholder="Search by Name, Phone...."
+              search-placeholder="Search by name or phone..."
               create-label="Create and Continue"
-              helper-text="Search by name or phone, or click “+ Create and Continue” if not found."
+              helper-text="Search by name or phone, or click â€œ+ Create and Continueâ€ if not found."
               @select="onGuarantorPartySelected"
             />
             <FormInput 
@@ -3548,9 +3548,9 @@ onUnmounted(() => {
               v-model:selectedId="form.guarantor_employer_party_id"
               :options="employerOrganizationOptions"
               placeholder="Select"
-              search-placeholder="Search by Name, Phone...."
+              search-placeholder="Search by name or phone..."
               create-label="Create and Continue"
-              helper-text="Search by name or phone, or click “+ Create and Continue” if not found."
+              helper-text="Search by name or phone, or click â€œ+ Create and Continueâ€ if not found."
               @select="onGuarantorEmployerSelected"
             />
             <FormInput 
@@ -3614,9 +3614,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 6: FAMILY (Matching Screenshot 1)                         -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'family'" class="tab-content-container">
       <!-- Card 1: Emergency Contacts -->
       <div class="clean-card">
@@ -3792,7 +3792,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* ─── Page Container & Header ─── */
+/* â”€â”€â”€ Page Container & Header â”€â”€â”€ */
 .employee-create-page {
   padding: 0;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -3817,7 +3817,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .bc-home-icon {
@@ -3902,7 +3902,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -3930,7 +3930,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -3950,7 +3950,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -3964,7 +3964,7 @@ onUnmounted(() => {
   margin-bottom: 16px;
 }
 
-/* ─── Clean Card & Accordion Standards ─── */
+/* â”€â”€â”€ Clean Card & Accordion Standards â”€â”€â”€ */
 .tab-content-container {
   display: flex;
   flex-direction: column;
@@ -3974,7 +3974,7 @@ onUnmounted(() => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
@@ -3991,7 +3991,7 @@ onUnmounted(() => {
   cursor: pointer;
   user-select: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   transition: background-color 0.15s ease;
@@ -4017,33 +4017,33 @@ onUnmounted(() => {
 }
 
 .card-plain-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .card-plain-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 16px;
   line-height: 1.4;
 }
 
 .sub-section-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 2px;
 }
 
 .sub-section-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 10px;
 }
 
-/* ─── Master Card Specifics (Avatar, ID, Subtitle) ─── */
+/* â”€â”€â”€ Master Card Specifics (Avatar, ID, Subtitle) â”€â”€â”€ */
 .avatar-photo-row {
   display: flex;
   align-items: center;
@@ -4081,7 +4081,7 @@ onUnmounted(() => {
 }
 
 .no-media-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-top: 3px;
   font-weight: 500;
@@ -4104,7 +4104,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4116,7 +4116,7 @@ onUnmounted(() => {
 }
 
 .avatar-advice-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.4;
 }
@@ -4144,7 +4144,7 @@ onUnmounted(() => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -4167,7 +4167,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4185,20 +4185,20 @@ onUnmounted(() => {
 }
 
 .id-verified-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
   margin-top: 4px;
   font-weight: 500;
 }
 
 .section-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 12px;
 }
 
-/* ─── Form Control Elements ─── */
+/* â”€â”€â”€ Form Control Elements â”€â”€â”€ */
 .form-field-wrap {
   display: flex;
   flex-direction: column;
@@ -4207,7 +4207,7 @@ onUnmounted(() => {
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   user-select: none;
@@ -4247,7 +4247,7 @@ onUnmounted(() => {
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   user-select: none;
   cursor: pointer;
@@ -4263,7 +4263,7 @@ onUnmounted(() => {
   border: none;
   outline: none;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   font-family: inherit;
@@ -4308,13 +4308,13 @@ onUnmounted(() => {
   height: 100%;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
 }
 
 .gc-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-hover, #f5f5f5);
@@ -4323,7 +4323,7 @@ onUnmounted(() => {
   user-select: none;
 }
 
-/* ─── Form Grids ─── */
+/* â”€â”€â”€ Form Grids â”€â”€â”€ */
 .form-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -4342,7 +4342,7 @@ onUnmounted(() => {
   gap: var(--alias-spacing-2xl, 20px) var(--alias-spacing-xl, 16px);
 }
 
-/* ─── Card Internal Row Divider ─── */
+/* â”€â”€â”€ Card Internal Row Divider â”€â”€â”€ */
 .card-row-divider {
   height: 1px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -4362,19 +4362,19 @@ onUnmounted(() => {
 }
 
 .child-sub-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
 }
 
 .child-sub-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
-/* ─── Scanned Signature & Digital Draw Canvas ─── */
+/* â”€â”€â”€ Scanned Signature & Digital Draw Canvas â”€â”€â”€ */
 .scanned-sig-wrapper {
   max-width: 540px;
 }
@@ -4393,7 +4393,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 6px;
@@ -4441,7 +4441,7 @@ onUnmounted(() => {
   gap: 5px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 6px 12px;
   border-radius: 8px;
@@ -4460,7 +4460,7 @@ onUnmounted(() => {
   gap: 4px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 6px 12px;
   border-radius: 8px;
@@ -4518,12 +4518,12 @@ onUnmounted(() => {
 }
 
 .sig-upload-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-upload-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4540,12 +4540,12 @@ onUnmounted(() => {
 }
 
 .sig-replace-link {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
 }
 
-/* ─── WYSIWYG Rich Text Box ─── */
+/* â”€â”€â”€ WYSIWYG Rich Text Box â”€â”€â”€ */
 .wysiwyg-editor-box {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -4572,7 +4572,7 @@ onUnmounted(() => {
 .toolbar-select {
   height: 26px;
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 4px;
   color: var(--alias-color-text-secondary, #404040);
@@ -4598,7 +4598,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   transition: all 0.1s ease;
 }
 .tb-btn:hover {
@@ -4616,7 +4616,7 @@ onUnmounted(() => {
   padding: 12px;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -4624,7 +4624,7 @@ onUnmounted(() => {
 
 .wysiwyg-status-bar {
   padding: 6px 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
@@ -4632,7 +4632,7 @@ onUnmounted(() => {
   border-top: 1px solid #f8fafc;
 }
 
-/* ─── Compensation Callout & Helper (Bullet style matching Screenshot 1) ─── */
+/* â”€â”€â”€ Compensation Callout & Helper (Bullet style matching Screenshot 1) â”€â”€â”€ */
 .gross-package-callout {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -4643,14 +4643,14 @@ onUnmounted(() => {
 }
 
 .gross-package-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .gross-package-val {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4663,17 +4663,17 @@ onUnmounted(() => {
 }
 
 .benchmark-line-main {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .benchmark-line-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-/* ─── Child Sub-Table Standards ─── */
+/* â”€â”€â”€ Child Sub-Table Standards â”€â”€â”€ */
 .child-table-wrapper {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -4695,7 +4695,7 @@ onUnmounted(() => {
 
 .child-th {
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -4729,7 +4729,7 @@ onUnmounted(() => {
 .child-td-empty {
   padding: 34px 16px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -4748,7 +4748,7 @@ onUnmounted(() => {
 
 .child-td {
   padding: 4px 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -4765,7 +4765,7 @@ onUnmounted(() => {
 .child-td-no {
   width: 48px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4842,7 +4842,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -4896,7 +4896,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -4945,7 +4945,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -4957,7 +4957,7 @@ onUnmounted(() => {
   border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
-/* ─── Address Cards Repeater (Matching User Settled Design) ─── */
+/* â”€â”€â”€ Address Cards Repeater (Matching User Settled Design) â”€â”€â”€ */
 .address-section-body {
   padding: 20px 24px 24px;
 }
@@ -4995,7 +4995,7 @@ onUnmounted(() => {
   padding: 3px 12px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-radius: 9999px;
   letter-spacing: 0;
@@ -5039,7 +5039,7 @@ onUnmounted(() => {
 }
 
 .address-field-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -5048,7 +5048,7 @@ onUnmounted(() => {
 .address-field-select {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5066,7 +5066,7 @@ onUnmounted(() => {
 .address-field-input {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5081,7 +5081,7 @@ onUnmounted(() => {
 }
 
 .address-field-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
   line-height: 1.4;
@@ -5107,7 +5107,7 @@ onUnmounted(() => {
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -5123,20 +5123,20 @@ onUnmounted(() => {
 }
 
 .table-section-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-bottom: 12px;
 }
 
 .field-hint-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
 }
 
-/* ─── Special Provisions & Safeguards Tiles ─── */
+/* â”€â”€â”€ Special Provisions & Safeguards Tiles â”€â”€â”€ */
 .safeguard-card-tile {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -5177,13 +5177,13 @@ onUnmounted(() => {
 }
 
 .safeguard-tile-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .safeguard-tile-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.4;
 }
@@ -5207,7 +5207,7 @@ onUnmounted(() => {
   height: 32px;
   padding: 0 14px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -5242,7 +5242,7 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
-/* ─── Compact Upload Bar System (Sleek, Small & Minimalist) ─── */
+/* â”€â”€â”€ Compact Upload Bar System (Sleek, Small & Minimalist) â”€â”€â”€ */
 .compact-upload-wrapper {
   display: flex;
   flex-direction: column;
@@ -5281,7 +5281,7 @@ onUnmounted(() => {
 }
 
 .compact-prompt-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -5291,7 +5291,7 @@ onUnmounted(() => {
 }
 
 .compact-format-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 7px;
@@ -5301,7 +5301,7 @@ onUnmounted(() => {
 }
 
 .compact-browse-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -5323,7 +5323,7 @@ onUnmounted(() => {
 }
 
 .compact-attached-name {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
@@ -5340,7 +5340,7 @@ onUnmounted(() => {
 }
 
 .compact-action-btn {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: transparent;
@@ -5353,7 +5353,7 @@ onUnmounted(() => {
   color: #0c65bd;
 }
 
-/* ─── Expand Row Modal System (Matching Screenshot 2) ─── */
+/* â”€â”€â”€ Expand Row Modal System (Matching Screenshot 2) â”€â”€â”€ */
 .row-modal-overlay {
   position: fixed;
   inset: 0;
@@ -5400,7 +5400,7 @@ onUnmounted(() => {
 
 .row-modal-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -5444,14 +5444,14 @@ onUnmounted(() => {
 }
 
 .modal-form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -5460,7 +5460,7 @@ onUnmounted(() => {
 .modal-form-input {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5476,7 +5476,7 @@ onUnmounted(() => {
 .modal-form-select {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5492,7 +5492,7 @@ onUnmounted(() => {
 
 .modal-form-textarea {
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5509,12 +5509,12 @@ onUnmounted(() => {
 }
 
 .modal-form-help {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }
 
-/* ─── Exact Geographic Location Picker Card ─── */
+/* â”€â”€â”€ Exact Geographic Location Picker Card â”€â”€â”€ */
 .location-picker-card {
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5536,7 +5536,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -5552,7 +5552,7 @@ onUnmounted(() => {
   padding: 3px 10px;
   background: rgba(11, 82, 156, 0.08);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   max-width: 65%;
@@ -5585,24 +5585,28 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-delete {
-  background-color: #ef4444;
+  height: var(--qmt-button-sm-height, 32px);
+  background-color: var(--qmt-button-error-bg, #e7000b);
   color: #ffffff;
-  border: none;
+  border: 1px solid var(--qmt-button-error-border, #e7000b);
   border-radius: 8px;
-  padding: 8px 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background-color 0.15s ease;
 }
 .btn-modal-delete:hover {
-  background-color: #dc2626;
+  background-color: var(--qmt-button-error-bg-hover, #c10007);
 }
 
 .row-modal-actions-right {
@@ -5612,15 +5616,15 @@ onUnmounted(() => {
 }
 
 .btn-modal-ctrl-icon {
-  width: 34px;
-  height: 34px;
+  width: var(--qmt-button-sm-height, 32px);
+  height: var(--qmt-button-sm-height, 32px);
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -5634,16 +5638,16 @@ onUnmounted(() => {
 }
 
 .btn-modal-ctrl-action {
-  height: 34px;
-  padding: 0 12px;
+  height: var(--qmt-button-sm-height, 32px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
-  font-weight: 500;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -5654,7 +5658,7 @@ onUnmounted(() => {
   border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
-/* ─── Standalone Form Checkbox Item (Matches Component Pattern) ─── */
+/* â”€â”€â”€ Standalone Form Checkbox Item (Matches Component Pattern) â”€â”€â”€ */
 .field-checkbox-item {
   display: flex;
   align-items: flex-start;
@@ -5711,21 +5715,21 @@ onUnmounted(() => {
 }
 
 .field-checkbox-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
 }
 
 .field-checkbox-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
 
-/* ─── Dynamic Position Guarantee Requirement Alerts & Badges ─── */
+/* â”€â”€â”€ Dynamic Position Guarantee Requirement Alerts & Badges â”€â”€â”€ */
 .tile-guarantee-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
@@ -5765,12 +5769,12 @@ onUnmounted(() => {
   gap: 8px;
 }
 .banner-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
 .banner-role-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
@@ -5779,7 +5783,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-warning, #ffd230);
 }
 .banner-amount-badge {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   color: var(--alias-color-text-warning, #bb4d00);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -5788,7 +5792,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-warning, #ffd230);
 }
 .banner-reason {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #78350f;
   line-height: 1.4;
   margin: 0;
@@ -5800,7 +5804,7 @@ onUnmounted(() => {
   margin-top: 4px;
 }
 .banner-apply-btn {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: #b45309;
   color: #ffffff;
@@ -5821,7 +5825,7 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-info-surface, #f0f9ff);
   border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
 }
 </style>

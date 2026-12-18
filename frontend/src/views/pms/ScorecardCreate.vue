@@ -2,7 +2,7 @@
 import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Target, Layers, ClipboardList, Award, MoreVertical, Save, X
+  Target, Layers, ClipboardList, Award, MoreVertical, Save
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
@@ -13,11 +13,13 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   performancePeriodsStore,
@@ -215,6 +217,28 @@ const createDefaultMeasureRow = (): MeasureDraftRow => {
 const perspectiveRows = ref<PerspectiveDraftRow[]>([]);
 const objectiveRows = ref<ObjectiveDraftRow[]>([]);
 const measureRows = ref<MeasureDraftRow[]>([]);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    perspectiveRows: perspectiveRows.value,
+    objectiveRows: objectiveRows.value,
+    measureRows: measureRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    perspectiveRows.value = snap.perspectiveRows;
+    objectiveRows.value = snap.objectiveRows;
+    measureRows.value = snap.measureRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 const tabs = computed<BaseTabItem<TabId>[]>(() => {
   const list: BaseTabItem<TabId>[] = [
@@ -711,6 +735,7 @@ function hydrateForm() {
     } else {
       isDraft.value = s.scorecard_state === 'draft';
       isSaved.value = true;
+      captureBaseline();
     }
   } else {
     form.name = '';
@@ -1111,7 +1136,7 @@ function persistScorecard(asDraft: boolean) {
   toast.success(
     asDraft ? `Saved ${cardCode} as Draft.` : `Submitted ${cardCode} for approval.`
   );
-  router.push(`/pms/scorecards/${cardId}`);
+  router.push('/pms/scorecards');
 }
 </script>
 
@@ -1140,15 +1165,13 @@ function persistScorecard(asDraft: boolean) {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton
-          v-if="!isEditMode && !isReviseMode"
-          variant="secondary-gray"
+        <FormClearUndoButton
+          v-if="!isReviseMode"
+          :is-undo="canUndo"
           size="md"
-          @click="clearForm"
-        >
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="md" @click="persistScorecard(false)">
           Submit
@@ -1355,7 +1378,7 @@ function persistScorecard(asDraft: boolean) {
       </section>
 
       <!-- Collapsed-by-Default Monitoring Narrative -->
-      <BaseCollapsible title="Monitoring" :default-open="false" radius="md">
+      <BaseCollapsible title="Monitoring" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.monitoring_modality"
           placeholder=""
@@ -1680,7 +1703,7 @@ function persistScorecard(asDraft: boolean) {
 .subtable-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1709,7 +1732,7 @@ function persistScorecard(asDraft: boolean) {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1717,7 +1740,7 @@ function persistScorecard(asDraft: boolean) {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1734,13 +1757,13 @@ function persistScorecard(asDraft: boolean) {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

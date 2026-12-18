@@ -436,7 +436,7 @@ const handleSave = () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -460,7 +460,7 @@ const handleSave = () => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #FFFFFF;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -504,7 +504,7 @@ const handleSave = () => {
 }
 
 .timetable-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   line-height: 30px;
   color: var(--alias-color-text-secondary, #404040);
@@ -512,7 +512,7 @@ const handleSave = () => {
 }
 
 .timetable-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -540,14 +540,14 @@ const handleSave = () => {
 }
 
 .stat-bold-val {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .stat-meta-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -614,7 +614,7 @@ const handleSave = () => {
 }
 
 .slot-card-top-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -647,7 +647,7 @@ const handleSave = () => {
 }
 
 .slot-select-value {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   line-height: 24px;
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
@@ -682,7 +682,7 @@ const handleSave = () => {
 
 /* Slot Card Helper Text */
 .slot-card-helper {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -693,7 +693,7 @@ const handleSave = () => {
   background: transparent;
   padding: 0;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -726,7 +726,7 @@ const handleSave = () => {
 }
 
 .config-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   line-height: 26px;
   color: var(--alias-color-text-secondary, #404040);
@@ -734,7 +734,7 @@ const handleSave = () => {
 }
 
 .config-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

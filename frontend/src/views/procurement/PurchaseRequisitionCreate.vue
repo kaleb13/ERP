@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  FileText, ListChecks, MoreVertical, X, ChevronDown, ChevronRight, Save
+  FileText, ListChecks, MoreVertical, ChevronDown, ChevronRight, Save
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -10,12 +10,14 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   purchaseRequisitionsStore,
@@ -70,7 +72,7 @@ const isDraftState = ref(
   Boolean(existingRecord.value && existingRecord.value.requisition_status_lookup_value_id === 'draft')
 );
 const activeTab = ref<'details' | 'lines'>('details');
-const isJustificationOpen = ref(true);
+const isJustificationOpen = ref(false);
 const isNotesOpen = ref(false);
 
 const createEmptyForm = () => ({
@@ -191,6 +193,24 @@ const buildInitialLines = (): LineRow[] => {
 const lines = ref<LineRow[]>(buildInitialLines());
 const fieldErrors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: form.value,
+    lines: lines.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lines.value = snap.lines;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 // Auto-fill product defaults when a catalogued product is chosen in a row
 watch(
   lines,
@@ -230,61 +250,6 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: isEditMode.value ? `Edit ${existingRecord.value?.requisition_number ?? ''}` : 'Create Requisition' }
 ]);
 
-const lineColumns: DynamicTableColumn[] = [
-  {
-    key: 'product_id',
-    label: 'Item / Product',
-    type: 'select',
-    options: productOptions,
-    placeholder: 'Select Product',
-    searchable: true,
-    minWidth: '240px',
-    tooltipTitle: 'Catalogued Product',
-    tooltipDesc: 'Select a product from the catalog, or choose Free-Text Item and document the description in the row modal.'
-  },
-  {
-    key: 'procurement_category_id',
-    label: 'Category',
-    type: 'select',
-    options: categoryOptions,
-    placeholder: 'Select Category',
-    searchable: true,
-    minWidth: '200px'
-  },
-  {
-    key: 'requested_quantity',
-    label: 'Requested Qty',
-    type: 'number',
-    min: 1,
-    step: 1,
-    minWidth: '130px'
-  },
-  {
-    key: 'measurement_id',
-    label: 'UOM',
-    type: 'select',
-    options: uomOptions,
-    placeholder: 'Select UOM',
-    minWidth: '115px'
-  },
-  {
-    key: 'estimated_unit_price',
-    label: 'Est. Unit Price',
-    type: 'number',
-    min: 0,
-    step: 1,
-    minWidth: '145px'
-  }
-];
-
-const totalEstimatedAmount = computed(() =>
-  lines.value.reduce(
-    (sum, r) => sum + Math.max(0, Number(r.requested_quantity) || 0) * Math.max(0, Number(r.estimated_unit_price) || 0),
-    0
-  )
-);
-
-// ─── Live Plan & Budget Control Checks (Purchase Request Type Only) ─────────
 const isPurchaseRequestType = computed(() => form.value.type_lookup_value_id === 'purchase');
 
 const planLineSelectOptions = computed(() =>
@@ -293,10 +258,91 @@ const planLineSelectOptions = computed(() =>
     if (!meta) return o;
     return {
       value: o.value,
-      label: `${o.label} (Rem: ${formatMoney(meta.remaining_amount, form.value.currency_id)} · ${meta.remaining_qty.toLocaleString()} ${meta.uom})`
+      label: `${o.label} (Rem: ${formatMoney(meta.remaining_amount, form.value.currency_id)} Â· ${meta.remaining_qty.toLocaleString()} ${meta.uom})`
     };
   })
 );
+
+const lineColumns = computed<DynamicTableColumn[]>(() => {
+  const cols: DynamicTableColumn[] = [
+    {
+      key: 'product_id',
+      label: 'Item / Product',
+      type: 'select',
+      options: productOptions,
+      placeholder: 'Select Product',
+      searchable: true,
+      minWidth: '220px',
+      tooltipTitle: 'Catalogued Product',
+      tooltipDesc: 'Select a product from the catalog, or choose Free-Text Item and document the description in the row modal.'
+    },
+    {
+      key: 'procurement_category_id',
+      label: 'Category',
+      type: 'select',
+      options: categoryOptions,
+      placeholder: 'Select Category',
+      searchable: true,
+      minWidth: '180px'
+    }
+  ];
+
+  if (isPurchaseRequestType.value) {
+    cols.push({
+      key: 'procurement_plan_version_line_id',
+      label: 'Plan Line',
+      type: 'select',
+      options: planLineSelectOptions.value,
+      placeholder: 'Select Plan Line',
+      searchable: true,
+      minWidth: '210px'
+    });
+  }
+
+  cols.push(
+    {
+      key: 'requested_quantity',
+      label: 'Requested Qty',
+      type: 'number',
+      min: 1,
+      step: 1,
+      minWidth: '125px'
+    },
+    {
+      key: 'measurement_id',
+      label: 'UOM',
+      type: 'select',
+      options: uomOptions,
+      placeholder: 'Select UOM',
+      minWidth: '110px'
+    },
+    {
+      key: 'estimated_unit_price',
+      label: 'Est. Unit Price',
+      type: 'number',
+      min: 0,
+      step: 1,
+      minWidth: '140px'
+    },
+    {
+      key: 'estimated_amount',
+      label: 'Est. Amount',
+      type: 'readonly',
+      minWidth: '140px'
+    }
+  );
+
+  return cols;
+});
+
+const totalEstimatedAmount = computed(() =>
+  lines.value.reduce(
+    (sum, r) => sum + Math.max(0, Number(r.requested_quantity) || 0) * Math.max(0, Number(r.estimated_unit_price) || 0),
+    0
+  )
+);
+
+// â”€â”€â”€ Live Plan & Budget Control Checks (Purchase Request Type Only) â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const budgetLineSelectOptions = computed(() =>
   budgetLineOptions.map((o) => {
@@ -568,7 +614,7 @@ const handleSave = (isDraft = false) => {
         ? `${existingRecord.value.requisition_number} saved as draft.`
         : `${existingRecord.value.requisition_number} submitted for approval.`
     );
-    router.push(`/procurement/requisitions/${existingRecord.value.id}`);
+    router.push('/procurement/requisitions');
     return;
   }
 
@@ -630,7 +676,7 @@ const handleSave = (isDraft = false) => {
   isDraftState.value = isDraft;
   isSaved.value = true;
   toast.success(isDraft ? `${prNumber} saved as draft.` : `${prNumber} submitted for approval.`);
-  router.push(`/procurement/requisitions/${newId}`);
+  router.push('/procurement/requisitions');
 };
 </script>
 
@@ -653,10 +699,12 @@ const handleSave = (isDraft = false) => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           Submit
@@ -942,6 +990,14 @@ const handleSave = (isDraft = false) => {
           :defaultInitialRow="true"
           :newRowFactory="createDefaultLine"
         >
+          <template #cell-estimated_amount="{ row }">
+            <div class="cell-readonly-text">
+              <MoneyValue
+                :value="formatMoney((Number(row.requested_quantity) || 0) * (Number(row.estimated_unit_price) || 0), form.currency_id)"
+              />
+            </div>
+          </template>
+
           <template #expand-modal="{ row }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
@@ -1141,7 +1197,7 @@ const handleSave = (isDraft = false) => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -1198,7 +1254,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1237,14 +1293,14 @@ const handleSave = (isDraft = false) => {
 
 .subtable-heading {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1259,12 +1315,12 @@ const handleSave = (isDraft = false) => {
 }
 
 .total-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -1283,7 +1339,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .modal-readonly-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1294,7 +1350,7 @@ const handleSave = (isDraft = false) => {
   border-radius: 10px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   display: flex;
   align-items: center;

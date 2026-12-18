@@ -266,6 +266,26 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   activeTypeMenuId.value = null;
   showToast(`Leave type "${item.code}" marked as ${item.state}.`);
 };
+
+const policyPage = ref(1);
+const policyPerPage = ref(10);
+watch(() => filteredPolicies.value.length, () => {
+  policyPage.value = 1;
+});
+const paginatedPolicies = computed(() => {
+  const start = (policyPage.value - 1) * policyPerPage.value;
+  return filteredPolicies.value.slice(start, start + policyPerPage.value);
+});
+
+const typePage = ref(1);
+const typePerPage = ref(10);
+watch(() => filteredTypes.value.length, () => {
+  typePage.value = 1;
+});
+const paginatedTypes = computed(() => {
+  const start = (typePage.value - 1) * typePerPage.value;
+  return filteredTypes.value.slice(start, start + typePerPage.value);
+});
 </script>
 
 <template>
@@ -294,7 +314,11 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
         :columns="policyColumns"
         :data="filteredPolicies"
         v-model:searchQuery="policySearch"
-        searchPlaceholder="Search policies by name, code, entity, or calendar..."
+        searchPlaceholder="Search leave policies..."
+        :totalEntries="filteredPolicies.length"
+        v-model:currentPage="policyPage"
+        v-model:perPage="policyPerPage"
+        :showPagination="true"
       >
         <!-- Top Action Slot: Create Policy Button -->
         <template #actions>
@@ -312,6 +336,8 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
               :options="stateFilterOptions"
               placeholder="Select"
               class="filter-select"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -331,6 +357,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
                       aria-label="Select all policies"
                     />
                   </th>
+                  <th class="th-row-num">#</th>
                   <th>Policy Name &amp; Code</th>
                   <th>Owning Entity / Branch</th>
                   <th>Work Calendar</th>
@@ -342,7 +369,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
               </thead>
               <tbody>
                 <tr 
-                  v-for="item in filteredPolicies" 
+                  v-for="(item, _rowIdx) in paginatedPolicies" 
                   :key="item.id"
                   class="erp-row clickable-row"
                   @click="goToPolicyDetail(item.id)"
@@ -357,6 +384,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
                       aria-label="Select policy row"
                     />
                   </td>
+                  <td class="td-row-num tabular-nums">{{ ((policyPage - 1) * policyPerPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name & Code (Rule 4: Name on top, Code as subtext) -->
                   <td>
@@ -424,7 +452,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 
                 <!-- Empty State -->
                 <tr v-if="filteredPolicies.length === 0">
-                  <td colspan="8" class="empty-table-cell">
+                  <td colspan="9" class="empty-table-cell">
                     <div class="empty-state-wrap">
                       <AlertCircle :size="32" class="empty-icon" />
                       <p class="empty-title">No Leave Policies Found</p>
@@ -459,7 +487,11 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
         :columns="typeColumns"
         :data="filteredTypes"
         v-model:searchQuery="typeSearch"
-        searchPlaceholder="Search leave categories by name, code, or description..."
+        searchPlaceholder="Search leave categories..."
+        :totalEntries="filteredTypes.length"
+        v-model:currentPage="typePage"
+        v-model:perPage="typePerPage"
+        :showPagination="true"
       >
         <!-- Top Action Slot: Quick Create Type Button -->
         <template #actions>
@@ -484,6 +516,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
                       aria-label="Select all types"
                     />
                   </th>
+                  <th class="th-row-num">#</th>
                   <th>Leave Type Name &amp; Code</th>
                   <th>Compensation Type</th>
                   <th>Document Evidence</th>
@@ -494,7 +527,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
               </thead>
               <tbody>
                 <tr 
-                  v-for="item in filteredTypes" 
+                  v-for="(item, _rowIdx) in paginatedTypes" 
                   :key="item.id"
                   class="erp-row"
                 >
@@ -508,6 +541,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
                       aria-label="Select type row"
                     />
                   </td>
+                  <td class="td-row-num tabular-nums">{{ ((typePage - 1) * typePerPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name & Code -->
                   <td>
@@ -568,7 +602,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 
                 <!-- Empty State -->
                 <tr v-if="filteredTypes.length === 0">
-                  <td colspan="7" class="empty-table-cell">
+                  <td colspan="8" class="empty-table-cell">
                     <div class="empty-state-wrap">
                       <AlertCircle :size="32" class="empty-icon" />
                       <p class="empty-title">No Leave Types Found</p>
@@ -688,7 +722,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   border-radius: 8px;
   height: 38px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -716,7 +750,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -727,7 +761,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -765,19 +799,19 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   gap: 2px;
 }
 .table-name-primary {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Rule 5: Tertiary color #737373 for all texts in subsequent columns */
 .table-text-tertiary {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action Dropdown Menu */
@@ -826,7 +860,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -854,13 +888,13 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   margin-bottom: 6px;
 }
 .empty-title {
-  font-size: 14.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .empty-desc {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -879,7 +913,7 @@ const handleToggleTypeState = (item: LeaveTypeRecord) => {
   flex-direction: column;
 }
 .form-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;

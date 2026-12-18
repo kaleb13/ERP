@@ -334,7 +334,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 </style>

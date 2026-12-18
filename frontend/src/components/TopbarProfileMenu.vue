@@ -6,33 +6,40 @@
   - Teleported viewport-aware popover (`--qmt-dropdown-*` & `--alias-color-*` tokens)
   - `<BaseNavItem type="horizontal">` (Figma `3345:24551` `Nav item base`) for menu items
   - `lucide-vue-next` icons (zero inline SVGs or rotated SVG divider images)
-  - QMT brand/info gradient for `Upgrade Profile`
+  - QMT brand/warm-gold callout for `Upgrade to Pro`
   - Soft error-surface `Logout` action confirmed via `useConfirmModal()` (`DeleteConfirmModal`)
 -->
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  ChevronRight,
   Compass,
-  Crown,
   HelpCircle,
   LogOut,
+  Monitor,
+  Moon,
   Settings,
+  Sun,
   UserCircle
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
+import upgradeCrownUrl from '../assets/upgrade-crown.svg';
 import { useConfirmModal } from '../composables/useConfirmDelete';
 import { useGuidedTour } from '../composables/useGuidedTour';
+import { useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 
 const props = withDefaults(
   defineProps<{
     name?: string;
+    role?: string;
     email?: string;
     align?: 'left' | 'right';
   }>(),
   {
-    name: 'Marta Tadesse',
+    name: 'Marta Tadesse Bekele',
+    role: 'Super Admin',
     email: 'martatadesse@haleta.com',
     align: 'right'
   }
@@ -43,17 +50,62 @@ const router = useRouter();
 const { toast } = useToast();
 const { confirmAction } = useConfirmModal();
 const { startTourForRoute, startTour } = useGuidedTour();
+const { themePreference, systemTheme, isDark, setThemePreference } = useTheme();
 
 const isOpen = ref(false);
+const isThemePickerOpen = ref(false);
 const triggerWrapRef = ref<HTMLElement | null>(null);
 const menuRef = ref<HTMLElement | null>(null);
 const menuStyle = ref<Record<string, string>>({});
+
+const activeThemeIcon = computed(() => {
+  if (themePreference.value === 'system') return Monitor;
+  return isDark.value ? Moon : Sun;
+});
+
+const activeThemeLabel = computed(() => {
+  if (themePreference.value === 'system') return 'Automatic';
+  return themePreference.value === 'dark' ? 'Dark' : 'Light';
+});
+
+const themeModeOptions = computed(() => [
+  {
+    id: 'light' as ThemePreference,
+    label: 'Light',
+    hint: 'Always light theme',
+    icon: Sun
+  },
+  {
+    id: 'dark' as ThemePreference,
+    label: 'Dark',
+    hint: 'Always dark theme',
+    icon: Moon
+  },
+  {
+    id: 'system' as ThemePreference,
+    label: `Automatic (${systemTheme.value === 'dark' ? 'Dark' : 'Light'})`,
+    hint: `Follows system (${systemTheme.value === 'dark' ? 'Dark' : 'Light'})`,
+    icon: Monitor
+  }
+]);
+
+const activeThemeIndex = computed(() =>
+  themeModeOptions.value.findIndex((opt) => opt.id === themePreference.value)
+);
+
+const handleToggleThemePicker = () => {
+  isThemePickerOpen.value = !isThemePickerOpen.value;
+};
+
+const handleSelectThemePreference = (pref: ThemePreference) => {
+  setThemePreference(pref);
+};
 
 const updatePosition = () => {
   const trigger = triggerWrapRef.value;
   if (!trigger) return;
   const rect = trigger.getBoundingClientRect();
-  const menuWidth = 248;
+  const menuWidth = 256;
 
   let left = props.align === 'right' ? rect.right - menuWidth : rect.left;
   if (left + menuWidth > window.innerWidth - 12) {
@@ -72,6 +124,7 @@ const updatePosition = () => {
 
 const close = () => {
   isOpen.value = false;
+  isThemePickerOpen.value = false;
 };
 
 const open = () => {
@@ -108,9 +161,9 @@ const handleHelp = () => {
 const handleGuidedTour = async () => {
   close();
   if (startTourForRoute(route.path)) return;
-  await router.push('/procurement/plans');
+  await router.push('/inventory/stock-summary');
   window.setTimeout(() => {
-    startTour('procurement-plan-first-plan');
+    startTour('haleta-modules-rail-update-v1', 0);
   }, 300);
 };
 
@@ -181,20 +234,26 @@ onUnmounted(() => {
           <!-- Identity Header (Figma 9770:114639) -->
           <div class="profile-menu-identity">
             <span class="profile-menu-name">{{ name }}</span>
+            <span v-if="role" class="profile-menu-role">{{ role }}</span>
             <span class="profile-menu-email">{{ email }}</span>
           </div>
 
           <div class="profile-menu-divider" role="separator" />
 
-          <!-- Upgrade Callout (Figma 9770:114788, QMT brand/info tokens) -->
+          <!-- Upgrade Callout (Complete left/right pill; crown padded inside left and peeking slightly up) -->
           <button
             type="button"
             class="profile-upgrade-btn"
             role="menuitem"
             @click="handleUpgradeProfile"
           >
-            <Crown :size="18" class="profile-upgrade-icon" fill="currentColor" />
-            <span>Upgrade Profile</span>
+            <span class="profile-upgrade-pill">
+              <span class="profile-upgrade-crown-wrap" aria-hidden="true">
+                <img :src="upgradeCrownUrl" alt="" class="profile-upgrade-crown-img" />
+              </span>
+              <span class="profile-upgrade-text">Upgrade to Enterprise</span>
+              <ChevronRight :size="14" class="profile-upgrade-arrow" />
+            </span>
           </button>
 
           <div class="profile-menu-divider" role="separator" />
@@ -215,6 +274,62 @@ onUnmounted(() => {
               custom-class="profile-nav-item"
               @click="handleSettings"
             />
+
+            <!-- Appearance / Dark Mode Collapsible Group (Exact QMT Sidebar Tree-Branch Pattern) -->
+            <div class="nav-group" :class="{ 'is-expanded': isThemePickerOpen }">
+              <BaseNavItem
+                type="horizontal"
+                tag="button"
+                label="Dark Mode"
+                :icon="activeThemeIcon"
+                :show-chevron="true"
+                :expanded="isThemePickerOpen"
+                :badge="activeThemeLabel"
+                :show-badge="!isThemePickerOpen"
+                badge-variant="gray"
+                custom-class="profile-nav-item profile-theme-parent"
+                @click="handleToggleThemePicker"
+              />
+
+              <ul
+                v-show="isThemePickerOpen"
+                class="nav-group-children"
+                role="group"
+                aria-label="Dark mode options"
+              >
+                <li
+                  v-for="(opt, oIdx) in themeModeOptions"
+                  :key="opt.id"
+                  class="nav-branch-row"
+                  :class="{
+                    'is-first': oIdx === 0,
+                    'is-last': oIdx === themeModeOptions.length - 1,
+                    'is-active': activeThemeIndex === oIdx,
+                    'is-before-active': activeThemeIndex > oIdx
+                  }"
+                >
+                  <svg
+                    v-if="activeThemeIndex === oIdx"
+                    class="nav-branch-dot"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10.5" fill="currentColor" />
+                  </svg>
+                  <BaseNavItem
+                    type="sub-item"
+                    tag="button"
+                    :icon="opt.icon"
+                    :label="opt.label"
+                    :title="opt.hint"
+                    :active="themePreference === opt.id"
+                    custom-class="nav-branch-item profile-sub-nav-item"
+                    @click="handleSelectThemePreference(opt.id)"
+                  />
+                </li>
+              </ul>
+            </div>
+
             <BaseNavItem
               type="horizontal"
               label="Guided Tour"
@@ -280,9 +395,9 @@ onUnmounted(() => {
 }
 
 .profile-menu-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
-  line-height: 24px;
+  line-height: var(--qmt-line-height-md, 20px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -290,15 +405,20 @@ onUnmounted(() => {
   background: transparent;
 }
 
+.profile-menu-role,
 .profile-menu-email {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   background: transparent;
+}
+
+.profile-menu-role {
+  font-weight: 500;
 }
 
 .profile-menu-divider {
@@ -309,39 +429,97 @@ onUnmounted(() => {
 }
 
 .profile-upgrade-btn {
+  --_upgrade-bg: linear-gradient(90deg, #FFF3CC 0%, #FDE29B 100%);
+  --_upgrade-bg-hover: linear-gradient(90deg, #FEEEC7 0%, #FCD374 100%);
+  --_upgrade-border: #FDE29B;
+  --_upgrade-border-hover: #F5B841;
+  --_upgrade-fg: var(--primitive-color-brand-orange-700, #b44309);
+  --_upgrade-arrow: var(--primitive-color-brand-orange-600, #d96306);
+
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
+  display: block;
+  padding: 0;
   border: none;
-  border-radius: var(--alias-radius-lg, 8px);
-  background-image: linear-gradient(
-    95deg,
-    var(--alias-color-info-500, #00a6f4) 0%,
-    var(--alias-color-brand-blue-primary, #0b529c) 100%
-  );
-  color: #ffffff;
+  background: transparent;
   font-family: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
-  font-weight: 500;
-  line-height: 18px;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease;
+  transition: transform 0.14s ease, filter 0.14s ease;
   box-sizing: border-box;
+  outline: none;
 }
 
-.profile-upgrade-btn:hover {
-  filter: brightness(0.95);
+:global([data-theme="dark"]) .profile-upgrade-btn {
+  --_upgrade-bg: linear-gradient(90deg, rgba(180, 83, 9, 0.28) 0%, rgba(217, 119, 6, 0.2) 100%);
+  --_upgrade-bg-hover: linear-gradient(90deg, rgba(180, 83, 9, 0.38) 0%, rgba(217, 119, 6, 0.3) 100%);
+  --_upgrade-border: rgba(251, 191, 36, 0.32);
+  --_upgrade-border-hover: rgba(251, 191, 36, 0.55);
+  --_upgrade-fg: var(--alias-color-text-warning, #fcd34d);
+  --_upgrade-arrow: var(--alias-color-text-warning, #fcd34d);
+}
+
+.profile-upgrade-btn:hover .profile-upgrade-pill,
+.profile-upgrade-btn:focus-visible .profile-upgrade-pill {
+  background-image: var(--_upgrade-bg-hover);
+  border-color: var(--_upgrade-border-hover);
+}
+
+.profile-upgrade-btn:hover .profile-upgrade-arrow {
+  transform: translateX(2px);
 }
 
 .profile-upgrade-btn:active {
   transform: scale(0.99);
 }
 
-.profile-upgrade-icon {
-  color: var(--primitive-color-amber-300, #ffd230);
+.profile-upgrade-pill {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--_upgrade-border);
+  background-image: var(--_upgrade-bg);
+  color: var(--_upgrade-fg);
+  transition: background-image 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.profile-upgrade-crown-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
+}
+
+.profile-upgrade-crown-img {
+  width: 24px;
+  height: 20px;
+  display: block;
+  object-fit: contain;
+}
+
+.profile-upgrade-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--_upgrade-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-upgrade-arrow {
+  color: var(--_upgrade-arrow);
+  flex-shrink: 0;
+  transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .profile-menu-nav {
@@ -354,19 +532,162 @@ onUnmounted(() => {
 .profile-menu-nav :deep(.profile-nav-item) {
   width: 100%;
   justify-content: flex-start;
+  text-align: left;
   padding: 8px 10px;
+  background-color: transparent;
   border-radius: var(--qmt-dropdown-item-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
+  --qmt-nav-item-icon: var(--alias-color-icon-tertiary, #737373);
+  --qmt-nav-item-icon-hover: var(--alias-color-icon-tertiary, #737373);
+  --qmt-nav-item-neutral-icon-current: var(--alias-color-icon-tertiary, #737373);
 }
 
-.profile-menu-nav :deep(.profile-nav-item .qmt-nav-item__icon) {
-  color: var(--alias-color-icon-secondary, #404040);
+.profile-menu-nav :deep(.profile-nav-item .qmt-nav-item__icon),
+.profile-menu-nav :deep(.profile-nav-item:hover .qmt-nav-item__icon),
+.profile-menu-nav :deep(.profile-nav-item .qmt-nav-item__chevron) {
+  color: var(--alias-color-icon-tertiary, #737373);
+}
+
+.profile-menu-nav :deep(.profile-theme-parent .qmt-nav-item__chevron) {
+  width: 14px;
+  height: 14px;
 }
 
 .profile-menu-nav :deep(.profile-nav-item:hover) {
   background-color: var(--qmt-dropdown-item-bg-hover, var(--alias-color-background-hover, #f5f5f5));
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+/* Collapsible Menu Group Styling (Exact QMT Sidebar Tree-Branch Connector UI) */
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.nav-group-children {
+  /* Parent row: 1px border + 10px padding-x + 9px (half of 18px icon) = 20px trunk center */
+  --branch-trunk-x: 19px;
+  --branch-indent: 31px;
+  --branch-span: calc(var(--branch-indent) - var(--branch-trunk-x));
+  --branch-gap: 3px;
+  --branch-radius: 9px;
+  --branch-color: var(--alias-color-border-subtle, #e5e5e5);
+  --branch-color-active: var(--alias-color-text-disabled, #a1a1a1);
+  --branch-dot-color: var(--alias-color-icon-secondary, #404040);
+
+  list-style: none;
+  padding: var(--branch-gap) 0 2px var(--branch-indent);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--branch-gap);
+  position: relative;
+}
+
+.nav-branch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  --row-upper-color: var(--branch-color);
+  --row-lower-color: var(--branch-color);
+  --row-tick-color: var(--branch-color);
+}
+
+.nav-branch-row.is-before-active {
+  --row-upper-color: var(--branch-color-active);
+  --row-lower-color: var(--branch-color-active);
+  --row-tick-color: var(--branch-color);
+}
+
+.nav-branch-row.is-active {
+  --row-upper-color: var(--branch-color-active);
+  --row-tick-color: var(--branch-color-active);
+  --row-lower-color: var(--branch-color);
+}
+
+.nav-branch-row::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--branch-span));
+  top: calc(-1 * var(--branch-gap));
+  width: var(--branch-span);
+  height: calc(50% + var(--branch-gap) + 0.5px);
+  border-left: 1px solid var(--row-upper-color);
+  border-bottom: 1px solid var(--row-tick-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.nav-branch-row.is-last::before {
+  border-bottom-left-radius: var(--branch-radius);
+}
+
+.nav-branch-row:not(.is-last)::after {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--branch-span));
+  top: 50%;
+  bottom: -1px;
+  width: var(--branch-span);
+  border-left: 1px solid var(--row-lower-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.nav-branch-dot {
+  position: absolute;
+  left: calc(-1 * var(--branch-span) + 0.5px);
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  display: block;
+  color: var(--branch-dot-color);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nav-branch-row.is-last .nav-branch-dot {
+  left: calc(-1 * var(--branch-span) + 3.3px);
+  top: calc(50% - 2.8px);
+}
+
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item) {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  gap: 8px;
+  text-align: left;
+  background-color: transparent;
+  color: var(--alias-color-text-secondary, #404040);
+  --qmt-nav-item-icon: var(--alias-color-icon-tertiary, #737373);
+  --qmt-nav-item-icon-hover: var(--alias-color-icon-tertiary, #737373);
+  --qmt-nav-item-neutral-icon-current: var(--alias-color-icon-tertiary, #737373);
+}
+
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item .qmt-nav-item__icon),
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item:hover .qmt-nav-item__icon),
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item.is-active .qmt-nav-item__icon) {
+  width: 14px;
+  height: 14px;
+  color: var(--alias-color-icon-tertiary, #737373);
+}
+
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item .qmt-nav-item__label) {
+  font-size: var(--qmt-font-size-xs, 12px);
+  line-height: 18px;
+}
+
+.nav-group-children :deep(.nav-branch-item.profile-sub-nav-item.is-active) {
+  background-color: var(--alias-color-background-secondary, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -381,9 +702,9 @@ onUnmounted(() => {
   background-color: transparent;
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
   box-sizing: border-box;

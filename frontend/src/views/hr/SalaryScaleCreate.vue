@@ -18,7 +18,7 @@ import { useToast } from '../../composables/useToast';
 const router = useRouter();
 const { toast } = useToast();
 
-// ─── Active Tab State (Capsule Tabs: Salary Scale Detail vs Pay Grade & Steps) ───
+// â”€â”€â”€ Active Tab State (Capsule Tabs: Salary Scale Detail vs Pay Grade & Steps) â”€â”€â”€
 type TabKey = 'scale' | 'grades';
 const activeTab = ref<TabKey>('scale');
 
@@ -27,7 +27,7 @@ const tabs: BaseTabItem<TabKey>[] = [
   { id: 'grades', label: 'Pay Grade & Steps', icon: FileSpreadsheet }
 ];
 
-// ─── Document State ───
+// â”€â”€â”€ Document State â”€â”€â”€
 const isSaved = ref(false);
 const showAdjustmentModal = ref(false);
 const adjustmentPercent = ref(0);
@@ -42,7 +42,7 @@ const activeStepData = ref<{
   description: string;
 } | null>(null);
 
-// ─── SalaryMatrix Header (Schema lines 1044–1064: ZERO phantom fields) ───
+// â”€â”€â”€ SalaryMatrix Header (Schema lines 1044â€“1064: ZERO phantom fields) â”€â”€â”€
 const form = ref({
   entity_id: 'Haleta Addis Ababa',
   currency_code: 'ETB',
@@ -52,7 +52,7 @@ const form = ref({
   is_default: false
 });
 
-// ─── Types (strictly aligned with schema lines 1066–1109) ───
+// â”€â”€â”€ Types (strictly aligned with schema lines 1066â€“1109) â”€â”€â”€
 export interface StepCell {
   step_number: number;
   amount: number;
@@ -72,10 +72,10 @@ export interface GradeCard {
   steps: StepCell[];
 }
 
-// ─── Dynamic step count helper ───
+// â”€â”€â”€ Dynamic step count helper â”€â”€â”€
 const stepCount = computed(() => Math.max(1, Number(form.value.number_of_steps) || 1));
 
-// ─── Helper: Create steps array ───
+// â”€â”€â”€ Helper: Create steps array â”€â”€â”€
 const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCell[] => {
   const steps: StepCell[] = [];
   const inc = count > 1 ? (ceiling - base) / (count - 1) : 0;
@@ -90,7 +90,7 @@ const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCel
   return steps;
 };
 
-// ─── Grade Cards (Initialized matching Image 3) ───
+// â”€â”€â”€ Grade Cards (Initialized matching Image 3) â”€â”€â”€
 const gradeRows = ref<GradeCard[]>([
   { 
     id: 1, 
@@ -124,7 +124,7 @@ const gradeRows = ref<GradeCard[]>([
   }
 ]);
 
-// ─── Watch: Resize steps dynamically when number_of_steps changes ───
+// â”€â”€â”€ Watch: Resize steps dynamically when number_of_steps changes â”€â”€â”€
 watch(() => form.value.number_of_steps, (newVal) => {
   const count = Math.max(1, Number(newVal) || 1);
   gradeRows.value.forEach(row => {
@@ -147,7 +147,7 @@ watch(() => form.value.number_of_steps, (newVal) => {
   });
 });
 
-// ─── Handlers (Strict Centralized useToast Standard) ───
+// â”€â”€â”€ Handlers (Strict Centralized useToast Standard) â”€â”€â”€
 const showToast = (msg: string) => {
   toast.success('Salary Scale', msg);
 };
@@ -266,7 +266,7 @@ const breadcrumbItems = [
 
 <template>
   <div class="scale-create-page">
-    <!-- ═══ TOP BAR (Clean Breadcrumbs Only - Zero Back Button) ═══ -->
+    <!-- â•â•â• TOP BAR (Clean Breadcrumbs Only - Zero Back Button) â•â•â• -->
     <div class="top-action-bar">
       <div class="top-bar-left">
         <AppBreadcrumb :items="breadcrumbItems">
@@ -294,14 +294,14 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- ═══ PRIMARY TABS (<BaseTabs /> Capsule Pills) ═══ -->
+    <!-- â•â•â• PRIMARY TABS (<BaseTabs /> Capsule Pills) â•â•â• -->
     <div class="page-tabs-container">
       <BaseTabs :tabs="tabs" v-model="activeTab" />
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 1: SALARY SCALE DETAIL (Matching Image 5)                  -->
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-if="activeTab === 'scale'" class="scale-detail-card clean-card">
       <div class="card-section-title">Salary Scale Detail</div>
 
@@ -376,9 +376,9 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 2: PAY GRADE & STEPS (Matching Image 3)                    -->
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-if="activeTab === 'grades'" class="pay-grades-container">
       <!-- Section Outer Card -->
       <div class="clean-card pay-grades-master-card">
@@ -546,9 +546,9 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2)        -->
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-if="showAdjustmentModal" class="modal-backdrop" @click="showAdjustmentModal = false">
       <div class="modal-dialog-box" @click.stop>
         <div class="modal-dialog-header">
@@ -582,13 +582,13 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- MODAL: EXPAND STEP ROW MODAL (Rule 11 Expand Modal)            -->
-    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-if="showStepModal && activeStepData" class="modal-backdrop" @click="showStepModal = false">
       <div class="modal-dialog-box" @click.stop>
         <div class="modal-dialog-header">
-          <h3 class="modal-dialog-title">{{ activeStepData.gradeName }} — Step {{ activeStepData.stepNumber }}</h3>
+          <h3 class="modal-dialog-title">{{ activeStepData.gradeName }} â€” Step {{ activeStepData.stepNumber }}</h3>
           <button type="button" class="btn-modal-close" @click="showStepModal = false">
             <X :size="16" />
           </button>
@@ -645,9 +645,9 @@ const breadcrumbItems = [
 </template>
 
 <style scoped>
-/* ═══════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 /* SALARY SCALE CREATE PAGE                     */
-/* ═══════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 .scale-create-page {
   min-height: 100vh;
@@ -655,7 +655,7 @@ const breadcrumbItems = [
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-/* ═══ TOP ACTION BAR ═══ */
+/* â•â•â• TOP ACTION BAR â•â•â• */
 .top-action-bar {
   display: flex;
   align-items: center;
@@ -688,7 +688,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -708,7 +708,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -718,27 +718,27 @@ const breadcrumbItems = [
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* ═══ TOAST BANNER ═══ */
-/* ═══ PRIMARY TABS (<BaseTabs /> Capsule Container) ═══ */
+/* â•â•â• TOAST BANNER â•â•â• */
+/* â•â•â• PRIMARY TABS (<BaseTabs /> Capsule Container) â•â•â• */
 .page-tabs-container {
   margin-bottom: 18px;
 }
 
-/* ═══ CARD BASES ═══ */
+/* â•â•â• CARD BASES â•â•â• */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
-/* ═══ TAB 1: SALARY SCALE DETAIL (Matching Image 5) ═══ */
+/* â•â•â• TAB 1: SALARY SCALE DETAIL (Matching Image 5) â•â•â• */
 .scale-detail-card {
   padding: 22px 24px 28px;
 }
 
 .card-section-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 20px;
@@ -776,7 +776,7 @@ const breadcrumbItems = [
 }
 
 .form-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -789,7 +789,7 @@ const breadcrumbItems = [
   width: 100%;
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -806,7 +806,7 @@ const breadcrumbItems = [
   width: 100%;
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -842,7 +842,7 @@ const breadcrumbItems = [
   padding: 2px 6px;
   background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   letter-spacing: 0;
@@ -852,7 +852,7 @@ const breadcrumbItems = [
   margin-top: 4px;
 }
 
-/* ═══ TAB 2: PAY GRADE & STEPS (Matching Image 3) ═══ */
+/* â•â•â• TAB 2: PAY GRADE & STEPS (Matching Image 3) â•â•â• */
 .pay-grades-container {
   display: flex;
   flex-direction: column;
@@ -872,14 +872,14 @@ const breadcrumbItems = [
 }
 
 .pay-grades-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .pay-grades-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 4px 0 0;
@@ -895,7 +895,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -947,7 +947,7 @@ const breadcrumbItems = [
 }
 
 .grade-bar-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -958,7 +958,7 @@ const breadcrumbItems = [
   padding: 2px 10px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 9999px;
 }
@@ -1031,7 +1031,7 @@ const breadcrumbItems = [
   padding: 6px 14px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1040,7 +1040,7 @@ const breadcrumbItems = [
 .repeater-steps-table td {
   height: 38px;
   padding: 6px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1067,7 +1067,7 @@ const breadcrumbItems = [
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1077,13 +1077,13 @@ const breadcrumbItems = [
 }
 
 .step-currency-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-baseline-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1098,7 +1098,7 @@ const breadcrumbItems = [
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1131,7 +1131,7 @@ const breadcrumbItems = [
 
 .table-progress-note {
   padding: 10px 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1150,7 +1150,7 @@ const breadcrumbItems = [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1162,7 +1162,7 @@ const breadcrumbItems = [
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
-/* ═══ MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2) ═══ */
+/* â•â•â• MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2) â•â•â• */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1201,7 +1201,7 @@ const breadcrumbItems = [
 }
 
 .modal-dialog-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1233,7 +1233,7 @@ const breadcrumbItems = [
 }
 
 .modal-desc-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1246,7 +1246,7 @@ const breadcrumbItems = [
 }
 
 .modal-input-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1257,7 +1257,7 @@ const breadcrumbItems = [
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -1269,7 +1269,8 @@ const breadcrumbItems = [
 }
 
 .modal-dialog-footer {
-  padding: 14px 22px 18px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: flex-end;
@@ -1285,7 +1286,7 @@ const breadcrumbItems = [
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;

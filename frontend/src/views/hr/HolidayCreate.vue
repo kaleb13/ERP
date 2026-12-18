@@ -14,20 +14,20 @@ import AppButton from '../../components/AppButton.vue';
 const router = useRouter();
 const route = useRoute();
 
-// ─── Breadcrumbs ───
+// â”€â”€â”€ Breadcrumbs â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Holidays', to: '/hr/holidays' },
   { label: 'Create Holiday' }
 ];
 
-// ─── Tabs ───
+// â”€â”€â”€ Tabs â”€â”€â”€
 const activeTab = ref('details');
 const formTabs = [
   { id: 'details', label: 'Holiday Details' },
   { id: 'scope', label: 'Jurisdiction & Overtime Rules' }
 ];
 
-// ─── Form State ───
+// â”€â”€â”€ Form State â”€â”€â”€
 const form = ref({
   code: '',
   name_en: '',
@@ -287,7 +287,7 @@ const handleSave = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -308,7 +308,7 @@ const handleSave = () => {
   padding: 0 1.25rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -332,7 +332,7 @@ const handleSave = () => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 1.75rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
@@ -342,14 +342,14 @@ const handleSave = () => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .section-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -387,14 +387,14 @@ const handleSave = () => {
 }
 
 .callout-heading {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 2px 0;
 }
 
 .callout-body {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
   margin: 0;
   line-height: 1.45;

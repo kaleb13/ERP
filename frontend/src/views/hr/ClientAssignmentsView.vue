@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Eye,
@@ -15,6 +15,7 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 import {
   clientAssignmentsData,
@@ -27,6 +28,47 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const assignmentStatusList: ClientAssignmentState[] = ['draft', 'active', 'completed', 'recalled', 'terminated'];
+const handleOpenAssignmentStatusTransition = (item: ClientAssignmentRecord) => {
+  const reasonRequired = new Set(['recalled', 'terminated']);
+  openStatusModal({
+    entityType: 'Client Assignment',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.assignment_state_lookup_value_id,
+    currentLabel: item.assignment_state_lookup_value_id.replace(/\b\w/g, (l) => l.toUpperCase()),
+    currentColor: getAssignmentStatusColor(item.assignment_state_lookup_value_id),
+    options: assignmentStatusList.map((st) => ({
+      value: st,
+      label: st.replace(/\b\w/g, (l) => l.toUpperCase()),
+      color: getAssignmentStatusColor(st),
+      requiresReason: reasonRequired.has(st),
+      reasonLabel: `${st.charAt(0).toUpperCase() + st.slice(1)} Reason`,
+      reasonPlaceholder: `Explain why ${item.employee_name} assignment is marked ${st}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      updateAssignmentState(item.id, nextStatus as ClientAssignmentState);
+      toast.success(
+        `${item.code} assignment updated to ${nextStatus.replace(/\b\w/g, (l) => l.toUpperCase())}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenAssignmentStateTransition = (item: ClientAssignmentRecord) => {
+  openStateModal({
+    entityType: 'Client Assignment',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `${item.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const handleBulkDeleteAssignments = async () => {
   const count = selectedIds.value.length;
@@ -239,6 +281,16 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
     selectedAssignment.value.assignment_state_lookup_value_id = newState;
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredAssignments.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedAssignments = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredAssignments.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -286,10 +338,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
       <AppDataTable
         title="Client Assignments"
         subtitle="Manage leased staff deployments, client organizational seats, duty stations, and payslip cost allocation splits."
-        :totalEntries="filteredAssignments.length"
         v-model:searchQuery="searchQuery"
+        searchPlaceholder="Search client assignment..."
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredAssignments.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
@@ -312,6 +368,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
                     @change="toggleSelectAll"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('employee')">Leased Worker & Code</th>
                 <th v-if="isColumnVisible('client')">Client & Agreement</th>
                 <th v-if="isColumnVisible('role')">Client Role / Seat</th>
@@ -325,7 +382,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
             </thead>
             <tbody>
               <tr
-                v-for="item in filteredAssignments"
+                v-for="(item, _rowIdx) in paginatedAssignments"
                 :key="item.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedIds.includes(item.id) }"
@@ -339,6 +396,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
                     @change="toggleSelectRow(item.id)"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Leased Worker Name & Code (Rule 9: Name on top, Code underneath as subtext) -->
                 <td v-if="isColumnVisible('employee')" class="td-employee">
@@ -384,14 +442,24 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 
                 <!-- Status (Lifecycle state) -->
                 <td v-if="isColumnVisible('status')">
-                  <BaseBadge :color="getAssignmentStatusColor(item.assignment_state_lookup_value_id)">
+                  <BaseBadge
+                    clickable
+                    :color="getAssignmentStatusColor(item.assignment_state_lookup_value_id)"
+                    title="Click to change assignment status"
+                    @click="handleOpenAssignmentStatusTransition(item)"
+                  >
                     {{ item.assignment_state_lookup_value_id.replace(/\b\w/g, l => l.toUpperCase()) }}
                   </BaseBadge>
                 </td>
 
                 <!-- State (Rule 9: Active / Inactive) -->
                 <td v-if="isColumnVisible('state')">
-                  <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <BaseBadge
+                    clickable
+                    :color="item.state === 'active' ? 'success' : 'gray'"
+                    title="Click to change record state"
+                    @click="handleOpenAssignmentStateTransition(item)"
+                  >
                     {{ item.state.charAt(0).toUpperCase() + item.state.slice(1) }}
                   </BaseBadge>
                 </td>
@@ -458,7 +526,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 
               <!-- Empty State -->
               <tr v-if="filteredAssignments.length === 0">
-                <td colspan="10" class="td-empty">
+                <td colspan="11" class="td-empty">
                   <div class="empty-state-content">
                     <Users :size="28" class="empty-icon" />
                     <p class="empty-title">No client placements found</p>
@@ -675,7 +743,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -691,8 +759,8 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -700,14 +768,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .search-icon {
-  color: var(--alias-color-text-tertiary, #a1a1a1);
+  color: var(--alias-color-icon-tertiary, #737373);
 }
 
 .search-input {
   border: none;
   background: transparent;
   outline: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   width: 100%;
 }
@@ -722,7 +790,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   height: 34px;
   padding: 8px 14px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -733,7 +801,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .erp-table td {
   height: 44px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -744,7 +812,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox,
@@ -775,7 +843,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -785,14 +853,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Tertiary text */
 .tertiary-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -853,7 +921,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -899,14 +967,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -952,7 +1020,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .detail-code-badge {
   display: inline-block;
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 2px 8px;
@@ -961,21 +1029,21 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .detail-title {
-  font-size: 17px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .detail-sub {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .btn-modal-close {
   background: none;
   border: none;
-  font-size: 24px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   line-height: 1;
@@ -1006,13 +1074,13 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .info-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1023,14 +1091,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .section-block-title {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .section-notes-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1047,14 +1115,14 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 }
 
 .sub-table-count {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .sub-table th {
@@ -1081,7 +1149,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
 .pill-badge {
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   text-transform: capitalize;
 }
 
@@ -1096,7 +1164,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -1107,7 +1175,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1122,7 +1190,7 @@ const handleStateChange = (id: number, newState: ClientAssignmentState) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;

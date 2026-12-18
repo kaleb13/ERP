@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X } from 'lucide-vue-next';;
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -24,7 +25,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 
-// ─── EDIT MODE DETECTION ──────────────────────────────────────────────────
+// â”€â”€â”€ EDIT MODE DETECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const editId = computed(() => {
   if (route.params.id) return Number(route.params.id);
   if (route.query.id) return Number(route.query.id);
@@ -33,21 +34,22 @@ const editId = computed(() => {
 
 const isEditMode = computed(() => editId.value !== null);
 
-// ─── BREADCRUMBS (Rule 3 & 4: Exact Sidebar Page Name > Sub-page) ─────────
+// â”€â”€â”€ BREADCRUMBS (Rule 3 & 4: Exact Sidebar Page Name > Sub-page) â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const breadcrumbItems = computed(() => [
   { label: 'HR Service Requests', to: '/hr/service-requests' },
   { label: isEditMode.value ? 'Edit Service Request' : 'Create Service Request' }
 ]);
 
-// ─── SAVE STATE (Rule 30) ─────────────────────────────────────────────────
+// â”€â”€â”€ SAVE STATE (Rule 30) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const { toast } = useToast();
 const isSaved = ref(false);
+const isHydrating = ref(true);
 
 const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// ─── FORM DATA MODEL (Strict 1:1 Schema Mapping - Intake Facts Only) ─────
+// â”€â”€â”€ FORM DATA MODEL (Strict 1:1 Schema Mapping - Intake Facts Only) â”€â”€â”€â”€â”€
 const formData = ref<{
   employee_id: number;
   entity_id: number;
@@ -110,8 +112,33 @@ const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => {
   return { id: emp.value, name, code: code.trim(), role: role.trim() };
 });
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    formData: formData.value,
+    submitOnBehalf: submitOnBehalf.value
+  }),
+  restoreState: (snap) => {
+    submitOnBehalf.value = snap.submitOnBehalf;
+    formData.value = snap.formData;
+  }
+});
+
+watch(
+  formData,
+  () => {
+    if (!isHydrating.value) {
+      isSaved.value = false;
+    }
+  },
+  { deep: true }
+);
+
 // Pre-fill on mounted (supports route query from QuickCreate modal expand)
 onMounted(() => {
+  isHydrating.value = true;
   // Check route queries from QuickCreateModal expand
   if (route.query.employee_id) formData.value.employee_id = Number(route.query.employee_id);
   if (route.query.entity_id) formData.value.entity_id = Number(route.query.entity_id);
@@ -129,8 +156,12 @@ onMounted(() => {
       formData.value.subject = item.subject;
       formData.value.description = item.description || '';
       isSaved.value = true;
+      captureBaseline();
     }
   }
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 });
 
 // Clear Form action (Rule 4 & 31)
@@ -204,8 +235,8 @@ const handleSubmitRequest = () => {
 
 <template>
   <div class="service-request-create-page">
-    <!-- ─── TOP ACTION BAR (Rule 4) ────────────────────────────────────── -->
-    <!-- ─── TOP ACTION BAR (Rule 4 & 29: Zero-background, transparent) ──── -->
+    <!-- â”€â”€â”€ TOP ACTION BAR (Rule 4) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- â”€â”€â”€ TOP ACTION BAR (Rule 4 & 29: Zero-background, transparent) â”€â”€â”€â”€ -->
     <div class="creation-top-bar">
       <div class="top-bar-left">
         <AppBreadcrumb :items="breadcrumbItems" noMargin>
@@ -217,14 +248,12 @@ const handleSubmitRequest = () => {
 
       <div class="top-bar-actions">
         <!-- Schema has no 'draft' in HR_SERVICE_REQUEST_STATE, so Rule 4 omits 3-dots draft button -->
-        <AppButton
-          variant="outline"
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
-          @click="handleClearForm"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+          @clear="handleClearForm"
+          @undo="undoChanges"
+        />
 
         <!-- Primary Save Button (Rule 4, 27: Plain text "Save", ZERO icons) -->
         <AppButton
@@ -237,7 +266,7 @@ const handleSubmitRequest = () => {
       </div>
     </div>
 
-    <!-- ─── MASTER CREATION CONTAINER ──────────────────────────────────── -->
+    <!-- â”€â”€â”€ MASTER CREATION CONTAINER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
     <div class="creation-content-container">
       <!-- Submit on Behalf Card (Figma 8949:92097) -->
       <SubmitOnBehalfCard
@@ -333,7 +362,7 @@ const handleSubmitRequest = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -354,7 +383,7 @@ const handleSubmitRequest = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -364,7 +393,7 @@ const handleSubmitRequest = () => {
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* ─── STANDARDIZED WYSIWYG RICH TEXT EDITOR (Rules 18 & 25) ──────────────── */
+/* â”€â”€â”€ STANDARDIZED WYSIWYG RICH TEXT EDITOR (Rules 18 & 25) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .wysiwyg-box {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -387,7 +416,7 @@ const handleSubmitRequest = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   padding: 4px 6px;
   border-radius: 4px;
@@ -415,7 +444,7 @@ const handleSubmitRequest = () => {
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   cursor: pointer;
   transition: all 0.1s;
 }
@@ -435,7 +464,7 @@ const handleSubmitRequest = () => {
   padding: 12px 16px;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   resize: vertical;
@@ -457,7 +486,7 @@ const handleSubmitRequest = () => {
 }
 
 .char-count-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -474,7 +503,7 @@ const handleSubmitRequest = () => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -484,14 +513,14 @@ const handleSubmitRequest = () => {
 
 .card-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Rule 7 */
 }
 
 .section-help-text {
   margin: -10px 0 6px 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

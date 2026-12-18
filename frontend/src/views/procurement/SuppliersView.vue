@@ -17,10 +17,10 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import StarRating from '../../components/StarRating.vue';
-import SupplierRatingModal from './SupplierRatingModal.vue';
 import {
   suppliersStore,
   type SupplierRecord,
@@ -28,13 +28,13 @@ import {
   getEligibilityBadgeColor,
   getEligibilityLabel,
   getRiskBadgeColor,
-  getRiskLabel,
-  getGradeBadgeColor,
-  getGradeLabel
+  getRiskLabel
 } from './supplierData';
+import { getDerivedSupplierRating } from './supplierPerformanceData';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
 const { confirmDeactivate, confirmActivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Hub' }];
@@ -120,7 +120,9 @@ const filteredSuppliers = computed(() => {
   rows = rows.slice().sort((a, b) => {
     let cmp = 0;
     if (currentSort.value === 'rating') {
-      cmp = (a.scorecard?.overall_score ?? -1) - (b.scorecard?.overall_score ?? -1);
+      cmp =
+        (getDerivedSupplierRating(a.code)?.overall_score ?? -1) -
+        (getDerivedSupplierRating(b.code)?.overall_score ?? -1);
     } else if (currentSort.value === 'risk_score') {
       cmp = a.risk.risk_score - b.risk.risk_score;
     } else if (currentSort.value === 'qualified_to') {
@@ -221,23 +223,9 @@ const handleBulkExport = () => {
 const goToDetail = (s: SupplierRecord, tab?: string) =>
   router.push(tab ? { path: `/procurement/suppliers/${s.id}`, query: { tab } } : `/procurement/suppliers/${s.id}`);
 
-const getStarRatingValue = (s: SupplierRecord) => {
-  if (!s.scorecard) return 0;
-  const score = s.scorecard.overall_score;
-  if (score <= 0) return 0;
-  return Math.max(0.5, Math.min(5, Math.round((score / 20) * 2) / 2));
-};
+const getSupplierRatingInfo = (s: SupplierRecord) => getDerivedSupplierRating(s.code);
 
-// ─── Interactive Clickable Star Rating (Card View & Table View) ──────────────
-const showRatingModal = ref(false);
-const ratingTargetSupplier = ref<SupplierRecord | null>(null);
-const ratingInitialStars = ref(4);
-
-const openRatingModalFor = (s: SupplierRecord, clickedStars: number) => {
-  ratingTargetSupplier.value = s;
-  ratingInitialStars.value = clickedStars;
-  showRatingModal.value = true;
-};
+const getStarRatingValue = (s: SupplierRecord) => getSupplierRatingInfo(s)?.stars ?? 0;
 
 const toggleSuspend = async (s: SupplierRecord) => {
   const isSuspending = s.eligibility_status === 'active';
@@ -381,19 +369,18 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             </div>
 
             <div class="card-top-right">
-              <!-- Interactive Half-Star Rating Stack (Click any star/half-star to rate) -->
-              <div class="card-rating-stack" @click.stop>
+              <!-- Read-Only Half-Star Rating Stack (Derived strictly from SupplierScorecard & RatingBand) -->
+              <div class="card-rating-stack">
                 <StarRating
                   :model-value="getStarRatingValue(supplier)"
                   :size="17"
-                  :interactive="true"
+                  :interactive="false"
                   :allow-half="true"
-                  :aria-label="supplier.scorecard ? `${supplier.scorecard.overall_score} out of 100` : 'Click a star to rate'"
-                  @select="(val) => openRatingModalFor(supplier, val)"
+                  :aria-label="getSupplierRatingInfo(supplier) ? `${getSupplierRatingInfo(supplier)!.overall_score} out of 100 (${getSupplierRatingInfo(supplier)!.gradeLabel})` : 'Not rated yet'"
                 />
-                <div v-if="supplier.scorecard" class="rating-meta-line">
-                  <span class="rating-score">{{ Math.round(supplier.scorecard.overall_score) }}</span>
-                  <span class="rating-denom"> / 100 • {{ getGradeLabel(supplier.scorecard.grade) }}</span>
+                <div v-if="getSupplierRatingInfo(supplier)" class="rating-meta-line">
+                  <span class="rating-score">{{ Math.round(getSupplierRatingInfo(supplier)!.overall_score) }}</span>
+                  <span class="rating-denom"> / 100 • {{ getSupplierRatingInfo(supplier)!.gradeLabel }}</span>
                 </div>
                 <span v-else class="rating-unrated">Not rated yet</span>
               </div>
@@ -470,6 +457,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               { value: 'foreign', label: 'Foreign' }
             ]"
             placeholder="Select Origin"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -483,6 +471,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               { value: 'expired', label: 'Expired' }
             ]"
             placeholder="Select Status"
+            clearable
           />
           <FormSelect
             v-model="filterRisk"
@@ -495,6 +484,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               { value: 'critical', label: 'Critical Risk' }
             ]"
             placeholder="Select Risk"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -505,12 +495,16 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Supplier</span>
               </div>
             </th>
@@ -526,21 +520,25 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
         </thead>
         <tbody>
           <tr v-if="paginatedSuppliers.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">No suppliers found.</td>
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">No suppliers found.</td>
           </tr>
           <tr
-            v-for="supplier in paginatedSuppliers"
+            v-for="(supplier, _rowIdx) in paginatedSuppliers"
             :key="supplier.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(supplier.id) }"
             @click="goToDetail(supplier)"
           >
-            <td class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(supplier.id)"
                   @update:modelValue="(v: boolean) => toggleSelectRow(supplier.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <BaseAvatar
                   :src="supplier.logo_url"
                   :name="supplier.legal_name"
@@ -557,18 +555,17 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             <td v-if="isColVisible('categories')">
               <span class="tertiary-plain-text">{{ formatCategoriesSummary(supplier) }}</span>
             </td>
-            <td v-if="isColVisible('rating')" @click.stop>
+            <td v-if="isColVisible('rating')">
               <div
                 class="table-rating-cell"
-                :title="supplier.scorecard ? `${supplier.scorecard.overall_score.toFixed(1)} / 100 (${getGradeLabel(supplier.scorecard.grade)}) — click a star to rate` : 'Click a star to rate'"
+                :title="getSupplierRatingInfo(supplier) ? `${getSupplierRatingInfo(supplier)!.overall_score.toFixed(1)} / 100 (${getSupplierRatingInfo(supplier)!.gradeLabel}) — derived from ${getSupplierRatingInfo(supplier)!.scorecard_number}` : 'Derived from evaluated Supplier Scorecards'"
               >
                 <StarRating
                   :model-value="getStarRatingValue(supplier)"
                   :size="20"
-                  :interactive="true"
+                  :interactive="false"
                   :allow-half="true"
-                  :aria-label="`Rate ${supplier.legal_name}`"
-                  @select="(val) => openRatingModalFor(supplier, val)"
+                  :aria-label="getSupplierRatingInfo(supplier) ? `${supplier.legal_name} rating ${getSupplierRatingInfo(supplier)!.overall_score.toFixed(1)} out of 100` : `${supplier.legal_name} not rated yet`"
                 />
               </div>
             </td>
@@ -597,7 +594,20 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge size="sm" :color="getEligibilityBadgeColor(supplier.eligibility_status)">
+              <BaseBadge
+                size="sm"
+                :color="getEligibilityBadgeColor(supplier.eligibility_status)"
+                clickable
+                @click="openStatusModal({
+                  preset: 'supplier_eligibility',
+                  entityType: 'Supplier',
+                  entityName: supplier.legal_name,
+                  current: supplier.eligibility_status,
+                  currentLabel: getEligibilityLabel(supplier.eligibility_status),
+                  currentColor: getEligibilityBadgeColor(supplier.eligibility_status),
+                  onApply: (next) => { supplier.eligibility_status = next as any; }
+                })"
+              >
                 {{ getEligibilityLabel(supplier.eligibility_status) }}
               </BaseBadge>
             </td>
@@ -628,12 +638,6 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
       @deactivate="handleBulkSuspend"
       @export="handleBulkExport"
       @clear="selectedIds = []"
-    />
-
-    <SupplierRatingModal
-      v-model="showRatingModal"
-      :supplier="ratingTargetSupplier"
-      :initial-stars="ratingInitialStars"
     />
   </div>
 </template>
@@ -670,14 +674,14 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .page-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -710,7 +714,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   padding: 0 14px 0 36px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
@@ -779,7 +783,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .card-supplier-name {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -788,7 +792,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .card-supplier-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -828,24 +832,24 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .rating-meta-line {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 16px;
   white-space: nowrap;
 }
 
 .rating-score {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .rating-denom {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rating-unrated {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -876,7 +880,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .card-summary-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   line-height: 19px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -908,14 +912,14 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 
 .empty-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -945,7 +949,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -973,7 +977,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -1003,18 +1007,18 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1078,7 +1082,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   padding: 40px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 @media (max-width: 1280px) {

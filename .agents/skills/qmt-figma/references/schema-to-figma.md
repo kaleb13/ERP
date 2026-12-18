@@ -40,8 +40,8 @@ Never design a standalone directory screen for a `[LINE]` / 1:N child schema det
    - **ONLY** use `FormCheckboxCard` when SQL has an actual `bool` column gating dependent inputs (`bid_bond_required`, `price_revision_allowed`, `auto_renew`).
    - **Never** invent phantom booleans (`"No Maximum Cap"`, `"Free Document"`) for nullable SQL columns (`minimum_amount`, `maximum_amount`, `expires_at`, `document_fee`) — render nullable columns directly as optional `Input field` / `Select`.
    - Plain standalone `bool` flags go in the 2-column bottom `Policy Checkboxes` grid (`gap: 20px 16px`) directly on `#FFFFFF` (no `#FAFAFA` box).
-5. **Narratives & Create CTAs**:
-   - Full Create pages: Put narrative/description in a separate collapsed/collapsible accordion card below (`12px` radius, single title) hosting linked **`Rich Text editor input field`** (`10178:31580`) with **zero label**, **zero placeholder/description text**, and bottom-left pill **`0 / 5,000 Characters`** unclipped.
+5. **Narratives & Create CTAs (Figma Expanded vs. Web Collapsed)**:
+   - Full Create pages: Put narrative/description in a separate collapsible accordion card below (`16px` radius on Create section cards, single title) hosting linked **`Rich Text editor input field`** (`10178:31580`) with **zero label**, **zero placeholder/description text**, and bottom-left pill **`0 / 5,000 Characters`** unclipped. **In Figma Create designs, expand 1–2 collapsible sections so reviewers/engineers can see the hosted field layout; on Web runtime entry, all Create collapsibles start collapsed (`:default-open="false"` / `ref(false)`).**
    - Modals / Expanded Row Modals: Use linked **`Textarea input field`** (zero placeholder) placed **at the bottom** below all structured fields/checkboxes; use linked `Input field (State=Disabled)` for read-only fields.
    - **Terminology**: Use **`Create [Entity]`** on creation buttons/modals (`Add Row` is valid **only** below Dynamic Tables). Primary top-right Create CTA strictly reads **`Save`**, **`Submit`**, or **`Request`** (`3-dots` + `Clear Form` + Primary CTA when entity supports `draft`).
 

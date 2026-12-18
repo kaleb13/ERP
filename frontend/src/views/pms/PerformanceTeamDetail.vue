@@ -999,7 +999,7 @@ function countObjectives(scorecardId: number): number {
 
 .hero-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   line-height: 28px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1010,7 +1010,7 @@ function countObjectives(scorecardId: number): number {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1045,7 +1045,7 @@ function countObjectives(scorecardId: number): number {
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1068,7 +1068,7 @@ function countObjectives(scorecardId: number): number {
   height: 36px;
   background: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   text-align: left;
@@ -1083,7 +1083,7 @@ function countObjectives(scorecardId: number): number {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1127,7 +1127,7 @@ function countObjectives(scorecardId: number): number {
 }
 
 .cell-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1177,14 +1177,14 @@ function countObjectives(scorecardId: number): number {
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1222,9 +1222,9 @@ function countObjectives(scorecardId: number): number {
 
 .activity-title {
   margin: 0;
-  font-size: var(--qmt-font-size-xl, 20px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
-  line-height: 30px;
+  line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1235,7 +1235,7 @@ function countObjectives(scorecardId: number): number {
 }
 
 .activity-empty {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1283,8 +1283,8 @@ function countObjectives(scorecardId: number): number {
 .activity-text {
   margin: 0;
   padding: 2px 0 18px;
-  font-size: var(--qmt-font-size-md, 16px);
-  line-height: 24px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 

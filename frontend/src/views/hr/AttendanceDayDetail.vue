@@ -645,14 +645,14 @@ onMounted(() => {
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -692,7 +692,7 @@ onMounted(() => {
 }
 
 .hero-avatar-initials {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -712,7 +712,7 @@ onMounted(() => {
 
 .hero-name {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -722,14 +722,14 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
 }
 
 .hero-location {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -747,13 +747,13 @@ onMounted(() => {
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -787,26 +787,26 @@ onMounted(() => {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
 }
 
@@ -816,7 +816,7 @@ onMounted(() => {
 
 .erp-table th {
   padding: 12px 24px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-primary, #fafafa);
@@ -885,14 +885,14 @@ onMounted(() => {
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -941,7 +941,7 @@ onMounted(() => {
 }
 
 .modal-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -982,29 +982,29 @@ onMounted(() => {
 }
 
 .info-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-justification {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1025,7 +1025,7 @@ onMounted(() => {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
 }

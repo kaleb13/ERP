@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { MoreVertical, Save, X } from 'lucide-vue-next';
+import { MoreVertical, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   performancePeriodsStore,
@@ -68,6 +70,20 @@ const fieldErrors = reactive<Record<string, string>>({});
 function clearFieldError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({ form: { ...form } }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 const form = reactive({
   name: '',
@@ -243,6 +259,7 @@ function hydrateForm() {
     form.evaluation_due_date = r.evaluation_due_date || '';
     isDraft.value = r.period_state === 'draft';
     isSaved.value = true;
+    captureBaseline();
   } else {
     form.name = '';
     form.entity_id = '';
@@ -392,7 +409,7 @@ function submitForm(asDraft = false) {
     toast.success(
       asDraft ? `Saved draft changes for ${r.code}.` : `Updated performance period ${r.code}.`
     );
-    router.push(`/pms/periods/${r.id}`);
+    router.push('/pms/periods');
     return;
   }
 
@@ -448,7 +465,7 @@ function submitForm(asDraft = false) {
   toast.success(
     asDraft ? `Saved ${code} as Draft.` : `Created ${code} and opened Planning.`
   );
-  router.push(`/pms/periods/${nextId}`);
+  router.push('/pms/periods');
 }
 </script>
 
@@ -482,9 +499,13 @@ function submitForm(asDraft = false) {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="sm" @click="clearForm">
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          :disabled="isClosedPeriod"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton
           variant="primary"
@@ -721,7 +742,7 @@ function submitForm(asDraft = false) {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;

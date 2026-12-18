@@ -1,6 +1,6 @@
 <!--
-  ══════════════════════════════════════════════════════════════════════════════
-  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
   1. SCHEMA RELATIONAL INTEGRITY: PurchaseMethod is an aggregate root with 1:N
      PurchaseMethodThreshold lines. Both are unified here via <BaseTabs />:
      - Tab 1: Master Parameters (PurchaseMethod)
@@ -9,24 +9,26 @@
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
   3. DYNAMIC SUBTABLE: Strictly 3 to 5 mandatory scanning columns. All secondary/scope
-     attributes (Category, Buying Desk, Validity) are edited in the Expand Row Modal (↗).
+     attributes (Category, Buying Desk, Validity) are edited in the Expand Row Modal (â†—).
      Container must provide 24px padding (padding: 24px).
   4. ZERO FLOATING ACTION BUTTONS: Breadcrumbs sit directly on canvas; Save button has 0 icons.
-  ══════════════════════════════════════════════════════════════════════════════
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, Layers, Scale, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { Layers, Scale, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   purchaseMethodsStore,
@@ -48,15 +50,17 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(Boolean(editingId.value));
-const isDescriptionOpen = ref(true);
+const isHydrating = ref(false);
+const isDescriptionOpen = ref(false);
 const fieldErrors = ref<{
   name?: string;
   minimum_quotations?: string;
   status?: string;
 }>({});
 
-// ─── Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) ───
+// â”€â”€â”€ Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) â”€â”€â”€
 type TabId = 'details' | 'bands';
 const activeTab = ref<TabId>('details');
 
@@ -78,7 +82,7 @@ const form = ref({
   status: 'acceptForAll' as GovernanceStatus
 });
 
-// ─── Threshold Bands Factory & State (PurchaseMethodThreshold [DIST][INH]) ───
+// â”€â”€â”€ Threshold Bands Factory & State (PurchaseMethodThreshold [DIST][INH]) â”€â”€â”€
 const newBandFactory = () => {
   return {
     id: Date.now() + Math.random(),
@@ -113,8 +117,8 @@ const enforcementOptions = [
   { value: false, label: 'Permissive (Permits Alternative)' }
 ];
 
-// ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
-// Non-mandatory/scope attributes (Currency, Entity, Category, Buying Desk, Validity dates) are configured in the Expand Row Modal (↗)
+// â”€â”€â”€ Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns â”€â”€â”€
+// Non-mandatory/scope attributes (Currency, Entity, Category, Buying Desk, Validity dates) are configured in the Expand Row Modal (â†—)
 const bandTableColumns: DynamicTableColumn[] = [
   {
     key: 'minimum_amount',
@@ -152,17 +156,43 @@ const bandTableColumns: DynamicTableColumn[] = [
   }
 ];
 
-// ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 29) ───
+// â”€â”€â”€ Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 29) â”€â”€â”€
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Purchase Methods', to: '/procurement/methods' },
   { label: editingId.value ? 'Edit Purchase Method' : 'Create Purchase Method' }
 ]);
 
-// ─── Hydration from Editing ID or Route Query Params (Expand Full Form) ───
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    bandsList: bandsList.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    bandsList.value = snap.bandsList;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
+watch(
+  [form, bandsList],
+  () => {
+    if (!isHydrating.value) isSaved.value = false;
+  },
+  { deep: true }
+);
+
+// â”€â”€â”€ Hydration from Editing ID or Route Query Params (Expand Full Form) â”€â”€â”€
 const hydrateForm = () => {
   if (editingId.value) {
     const existing = purchaseMethodsStore.value.find((m) => m.id === editingId.value);
     if (existing) {
+      isHydrating.value = true;
       form.value = {
         name: existing.name,
         description: existing.description || '',
@@ -191,6 +221,11 @@ const hydrateForm = () => {
           effective_to: b.effective_to || ''
         }));
       }
+      isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
       return;
     }
   }
@@ -225,10 +260,11 @@ const clearForm = () => {
   };
   bandsList.value = [newBandFactory()];
   fieldErrors.value = {};
+  isSaved.value = false;
   toast.info('Form Cleared', 'All fields have been reset to defaults.');
 };
 
-// ─── Save Execution ───
+// â”€â”€â”€ Save Execution â”€â”€â”€
 const handleSave = () => {
   const errors: typeof fieldErrors.value = {};
   if (!form.value.name.trim()) errors.name = 'Method Name is required.';
@@ -371,7 +407,7 @@ const handleSave = () => {
 <template>
   <div class="method-create-page">
     
-    <!-- ═══ TOP BAR (Rule 29: Transparent Canvas, Rule 30: SaveStateBadge, Rule 27: Icon-Free Save) ═══ -->
+    <!-- â•â•â• TOP BAR (Rule 29: Transparent Canvas, Rule 30: SaveStateBadge, Rule 27: Icon-Free Save) â•â•â• -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -380,10 +416,12 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <!-- Rule 27: Save button MUST have zero icons -->
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
@@ -391,7 +429,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- ═══ TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) ═══ -->
+    <!-- â•â•â• TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) â•â•â• -->
     <div class="tabs-header-wrap">
       <BaseTabs
         v-model="activeTab"
@@ -399,9 +437,9 @@ const handleSave = () => {
       />
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 1: MASTER METHOD DETAILS (PurchaseMethod [REF])            -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'details'" class="tab-pane">
       <div class="clean-card form-card-body">
         
@@ -462,7 +500,7 @@ const handleSave = () => {
 
       </div>
 
-      <!-- ═══ COLLAPSIBLE DESCRIPTION SECTION (creation-ux.instructions.md Section 5) ═══ -->
+      <!-- â•â•â• COLLAPSIBLE DESCRIPTION SECTION (creation-ux.instructions.md Section 5) â•â•â• -->
       <div class="clean-card accordion-card">
         <div
           class="card-accordion-header"
@@ -483,9 +521,9 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 2: THRESHOLD BANDS (PurchaseMethodThreshold [DIST][INH])   -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'bands'" class="tab-pane">
       <div class="clean-card subtable-card">
         <div class="subtable-header-row">
@@ -511,7 +549,7 @@ const handleSave = () => {
           :can-delete="true"
           :new-row-factory="newBandFactory"
         >
-          <!-- ─── Expand Row Modal Slot (Figma 6095:96370 Standard) ─── -->
+          <!-- â”€â”€â”€ Expand Row Modal Slot (Figma 6095:96370 Standard) â”€â”€â”€ -->
           <template #expand-modal="{ row }">
             <div class="expand-modal-form">
               <div class="modal-grid-2">
@@ -634,7 +672,7 @@ const handleSave = () => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-xl, 12px);
+  border-radius: var(--alias-radius-2xl, 16px);
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
   overflow: hidden;
 }
@@ -682,14 +720,14 @@ const handleSave = () => {
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -713,19 +751,19 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Collapsible Description Section (Accordion Card) ─── */
+/* â”€â”€â”€ Collapsible Description Section (Accordion Card) â”€â”€â”€ */
 .clean-card.accordion-card {
   display: flex;
   flex-direction: column;
@@ -742,7 +780,7 @@ const handleSave = () => {
   cursor: pointer;
   user-select: none;
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -773,7 +811,7 @@ const handleSave = () => {
   border-bottom-right-radius: var(--alias-radius-xl, 12px);
 }
 
-/* ─── Expand Row Modal Inside DynamicSubTable (Figma 6095:96370) ─── */
+/* â”€â”€â”€ Expand Row Modal Inside DynamicSubTable (Figma 6095:96370) â”€â”€â”€ */
 .expand-modal-form {
   display: flex;
   flex-direction: column;

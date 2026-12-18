@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useSlots, watch } from 'vue';
+import { computed, getCurrentInstance, onDeactivated, onUnmounted, useSlots, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { Maximize2, X } from 'lucide-vue-next';
 import AppButton from './AppButton.vue';
 
@@ -60,6 +61,31 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
+
+const safeRoute = (() => {
+  try {
+    return getCurrentInstance() ? useRoute() : null;
+  } catch {
+    return null;
+  }
+})();
+
+if (safeRoute) {
+  watch(
+    () => safeRoute.path,
+    (nextPath, prevPath) => {
+      if (nextPath !== prevPath && props.show) {
+        handleClose();
+      }
+    }
+  );
+}
+
+onDeactivated(() => {
+  if (props.show) {
+    handleClose();
+  }
+});
 
 const hasFooter = computed(() => Boolean(slots.footer || slots['footer-left']));
 
@@ -277,7 +303,7 @@ onUnmounted(() => {
 
 .qmt-drawer__title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   line-height: 1.3;
   color: var(--alias-color-text-secondary, #404040);
@@ -285,7 +311,7 @@ onUnmounted(() => {
 
 .qmt-drawer__sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.45;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -315,7 +341,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-primary, #fafafa);
   flex-shrink: 0;

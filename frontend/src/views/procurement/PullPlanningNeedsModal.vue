@@ -182,6 +182,7 @@ const handleConfirmImport = () => {
             label="Department"
             placeholder="Select Department"
             :options="departmentFilterOptions"
+            clearable
           />
         </div>
       </div>
@@ -294,7 +295,7 @@ const handleConfirmImport = () => {
 .needs-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .needs-table thead tr {
@@ -305,7 +306,7 @@ const handleConfirmImport = () => {
 .needs-table th {
   padding: 10px 12px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -331,11 +332,11 @@ const handleConfirmImport = () => {
 }
 
 .needs-table tbody tr.is-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .needs-table tbody tr.is-selected:hover {
-  background-color: var(--alias-color-background-brand-blue-surface-hover, #e1eefd);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-check,
@@ -351,14 +352,14 @@ const handleConfirmImport = () => {
 }
 
 .item-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .item-sub {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -383,14 +384,14 @@ const handleConfirmImport = () => {
 
 .empty-needs-title {
   margin: 0 0 4px 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-needs-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -398,7 +399,7 @@ const handleConfirmImport = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .summary-count {

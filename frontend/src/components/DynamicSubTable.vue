@@ -15,7 +15,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
   Plus, Maximize2, ArrowUp, ArrowDown,
   Copy, FileDown, FileUp, X,
-  Search, Info, ChevronUp, ChevronDown, AlertCircle
+  Search, Info, ChevronUp, ChevronDown, AlertCircle, TableProperties
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
 import BaseBadge from './BaseBadge.vue';
@@ -27,6 +27,7 @@ import IconColumnSolid from './IconColumnSolid.vue';
 import DynamicTableModal from './DynamicTableModal.vue';
 import MoneyValue from './MoneyValue.vue';
 import { useConfirmDelete } from '../composables/useConfirmDelete';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 import { splitCurrencyValue } from '../utils/currencyFormat';
 
 const { confirmDelete } = useConfirmDelete();
@@ -47,7 +48,9 @@ export interface DynamicTableColumn {
   searchable?: boolean;
   min?: number | ((row: Record<string, any>) => number | undefined);
   max?: number | ((row: Record<string, any>) => number | undefined);
-  step?: number;
+  step?: number | ((row: Record<string, any>) => number);
+  unit?: string | ((row: Record<string, any>) => string);
+  subtitle?: (row: Record<string, any>) => string;
   disabled?: boolean | ((row: Record<string, any>) => boolean);
   disabledTitle?: string | ((row: Record<string, any>) => string | undefined);
   rowOptions?: (row: Record<string, any>) => Array<any>;
@@ -249,6 +252,27 @@ const handleWindowScrollOrResize = () => {
   }
 };
 
+const subtableRootRef = ref<HTMLElement | null>(null);
+let isSubtableInitialized = false;
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'subtable',
+  getLabel: () => props.entityNamePlural || props.entityName || 'lines',
+  getValue: () => props.modelValue,
+  setValue: (val) => {
+    if (Array.isArray(val)) {
+      emit('update:modelValue', val);
+    }
+  },
+  getElement: () => subtableRootRef.value
+});
+
+// Only mark form dirty on genuine user interactions (never on mount, hydration, or derived watchers)
+const markSubtableDirty = () => {
+  if (isSubtableInitialized) {
+    notifyUserEdit();
+  }
+};
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   window.addEventListener('scroll', handleWindowScrollOrResize, true);
@@ -258,6 +282,9 @@ onMounted(() => {
   if (props.defaultInitialRow && props.modelValue.length === 0) {
     handleAddRow();
   }
+  setTimeout(() => {
+    isSubtableInitialized = true;
+  }, 150);
 });
 
 onUnmounted(() => {
@@ -273,6 +300,17 @@ const resolveNumericBound = (
 ): number | undefined => {
   if (bound === undefined) return undefined;
   return typeof bound === 'function' ? (row ? bound(row) : undefined) : bound;
+};
+
+const resolveCellUnit = (col: DynamicTableColumn, row: Record<string, any>): string => {
+  if (!col.unit) return '';
+  return typeof col.unit === 'function' ? col.unit(row) : col.unit;
+};
+
+const resolveCellSubtitle = (col: DynamicTableColumn, row: Record<string, any>): string => {
+  if (typeof col.subtitle === 'function') return col.subtitle(row) || '';
+  if (col.subtitleKey && row[col.subtitleKey]) return String(row[col.subtitleKey]);
+  return '';
 };
 
 const getCellNumberWarning = (row: Record<string, any>, col: DynamicTableColumn): string => {
@@ -356,7 +394,7 @@ const resolveSelectOptionsByKey = (colKey: string, row: Record<string, any>): Ar
 
 const stepCellNumber = (row: Record<string, any>, col: DynamicTableColumn, direction: 1 | -1) => {
   if (isCellDisabled(col, row)) return;
-  const step = col.step ?? 1;
+  const step = resolveNumericBound(col.step, row) ?? 1;
   const raw = row[col.key];
   const minVal = resolveNumericBound(col.min, row);
   const maxVal = resolveNumericBound(col.max, row);
@@ -371,6 +409,7 @@ const stepCellNumber = (row: Record<string, any>, col: DynamicTableColumn, direc
   if (direction > 0 && maxVal !== undefined) next = Math.min(next, maxVal);
   if (direction < 0 && minVal !== undefined) next = Math.max(next, minVal);
   row[col.key] = next;
+  markSubtableDirty();
 };
 
 // ─── Default Row Factory ───────────────────────────────────────────────────
@@ -397,6 +436,7 @@ const handleAddRow = () => {
   const next = [...props.modelValue, row];
   emit('update:modelValue', next);
   emit('addRow', row);
+  markSubtableDirty();
 };
 
 // ─── Keyboard Enter Cell Traversal (ERPNext Grid Pattern) ──────────────────
@@ -431,6 +471,7 @@ const handleBatchDelete = async () => {
   selectedIndices.value = [];
   emit('update:modelValue', next);
   emit('batchDelete', deletedIndices, deletedRows);
+  markSubtableDirty();
 };
 
 // ─── Expand Row Modal State ────────────────────────────────────────────────
@@ -741,7 +782,7 @@ const hideTooltip = () => {
 </script>
 
 <template>
-  <div class="dynamic-subtable-root">
+  <div ref="subtableRootRef" class="dynamic-subtable-root" @input.capture="markSubtableDirty" @change.capture="markSubtableDirty">
     <!-- ─── Table Container (Card Box with subtle border) ─── -->
     <div class="table-container-card">
       <div class="table-scroll-wrap">
@@ -810,10 +851,18 @@ const hideTooltip = () => {
           </thead>
 
           <tbody>
-            <!-- Empty State: Standard Centered "No rows" -->
+            <!-- Empty State: Uniform Compact Icon + Hint -->
             <tr v-if="modelValue.length === 0" class="empty-state-row">
               <td :colspan="visibleColumnsCount + 2" class="empty-cell">
-                <div class="empty-text">{{ emptyText }}</div>
+                <div class="empty-state-content">
+                  <TableProperties :size="15" class="empty-state-icon" />
+                  <span class="empty-text">
+                    No data added yet.
+                    <template v-if="canAddRow">
+                      Click <strong>+ Add Row</strong> to start adding.
+                    </template>
+                  </span>
+                </div>
               </td>
             </tr>
 
@@ -916,17 +965,25 @@ const hideTooltip = () => {
                             v-model.number="row[col.key]"
                             :min="resolveNumericBound(col.min, row)"
                             :max="resolveNumericBound(col.max, row)"
-                            :step="col.step ?? 1"
+                            :step="resolveNumericBound(col.step, row) ?? 1"
                             :disabled="isCellDisabled(col, row)"
                             class="cell-grid-input cell-grid-number-input"
                             :class="{
-                              'with-cell-error': !!getCellError(row, col)
+                              'with-cell-error': !!getCellError(row, col),
+                              'with-cell-unit': !!resolveCellUnit(col, row)
                             }"
                             :data-cell-row="idx"
                             :data-cell-key="col.key"
                             :placeholder="col.placeholder ?? ''"
                             @keydown.enter="handleCellEnter(idx, col.key)"
                           />
+                          <span
+                            v-if="resolveCellUnit(col, row)"
+                            class="cell-number-unit"
+                            :class="{ 'with-cell-error': !!getCellError(row, col) }"
+                          >
+                            {{ resolveCellUnit(col, row) }}
+                          </span>
                           <AlertCircle
                             v-if="getCellError(row, col)"
                             :size="14"
@@ -960,6 +1017,9 @@ const hideTooltip = () => {
                         <span v-else-if="getCellWarning(row, col)" class="cell-inline-feedback cell-inline-feedback--warning">
                           {{ getCellWarning(row, col) }}
                         </span>
+                        <span v-else-if="resolveCellSubtitle(col, row)" class="cell-supporting-text">
+                          {{ resolveCellSubtitle(col, row) }}
+                        </span>
                       </div>
 
                       <!-- 3. FormSelect Dropdown Cell (Unique-Option Filtering & Inline Row Feedback) -->
@@ -981,6 +1041,7 @@ const hideTooltip = () => {
                           variant="cell"
                           :teleport="true"
                           class="cell-grid-select"
+                          @update:model-value="markSubtableDirty"
                         />
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
                           {{ getCellError(row, col) }}
@@ -1034,7 +1095,7 @@ const hideTooltip = () => {
                           :label="row[col.key] ? 'Yes' : 'No'"
                           :aria-label="`${col.label}: ${row[col.key] ? 'Yes' : 'No'}`"
                           :disabled="isCellDisabled(col, row)"
-                          @update:model-value="(val) => (row[col.key] = Boolean(val))"
+                          @update:model-value="(val) => { row[col.key] = Boolean(val); markSubtableDirty(); }"
                         />
                       </div>
 
@@ -1431,7 +1492,7 @@ const hideTooltip = () => {
   border-collapse: collapse;
   text-align: left;
   font-family: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* ─── Header Styling ──────────────────────────────────────────────────────── */
@@ -1441,12 +1502,12 @@ const hideTooltip = () => {
 }
 
 .th-cell {
-  padding: var(--qmt-table-head-compact-padding-y, 8px) 14px;
-  height: 36px;
+  padding: var(--qmt-table-head-compact-padding-y, 9px) 14px;
+  height: 38px;
   box-sizing: border-box;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: var(--qmt-font-weight-semibold, 600);
-  line-height: var(--qmt-font-line-height-xs, 18px);
+  line-height: var(--qmt-line-height-xs, 16px);
   letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -1473,6 +1534,8 @@ const hideTooltip = () => {
 /* ─── Lead Column (Checkbox + Sequence No.) — Figma Frame 7009:114120 ──────── */
 .dynamic-table th.th-lead,
 .dynamic-table td.td-lead {
+  position: sticky;
+  left: 0;
   width: 68px;
   min-width: 68px;
   max-width: 68px;
@@ -1486,11 +1549,13 @@ const hideTooltip = () => {
 
 .dynamic-table th.th-lead {
   height: 36px;
+  z-index: 10;
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .dynamic-table td.td-lead {
   height: 44px;
+  z-index: 8;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
@@ -1525,20 +1590,20 @@ const hideTooltip = () => {
 }
 
 .lead-th-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   min-width: 18px;
   display: inline-block;
   user-select: none;
 }
 
 .lead-td-num {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   font-variant-numeric: tabular-nums;
   min-width: 18px;
   display: inline-block;
@@ -1566,9 +1631,17 @@ const hideTooltip = () => {
 }
 
 .th-density {
+  position: sticky;
+  right: 0;
+  z-index: 10;
   width: 48px;
   text-align: center;
   padding-right: 14px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.th-density:focus-within {
+  z-index: 25;
 }
 
 .th-inner {
@@ -1708,8 +1781,9 @@ const hideTooltip = () => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
-.table-body-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+.table-body-row.row-selected,
+.table-body-row.row-selected > .td-cell {
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .td-cell {
@@ -1744,10 +1818,24 @@ const hideTooltip = () => {
 }
 
 .td-expand {
+  position: sticky;
+  right: 0;
+  z-index: 8;
   width: 48px;
   text-align: center;
   padding: 0 14px;
   vertical-align: middle;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.table-body-row:hover > td.td-lead,
+.table-body-row:hover > td.td-expand {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+}
+
+.table-body-row.row-selected > td.td-lead,
+.table-body-row.row-selected > td.td-expand {
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .td-readonly,
@@ -1852,8 +1940,33 @@ const hideTooltip = () => {
   -moz-appearance: textfield;
 }
 
+.cell-grid-number-input.with-cell-unit {
+  padding-right: 68px;
+}
+
 .cell-grid-number-input.with-cell-error {
   padding-right: 48px;
+}
+
+.cell-grid-number-input.with-cell-unit.with-cell-error {
+  padding-right: 84px;
+}
+
+.cell-number-unit {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.cell-number-unit.with-cell-error {
+  right: 48px;
 }
 
 .cell-grid-number-input::-webkit-outer-spin-button,
@@ -2001,15 +2114,36 @@ const hideTooltip = () => {
 
 /* ─── Empty State ─────────────────────────────────────────────────────────── */
 .empty-state-row td {
-  padding: 32px 16px;
+  padding: 14px 16px;
+  height: auto;
   text-align: center;
   border-bottom: none;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.empty-state-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.empty-state-icon {
+  color: var(--alias-color-icon-tertiary, #737373);
+  flex-shrink: 0;
 }
 
 .empty-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
+}
+
+.empty-text strong {
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Bottom Action Strip (Always Below Table) ────────────────────────────── */
@@ -2085,7 +2219,7 @@ const hideTooltip = () => {
 
 .modal-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2093,7 +2227,7 @@ const hideTooltip = () => {
 .row-tag {
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   margin-left: 4px;
 }
 
@@ -2145,19 +2279,19 @@ const hideTooltip = () => {
 }
 
 .modal-field-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-input,
 .modal-select {
-  height: 44px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #d4d4d4);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
@@ -2171,14 +2305,14 @@ const hideTooltip = () => {
 }
 
 .modal-readonly-block {
-  min-height: 44px;
+  min-height: 38px;
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #d4d4d4);
-  border-radius: 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  border-radius: 10px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
@@ -2195,7 +2329,7 @@ const hideTooltip = () => {
 }
 
 .modal-nav-counter {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 0 4px;
@@ -2230,12 +2364,12 @@ const hideTooltip = () => {
 
 /* ─── Modal Footer (Left Delete, Center Nav, Right Actions) ───────────────── */
 .expand-modal-footer {
-  padding: 16px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   gap: 12px;
 }
 
@@ -2441,7 +2575,8 @@ const hideTooltip = () => {
 }
 
 .add-multiple-modal-footer {
-  padding: 16px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
@@ -2473,7 +2608,7 @@ const hideTooltip = () => {
   color: #ffffff;
   padding: 8px 12px;
   border-radius: var(--alias-radius-md, 8px);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
   pointer-events: none;
   z-index: 2000;
@@ -2488,7 +2623,7 @@ const hideTooltip = () => {
 }
 
 .tooltip-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   line-height: 1.4;
 }

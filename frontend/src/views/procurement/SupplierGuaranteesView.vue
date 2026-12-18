@@ -21,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -54,6 +55,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenGuaranteeStatusTransition = (g: SupplierGuaranteeRecord) => {
+  const reasonRequired = new Set(['forfeited', 'cancelled']);
+  openStatusModal({
+    entityType: 'Supplier Guarantee',
+    entityName: g.guarantee_number,
+    current: g.status,
+    currentLabel: formatGuaranteeStatusLabel(g.status),
+    currentColor: getGuaranteeStatusBadgeColor(g.status),
+    options: guaranteeStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getGuaranteeStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter justification for marking ${g.guarantee_number} as ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      g.status = nextStatus as SupplierGuaranteeRecord['status'];
+      toast.success(
+        `${g.guarantee_number} status updated to ${formatGuaranteeStatusLabel(g.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenGuaranteeStateTransition = (g: SupplierGuaranteeRecord) => {
+  openStateModal({
+    entityType: 'Supplier Guarantee',
+    entityName: g.guarantee_number,
+    current: g.state,
+    onApply: (nextState, reason) => {
+      g.state = nextState;
+      toast.success(
+        `${g.guarantee_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Guarantees' }];
 
@@ -551,15 +592,18 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('guarantee_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all guarantees"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('guarantee_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleSort('guarantee_number')">
                   <span>Guarantee</span>
                   <ArrowUp
@@ -652,7 +696,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedRecords.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ShieldCheck :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No supplier guarantees found</p>
@@ -664,19 +708,23 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
           </tr>
 
           <tr
-            v-for="g in paginatedRecords"
+            v-for="(g, _rowIdx) in paginatedRecords"
             :key="g.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(g.id) }"
             @click="router.push(`/procurement/guarantees/${g.id}`)"
           >
-            <td v-if="isColVisible('guarantee_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(g.id)"
                   :aria-label="`Select ${g.guarantee_number}`"
                   @update:modelValue="toggleSelectRow(g.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('guarantee_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div
                   class="lead-text-stack"
                   @click="router.push(`/procurement/guarantees/${g.id}`)"
@@ -701,7 +749,13 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getGuaranteeStatusBadgeColor(g.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getGuaranteeStatusBadgeColor(g.status)"
+                size="sm"
+                title="Click to change guarantee status"
+                @click="handleOpenGuaranteeStatusTransition(g)"
+              >
                 {{ formatGuaranteeStatusLabel(g.status) }}
               </BaseBadge>
             </td>
@@ -732,7 +786,13 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="g.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="g.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenGuaranteeStateTransition(g)"
+              >
                 {{ g.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -910,7 +970,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -921,7 +981,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -943,7 +1003,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -979,23 +1039,23 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1068,14 +1128,14 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Layers, ListChecks, MoreVertical, X, ChevronDown, ChevronRight, Save } from 'lucide-vue-next';
+import { Layers, ListChecks, MoreVertical, ChevronDown, ChevronRight, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -52,7 +54,7 @@ const isDraftState = ref(
   Boolean(existingWorksheet.value && existingWorksheet.value.consolidation_status_lookup_value_id === 'draft')
 );
 const activeTab = ref<'details' | 'lines'>('details');
-const isNotesOpen = ref(true);
+const isNotesOpen = ref(false);
 
 const todayIso = () => new Date().toISOString().split('T')[0];
 
@@ -92,7 +94,7 @@ const prLineSelectOptions = computed(() =>
     const openQty = getLineOpenQuantity(l);
     return {
       value: String(l.id),
-      label: `${pr?.requisition_number ?? `PR-${l.purchase_requisition_id}`} · ${l.description} (${openQty} ${l.measurement_id || 'pcs'} open)`
+      label: `${pr?.requisition_number ?? `PR-${l.purchase_requisition_id}`} Â· ${l.description} (${openQty} ${l.measurement_id || 'pcs'} open)`
     };
   })
 );
@@ -105,13 +107,13 @@ const hydrateRowFromPrLine = (prLineIdStr: string, existingQty?: number): Omit<W
       purchase_requisition_line_id: '',
       _lastPrLineId: '',
       consolidated_quantity: 0,
-      department_label: '—',
-      open_qty_label: '—',
+      department_label: 'â€”',
+      open_qty_label: 'â€”',
       open_qty: 0,
       uom: '',
       unit_price: 0,
-      requisition_number: '—',
-      item_description: '—',
+      requisition_number: 'â€”',
+      item_description: 'â€”',
       required_date: ''
     };
   }
@@ -208,6 +210,24 @@ watch(
 
 const fieldErrors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: form.value,
+    lines: lines.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lines.value = snap.lines;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 const formTabs = computed<BaseTabItem<'details' | 'lines'>[]>(() => [
   { id: 'details', label: 'Consolidation Details', icon: Layers },
   { id: 'lines', label: 'Consolidated Lines', icon: ListChecks, count: lines.value.length }
@@ -265,7 +285,7 @@ const combinedTotal = computed(() =>
   )
 );
 
-// ─── Live Pre-Submit Quantity & Uniqueness Guardrails ───────────────────────
+// â”€â”€â”€ Live Pre-Submit Quantity & Uniqueness Guardrails â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const qtyCapViolations = computed(() => {
   const issues: { rowNum: number; prNumber: string; qty: number; openQty: number; uom: string }[] = [];
   lines.value.forEach((row, idx) => {
@@ -414,7 +434,7 @@ const handleSave = (isDraft = false) => {
     isDraftState.value = isDraft;
     isSaved.value = true;
     toast.success(`${existingWorksheet.value.code} updated.`);
-    router.push(`/procurement/demand-consolidation/${existingWorksheet.value.id}`);
+    router.push('/procurement/demand-consolidation');
     return;
   }
 
@@ -442,7 +462,7 @@ const handleSave = (isDraft = false) => {
   isDraftState.value = isDraft;
   isSaved.value = true;
   toast.success(isDraft ? `${code} saved as draft.` : `${code} confirmed for sourcing.`);
-  router.push(`/procurement/demand-consolidation/${newId}`);
+  router.push('/procurement/demand-consolidation');
 };
 </script>
 
@@ -465,10 +485,12 @@ const handleSave = (isDraft = false) => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           Submit
@@ -621,12 +643,12 @@ const handleSave = (isDraft = false) => {
 
               <div class="form-grid-2">
                 <FormInput
-                  :model-value="row.requisition_number || '—'"
+                  :model-value="row.requisition_number || 'â€”'"
                   label="Source Requisition"
                   disabled
                 />
                 <FormInput
-                  :model-value="row.department_label || '—'"
+                  :model-value="row.department_label || 'â€”'"
                   label="Requesting Department"
                   disabled
                 />
@@ -634,7 +656,7 @@ const handleSave = (isDraft = false) => {
 
               <div class="form-grid-2">
                 <FormInput
-                  :model-value="row.required_date ? formatDisplayDate(row.required_date) : '—'"
+                  :model-value="row.required_date ? formatDisplayDate(row.required_date) : 'â€”'"
                   label="Required Date"
                   disabled
                 />
@@ -690,7 +712,7 @@ const handleSave = (isDraft = false) => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -747,7 +769,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -786,14 +808,14 @@ const handleSave = (isDraft = false) => {
 
 .subtable-heading {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -808,12 +830,12 @@ const handleSave = (isDraft = false) => {
 }
 
 .total-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -832,7 +854,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .modal-readonly-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -845,7 +867,7 @@ const handleSave = (isDraft = false) => {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

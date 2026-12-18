@@ -298,7 +298,7 @@ const handleDisburseSettlement = () => {
           </div>
 
           <!-- Executive Approval & Governance Seal (Schema lines 2008-2009) -->
-          <div class="card-section" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
+          <div class="card-section" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);">
             <h3 class="section-heading">Governance &amp; Approval Sign-off</h3>
             
             <!-- When Pending: Action Decision Box -->
@@ -508,7 +508,7 @@ const handleDisburseSettlement = () => {
             </table>
 
             <!-- Settlement Payout Governance & Sign-off Card (Schema lines 2061-2063) -->
-            <div class="card-section" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
+            <div class="card-section" style="margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);">
               <h4 class="subtable-heading" style="margin-bottom: 12px;">Settlement Governance &amp; Payment Sign-off</h4>
               
               <!-- State: Draft -> Ready for Calculation -->
@@ -575,7 +575,7 @@ const handleDisburseSettlement = () => {
                 <div class="seal-content">
                   <div class="seal-title-row">
                     <span class="seal-title">Terminal Compensation Fully Disbursed</span>
-                    <span class="seal-pill" style="background-color: #ecfdf5; color: #059669;">Disbursed &amp; Closed</span>
+                    <span class="seal-pill" style="background-color: var(--alias-color-background-success-surface, #ecfdf5); color: var(--alias-color-text-success, #059669);">Disbursed &amp; Closed</span>
                   </div>
                   <div class="signatory-row">
                     <span class="signatory-label">Payroll Batch Ref:</span>
@@ -661,7 +661,7 @@ const handleDisburseSettlement = () => {
 }
 
 .profile-name {
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   text-align: center;
@@ -669,13 +669,13 @@ const handleDisburseSettlement = () => {
 }
 
 .profile-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-align: center;
 }
 
 .profile-dept {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   text-align: center;
   margin-top: 2px;
@@ -697,7 +697,7 @@ const handleDisburseSettlement = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .meta-label {
@@ -735,7 +735,7 @@ const handleDisburseSettlement = () => {
   gap: 6px;
   height: 36px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   border: none;
@@ -787,20 +787,20 @@ const handleDisburseSettlement = () => {
 }
 
 .section-heading {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .section-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
 
 .narrative-paragraph {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -820,13 +820,13 @@ const handleDisburseSettlement = () => {
 }
 
 .callout-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
 
 .callout-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-warning, #bb4d00);
   margin: 2px 0 0;
 }
@@ -839,7 +839,7 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-link-action {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -849,7 +849,7 @@ const handleDisburseSettlement = () => {
 .nested-mini-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .nested-mini-table th {
@@ -857,7 +857,7 @@ const handleDisburseSettlement = () => {
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -892,6 +892,18 @@ const handleDisburseSettlement = () => {
   font-variant-numeric: tabular-nums;
 }
 
+.settlement-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .settlement-summary-box {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -910,23 +922,23 @@ const handleDisburseSettlement = () => {
 }
 
 .sum-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sum-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-net {
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .subtable-heading {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
@@ -946,14 +958,14 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .empty-desc {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   max-width: 440px;
   margin: 0 0 18px;
@@ -968,7 +980,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   text-decoration: none;
 }
@@ -1009,14 +1021,14 @@ const handleDisburseSettlement = () => {
 
 .approval-box-title {
   display: block;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 2px;
 }
 
 .approval-box-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.45;
@@ -1038,7 +1050,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1058,7 +1070,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-error-subtle, #ffe2e2);
   color: var(--alias-color-text-error, #c10007);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1103,13 +1115,13 @@ const handleDisburseSettlement = () => {
 }
 
 .seal-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-success-subtle, #d0fae5);
   color: var(--alias-color-text-success, #007a55);
@@ -1121,7 +1133,7 @@ const handleDisburseSettlement = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1146,7 +1158,7 @@ const handleDisburseSettlement = () => {
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 10px;
   padding: 14px 18px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-error, #c10007);
 }
 
@@ -1182,14 +1194,14 @@ const handleDisburseSettlement = () => {
 }
 
 .handoff-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 3px 0;
 }
 
 .handoff-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #0c4a6e;
   margin: 0;
   line-height: 1.45;
@@ -1204,7 +1216,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -1246,7 +1258,7 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-action-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   display: block;
@@ -1254,7 +1266,7 @@ const handleDisburseSettlement = () => {
 }
 
 .empty-action-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.4;
@@ -1269,7 +1281,7 @@ const handleDisburseSettlement = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;

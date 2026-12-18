@@ -336,7 +336,7 @@ const handleRequest = () => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -344,7 +344,7 @@ const handleRequest = () => {
 }
 
 .section-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -378,7 +378,7 @@ const handleRequest = () => {
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -403,7 +403,7 @@ const handleRequest = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: var(--alias-radius-lg, 8px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   cursor: pointer;
@@ -425,14 +425,14 @@ const handleRequest = () => {
 }
 
 .field-helper-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .field-helper-text-muted {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
   font-style: italic;

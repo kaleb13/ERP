@@ -17,6 +17,7 @@ import {
   Box,
   Check,
   CheckCheck,
+  CornerUpLeft,
   Filter,
   Maximize2,
   Pin,
@@ -30,6 +31,7 @@ import BaseBadge from './BaseBadge.vue';
 import BaseDrawer from './BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
 import FormInput from './FormInput.vue';
+import FormTextarea from './FormTextarea.vue';
 import {
   useNotifications,
   type NotificationItem,
@@ -38,7 +40,7 @@ import {
 import { useToast } from '../composables/useToast';
 
 type ModuleFilterKey = 'all' | NotificationModule;
-type ScopeFilterKey = 'all' | 'unread' | 'pinned' | 'dismissed';
+type ScopeFilterKey = 'all' | 'approvals' | 'unread' | 'pinned' | 'dismissed';
 type SortOptionKey = 'newest' | 'oldest' | 'unread' | 'module' | 'title';
 
 interface PopoverSection {
@@ -66,11 +68,52 @@ const {
   markRead,
   markReadOrDismiss,
   restoreNotification,
-  markAllAsRead
+  markAllAsRead,
+  decideApproval
 } = useNotifications();
 
 const isOpen = ref(false);
 const showAllDrawer = ref(false);
+
+const returningNotifId = ref<string | null>(null);
+const returnNote = ref('');
+const returnError = ref('');
+
+const handleApproveNotification = (item: NotificationItem) => {
+  if (!item.approval) return;
+  decideApproval(item.id, 'approved');
+  if (returningNotifId.value === item.id) {
+    returningNotifId.value = null;
+    returnNote.value = '';
+    returnError.value = '';
+  }
+  toast.success(`${item.approval.referenceCode} approved.`);
+};
+
+const startReturnNotification = (item: NotificationItem) => {
+  returningNotifId.value = item.id;
+  returnNote.value = '';
+  returnError.value = '';
+};
+
+const cancelReturnNotification = () => {
+  returningNotifId.value = null;
+  returnNote.value = '';
+  returnError.value = '';
+};
+
+const submitReturnNotification = (item: NotificationItem) => {
+  if (!item.approval) return;
+  if (!returnNote.value.trim()) {
+    returnError.value = 'Return reason is required.';
+    return;
+  }
+  const ok = decideApproval(item.id, 'returned', returnNote.value);
+  if (ok) {
+    toast.info(`${item.approval.referenceCode} returned with note.`);
+    cancelReturnNotification();
+  }
+};
 
 const popoverSearch = ref('');
 const popoverScope = ref<ScopeFilterKey>('all');
@@ -109,6 +152,7 @@ const filterAndSortNotifications = (
   const q = query.trim().toLowerCase();
   const filtered = items.filter((item) => {
     if (scope === 'all' && item.dismissed) return false;
+    if (scope === 'approvals' && (item.dismissed || item.approval?.status !== 'pending')) return false;
     if (scope === 'unread' && (item.read || item.dismissed)) return false;
     if (scope === 'pinned' && (!item.pinned || item.dismissed)) return false;
     if (scope === 'dismissed' && !item.dismissed) return false;
@@ -163,6 +207,14 @@ const buildFilterMenuItems = (
       selected: scopeRef.value === 'all',
       onClick: () => {
         scopeRef.value = 'all';
+      }
+    },
+    {
+      key: 'scope-approvals',
+      label: 'Pending Approvals',
+      selected: scopeRef.value === 'approvals',
+      onClick: () => {
+        scopeRef.value = 'approvals';
       }
     },
     {
@@ -394,6 +446,7 @@ const updatePosition = () => {
 
 const close = () => {
   isOpen.value = false;
+  cancelReturnNotification();
 };
 
 const open = () => {
@@ -414,18 +467,11 @@ const handleMarkAllRead = () => {
 };
 
 const handleCheckItem = (item: NotificationItem) => {
-  const outcome = markReadOrDismiss(item.id);
-  if (outcome === 'read') {
-    toast.info(`"${item.title}" marked as read.`);
-  } else if (outcome === 'dismissed') {
-    toast.info(`"${item.title}" cleared from inbox.`);
-  }
+  markReadOrDismiss(item.id);
 };
 
 const handlePinItem = (item: NotificationItem) => {
-  const wasPinned = item.pinned;
   togglePin(item.id);
-  toast.info(wasPinned ? `Unpinned "${item.title}".` : `Pinned "${item.title}" to top.`);
 };
 
 const handleOpenItem = (item: NotificationItem) => {
@@ -633,6 +679,67 @@ onUnmounted(() => {
                     </div>
                   </div>
                   <p class="notif-row-desc">{{ item.description }}</p>
+
+                  <!-- Inline Approval Decision Controls / Decided Status -->
+                  <div v-if="item.approval && !item.dismissed" class="notif-approval-block" @click.stop>
+                    <div v-if="item.approval.status === 'pending'" class="notif-approval-row">
+                      <AppButton
+                        variant="secondary-gray"
+                        size="xs"
+                        custom-class="notif-btn-approve"
+                        @click="handleApproveNotification(item)"
+                      >
+                        <template #icon-left>
+                          <Check :size="13" />
+                        </template>
+                        Approve
+                      </AppButton>
+                      <AppButton
+                        variant="secondary-gray"
+                        size="xs"
+                        :active="returningNotifId === item.id"
+                        @click="returningNotifId === item.id ? cancelReturnNotification() : startReturnNotification(item)"
+                      >
+                        <template #icon-left>
+                          <CornerUpLeft :size="13" />
+                        </template>
+                        Return
+                      </AppButton>
+                    </div>
+
+                    <div v-else class="notif-approval-decided">
+                      <BaseBadge
+                        :color="item.approval.status === 'approved' ? 'success' : 'warning'"
+                        size="sm"
+                        :dot="true"
+                      >
+                        {{ item.approval.status === 'approved' ? 'Approved' : 'Returned' }}
+                      </BaseBadge>
+                      <span v-if="item.approval.decisionNote" class="notif-approval-note">
+                        {{ item.approval.decisionNote }}
+                      </span>
+                    </div>
+
+                    <div v-if="item.approval.status === 'pending' && returningNotifId === item.id" class="notif-return-composer">
+                      <FormTextarea
+                        v-model="returnNote"
+                        label="Return Reason"
+                        :required="true"
+                        :rows="2"
+                        :error="returnError"
+                        @update:modelValue="returnError = ''"
+                      />
+                      <div class="notif-return-actions">
+                        <AppButton variant="secondary-gray" size="xs" @click="cancelReturnNotification">
+                          Cancel
+                        </AppButton>
+                        <AppButton variant="primary" size="xs" @click="submitReturnNotification(item)">
+                          Confirm Return
+                        </AppButton>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="notif-row-meta">
                     <template v-if="!section.label">
                       <span>{{ getModuleMeta(item).label }}</span>
@@ -822,6 +929,66 @@ onUnmounted(() => {
               </div>
             </div>
             <p class="notif-row-desc">{{ item.description }}</p>
+
+            <!-- Inline Approval Decision Controls / Decided Status (Full Drawer) -->
+            <div v-if="item.approval && !item.dismissed" class="notif-approval-block" @click.stop>
+              <div v-if="item.approval.status === 'pending'" class="notif-approval-row">
+                <AppButton
+                  variant="secondary-gray"
+                  size="xs"
+                  @click="handleApproveNotification(item)"
+                >
+                  <template #icon-left>
+                    <Check :size="13" />
+                  </template>
+                  Approve
+                </AppButton>
+                <AppButton
+                  variant="secondary-gray"
+                  size="xs"
+                  :active="returningNotifId === item.id"
+                  @click="returningNotifId === item.id ? cancelReturnNotification() : startReturnNotification(item)"
+                >
+                  <template #icon-left>
+                    <CornerUpLeft :size="13" />
+                  </template>
+                  Return
+                </AppButton>
+              </div>
+
+              <div v-else class="notif-approval-decided">
+                <BaseBadge
+                  :color="item.approval.status === 'approved' ? 'success' : 'warning'"
+                  size="sm"
+                  :dot="true"
+                >
+                  {{ item.approval.status === 'approved' ? 'Approved' : 'Returned' }}
+                </BaseBadge>
+                <span v-if="item.approval.decisionNote" class="notif-approval-note">
+                  {{ item.approval.decisionNote }}
+                </span>
+              </div>
+
+              <div v-if="item.approval.status === 'pending' && returningNotifId === item.id" class="notif-return-composer">
+                <FormTextarea
+                  v-model="returnNote"
+                  label="Return Reason"
+                  :required="true"
+                  :rows="2"
+                  :error="returnError"
+                  @update:modelValue="returnError = ''"
+                />
+                <div class="notif-return-actions">
+                  <AppButton variant="secondary-gray" size="xs" @click="cancelReturnNotification">
+                    Cancel
+                  </AppButton>
+                  <AppButton variant="primary" size="xs" @click="submitReturnNotification(item)">
+                    Confirm Return
+                  </AppButton>
+                </div>
+              </div>
+            </div>
+
             <div class="notif-row-meta">
               <span>{{ getModuleMeta(item).label }}</span>
               <span class="notif-meta-sep">·</span>
@@ -885,9 +1052,9 @@ onUnmounted(() => {
 
 .notif-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
-  line-height: 30px;
+  line-height: var(--qmt-line-height-xl, 26px);
   letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
@@ -1022,9 +1189,9 @@ onUnmounted(() => {
 }
 
 .notif-row-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -1058,11 +1225,54 @@ onUnmounted(() => {
 
 .notif-row-desc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
+}
+
+.notif-approval-block {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notif-approval-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notif-approval-decided {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.notif-approval-note {
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: 16px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.notif-return-composer {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notif-return-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .notif-row-meta {
@@ -1070,9 +1280,9 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
 }
@@ -1117,14 +1327,14 @@ onUnmounted(() => {
 
 .notif-empty-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .notif-empty-desc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

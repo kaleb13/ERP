@@ -7626,13 +7626,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .pex-summary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .pex-summary-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
@@ -7652,12 +7652,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .pex-meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .pex-meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -7797,18 +7797,18 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .item-card-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .item-card-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .item-card-weight {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 700;
   color: var(--alias-color-text-brand-primary, #0b529c);
   white-space: nowrap;
@@ -7835,7 +7835,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .pub-card-excerpt {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.45;
   color: var(--alias-color-text-tertiary, #737373);
   display: -webkit-box;
@@ -7850,7 +7850,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .item-card-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -7897,13 +7897,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .ranked-sup-name {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ranked-quo-no {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -7920,12 +7920,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .ranked-metric-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .ranked-metric-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -8005,14 +8005,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .award-winner-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
 }
 
 .award-winner-meta {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8032,12 +8032,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .award-winner-metric-lbl {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .award-winner-metric-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -8055,7 +8055,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .award-line-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8093,14 +8093,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .stage-empty-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .stage-empty-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -8155,13 +8155,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .tech-line-mini-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tech-line-mini-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8203,13 +8203,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .proposal-snapshot-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .proposal-snapshot-ref {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8227,12 +8227,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .proposal-snap-lbl {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .proposal-snap-val {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -8245,7 +8245,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .proposal-snapshot-expand {
@@ -8275,7 +8275,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .award-sub-heading {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -8284,7 +8284,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   padding-top: 8px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -8312,14 +8312,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .award-drawer-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .award-drawer-sub {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8365,14 +8365,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8393,14 +8393,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-code,
 .hero-meta {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8433,12 +8433,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -8494,7 +8494,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border-radius: 10px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -8546,14 +8546,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8570,12 +8570,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -8584,7 +8584,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   cursor: pointer;
@@ -8642,7 +8642,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   height: 36px;
   box-sizing: border-box;
   text-align: left;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: var(--qmt-font-weight-semibold, 600);
   line-height: var(--qmt-font-line-height-xs, 18px);
   letter-spacing: 0;
@@ -8654,7 +8654,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -8697,13 +8697,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8722,7 +8722,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   gap: 4px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -8730,7 +8730,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .empty-block {
   padding: 28px 24px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8770,12 +8770,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .cell-withdraw-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-icon-error, #e7000b);
 }
 
@@ -8793,14 +8793,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border-radius: 6px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .opening-correction-note {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-icon-warning, #e17100);
 }
 
@@ -8825,7 +8825,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .clar-sidebar-label {
   padding: 12px 10px 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -8884,7 +8884,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .clar-thread-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -8893,14 +8893,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .clar-thread-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   flex-shrink: 0;
 }
 
 .clar-thread-preview {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -8937,13 +8937,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .clar-chat-header-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-chat-header-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -8976,14 +8976,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .clar-empty-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-empty-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -9056,20 +9056,20 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .clar-bubble-sender {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-bubble-time {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .clar-bubble-body {
   margin: 0;
   padding: 12px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9087,7 +9087,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border: none;
   background: transparent;
   padding: 2px 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-brand-primary, #0b529c);
   cursor: pointer;
@@ -9122,7 +9122,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9176,7 +9176,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   outline: none;
   background: transparent;
   width: 100%;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -9187,7 +9187,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border-radius: 10px;
   padding: 10px 14px;
   font-family: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -9224,7 +9224,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -9279,20 +9279,20 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .opening-code {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .opening-meta {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .opening-minutes {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9312,7 +9312,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9322,7 +9322,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .modal-question-text {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9354,7 +9354,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .eval-chip-code {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9366,7 +9366,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9383,7 +9383,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .rubric-strip-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -9407,13 +9407,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .rubric-chip-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .rubric-chip-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9432,7 +9432,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .card-accordion-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9451,7 +9451,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .detail-description,
 .detail-notes-sub {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9473,7 +9473,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9485,7 +9485,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-empty-state {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9538,8 +9538,8 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .activity-text {
   margin: 0;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9573,7 +9573,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-time {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9638,7 +9638,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 18px;
 }
 
@@ -9660,7 +9660,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-meta-sep {
   color: var(--alias-color-border-primary, #d4d4d4);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   user-select: none;
 }
 
@@ -9711,7 +9711,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -9763,7 +9763,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   flex-wrap: wrap;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9794,7 +9794,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .stage-response-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9804,7 +9804,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .stage-response-meta {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9853,6 +9853,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .stage-sub-stack {
   display: flex;
   flex-direction: column;
+  gap: 16px;
 }
 
 .stage-inner-divider-section {
@@ -9870,14 +9871,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .subhead-title {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subhead-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -9921,7 +9922,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .award-justification {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -9952,7 +9953,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .doc-summary-inline {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -9980,7 +9981,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .matrix-th-knockout {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-error, #c10007);
   text-transform: none;
@@ -9988,7 +9989,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .matrix-th-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: none;
@@ -9996,7 +9997,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .doc-not-uploaded {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -10063,14 +10064,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .supplier-drawer-name {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 22px;
 }
 
 .supplier-drawer-sub {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
@@ -10121,7 +10122,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-accept-hint {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -10146,13 +10147,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .drawer-section-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .drawer-section-meta {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -10198,13 +10199,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-doc-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .drawer-doc-rule {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -10215,7 +10216,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-doc-unsubmitted {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
@@ -10233,7 +10234,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-doc-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.45;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -10256,7 +10257,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-file-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   overflow: hidden;
@@ -10269,7 +10270,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-file-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
@@ -10286,7 +10287,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border-radius: 8px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.45;
   color: var(--alias-color-text-secondary, #404040);
   display: flex;
@@ -10356,12 +10357,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .drawer-kv-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   word-break: break-word;
@@ -10377,7 +10378,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   background: transparent;
   padding: 0;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   cursor: pointer;
@@ -10389,7 +10390,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .drawer-minutes-body {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
   white-space: pre-wrap;
@@ -10423,13 +10424,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .opening-card-env {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .opening-card-corr {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-warning, #bb4d00);
 }
@@ -10463,13 +10464,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .drawer-quorum-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .drawer-quorum-role {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: capitalize;
 }
@@ -10497,12 +10498,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-live-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .score-live-value {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-variant-numeric: tabular-nums;
@@ -10519,7 +10520,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-pager-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   min-width: 44px;
@@ -10533,7 +10534,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-pts-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   white-space: nowrap;
@@ -10582,7 +10583,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-num-max {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
 }
@@ -10616,13 +10617,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-line-desc {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .score-line-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -10634,7 +10635,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .score-line-spec-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -10643,7 +10644,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   flex-shrink: 0;

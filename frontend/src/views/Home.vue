@@ -2,14 +2,12 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
-  Box, ShoppingCart, Users, Tag, 
-  Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, MessageCircleQuestion, Compass, Keyboard, HelpCircle,
+  Box, ShoppingCart, Users, Calculator, 
+  Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, Globe,
   Bell, ChevronDown, Check, Lock, X, Gauge
 } from 'lucide-vue-next';
-import usFlagUrl from '../assets/flag-us.svg';
-import etFlagUrl from '../assets/flag-et.svg';
 import BaseTabs from '../components/BaseTabs.vue';
-import BaseBadge, { type BadgeColor } from '../components/BaseBadge.vue';
+import BaseBadge from '../components/BaseBadge.vue';
 import BaseAvatar from '../components/BaseAvatar.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
 import AppButton from '../components/AppButton.vue';
@@ -18,21 +16,18 @@ import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
 import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
 import { useTheme } from '../composables/useTheme';
 import { useFullscreen, useLocale } from '../composables/useFullscreen';
-import { useGuidedTour } from '../composables/useGuidedTour';
 import { useToast } from '../composables/useToast';
+import { getModuleTargetRoute, resolveModuleIdFromPath } from '../composables/useModuleState';
+import { useCommandPalette } from '../composables/useCommandPalette';
 import { useCalendarSystem } from '../utils/dateFormat';
-import {
-  searchGlobalCatalog,
-  type GlobalSearchItem
-} from '../utils/globalSearchCatalog';
-import { evaluateCalculator, type CalculationResult } from '../utils/quickCalculator';
+import { type GlobalSearchItem } from '../utils/globalSearchCatalog';
+import { type CalculationResult } from '../utils/quickCalculator';
 
 const router = useRouter();
 const { isDark, toggleTheme, isHighContrast, toggleContrast } = useTheme();
 const { isFullscreen, toggleFullscreen } = useFullscreen();
 const { locale, setLocale } = useLocale();
 const { calendarSystem, setCalendarSystem } = useCalendarSystem();
-const { startTour } = useGuidedTour();
 const { toast } = useToast();
 
 const handleToggleFullscreen = async () => {
@@ -44,65 +39,25 @@ const handleToggleFullscreen = async () => {
 
 const handleToggleContrast = () => {
   toggleContrast();
-  toast.info(isHighContrast.value ? 'High contrast mode enabled.' : 'Standard contrast restored.');
 };
 
-const hasUnreadHelpTip = ref(true);
-const helpMenuItems = computed<DropdownMenuItem[]>(() => [
-  { key: 'sec-help', sectionLabel: 'Help & Onboarding' },
-  {
-    key: 'tour',
-    label: 'Guided Tour',
-    icon: Compass,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      startTour('home-portal-v1', 0);
-    }
-  },
-  {
-    key: 'shortcuts',
-    label: 'Quick Search (⌘K)',
-    icon: Keyboard,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      heroSearchInputRef.value?.focus();
-      isHeroSearchOpen.value = true;
-      activeHeroSearchIdx.value = 0;
-    }
-  },
-  {
-    key: 'center',
-    label: 'Help Center',
-    icon: HelpCircle,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      toast.info('Haleta ERP Help Center — select any module card below or press ⌘K / Ctrl+K to search.');
-    }
-  }
-]);
-
-const currentLanguageLabel = computed(() => (locale.value === 'am' ? 'Amharic' : 'English'));
-const currentLanguageFlag = computed(() => (locale.value === 'am' ? etFlagUrl : usFlagUrl));
+const currentLanguageLabel = computed(() => (locale.value === 'am' ? 'አማርኛ' : 'English'));
 const languageMenuItems = computed<DropdownMenuItem[]>(() => [
   { key: 'sec-lang', sectionLabel: 'Display Language' },
   {
     key: 'en',
     label: 'English (US)',
-    iconSrc: usFlagUrl,
     selected: locale.value === 'en',
     onClick: () => {
       setLocale('en');
-      toast.info('Language set to English (US).');
     }
   },
   {
     key: 'am',
-    label: 'Amharic',
-    iconSrc: etFlagUrl,
+    label: 'አማርኛ',
     selected: locale.value === 'am',
     onClick: () => {
       setLocale('am');
-      toast.info('Language set to Amharic (preview).');
     }
   }
 ]);
@@ -115,7 +70,6 @@ const calendarMenuItems = computed<DropdownMenuItem[]>(() => [
     selected: calendarSystem.value === 'GC',
     onClick: () => {
       setCalendarSystem('GC');
-      toast.info('Calendar switched to Gregorian (GC).');
     }
   },
   {
@@ -124,7 +78,6 @@ const calendarMenuItems = computed<DropdownMenuItem[]>(() => [
     selected: calendarSystem.value === 'EC',
     onClick: () => {
       setCalendarSystem('EC');
-      toast.info('Calendar switched to Ethiopian (EC).');
     }
   }
 ]);
@@ -139,11 +92,22 @@ const heroSearchInputRef = ref<HTMLInputElement | null>(null);
 const isHeroSearchOpen = ref(false);
 const activeHeroSearchIdx = ref(0);
 
-const heroSearchResults = computed(() => searchGlobalCatalog(searchQuery.value, 14));
-const heroCalcResult = computed(() => evaluateCalculator(searchQuery.value));
-const heroTotalSelectable = computed(
-  () => (heroCalcResult.value ? 1 : 0) + heroSearchResults.value.length
-);
+const {
+  calcResult: heroCalcResult,
+  sections: heroSearchSections,
+  flatItems: heroSearchResults,
+  totalSelectableCount: heroTotalSelectable,
+  isPinnedFavorite,
+  togglePinFavorite,
+  executeItem: executeHeroPaletteItem
+} = useCommandPalette(searchQuery, {
+  onUnsubscribedItem: (item) => {
+    openUpgradeModal({
+      title: item.label,
+      desc: `${item.label} (${item.module}) is not subscribed in your current Haleta ERP deployment.`
+    });
+  }
+});
 
 const copyHeroCalculation = async (calc: CalculationResult) => {
   try {
@@ -159,15 +123,8 @@ const copyHeroCalculation = async (calc: CalculationResult) => {
 const selectHeroSearchItem = (item: GlobalSearchItem) => {
   isHeroSearchOpen.value = false;
   heroSearchInputRef.value?.blur();
-  if (!item.subscribed) {
-    openUpgradeModal({
-      title: item.label,
-      desc: `${item.label} (${item.module}) is not subscribed in your current Haleta ERP deployment.`
-    });
-    return;
-  }
   searchQuery.value = '';
-  router.push(item.to);
+  executeHeroPaletteItem(item, router);
 };
 
 const handleHeroSearchKeydown = (e: KeyboardEvent) => {
@@ -266,12 +223,12 @@ const sections = ref([
         route: '/procurement/dashboard'
       },
       { 
-        id: 'buying', 
-        title: 'Buying', 
-        desc: 'Manage supplier relationships, purchase requests, RFQs, and purchase orders.', 
-        icon: Tag, 
-        iconColor: 'var(--alias-color-icon-success, #009966)',
-        iconBg: 'var(--alias-color-background-success-surface, #ECFDF5)',
+        id: 'accounting', 
+        title: 'Accounting', 
+        desc: 'General ledger, chart of accounts, journal entries, payables, receivables, and financial statements.', 
+        icon: Calculator, 
+        iconColor: 'var(--qmt-badge-indigo-icon, #4F46E5)',
+        iconBg: 'var(--qmt-badge-indigo-bg, #EEF2FF)',
         subscribed: false 
       }
     ]
@@ -390,18 +347,11 @@ const getCategoryCountText = (section: any) => {
   return `${subscribed}/${total} subscribed`;
 };
 
-const getCategoryBadgeColor = (section: any): BadgeColor => {
-  const total = section.modules.length;
-  const subscribed = section.modules.filter((m: any) => m.subscribed).length;
-  if (subscribed === total && total > 0) return 'success';
-  if (subscribed > 0) return 'primary';
-  return 'gray';
-};
-
 // Handle module card click
 const handleModuleClick = (mod: any) => {
   if (mod.subscribed && mod.route) {
-    router.push(mod.route);
+    const targetModId = resolveModuleIdFromPath(mod.route);
+    router.push(targetModId ? getModuleTargetRoute(targetModId, mod.route) : mod.route);
   } else {
     openUpgradeModal(mod);
   }
@@ -429,22 +379,6 @@ const handleModuleClick = (mod: any) => {
         </div>
 
         <div class="topbar-right" data-tour="home-topbar-tools">
-          <BaseDropdownMenu :items="helpMenuItems" align="right" min-width="204px">
-            <template #trigger="{ toggle, isOpen }">
-              <button
-                type="button"
-                class="btn-icon-portal relative"
-                :class="{ 'is-active': isOpen }"
-                title="Help & Guided Tour"
-                aria-label="Open Help and Guided Tour"
-                :aria-expanded="isOpen"
-                @click="hasUnreadHelpTip = false; toggle()"
-              >
-                <MessageCircleQuestion :size="18" />
-                <span v-if="hasUnreadHelpTip" class="portal-help-dot" aria-hidden="true"></span>
-              </button>
-            </template>
-          </BaseDropdownMenu>
           <button
             type="button"
             class="btn-icon-portal"
@@ -490,7 +424,7 @@ const handleModuleClick = (mod: any) => {
                 :aria-expanded="isOpen"
                 @click="toggle"
               >
-                <img :src="currentLanguageFlag" alt="" class="portal-lang-flag" />
+                <Globe :size="16" class="portal-lang-icon" />
                 <span>{{ currentLanguageLabel }}</span>
               </button>
             </template>
@@ -531,7 +465,8 @@ const handleModuleClick = (mod: any) => {
           <div class="topbar-separator-portal"></div>
           
           <TopbarProfileMenu
-            name="Marta Tadesse"
+            name="Marta Tadesse Bekele"
+            role="Super Admin"
             email="martatadesse@haleta.com"
             align="right"
           >
@@ -546,12 +481,13 @@ const handleModuleClick = (mod: any) => {
               >
                 <BaseAvatar
                   src="https://i.pravatar.cc/100?img=5"
-                  name="Marta Tadesse"
+                  name="Marta Tadesse Bekele"
                   size="xs"
                   status="online"
                 />
                 <div class="profile-info-text-portal">
-                  <span class="profile-name-text-portal">Marta Tadesse</span>
+                  <span class="profile-name-text-portal">Marta Tadesse Bekele</span>
+                  <span class="profile-role-text-portal">Super Admin</span>
                 </div>
                 <ChevronDown :size="14" class="profile-chevron-portal" :class="{ 'is-rotated': isOpen }" />
               </button>
@@ -590,14 +526,16 @@ const handleModuleClick = (mod: any) => {
           </button>
 
           <GlobalSearchPopover
-            v-if="isHeroSearchOpen && (searchQuery.trim().length > 0 || heroSearchResults.length > 0)"
+            v-if="isHeroSearchOpen && (heroCalcResult || heroSearchSections.length > 0)"
             :query="searchQuery"
-            :results="heroSearchResults"
+            :sections="heroSearchSections"
             :calc-result="heroCalcResult"
+            :is-pinned-favorite="isPinnedFavorite"
             v-model:active-index="activeHeroSearchIdx"
             variant="hero"
             @select-item="selectHeroSearchItem"
             @copy-calculation="copyHeroCalculation"
+            @toggle-pin="togglePinFavorite"
           />
         </div>
       </div>
@@ -625,10 +563,8 @@ const handleModuleClick = (mod: any) => {
             <!-- Category Title Header -->
             <div class="section-header">
               <h3 class="section-title">
-                {{ section.title }}
-                <BaseBadge :color="getCategoryBadgeColor(section)" size="sm">
-                  {{ getCategoryCountText(section) }}
-                </BaseBadge>
+                <span>{{ section.title }}</span>
+                <span class="section-count-text">{{ getCategoryCountText(section) }}</span>
               </h3>
             </div>
 
@@ -646,7 +582,7 @@ const handleModuleClick = (mod: any) => {
                     <component :is="mod.icon" :size="20" :style="{ color: mod.iconColor }" />
                   </div>
                   <div v-if="!mod.subscribed" class="card-lock-indicator" title="Not Subscribed">
-                    <Lock :size="14" class="lock-icon-muted" />
+                    <Lock :size="15" class="lock-icon-muted" />
                   </div>
                 </div>
 
@@ -654,17 +590,6 @@ const handleModuleClick = (mod: any) => {
                 <div class="card-details">
                   <h4 class="card-title">{{ mod.title }}</h4>
                   <p class="card-desc">{{ mod.desc }}</p>
-                </div>
-
-                <!-- Card Status Footer -->
-                <div class="card-status-footer">
-                  <BaseBadge :color="mod.subscribed ? 'success' : 'gray'" size="sm">
-                    <template #icon-left>
-                      <Check v-if="mod.subscribed" :size="11" />
-                      <Lock v-else :size="10" />
-                    </template>
-                    {{ mod.subscribed ? 'Subscribed' : 'Not Subscribed' }}
-                  </BaseBadge>
                 </div>
               </div>
             </div>
@@ -689,55 +614,57 @@ const handleModuleClick = (mod: any) => {
     <!-- LOCKED MODULE MODAL -->
     <div v-if="isModalOpen" class="modal-overlay" @click.self="closeUpgradeModal">
       <div class="modal-card">
-        <div class="modal-close-wrap">
-          <AppButton
-            variant="tertiary-gray"
-            size="sm"
-            :iconOnly="true"
-            title="Close"
-            aria-label="Close modal"
-            @click="closeUpgradeModal"
-          >
-            <X :size="16" />
-          </AppButton>
-        </div>
-        
-        <div class="modal-icon-header">
-          <div class="locked-badge-icon">
-            <Lock :size="24" class="lock-icon-warning" />
+        <div class="modal-card-body">
+          <div class="modal-close-wrap">
+            <AppButton
+              variant="tertiary-gray"
+              size="sm"
+              :iconOnly="true"
+              title="Close"
+              aria-label="Close modal"
+              @click="closeUpgradeModal"
+            >
+              <X :size="16" />
+            </AppButton>
           </div>
-        </div>
 
-        <div class="modal-body-content">
-          <h3 class="modal-title">{{ selectedModule?.title }} is Not Subscribed</h3>
-          <div class="modal-badge-wrap">
-            <BaseBadge color="warning" size="sm">Enterprise Suite</BaseBadge>
+          <div class="modal-icon-header">
+            <div class="locked-badge-icon">
+              <Lock :size="24" class="lock-icon-warning" />
+            </div>
           </div>
-          <p class="modal-description">
-            The <strong>{{ selectedModule?.title }}</strong> module is not subscribed in your deployment. Active operational modules include <strong>Inventory</strong>, <strong>Procurement</strong>, and <strong>Human Resources</strong>.
-          </p>
 
-          <div class="premium-features-list">
-            <div class="feature-item">
-              <Check :size="14" class="feature-check-icon" />
-              <span>Full read and write permissions for organizational staff</span>
+          <div class="modal-body-content">
+            <h3 class="modal-title">{{ selectedModule?.title }} is Not Subscribed</h3>
+            <div class="modal-badge-wrap">
+              <BaseBadge color="warning" size="sm">Enterprise Suite</BaseBadge>
             </div>
-            <div class="feature-item">
-              <Check :size="14" class="feature-check-icon" />
-              <span>Dedicated audit trail, reporting, and data exports</span>
-            </div>
-            <div class="feature-item">
-              <Check :size="14" class="feature-check-icon" />
-              <span>Automated workflows and ERP system integration</span>
+            <p class="modal-description">
+              The <strong>{{ selectedModule?.title }}</strong> module is not subscribed in your deployment. Active operational modules include <strong>Inventory</strong>, <strong>Procurement</strong>, and <strong>Human Resources</strong>.
+            </p>
+
+            <div class="premium-features-list">
+              <div class="feature-item">
+                <Check :size="14" class="feature-check-icon" />
+                <span>Full read and write permissions for organizational staff</span>
+              </div>
+              <div class="feature-item">
+                <Check :size="14" class="feature-check-icon" />
+                <span>Dedicated audit trail, reporting, and data exports</span>
+              </div>
+              <div class="feature-item">
+                <Check :size="14" class="feature-check-icon" />
+                <span>Automated workflows and ERP system integration</span>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="modal-footer-row">
-          <AppButton variant="secondary-gray" size="md" @click="closeUpgradeModal">Cancel</AppButton>
+          <AppButton variant="secondary-gray" size="sm" @click="closeUpgradeModal">Cancel</AppButton>
           <AppButton 
             variant="primary" 
-            size="md"
+            size="sm"
             @click="showToast(`Request sent to unlock ${selectedModule?.title}!`, 'success'); closeUpgradeModal()"
           >
             Request Access
@@ -753,7 +680,7 @@ const handleModuleClick = (mod: any) => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   font-family: inherit;
   overflow-x: hidden;
 }
@@ -803,7 +730,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .brand-title-portal {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 700;
   color: #ffffff;
   margin: 0;
@@ -811,7 +738,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .brand-subtitle-portal {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: rgba(255, 255, 255, 0.8);
   margin: 0;
@@ -883,16 +810,6 @@ const handleModuleClick = (mod: any) => {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
-.portal-help-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background-color: #ffffff;
-}
-
 .btn-lang-portal {
   display: inline-flex;
   align-items: center;
@@ -904,7 +821,7 @@ const handleModuleClick = (mod: any) => {
   background: transparent;
   color: rgba(255, 255, 255, 0.9);
   font-family: var(--qmt-font-family-sans);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
@@ -916,13 +833,9 @@ const handleModuleClick = (mod: any) => {
   background-color: rgba(255, 255, 255, 0.15);
 }
 
-.portal-lang-flag {
-  width: 20px;
-  height: 14px;
-  border-radius: 2px;
-  object-fit: cover;
+.portal-lang-icon {
   flex-shrink: 0;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+  opacity: 0.9;
 }
 
 .portal-calendar-badge {
@@ -935,7 +848,7 @@ const handleModuleClick = (mod: any) => {
   border-radius: 4px;
   background-color: rgba(255, 255, 255, 0.92);
   color: var(--alias-color-background-brand-blue, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 1;
   display: inline-flex;
@@ -970,12 +883,24 @@ const handleModuleClick = (mod: any) => {
 .profile-info-text-portal {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
 }
 
 .profile-name-text-portal {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-xs, 12px);
   font-weight: 500;
+  line-height: 15px;
   color: #ffffff;
+  white-space: nowrap;
+}
+
+.profile-role-text-portal {
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
 }
 
 .profile-chevron-portal {
@@ -1002,7 +927,7 @@ const handleModuleClick = (mod: any) => {
   right: 4px;
   background: var(--alias-color-icon-error, #e7000b);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   min-width: 15px;
   height: 15px;
   display: flex;
@@ -1024,14 +949,14 @@ const handleModuleClick = (mod: any) => {
 }
 
 .welcome-title {
-  font-size: 32px;
+  font-size: var(--qmt-font-size-3xl, 26px);
   font-weight: 700;
   letter-spacing: 0;
   margin-bottom: 8px;
 }
 
 .welcome-subtitle {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   color: rgba(255, 255, 255, 0.9);
   font-weight: 400;
   margin-bottom: 24px;
@@ -1061,7 +986,7 @@ const handleModuleClick = (mod: any) => {
   border: 1.5px solid rgba(255, 255, 255, 0.25);
   background-color: rgba(255, 255, 255, 0.15);
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   outline: none;
   backdrop-filter: blur(8px);
   transition: all 0.25s ease;
@@ -1126,7 +1051,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .subscribed-summary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -1150,21 +1075,21 @@ const handleModuleClick = (mod: any) => {
 }
 
 .section-title {
-  font-size: var(--qmt-font-size-md, 16px);
-  font-weight: 700;
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
+  line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.category-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+.section-count-text {
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
-  background-color: var(--alias-color-background-hover, #f5f5f5);
+  line-height: 16px;
   color: var(--alias-color-text-tertiary, #737373);
-  padding: 2px 8px;
-  border-radius: 4px;
 }
 
 .cards-grid {
@@ -1197,7 +1122,7 @@ const handleModuleClick = (mod: any) => {
   position: relative;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-  min-height: 180px;
+  min-height: 146px;
 }
 
 .module-card:hover {
@@ -1247,7 +1172,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
@@ -1258,16 +1183,10 @@ const handleModuleClick = (mod: any) => {
 }
 
 .card-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
-  margin-bottom: 12px;
-}
-
-.card-status-footer {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
+  margin-bottom: 0;
 }
 
 /* PORTAL FOOTER */
@@ -1285,7 +1204,7 @@ const handleModuleClick = (mod: any) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   justify-content: center;
@@ -1329,17 +1248,24 @@ const handleModuleClick = (mod: any) => {
 
 .modal-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
-  border-radius: 14px;
+  border-radius: var(--alias-radius-2xl, 16px);
   width: 100%;
   max-width: 460px;
   max-height: var(--qmt-modal-max-height, calc(100vh - 112px));
-  overflow-y: auto;
-  padding: 28px;
+  overflow: hidden;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   position: relative;
   display: flex;
   flex-direction: column;
   animation: modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-card-body {
+  position: relative;
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 @keyframes modalSlideUp {
@@ -1380,14 +1306,14 @@ const handleModuleClick = (mod: any) => {
 }
 
 .modal-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   color: var(--alias-color-text-warning, #bb4d00);
   text-transform: uppercase;
@@ -1400,7 +1326,7 @@ const handleModuleClick = (mod: any) => {
 }
 
 .modal-description {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.6;
   margin-bottom: 20px;
@@ -1421,14 +1347,19 @@ const handleModuleClick = (mod: any) => {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .modal-footer-row {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  flex-shrink: 0;
 }
 </style>

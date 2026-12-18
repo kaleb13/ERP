@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   CheckCircle2, Clock, ShieldCheck, Check,
@@ -16,6 +16,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 
@@ -231,6 +232,24 @@ const searchQuery = ref('');
 const selectedRowIds = ref<number[]>([]);
 const activeActionMenuId = ref<number | null>(null);
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const handleOpenLeaveApprovalTransition = (item: LeaveApprovalItem) => {
+  openStatusModal({
+    entityType: 'Leave Approval',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.request_state,
+    currentLabel: item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1),
+    currentColor: getLeaveStatusColor(item.request_state),
+    preset: 'leave',
+    onApply: (nextStatus, reason) => {
+      item.request_state = nextStatus as LeaveApprovalItem['request_state'];
+      toast.success(
+        `${item.employee_name} leave approval updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const getLeaveStatusColor = (state: string): 'warning' | 'success' | 'error' | 'blue' => {
   switch (state) {
@@ -368,6 +387,16 @@ const formatDateRange = (start: string, end: string) => {
   if (start === end) return start;
   return `${start} – ${end}`;
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredRecords.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedRecords = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRecords.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -382,38 +411,33 @@ const formatDateRange = (start: string, end: string) => {
       <MetricCard
         label="Pending My Decision"
         :value="`${stats.pendingMyAction} Requests`"
-        subtext="Awaiting your authorization"
+        subtext="Awaiting sign-off"
         :icon="Clock"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'pending_my_action' }"
-        @click="activeTab = 'pending_my_action'"
       />
       <MetricCard
         label="All Pending Queue"
         :value="`${stats.allPending} In Review`"
-        subtext="Departmental review pipeline"
+        subtext="Review pipeline"
         :icon="ShieldCheck"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'all_pending' }"
-        @click="activeTab = 'all_pending'"
       />
       <MetricCard
         label="Approved This Month"
         :value="`${stats.approvedMonth} Requests`"
-        subtext="Successfully endorsed"
+        subtext="Endorsed requests"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'approved' }"
-        @click="activeTab = 'approved'"
       />
       <MetricCard
         label="Currently On Leave"
         :value="`${stats.onLeaveToday} Staff`"
-        subtext="Active out-of-office coverage"
+        subtext="Active leave today"
         :icon="UserCheck"
+        :trailing-icon="true"
         :show-menu="false"
       />
     </div>
@@ -422,9 +446,15 @@ const formatDateRange = (start: string, end: string) => {
     <AppDataTable
       title="Leave Approvals &amp; Workflow Queue"
       subtitle="Review team leave applications, verify handover coverage, approve or adjust granted days, and log governance remarks."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search leave approval..."
       :columns="tableColumns"
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredRecords.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Sub-view Primary Tabs (Single Tab Rule) -->
       <template #header-extra>
@@ -451,6 +481,7 @@ const formatDateRange = (start: string, end: string) => {
                   @change="handleToggleSelectAll(($event.target as HTMLInputElement).checked)"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th>Employee</th>
               <th>Leave Type</th>
               <th>Duration</th>
@@ -463,7 +494,7 @@ const formatDateRange = (start: string, end: string) => {
           </thead>
           <tbody>
             <tr
-              v-for="item in filteredRecords"
+              v-for="(item, _rowIdx) in paginatedRecords"
               :key="item.id"
               class="table-row-hover"
               @click="openReviewModal(item)"
@@ -477,6 +508,7 @@ const formatDateRange = (start: string, end: string) => {
                   @change="handleToggleRow(item.id)"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Employee: Avatar + Bold Name (#404040) + EMP Code subtext -->
               <td>
@@ -519,7 +551,12 @@ const formatDateRange = (start: string, end: string) => {
 
               <!-- Status Pill -->
               <td>
-                <BaseBadge :color="getLeaveStatusColor(item.request_state)">
+                <BaseBadge
+                  clickable
+                  :color="getLeaveStatusColor(item.request_state)"
+                  title="Click to change leave approval status"
+                  @click="handleOpenLeaveApprovalTransition(item)"
+                >
                   {{ item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1) }}
                 </BaseBadge>
               </td>
@@ -541,7 +578,7 @@ const formatDateRange = (start: string, end: string) => {
 
             <!-- Empty State -->
             <tr v-if="filteredRecords.length === 0">
-              <td colspan="9" class="empty-state-cell">
+              <td colspan="10" class="empty-state-cell">
                 <span class="empty-text">No approval requests found in this queue.</span>
               </td>
             </tr>
@@ -681,20 +718,6 @@ const formatDateRange = (start: string, end: string) => {
   }
 }
 
-.metric-interactive {
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.metric-active {
-  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c) !important;
-}
-
 /* Tabs wrapper */
 .tabs-subview-wrapper {
   margin-top: 4px;
@@ -724,22 +747,22 @@ const formatDateRange = (start: string, end: string) => {
 .table-emp-name {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-emp-code {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
   color: var(--alias-color-text-secondary, #404040) !important;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .workflow-stage-text {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 /* Actions */
@@ -799,7 +822,7 @@ const formatDateRange = (start: string, end: string) => {
 
 .modal-title-clean {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -855,13 +878,13 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .candidate-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .candidate-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -873,12 +896,12 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .balance-badge-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .balance-badge-val {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -895,7 +918,7 @@ const formatDateRange = (start: string, end: string) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .meta-k {
@@ -921,14 +944,14 @@ const formatDateRange = (start: string, end: string) => {
 
 .reason-quote-label {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 2px;
 }
 
 .reason-quote-text {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   font-style: italic;
   line-height: 1.4;
@@ -949,7 +972,8 @@ const formatDateRange = (start: string, end: string) => {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 22px 18px 22px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
@@ -963,7 +987,7 @@ const formatDateRange = (start: string, end: string) => {
   border: 1px solid #fee2e2;
   background-color: var(--alias-color-background-error-surface, #fef2f2);
   color: #e11d48;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -983,7 +1007,7 @@ const formatDateRange = (start: string, end: string) => {
   border: none;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;

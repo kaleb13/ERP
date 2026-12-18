@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, CheckCircle2, Clock,
@@ -14,9 +14,11 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { 
   encashmentsData, 
   staffList, 
@@ -135,13 +137,24 @@ const staffSelectOptions = computed<SelectOption[]>(() => {
   }));
 });
 
-// ─── Quick Create Modal State & Calculation ───
+// ─── Quick Create Modal State & Calculation (Figma 7009:113871) ───
 const isCreateModalOpen = ref(false);
-const quickForm = ref({
+const quickForm = ref<{
+  employee_id: number;
+  leave_type_id: number | '';
+  requested_days: number;
+  reason: string;
+}>({
   employee_id: 14,
+  leave_type_id: '',
   requested_days: 5.0,
   reason: ''
 });
+
+const encashLeaveTypeOptions: SelectOption[] = [
+  { value: 1, label: 'Annual Leave' },
+  { value: 2, label: 'Sick Leave' }
+];
 
 const selectedQuickStaff = computed<StaffQuotaContext>(() => {
   return staffList.find(s => s.id === quickForm.value.employee_id) || staffList[0];
@@ -159,6 +172,7 @@ const quickGrossAmount = computed(() => {
 const openCreateModal = () => {
   quickForm.value = {
     employee_id: 14,
+    leave_type_id: '',
     requested_days: 5.0,
     reason: ''
   };
@@ -216,6 +230,31 @@ const handleReject = (item: LeaveEncashmentRecord) => {
 
 // ─── Toast Feedback ───
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const handleOpenEncashmentStatusTransition = (item: LeaveEncashmentRecord) => {
+  const currentColor = item.request_state === 'approved' ? 'success' : item.request_state === 'rejected' ? 'error' : 'warning';
+  openStatusModal({
+    entityType: 'Leave Encashment',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.request_state,
+    currentLabel: item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1),
+    currentColor,
+    preset: 'leave',
+    onApply: (nextStatus, reason) => {
+      if (nextStatus === 'approved') {
+        submitApprovalDecision(item.id, 'approve', item.amount, reason || 'Approved via inline status badge.');
+      } else if (nextStatus === 'rejected') {
+        submitApprovalDecision(item.id, 'reject', 0, reason || 'Rejected via inline status badge.');
+      } else {
+        item.request_state = nextStatus as LeaveEncashmentRecord['request_state'];
+      }
+      toast.success(
+        `Encashment ${item.code} status updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 const showToast = (msg: string) => {
   toast.success(msg);
 };
@@ -223,6 +262,16 @@ const showToast = (msg: string) => {
 const formatCurrency = (val: number) => {
   return (val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredEncashments.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedEncashments = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredEncashments.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -276,7 +325,7 @@ const formatCurrency = (val: number) => {
       title="Leave Encashments"
       subtitle="Submit and monitor statutory in-service leave encashment requests, verify accrued quota balances, and review managerial authorizations."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search Name or Code..."
+      searchPlaceholder="Search leave encashments..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -285,6 +334,10 @@ const formatCurrency = (val: number) => {
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
       @resetFilter="handleResetFilter"
+      :totalEntries="filteredEncashments.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Standard Filter Popover Panel -->
       <template #filter>
@@ -301,6 +354,8 @@ const formatCurrency = (val: number) => {
                 { value: 'rejected', label: 'Rejected' }
               ]"
               placeholder="Select Status"
+              clearable
+              clear-value="All"
             />
           </div>
 
@@ -314,6 +369,8 @@ const formatCurrency = (val: number) => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select State"
+              clearable
+              clear-value="All"
             />
           </div>
         </div>
@@ -335,13 +392,14 @@ const formatCurrency = (val: number) => {
               <tr>
                 <!-- Selection Checkbox -->
                 <th class="th-checkbox">
-                  <input
-                    type="checkbox"
-                    class="table-checkbox"
-                    :checked="isAllSelected"
-                    @change="toggleSelectAll"
+                  <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="selectedIds.length > 0 && !isAllSelected"
+                    @update:model-value="toggleSelectAll"
+                    aria-label="Select all encashments"
                   />
                 </th>
+                <th class="th-row-num">#</th>
 
                 <!-- Columns (Figma Node 7009:112878 Standard) -->
                 <th v-if="isColVisible('name')" class="th-name">Name</th>
@@ -356,7 +414,7 @@ const formatCurrency = (val: number) => {
 
             <tbody>
               <tr 
-                v-for="item in filteredEncashments" 
+                v-for="(item, _rowIdx) in paginatedEncashments" 
                 :key="item.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedIds.includes(item.id) }"
@@ -364,13 +422,13 @@ const formatCurrency = (val: number) => {
               >
                 <!-- Selection Checkbox -->
                 <td class="td-checkbox" @click.stop>
-                  <input
-                    type="checkbox"
-                    class="table-checkbox"
-                    :checked="selectedIds.includes(item.id)"
-                    @change="toggleSelectRow(item.id)"
+                  <FormCheckbox
+                    :model-value="selectedIds.includes(item.id)"
+                    @update:model-value="toggleSelectRow(item.id)"
+                    aria-label="Select encashment row"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Rule 4: Name Column First with Code as Sub-text -->
                 <td v-if="isColVisible('name')" class="td-identity">
@@ -406,8 +464,11 @@ const formatCurrency = (val: number) => {
                 <!-- Status Badge (BaseBadge Standard) -->
                 <td v-if="isColVisible('status')">
                   <BaseBadge
+                    clickable
                     :color="item.request_state === 'approved' ? 'success' : item.request_state === 'rejected' ? 'error' : 'warning'"
                     size="sm"
+                    title="Click to change encashment status"
+                    @click="handleOpenEncashmentStatusTransition(item)"
                   >
                     {{ item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1) }}
                   </BaseBadge>
@@ -453,13 +514,21 @@ const formatCurrency = (val: number) => {
       </template>
     </AppDataTable>
 
-    <!-- Floating Batch Action Bar (Rule 11) -->
+    <!-- Floating Batch Action Bar -->
     <TableFloatingBar
+      :show="selectedIds.length > 0"
       :count="selectedIds.length"
+      :show-change-status="false"
+      :show-activate="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      :show-more="false"
       @delete="handleBatchDelete"
+      @clear="selectedIds = []"
     />
 
-    <!-- ─── QUICK CREATE MODAL (Rule 4: <= 5 Required Fields Standard) ─── -->
+    <!-- ─── QUICK CREATE MODAL (Figma 7009:113871) ─── -->
     <QuickCreateModal
       :show="isCreateModalOpen"
       title="Create Leave Encashment"
@@ -472,45 +541,40 @@ const formatCurrency = (val: number) => {
       @expand="handleExpandToFull"
     >
       <div class="quick-form-body">
-        <!-- Staff Picker -->
-        <div class="form-group">
-          <label class="form-label">Employee</label>
-          <FormSelect
-            v-model="quickForm.employee_id"
-            :options="staffSelectOptions"
-            placeholder="Select"
-          />
-        </div>
-
-        <!-- Staff Dossier Banner -->
+        <!-- Staff Dossier Banner (Figma 7009:113871) -->
         <div class="quick-staff-banner">
-          <img :src="selectedQuickStaff.avatar" :alt="selectedQuickStaff.name" class="quick-avatar" />
-          <div class="quick-staff-info">
-            <span class="quick-staff-name">{{ selectedQuickStaff.name }}</span>
-            <span class="quick-staff-role">{{ selectedQuickStaff.position }} &bull; {{ selectedQuickStaff.code }}</span>
-            <span class="quick-staff-quota">Available: <strong>{{ selectedQuickStaff.available_days }} Days</strong></span>
-          </div>
-        </div>
-
-        <!-- Units & Rate Grid -->
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">Requested Days to Encash</label>
-            <FormInput
-              v-model="quickForm.requested_days"
-              type="number"
-              min="0.5"
-              :max="selectedQuickStaff.available_days"
-              step="0.5"
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Estimated Gross Payout</label>
-            <div class="quick-payout-box">
-              <span class="m-val-bold">ETB {{ formatCurrency(quickGrossAmount) }}</span>
+          <div class="quick-staff-left">
+            <img :src="selectedQuickStaff.avatar" :alt="selectedQuickStaff.name" class="quick-avatar" />
+            <div class="quick-staff-info">
+              <span class="quick-staff-name">{{ selectedQuickStaff.name }}</span>
+              <span class="quick-staff-role">{{ selectedQuickStaff.code }} - {{ selectedQuickStaff.position }}</span>
             </div>
           </div>
+          <div class="quick-staff-right">
+            <span class="quick-staff-quota-lbl">Available Balance</span>
+            <span class="quick-staff-quota-val tabular-nums">{{ selectedQuickStaff.available_days.toFixed(1) }} Days</span>
+          </div>
+        </div>
+
+        <!-- Leave Type & Days Grid (Figma 7009:113871) -->
+        <div class="form-row-2">
+          <FormSelect
+            v-model="quickForm.leave_type_id"
+            label="Leave Type"
+            placeholder="Select Type"
+            :options="encashLeaveTypeOptions"
+            :required="true"
+            :teleport="true"
+          />
+
+          <FormInput
+            v-model.number="quickForm.requested_days"
+            label="Days to Encash"
+            type="number"
+            min="0.5"
+            :max="selectedQuickStaff.available_days"
+            step="0.5"
+          />
         </div>
       </div>
     </QuickCreateModal>
@@ -551,7 +615,7 @@ const formatCurrency = (val: number) => {
   gap: 8px;
 }
 .filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -559,7 +623,7 @@ const formatCurrency = (val: number) => {
 .filter-select {
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -581,7 +645,7 @@ const formatCurrency = (val: number) => {
   padding: 0 16px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   border-radius: 8px;
@@ -610,7 +674,7 @@ const formatCurrency = (val: number) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -629,12 +693,12 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -672,7 +736,7 @@ const formatCurrency = (val: number) => {
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
@@ -749,7 +813,7 @@ const formatCurrency = (val: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -781,7 +845,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -795,11 +859,32 @@ const formatCurrency = (val: number) => {
 .quick-staff-banner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.quick-staff-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quick-staff-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.quick-staff-quota-lbl {
+  font-size: var(--qmt-font-size-xs, 11px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+.quick-staff-quota-val {
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
 }
 .quick-avatar {
   width: 38px;
@@ -813,16 +898,16 @@ const formatCurrency = (val: number) => {
   gap: 2px;
 }
 .quick-staff-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .quick-staff-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .quick-staff-quota {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
@@ -836,7 +921,7 @@ const formatCurrency = (val: number) => {
   align-items: center;
 }
 .m-val-bold {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }

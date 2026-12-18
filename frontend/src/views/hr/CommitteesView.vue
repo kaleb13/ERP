@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Users, Plus, Search, Filter,
@@ -17,9 +17,11 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 
 const router = useRouter();
 const { toast } = useToast();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── Lookups & Types (HR Schema Designer 1.sql lines 460–507) ───
 export type RowState = 'active' | 'inactive';
@@ -655,8 +657,16 @@ const handleSaveMember = () => {
   editingMemberId.value = null;
 };
 
-const handleRemoveMember = (memberId: number) => {
+const handleRemoveMember = async (memberId: number) => {
   if (!activeCommitteeForMembers.value) return;
+  const targetMember = activeCommitteeForMembers.value.members.find((m) => m.id === memberId);
+  const ok = await confirmDelete({
+    title: 'Confirm removal?',
+    entityType: 'Committee Member',
+    entityName: `${targetMember?.employee_name ?? 'Member'} — ${activeCommitteeForMembers.value.name}`,
+    confirmLabel: 'Remove'
+  });
+  if (!ok) return;
   activeCommitteeForMembers.value.members = activeCommitteeForMembers.value.members.filter(m => m.id !== memberId);
   
   // Re-sync chair name
@@ -666,8 +676,14 @@ const handleRemoveMember = (memberId: number) => {
   showToast('Member removed from committee panel.');
 };
 
-const handleToggleMemberState = (member: CommitteeMemberRecord) => {
-  member.state = member.state === 'active' ? 'inactive' : 'active';
+const handleToggleMemberState = async (member: CommitteeMemberRecord) => {
+  const nextState = member.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Committee Member',
+    entityName: `${member.employee_name} — ${activeCommitteeForMembers.value?.name ?? 'Committee'}`
+  });
+  if (!ok) return;
+  member.state = nextState;
   
   // Re-sync chair name
   if (activeCommitteeForMembers.value) {
@@ -687,22 +703,42 @@ const closeActionMenu = () => {
   activeActionMenuId.value = null;
 };
 
-const handleToggleState = (cmt: CommitteeRecord) => {
-  cmt.state = cmt.state === 'active' ? 'inactive' : 'active';
-  showToast(`Committee "${cmt.name}" is now ${cmt.state}.`);
+const handleToggleState = async (cmt: CommitteeRecord) => {
   closeActionMenu();
+  const nextState = cmt.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Committee',
+    entityName: `${cmt.name} (${cmt.code})`
+  });
+  if (!ok) return;
+  cmt.state = nextState;
+  showToast(`Committee "${cmt.name}" is now ${cmt.state}.`);
 };
 
-const handleDelete = (id: number) => {
+const handleDelete = async (id: number) => {
+  closeActionMenu();
+  const target = committees.value.find(c => c.id === id);
+  const ok = await confirmDelete({
+    entityType: 'Committee',
+    entityName: target ? `${target.name} (${target.code})` : `Committee #${id}`
+  });
+  if (!ok) return;
   committees.value = committees.value.filter(c => c.id !== id);
   selectedRowIds.value = selectedRowIds.value.filter(i => i !== id);
   showToast('Committee deleted successfully.');
-  closeActionMenu();
 };
 
-const handleBatchDelete = () => {
+const handleBatchDelete = async () => {
+  const count = selectedRowIds.value.length;
+  if (count === 0) return;
+  const ok = await confirmDelete({
+    entityType: count === 1 ? 'Committee' : 'Committees',
+    entityName: `${count} selected committee${count === 1 ? '' : 's'}`,
+    count
+  });
+  if (!ok) return;
   committees.value = committees.value.filter(c => !selectedRowIds.value.includes(c.id));
-  showToast(`Deleted ${selectedRowIds.value.length} selected committees.`);
+  showToast(`Deleted ${count} selected committees.`);
   selectedRowIds.value = [];
 };
 
@@ -720,6 +756,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', handleGlobalClick);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredCommittees.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedCommittees = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredCommittees.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -729,10 +775,17 @@ onUnmounted(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /> (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
+      :totalEntries="filteredCommittees.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+    > (Rule 10.1 & Rule 9) ═══ -->
     <AppDataTable
       title="Committees &amp; Panels"
       subtitle="Standing and ad-hoc panels for disciplinary hearings, employee grievances, recruitment selections, safety oversight, and stock audit committees."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search committees..."
       :columns="tableColumns"
       @toggleColumn="handleToggleColumn"
     >
@@ -744,7 +797,7 @@ onUnmounted(() => {
           <input 
             type="text" 
             v-model="searchQuery" 
-            placeholder="Search committee, code, or chair..." 
+            placeholder="Search committees..." 
             class="filter-search-input"
           />
           <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn" aria-label="Clear search">
@@ -763,6 +816,8 @@ onUnmounted(() => {
               { value: 'adhoc', label: 'Ad-Hoc / Fixed Term Panels' }
             ]"
             placeholder="Select Panel"
+            clearable
+            clear-value="All"
           />
         </div>
 
@@ -776,6 +831,8 @@ onUnmounted(() => {
               ...entityOptions.filter(e => Number(e.value) > 0)
             ]"
             placeholder="Select Entity"
+            clearable
+            clear-value="All"
           />
         </div>
 
@@ -790,6 +847,8 @@ onUnmounted(() => {
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
+            clear-value="All"
           />
         </div>
       </template>
@@ -816,6 +875,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <!-- Name & Code Header (Rule 9.4 & 9.5) -->
               <th v-if="isColumnVisible('name')" class="col-name">Committee Name</th>
@@ -832,7 +892,7 @@ onUnmounted(() => {
           <tbody>
             <!-- Empty State -->
             <tr v-if="filteredCommittees.length === 0">
-              <td :colspan="tableColumns.length + 1" class="empty-state-cell">
+              <td :colspan="tableColumns.length + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <ShieldCheck :size="36" class="empty-state-icon" />
                   <p class="empty-state-title">No committees found</p>
@@ -843,7 +903,7 @@ onUnmounted(() => {
 
             <!-- Data Rows -->
             <tr 
-              v-for="item in filteredCommittees" 
+              v-for="(item, _rowIdx) in paginatedCommittees" 
               :key="item.id"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
@@ -856,6 +916,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name & Code (Rule 9.4 & 9.5: Secondary Color #404040 for Name, Subtext Code) -->
               <td v-if="isColumnVisible('name')" class="col-name" @click="openMemberManager(item)">
@@ -1231,7 +1292,7 @@ onUnmounted(() => {
 }
 
 .gc-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1259,7 +1320,7 @@ onUnmounted(() => {
   padding: 0 42px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -1274,7 +1335,7 @@ onUnmounted(() => {
   right: 8px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -1282,7 +1343,7 @@ onUnmounted(() => {
 }
 
 .gc-hint-text {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -1304,11 +1365,11 @@ onUnmounted(() => {
 
 .filter-search-input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 28px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
@@ -1344,7 +1405,7 @@ onUnmounted(() => {
 }
 
 .filter-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1355,7 +1416,7 @@ onUnmounted(() => {
   padding: 0 28px 0 10px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -1378,7 +1439,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1405,7 +1466,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1415,7 +1476,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1424,7 +1485,7 @@ onUnmounted(() => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .col-checkbox {
@@ -1448,19 +1509,19 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .tertiary-plain-text {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1481,7 +1542,7 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1555,7 +1616,7 @@ onUnmounted(() => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1607,14 +1668,14 @@ onUnmounted(() => {
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1632,7 +1693,7 @@ onUnmounted(() => {
 }
 
 .modal-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -1676,7 +1737,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .info-pill-label {
@@ -1690,7 +1751,7 @@ onUnmounted(() => {
 }
 
 .roster-mandate-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin: 0;
@@ -1713,7 +1774,7 @@ onUnmounted(() => {
 }
 
 .roster-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1728,7 +1789,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 6px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1755,7 +1816,7 @@ onUnmounted(() => {
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1765,7 +1826,7 @@ onUnmounted(() => {
   height: 36px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1781,19 +1842,19 @@ onUnmounted(() => {
 }
 
 .member-emp-name {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .member-emp-code {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
 
 .member-role-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1803,7 +1864,7 @@ onUnmounted(() => {
 }
 
 .child-tertiary-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1811,7 +1872,7 @@ onUnmounted(() => {
   padding: 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .child-actions-group {

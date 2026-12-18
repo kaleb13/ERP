@@ -5,15 +5,16 @@ import {
   FileText,
   Users,
   UserCheck,
-  ClipboardCheck,
-  X
+  ClipboardCheck
 } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -194,6 +195,27 @@ function createDefaultActionRow(): ReviewActionDraftRow {
 const participantRows = ref<ParticipantDraftRow[]>([createDefaultParticipantRow()]);
 const employeeRows = ref<EmployeeReviewDraftRow[]>([createDefaultEmployeeRow()]);
 const actionRows = ref<ReviewActionDraftRow[]>([createDefaultActionRow()]);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    participantRows: participantRows.value,
+    employeeRows: employeeRows.value,
+    actionRows: actionRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    participantRows.value = snap.participantRows;
+    employeeRows.value = snap.employeeRows;
+    actionRows.value = snap.actionRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 // ─── Select Options (Strictly 2-Word `Select [Noun]` Placeholders) ────────────
 
@@ -621,6 +643,7 @@ watch(
           : [createDefaultActionRow()];
 
       isSaved.value = true;
+      captureBaseline();
     } else {
       isSaved.value = false;
     }
@@ -889,7 +912,7 @@ function handleSave() {
 
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Performance review updated.' : 'Performance review scheduled.');
-  router.push(`/pms/reviews/${savedId}`);
+  router.push('/pms/reviews');
 }
 </script>
 
@@ -904,10 +927,12 @@ function handleSave() {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
@@ -1085,19 +1110,19 @@ function handleSave() {
       </section>
 
       <!-- Optional Minutes Narratives (Collapsed by Default, Zero #header-right text) -->
-      <BaseCollapsible title="Summary" :default-open="false" radius="md">
+      <BaseCollapsible title="Summary" :default-open="false" radius="lg">
         <FormRichText v-model="form.summary" placeholder="" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Strengths" :default-open="false" radius="md">
+      <BaseCollapsible title="Strengths" :default-open="false" radius="lg">
         <FormRichText v-model="form.strengths" placeholder="" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Gaps" :default-open="false" radius="md">
+      <BaseCollapsible title="Gaps" :default-open="false" radius="lg">
         <FormRichText v-model="form.gaps" placeholder="" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Directions" :default-open="false" radius="md">
+      <BaseCollapsible title="Directions" :default-open="false" radius="lg">
         <FormRichText v-model="form.directions" placeholder="" :max-length="5000" />
       </BaseCollapsible>
     </div>
@@ -1358,7 +1383,7 @@ function handleSave() {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1374,7 +1399,7 @@ function handleSave() {
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1397,7 +1422,7 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   line-height: 24px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
@@ -1405,7 +1430,7 @@ function handleSave() {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1421,12 +1446,12 @@ function handleSave() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

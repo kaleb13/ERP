@@ -6,8 +6,10 @@
   - Houses all secondary, configuration, or scope fields that should NOT clutter the primary scanning table columns.
   - Standard Header: Entity title + `(Row X)` in tertiary text (`#737373`), top-right close `X` button.
   - Standard Body: 2-column input grid (`gap: 20px`), clean white background, 24px padding.
-  - Standard Footer: 74px height, `#FAFAFA` canvas background, `#E5E5E5` subtle top border,
-    red destructive `Delete` button on bottom-left, row navigation (`↑`/`↓`), `Duplicate`, and `Insert Above/Below`.
+  - Standard Footer: Compact `--qmt-modal-footer-padding` (`12px 24px`, matching QuickCreateModal),
+    `#FAFAFA` canvas background, `#E5E5E5` subtle top border, QMT `<BaseButton size="sm">`
+    red destructive `Delete` button on bottom-left, row navigation (`↓`/`↑`), `Duplicate Row`,
+    and `Insert Above/Below` on bottom-right.
 
   WHEN NOT TO USE:
   - DO NOT create ad-hoc bespoke modal overlays for child lines.
@@ -15,8 +17,9 @@
   - DO NOT place `<BaseAlert>` banners, warning callouts, or computed metric/summary strips inside expanded row modals — keep expanded modals strictly focused on row form fields (use inline `:error` on inputs for row validation, and keep table-level alerts on the parent sub-table card).
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 import { X, ArrowDown, ArrowUp, Copy, Plus } from 'lucide-vue-next';
+import BaseButton from './BaseButton.vue';
 
 interface Props {
   /** Controls modal visibility. Supports v-model:show or :show */
@@ -139,79 +142,86 @@ watch(
             <slot />
           </div>
 
-          <!-- ─── FOOTER (Figma 6095:96395) ─── -->
+          <!-- ─── FOOTER (Aligned with QuickCreateModal BaseButton size="sm") ─── -->
           <div class="dynamic-modal-footer">
             <!-- Left: Red Destructive Delete Action -->
             <div class="footer-left">
-              <button
+              <BaseButton
                 v-if="canDelete"
-                type="button"
-                class="btn-error-delete"
+                variant="error"
+                size="sm"
                 @click="$emit('delete')"
               >
                 Delete
-              </button>
+              </BaseButton>
             </div>
 
             <!-- Right: Action Buttons Group (↓, ↑, Duplicate Row, Insert Above, Insert Below) -->
             <div class="footer-right">
-              <!-- Used to Navigate Down (Next Row) -->
-              <button
-                type="button"
-                class="btn-secondary-nav-arrow"
+              <BaseButton
+                variant="secondary-gray"
+                size="sm"
+                :iconOnly="true"
                 :disabled="!canNavigateDown"
                 title="Next Row (Down)"
+                aria-label="Next Row"
+                class="btn-nav-square"
                 @click="$emit('navigateDown')"
               >
-                <ArrowDown :size="20" />
-              </button>
+                <ArrowDown :size="15" />
+              </BaseButton>
 
-              <!-- Used to Navigate Up (Previous Row) -->
-              <button
-                type="button"
-                class="btn-secondary-nav-arrow"
+              <BaseButton
+                variant="secondary-gray"
+                size="sm"
+                :iconOnly="true"
                 :disabled="!canNavigateUp"
                 title="Previous Row (Up)"
+                aria-label="Previous Row"
+                class="btn-nav-square"
                 @click="$emit('navigateUp')"
               >
-                <ArrowUp :size="20" />
-              </button>
+                <ArrowUp :size="15" />
+              </BaseButton>
 
-              <!-- Duplicate Row -->
-              <button
+              <BaseButton
                 v-if="canDuplicate"
-                type="button"
-                class="btn-secondary-action"
+                variant="secondary-gray"
+                size="sm"
                 title="Duplicate Current Row"
                 @click="$emit('duplicate')"
               >
-                <Copy :size="18" />
-                <span>Duplicate Row</span>
-              </button>
+                <template #icon-left>
+                  <Copy :size="14" />
+                </template>
+                Duplicate Row
+              </BaseButton>
 
-              <!-- Insert Above -->
-              <button
+              <BaseButton
                 v-if="canInsertAbove"
-                type="button"
-                class="btn-secondary-action"
+                variant="secondary-gray"
+                size="sm"
                 title="Insert Blank Row Above"
                 @click="$emit('insertAbove')"
               >
-                <Plus :size="18" />
-                <span>Insert Above</span>
-              </button>
+                <template #icon-left>
+                  <Plus :size="14" />
+                </template>
+                Insert Above
+              </BaseButton>
 
-              <!-- Insert Below -->
-              <button
+              <BaseButton
                 v-if="canInsertBelow"
-                type="button"
-                class="btn-secondary-action"
+                variant="secondary-gray"
+                size="sm"
                 title="Insert Blank Row Below"
                 @click="$emit('insertBelow')"
               >
-                <Plus :size="18" />
-                <span>Insert Below</span>
-              </button>
+                <template #icon-left>
+                  <Plus :size="14" />
+                </template>
+                Insert Below
+              </BaseButton>
             </div>
           </div>
         </div>
@@ -278,17 +288,17 @@ watch(
 }
 
 .dynamic-modal-title-main {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  line-height: 28px;
+  line-height: var(--qmt-line-height-xl, 26px);
 }
 
 .dynamic-modal-title-row {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
-  line-height: 28px;
+  line-height: var(--qmt-line-height-xl, 26px);
 }
 
 .btn-modal-close {
@@ -319,100 +329,34 @@ watch(
   min-height: 0;
 }
 
-/* ─── Footer (Figma 6095:96395) ─── */
+/* ─── Footer (Compact Unified QMT Modal Footer — matches QuickCreateModal) ─── */
 .dynamic-modal-footer {
-  height: 74px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--alias-spacing-lg, 12px);
   flex-shrink: 0;
 }
 
 .footer-left {
   display: flex;
   align-items: center;
-}
-
-.btn-error-delete {
-  background-color: #fb2c36;
-  border: 1px solid #fb2c36;
-  color: #ffffff;
-  font-size: var(--qmt-font-size-md, 16px);
-  font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 2px 0 rgba(10, 13, 18, 0.05);
-  transition: background-color 0.15s, border-color 0.15s;
-  user-select: none;
-}
-
-.btn-error-delete:hover {
-  background-color: #dc2626;
-  border-color: #dc2626;
+  gap: 8px;
 }
 
 .footer-right {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.btn-secondary-nav-arrow {
-  width: 44px;
-  height: 44px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--alias-color-text-secondary, #404040);
-  cursor: pointer;
-  box-shadow: 0 1px 2px 0 rgba(10, 13, 18, 0.05);
-  transition: all 0.15s ease;
-  user-select: none;
-}
-
-.btn-secondary-nav-arrow:hover:not(:disabled) {
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  border-color: #bfbfbf;
-}
-
-.btn-secondary-nav-arrow:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-  background-color: var(--alias-color-background-primary, #fafafa);
-}
-
-.btn-secondary-action {
-  height: 44px;
-  padding: 0 18px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-md, 16px);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px 0 rgba(10, 13, 18, 0.05);
-  transition: all 0.15s ease;
-  white-space: nowrap;
-  user-select: none;
+  flex-wrap: wrap;
 }
 
-.btn-secondary-action:hover {
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  border-color: #bfbfbf;
+.btn-nav-square {
+  width: var(--qmt-button-sm-height, 32px);
+  height: var(--qmt-button-sm-height, 32px);
 }
 
 /* ─── Transition ─── */

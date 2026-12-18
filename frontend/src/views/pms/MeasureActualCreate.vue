@@ -8,11 +8,13 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { todayIso } from '../../utils/dateFormat';
 import { pmsEntitiesCatalog } from './performancePeriodData';
@@ -268,6 +270,7 @@ function hydrateForm() {
 
     isDraft.value = rec.data_state === 'provisional' || rec.data_state === 'missing';
     isSaved.value = true;
+    captureBaseline();
   } else {
     form.entity_id = '';
     form.scorecard_id = '';
@@ -292,6 +295,24 @@ function hydrateForm() {
     isHydrating.value = false;
   });
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    signoffRows: signoffRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    signoffRows.value = snap.signoffRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(errors).forEach((k) => delete errors[k]);
+  }
+});
 
 onMounted(() => hydrateForm());
 watch(editId, () => hydrateForm());
@@ -509,7 +530,7 @@ function saveActual(asDraft: boolean) {
   });
 
   toast.success(asDraft ? 'Draft saved.' : 'Measure actual saved.');
-  router.push(`/pms/measure-actuals/${savedId}`);
+  router.push('/pms/measure-actuals');
 }
 
 const headerMenuItems = computed<DropdownMenuItem[]>(() => [
@@ -540,9 +561,12 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="saveActual(false)">
           {{ isEditMode ? 'Save' : 'Submit' }}
@@ -672,7 +696,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model:open="commentaryOpen"
         title="Commentary"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText v-model="form.commentary" placeholder="" :max-length="5000" />
       </BaseCollapsible>
@@ -681,7 +705,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model:open="problemsOpen"
         title="Problems"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText v-model="form.problems" placeholder="" :max-length="5000" />
       </BaseCollapsible>
@@ -690,7 +714,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model:open="solutionsOpen"
         title="Solutions"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText v-model="form.solutions" placeholder="" :max-length="5000" />
       </BaseCollapsible>
@@ -783,7 +807,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
 }
 
@@ -796,7 +820,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -819,7 +843,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -827,7 +851,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -843,12 +867,12 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

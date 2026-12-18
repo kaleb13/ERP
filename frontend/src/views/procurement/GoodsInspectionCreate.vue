@@ -2,7 +2,6 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X,
   FileText,
   ClipboardCheck,
   ListChecks,
@@ -10,6 +9,7 @@ import {
   MoreVertical,
   Save
 } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -19,6 +19,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
@@ -113,14 +114,14 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Select Options ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const grnOptions = computed(() => [
   ...(isGrnLockedFromLink.value || isEditMode.value
     ? []
     : [{ value: '', label: 'Select Receipt' }]),
   ...inspectableGrns.value.map((g) => ({
     value: String(g.id),
-    label: `${g.receipt_number} — ${g.supplier_name} (${g.purchase_order_number})`
+    label: `${g.receipt_number} â€” ${g.supplier_name} (${g.purchase_order_number})`
   }))
 ]);
 
@@ -188,7 +189,7 @@ const attendeeEmployeeOptions = computed(() => [
 
 const supplierOptions = computed(() => getSupplierSelectOptions());
 
-// ─── Form State (1:1 procurement-v4.sql GoodsInspection; zero phantom booleans) ───
+// â”€â”€â”€ Form State (1:1 procurement-v4.sql GoodsInspection; zero phantom booleans) â”€â”€â”€
 const createDefaultForm = () => {
   if (existingInspection.value) {
     const rec = existingInspection.value;
@@ -277,7 +278,7 @@ const resolvedRecordingOfficerName = computed(() => {
   return emp?.name || 'Meseret Tadesse';
 });
 
-// ─── Typed Child Draft Rows (Lines, Readings, Committee Attendance) ───────────
+// â”€â”€â”€ Typed Child Draft Rows (Lines, Readings, Committee Attendance) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface DispositionDraft {
   id: number;
   goods_receipt_line_id: number;
@@ -348,9 +349,9 @@ const formatSpecBounds = (
   const hasMin = minVal !== null && minVal !== undefined;
   const hasMax = maxVal !== null && maxVal !== undefined;
   const suffix = unit ? ` ${unit}` : '';
-  if (hasMin && hasMax) return `${minVal} – ${maxVal}${suffix}`;
-  if (hasMin) return `≥ ${minVal}${suffix}`;
-  if (hasMax) return `≤ ${maxVal}${suffix}`;
+  if (hasMin && hasMax) return `${minVal} â€“ ${maxVal}${suffix}`;
+  if (hasMin) return `â‰¥ ${minVal}${suffix}`;
+  if (hasMax) return `â‰¤ ${maxVal}${suffix}`;
   return '';
 };
 
@@ -436,7 +437,7 @@ const computeSuggestedOverallResult = (
   return 'passed';
 };
 
-// ─── Hydration Builders ───────────────────────────────────────────────────────
+// â”€â”€â”€ Hydration Builders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const buildDispositionLinesFromGrn = (grnIdStr: string): DispositionDraft[] => {
   if (!grnIdStr) return [];
   const src = goodsReceiptsStore.value.find((g) => String(g.id) === grnIdStr);
@@ -733,18 +734,18 @@ const attendanceRows = ref<AttendanceDraft[]>(createInitialAttendanceRows());
 const inspectionLineOptions = computed(() =>
   dispositionRows.value.map((d, idx) => ({
     value: String(d.id),
-    label: `Line #${idx + 1} — ${d.item_description || `GRN Line #${d.goods_receipt_line_id}`}`
+    label: `Line #${idx + 1} â€” ${d.item_description || `GRN Line #${d.goods_receipt_line_id}`}`
   }))
 );
 
 const checklistItemOptions = computed(() =>
   (selectedChecklist.value?.items || []).map((item) => ({
     value: String(item.id),
-    label: `${item.item_code} — ${item.description}`
+    label: `${item.item_code} â€” ${item.description}`
   }))
 );
 
-// ─── Conditional Flags & Live Quality Rules ──────────────────────────────────
+// â”€â”€â”€ Conditional Flags & Live Quality Rules â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const isSamplingType = computed(() => form.value.inspection_type === 'sampling');
 const requiresExternalCert = computed(
   () => form.value.inspection_type === 'third_party' || form.value.inspection_type === 'lab_test'
@@ -827,7 +828,7 @@ const getReadingRangeError = (row: Partial<ReadingDraft>): string => {
   if (!checkReadingInRange(row)) {
     const bounds = formatSpecBounds(row.min_value, row.max_value, row.measurement_unit);
     return bounds
-      ? `Out of spec range (${bounds}) — auto-evaluated to Failed.`
+      ? `Out of spec range (${bounds}) â€” auto-evaluated to Failed.`
       : 'Measured reading is outside specification limits.';
   }
   return '';
@@ -843,7 +844,7 @@ const getLineQtyError = (row: Partial<DispositionDraft>): string => {
   return '';
 };
 
-// ─── Cascading Handlers ──────────────────────────────────────────────────────
+// â”€â”€â”€ Cascading Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 watch(
   () => form.value.inspection_type,
   (nextType) => {
@@ -948,7 +949,7 @@ const handleCommitteeChange = (val: string | number | (string | number)[] | null
   attendanceRows.value = built.length > 0 ? built : [makeNewAttendanceRow()];
 };
 
-// ─── Deep Reactive Sync Watchers for Child Rows ──────────────────────────────
+// â”€â”€â”€ Deep Reactive Sync Watchers for Child Rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 watch(
   checklistRows,
   (rows) => {
@@ -1095,7 +1096,7 @@ watch(
   { deep: true }
 );
 
-// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
+// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type TabId = 'parameters' | 'testing' | 'disposition' | 'attendance';
 const activeTab = ref<TabId>('parameters');
 
@@ -1106,6 +1107,31 @@ const tabOptions = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'attendance', label: 'Committee Roster', icon: Users, count: attendanceRows.value.length }
 ]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    checklistRows: checklistRows.value,
+    dispositionRows: dispositionRows.value,
+    attendanceRows: attendanceRows.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    checklistRows.value = snap.checklistRows;
+    dispositionRows.value = snap.dispositionRows;
+    attendanceRows.value = snap.attendanceRows;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   [form, checklistRows, dispositionRows, attendanceRows, uploadedFiles],
   () => {
@@ -1114,7 +1140,7 @@ watch(
   { deep: true }
 );
 
-// ─── DynamicSubTable Scanning Columns (4–5 Core Columns + Full Expand Modal) ───
+// â”€â”€â”€ DynamicSubTable Scanning Columns (4â€“5 Core Columns + Full Expand Modal) â”€â”€â”€
 const checklistColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'goods_inspection_line_id',
@@ -1215,7 +1241,7 @@ const attendanceColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
-// ─── Save / Draft / Clear ────────────────────────────────────────────────────
+// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -1555,7 +1581,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         ? `Saved ${rec.inspection_number} as Draft.`
         : `Submitted ${rec.inspection_number} for QA approval.`
     );
-    router.push(`/procurement/inspections/${rec.id}`);
+    router.push('/procurement/inspections');
     return;
   }
 
@@ -1646,7 +1672,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
       ? `Saved ${newInspection.inspection_number} as Draft.`
       : `Created ${newInspection.inspection_number} and submitted for QA approval.`
   );
-  router.push(`/procurement/inspections/${newInspection.id}`);
+  router.push('/procurement/inspections');
 };
 </script>
 
@@ -1673,10 +1699,13 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedInspection"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton
           variant="primary"
           size="md"
@@ -1734,12 +1763,12 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             @update:model-value="handleSourceGrnChange"
           />
           <FormInput
-            :model-value="form.supplier_name || '—'"
+            :model-value="form.supplier_name || 'â€”'"
             label="Supplier"
             disabled
           />
           <FormInput
-            :model-value="form.purchase_order_number || '—'"
+            :model-value="form.purchase_order_number || 'â€”'"
             label="Purchase Order"
             disabled
           />
@@ -1857,7 +1886,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="isExternalCertOpen"
         title="Third-Party Certificate Details"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <div class="form-grid-3">
           <FormInput
@@ -1878,7 +1907,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="isConditionalOpen"
         title="Conditional Acceptance Terms"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.conditional_note"
@@ -1893,7 +1922,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="isSummaryOpen"
         title="Inspection Summary Notes"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.summary_note"
@@ -1907,7 +1936,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="isDocsOpen"
         title="Supporting Documents"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormFileUpload
           v-model="uploadedFiles"
@@ -1961,12 +1990,12 @@ const persistInspection = (targetStatus: InspectionStatus) => {
               :teleport="true"
             />
             <FormInput
-              :model-value="(row as ReadingDraft).checklist_item_code || '—'"
+              :model-value="(row as ReadingDraft).checklist_item_code || 'â€”'"
               label="Item Code"
               disabled
             />
             <FormInput
-              :model-value="(row as ReadingDraft).inspection_method || '—'"
+              :model-value="(row as ReadingDraft).inspection_method || 'â€”'"
               label="Inspection Method"
               disabled
             />
@@ -2232,7 +2261,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -2272,13 +2301,13 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2291,14 +2320,14 @@ const persistInspection = (targetStatus: InspectionStatus) => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

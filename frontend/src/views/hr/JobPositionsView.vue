@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, ArrowDown, ArrowUp,
@@ -500,6 +500,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeActionMenu);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredJobPositions.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedJobPositions = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredJobPositions.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -515,7 +525,7 @@ onUnmounted(() => {
         title="Job Positions & Structural Seats"
         subtitle="Manage approved establishment seats (JobPosition), organizational placements, seniority levels, authorized headcounts, reporting lines, and surety requirements."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search Name..."
+        searchPlaceholder="Search job position..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="activeFilterCount"
@@ -525,6 +535,10 @@ onUnmounted(() => {
         :showColumns="true"
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredJobPositions.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Primary Action -->
         <template #actions>
@@ -541,21 +555,29 @@ onUnmounted(() => {
               label="Organization Unit"
               v-model="filterUnit"
               :options="['All', 'Human Resources', 'Finance & Corporate Services Division', 'General Accounting & Audit', 'Commercial Sales & Front Office', 'Procurement & Logistics Department']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Pay Grade"
               v-model="filterGrade"
               :options="['All', 'Grade C2', 'Grade B2', 'Grade A3']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Key Position"
               v-model="filterKeyPos"
               :options="['All', 'Yes', 'No']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Record State"
               v-model="filterState"
               :options="['All', 'Active', 'Inactive']"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -573,6 +595,7 @@ onUnmounted(() => {
                   aria-label="Select All" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <!-- Name Column (Secondary color) with Code as sub-text in tertiary color -->
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'title_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
@@ -600,7 +623,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr 
-              v-for="item in filteredJobPositions" 
+              v-for="(item, _rowIdx) in paginatedJobPositions" 
               :key="item.id"
               class="erp-row cursor-pointer"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -614,6 +637,7 @@ onUnmounted(() => {
                   @change="toggleRowSelection(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Rule 4 & 5: Name is Secondary Color (#404040), Code is Tertiary subtext (#737373) -->
               <td v-if="isColumnVisible('name')" class="col-name">
@@ -706,7 +730,7 @@ onUnmounted(() => {
             </tr>
 
             <tr v-if="filteredJobPositions.length === 0">
-              <td colspan="9" class="table-empty-row">
+              <td colspan="10" class="table-empty-row">
                 <div class="empty-state-box">
                   <p class="empty-title">No Job Positions Found</p>
                   <p class="empty-subtitle">Adjust your filter options or create a new structural position seat.</p>
@@ -933,7 +957,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -962,7 +986,7 @@ onUnmounted(() => {
   height: 34px;
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -995,12 +1019,12 @@ onUnmounted(() => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   vertical-align: middle;
 }
 
@@ -1031,20 +1055,20 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary Color for primary entity name */
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for code subtext */
 }
 
 /* Tertiary text color for all subsequent columns */
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action 3-dots Menu */
@@ -1100,7 +1124,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
@@ -1131,13 +1155,13 @@ onUnmounted(() => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1187,7 +1211,7 @@ onUnmounted(() => {
 }
 
 .modal-title {
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
@@ -1197,7 +1221,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1246,12 +1270,12 @@ onUnmounted(() => {
 }
 
 .overview-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .overview-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1272,13 +1296,13 @@ onUnmounted(() => {
 }
 
 .req-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .req-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -1293,7 +1317,7 @@ onUnmounted(() => {
 
 .req-table th {
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1303,19 +1327,19 @@ onUnmounted(() => {
 
 .req-table td {
   padding: 10px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .req-type {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: capitalize;
 }
 
 .mand-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1334,12 +1358,12 @@ onUnmounted(() => {
 }
 
 .desc-main {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .catalogue-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
   background-color: var(--alias-color-background-info-surface, #f0f9ff);
   border-radius: 4px;
@@ -1357,13 +1381,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .footer-hint {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1376,7 +1400,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }

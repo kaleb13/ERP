@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   importShipmentsStore,
@@ -260,6 +261,20 @@ function buildInitialForm() {
 const form = ref(buildInitialForm());
 const errors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   form,
   () => {
@@ -284,7 +299,7 @@ const totalChargesEtb = computed(() =>
   form.value.charges.reduce((sum, r) => sum + computeRowBaseAmount(r), 0)
 );
 
-// ─── DynamicSubTable Columns (3–5 Core Scanning Columns) ────────────────────
+// â”€â”€â”€ DynamicSubTable Columns (3â€“5 Core Scanning Columns) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const orderColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'purchase_order_id',
@@ -666,7 +681,7 @@ function handleSave() {
 
   isSaved.value = true;
   isDraftState.value = payload.status === 'planned';
-  router.push(`/procurement/import-shipments/${payload.id}`);
+  router.push('/procurement/import-shipments');
 }
 </script>
 
@@ -680,10 +695,12 @@ function handleSave() {
         </template>
       </AppBreadcrumb>
       <div class="top-bar-actions">
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="sm" @click="handleClearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="handleClearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
@@ -821,7 +838,7 @@ function handleSave() {
       </div>
 
       <!-- Optional Secondary Sections (Collapsed by Default) -->
-      <BaseCollapsible title="Cargo Measurements & Containers" :default-open="false" radius="md">
+      <BaseCollapsible title="Cargo Measurements & Containers" :default-open="false" radius="lg">
         <div class="form-grid-3">
           <FormInput
             v-model="form.container_numbers_text"
@@ -834,7 +851,7 @@ function handleSave() {
         </div>
       </BaseCollapsible>
 
-      <BaseCollapsible title="Logistics Partners & Marine Insurance" :default-open="false" radius="md">
+      <BaseCollapsible title="Logistics Partners & Marine Insurance" :default-open="false" radius="lg">
         <div class="form-grid-3">
           <FormSelect
             v-model="form.clearing_agent_supplier_id"
@@ -876,7 +893,7 @@ function handleSave() {
         </div>
       </BaseCollapsible>
 
-      <BaseCollapsible title="Shipment Notes & Corridor Instructions" :default-open="false" radius="md">
+      <BaseCollapsible title="Shipment Notes & Corridor Instructions" :default-open="false" radius="lg">
         <FormRichText v-model="form.notes" placeholder="" :max-length="5000" />
       </BaseCollapsible>
     </div>
@@ -1187,7 +1204,7 @@ function handleSave() {
 .subtable-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1210,14 +1227,14 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1233,13 +1250,13 @@ function handleSave() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1272,7 +1289,7 @@ function handleSave() {
   display: inline-flex;
   align-items: center;
   padding: 0 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

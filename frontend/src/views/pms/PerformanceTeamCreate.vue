@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Building2, Users, X } from 'lucide-vue-next';
+import { Building2, Users } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { todayIso } from '../../utils/dateFormat';
 import {
@@ -84,6 +86,23 @@ function createDefaultMemberRow(): MemberDraftRow {
 
 const memberRows = ref<MemberDraftRow[]>([createDefaultMemberRow()]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    memberRows: memberRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    memberRows.value = snap.memberRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
+
 function hydrateForEdit() {
   if (!isEditMode.value || !existingTeam.value) {
     isSaved.value = false;
@@ -112,6 +131,7 @@ function hydrateForEdit() {
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
+  captureBaseline();
   setTimeout(() => {
     isHydrating.value = false;
   }, 0);
@@ -365,7 +385,7 @@ function handleSave() {
   syncPmsTeamsCatalog();
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Performance team updated.' : 'Performance team created.');
-  router.push(`/pms/teams/${savedTeamId}`);
+  router.push('/pms/teams');
 }
 </script>
 
@@ -379,10 +399,12 @@ function handleSave() {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -552,7 +574,7 @@ function handleSave() {
 .subtable-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -593,7 +615,7 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -602,7 +624,7 @@ function handleSave() {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -619,13 +641,13 @@ function handleSave() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

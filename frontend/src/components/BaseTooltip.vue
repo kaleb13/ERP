@@ -204,16 +204,16 @@ onBeforeUnmount(() => {
 }
 
 .qmt-tooltip-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-sm, 18px);
   white-space: normal;
 }
 
 .qmt-tooltip-supporting {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-xs, 16px);
   margin: 0;
   white-space: normal;
 }

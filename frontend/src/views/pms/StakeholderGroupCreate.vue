@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Globe, Users, X } from 'lucide-vue-next';
+import { Globe, Users } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { todayIso } from '../../utils/dateFormat';
 import {
@@ -88,6 +90,23 @@ function createDefaultMemberRow(): MemberDraftRow {
 
 const memberRows = ref<MemberDraftRow[]>([createDefaultMemberRow()]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    memberRows: memberRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    memberRows.value = snap.memberRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
+
 function stripRichHtml(html: string): string {
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -124,6 +143,7 @@ function hydrateForEdit() {
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
+  captureBaseline();
   setTimeout(() => {
     isHydrating.value = false;
   }, 0);
@@ -384,7 +404,7 @@ function handleSave() {
   syncStakeholderReviewCatalogs();
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Stakeholder group updated.' : 'Stakeholder group created.');
-  router.push(`/pms/stakeholder-groups/${savedGroupId}`);
+  router.push('/pms/stakeholder-groups');
 }
 </script>
 
@@ -398,10 +418,12 @@ function handleSave() {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -472,7 +494,7 @@ function handleSave() {
         </div>
       </section>
 
-      <BaseCollapsible title="Mandate" :default-open="false" radius="md">
+      <BaseCollapsible title="Mandate" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.description"
           placeholder=""
@@ -589,7 +611,7 @@ function handleSave() {
 .subtable-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -630,7 +652,7 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -639,7 +661,7 @@ function handleSave() {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -656,13 +678,13 @@ function handleSave() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

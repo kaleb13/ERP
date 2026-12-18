@@ -8,16 +8,17 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { entityOptions } from './purchaseRequisitionData';
 import {
@@ -129,6 +130,23 @@ const bandRows = ref<BandRowDraft[]>(buildInitialRows());
 const isSaved = ref(isEditMode.value);
 const errors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({
+    scopeForm: scopeForm.value,
+    bandRows: bandRows.value
+  }),
+  restoreState: (snap) => {
+    scopeForm.value = snap.scopeForm;
+    bandRows.value = snap.bandRows;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
+
 watch([scopeForm, bandRows], () => {
   isSaved.value = false;
 }, { deep: true });
@@ -182,7 +200,7 @@ const coverageCheck = computed<{ valid: boolean; status: 'success' | 'warning' |
         status: 'error',
         badge: 'Invalid Range',
         title: 'Invalid Score Range',
-        description: `${getScorecardGradeLabel(r.grade_lookup_value_id)} must have 0 ≤ Minimum Score < Maximum Score ≤ 100.`
+        description: `${getScorecardGradeLabel(r.grade_lookup_value_id)} must have 0 â‰¤ Minimum Score < Maximum Score â‰¤ 100.`
       };
     }
   }
@@ -375,10 +393,12 @@ const handleSave = () => {
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -512,7 +532,7 @@ const handleSave = () => {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -522,7 +542,7 @@ const handleSave = () => {
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -545,14 +565,14 @@ const handleSave = () => {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -568,13 +588,13 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;

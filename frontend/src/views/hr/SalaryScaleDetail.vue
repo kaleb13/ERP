@@ -614,7 +614,7 @@ const tabs = computed(() => [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -675,7 +675,7 @@ const tabs = computed(() => [
 }
 
 .entity-title {
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -685,7 +685,7 @@ const tabs = computed(() => [
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -704,7 +704,7 @@ const tabs = computed(() => [
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -749,27 +749,27 @@ const tabs = computed(() => [
 }
 
 .metric-top-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0;
 }
 
 .metric-main-val {
-  font-size: 24px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 6px 0 4px;
 }
 
 .val-currency {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .metric-sub-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -781,7 +781,7 @@ const tabs = computed(() => [
 }
 
 .info-narrative-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.6;
   margin: 0;
@@ -817,14 +817,14 @@ const tabs = computed(() => [
 }
 
 .matrix-sheet-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .matrix-sheet-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -836,7 +836,7 @@ const tabs = computed(() => [
   background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-radius: 9999px;
   white-space: nowrap;
@@ -859,7 +859,7 @@ const tabs = computed(() => [
   padding: 10px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-align: left;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -868,7 +868,7 @@ const tabs = computed(() => [
 .compensation-matrix-table td {
   height: 48px;
   padding: 10px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -892,7 +892,7 @@ const tabs = computed(() => [
   border: none;
   background: transparent;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
@@ -944,26 +944,26 @@ const tabs = computed(() => [
   padding: 2px 9px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
 }
 
 .spec-level-tag {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .spec-grade-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px;
 }
 
 .spec-grade-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0 0 16px;
@@ -985,14 +985,14 @@ const tabs = computed(() => [
 }
 
 .guardrail-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0;
 }
 
 .guardrail-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1036,14 +1036,14 @@ const tabs = computed(() => [
 }
 
 .modal-dialog-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .modal-dialog-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
   display: block;
@@ -1093,14 +1093,14 @@ const tabs = computed(() => [
 }
 
 .summary-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
   letter-spacing: 0;
 }
 
 .summary-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1111,13 +1111,13 @@ const tabs = computed(() => [
 }
 
 .desc-card-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .desc-card-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1130,7 +1130,7 @@ const tabs = computed(() => [
 }
 
 .steps-block-header {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1148,7 +1148,7 @@ const tabs = computed(() => [
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: #555555;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1157,7 +1157,7 @@ const tabs = computed(() => [
 .view-steps-table td {
   height: 36px;
   padding: 6px 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -1167,7 +1167,8 @@ const tabs = computed(() => [
 }
 
 .modal-dialog-footer {
-  padding: 12px 24px 16px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: flex-end;
@@ -1183,7 +1184,7 @@ const tabs = computed(() => [
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;

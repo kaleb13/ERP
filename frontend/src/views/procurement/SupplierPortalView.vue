@@ -649,12 +649,15 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
             label="Portal Status"
             :options="attentionFilterOptions"
             placeholder="All Suppliers"
+            clearable
+            clear-value="all"
           />
           <FormSelect
             v-model="filterOrigin"
             label="Supplier Origin"
             :options="originFilterOptions"
             placeholder="All Origins"
+            clearable
           />
         </div>
         <div class="filter-panel-footer">
@@ -667,14 +670,17 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('supplier')" class="th-lead th-sortable" @click="toggleColumnSort('legal_name')">
-              <div class="th-lead-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllPageSelected"
                   :indeterminate="isPartiallySelected"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('supplier')" class="th-lead th-sortable" @click="toggleColumnSort('legal_name')">
+              <div class="th-lead-content">
+
                 <span class="th-sort-btn">
                   Supplier
                   <ArrowUp
@@ -760,18 +766,21 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
         </thead>
         <tbody>
           <tr
-            v-for="item in paginatedSummaries"
+            v-for="(item, _rowIdx) in paginatedSummaries"
             :key="item.supplier.id"
             class="erp-row"
             @click="openSupplierPortal(item)"
           >
-            <td v-if="isColVisible('supplier')" class="td-lead">
-              <div class="table-supplier-cell">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(item.supplier.id)"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectRow(item.supplier.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('supplier')" class="td-lead">
+              <div class="table-supplier-cell">
+
                 <BaseAvatar
                   :src="item.supplier.logo_url"
                   :name="item.supplier.legal_name"
@@ -837,7 +846,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
             </td>
           </tr>
           <tr v-if="paginatedSummaries.length === 0">
-            <td :colspan="tableColumns.filter((c) => c.visible !== false).length" class="td-empty">
+            <td :colspan="tableColumns.filter((c) => c.visible !== false).length + 2" class="td-empty">
               No supplier portal accounts match your current search or filter.
             </td>
           </tr>
@@ -900,14 +909,14 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .page-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -947,7 +956,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
   padding: 0 14px 0 36px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
@@ -1024,7 +1033,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
 .card-supplier-name {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -1033,7 +1042,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 }
 
 .card-supplier-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -1058,7 +1067,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
@@ -1074,7 +1083,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 }
 
 .signal-secondary {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 15px;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1107,7 +1116,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
 .card-summary-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   line-height: 19px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1131,7 +1140,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 }
 
 .card-footer-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
@@ -1154,14 +1163,14 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
 .empty-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1190,7 +1199,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
@@ -1240,7 +1249,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
 .erp-row td {
   padding: 0 16px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
   white-space: nowrap;
@@ -1270,30 +1279,30 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 }
 
 .table-supplier-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-supplier-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-single {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-muted {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-empty {
   padding: 36px 24px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

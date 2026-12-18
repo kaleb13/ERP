@@ -1,4 +1,14 @@
 import type { BadgeColor } from '../components/BaseBadge.vue';
+import { purchaseRequisitionsStore } from '../views/procurement/purchaseRequisitionData';
+import { procurementPlansStore } from '../views/procurement/procurementPlanData';
+import { rfqsStore } from '../views/procurement/sourcingData';
+import { purchaseOrdersStore } from '../views/procurement/purchaseOrderData';
+import { suppliersStore } from '../views/procurement/supplierData';
+import { scorecardsStore } from '../views/pms/scorecardData';
+import { staffList } from '../views/hr/leaveEncashmentData';
+import { allocationsData } from '../views/hr/leaveAllocationData';
+import { overtimeRequestsData } from '../views/hr/overtimeData';
+import { separationsData } from '../views/hr/separationData';
 
 export type SearchModuleId =
   | 'platform'
@@ -9,6 +19,14 @@ export type SearchModuleId =
   | 'pms'
   | 'suite';
 
+export type SearchCommandId =
+  | 'set-theme-dark'
+  | 'set-theme-light'
+  | 'set-theme-system'
+  | 'toggle-calendar'
+  | 'toggle-locale'
+  | 'toggle-sidebar';
+
 export interface GlobalSearchItem {
   id: string;
   label: string;
@@ -16,9 +34,12 @@ export interface GlobalSearchItem {
   moduleId: SearchModuleId;
   section: string;
   to: string;
-  kind: 'module' | 'page' | 'create';
+  kind: 'module' | 'page' | 'create' | 'command' | 'record' | 'draft';
   subscribed: boolean;
   keywords?: string;
+  commandId?: SearchCommandId;
+  recordCode?: string;
+  draftId?: string;
 }
 
 export const MODULE_BADGE_COLORS: Record<SearchModuleId, BadgeColor> = {
@@ -1538,15 +1559,15 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
   },
   // ── Unsubscribed Suite Modules (discoverable across global search) ──────────
   {
-    id: 'suite-buying',
-    label: 'Buying',
-    module: 'Buying',
+    id: 'suite-accounting',
+    label: 'Accounting',
+    module: 'Accounting',
     moduleId: 'suite',
     section: 'Not Subscribed',
     to: '/',
     kind: 'module',
     subscribed: false,
-    keywords: 'purchase orders supplier bills'
+    keywords: 'general ledger chart of accounts journals payables receivables'
   },
   {
     id: 'suite-system',
@@ -1571,6 +1592,324 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     keywords: 'preferences parameters notifications'
   }
 ];
+
+export const QUICK_COMMANDS: GlobalSearchItem[] = [
+  {
+    id: 'cmd-create-pr',
+    label: 'Create Purchase Requisition',
+    module: 'Command',
+    moduleId: 'procurement',
+    section: 'Quick Action',
+    to: '/procurement/requisitions/create',
+    kind: 'command',
+    subscribed: true,
+    keywords: 'new pr purchase request requisition'
+  },
+  {
+    id: 'cmd-create-leave',
+    label: 'Create Leave Request',
+    module: 'Command',
+    moduleId: 'hr',
+    section: 'Quick Action',
+    to: '/hr/leave-requests/create',
+    kind: 'command',
+    subscribed: true,
+    keywords: 'new leave request vacation holiday'
+  },
+  {
+    id: 'cmd-theme-dark',
+    label: 'Switch to Dark Mode',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Appearance',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'set-theme-dark',
+    subscribed: true,
+    keywords: 'theme dark mode night appearance'
+  },
+  {
+    id: 'cmd-theme-light',
+    label: 'Switch to Light Mode',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Appearance',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'set-theme-light',
+    subscribed: true,
+    keywords: 'theme light mode day appearance'
+  },
+  {
+    id: 'cmd-theme-auto',
+    label: 'Theme: Automatic (System)',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Appearance',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'set-theme-system',
+    subscribed: true,
+    keywords: 'theme automatic auto system os appearance'
+  },
+  {
+    id: 'cmd-toggle-calendar',
+    label: 'Switch Calendar (GC / EC)',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Workspace',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'toggle-calendar',
+    subscribed: true,
+    keywords: 'calendar gregorian ethiopian gc ec date'
+  },
+  {
+    id: 'cmd-toggle-locale',
+    label: 'Switch Language (English / አማርኛ)',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Workspace',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'toggle-locale',
+    subscribed: true,
+    keywords: 'language amharic english locale globe'
+  },
+  {
+    id: 'cmd-switch-branch',
+    label: 'Manage Entities & Branches',
+    module: 'Command',
+    moduleId: 'company-setup',
+    section: 'Workspace',
+    to: '/company-setup/entities',
+    kind: 'command',
+    subscribed: true,
+    keywords: 'switch branch entity company outlet store location'
+  },
+  {
+    id: 'cmd-toggle-sidebar',
+    label: 'Toggle Sidebar',
+    module: 'Command',
+    moduleId: 'platform',
+    section: 'Workspace',
+    to: '#cmd',
+    kind: 'command',
+    commandId: 'toggle-sidebar',
+    subscribed: true,
+    keywords: 'collapse expand sidebar navigation'
+  }
+];
+
+function getLiveRecordItems(): GlobalSearchItem[] {
+  const items: GlobalSearchItem[] = [];
+
+  for (const pr of purchaseRequisitionsStore.value) {
+    items.push({
+      id: `rec-pr-${pr.id}`,
+      recordCode: pr.requisition_number,
+      label: pr.title,
+      module: 'Procurement',
+      moduleId: 'procurement',
+      section: `${pr.requisition_number} · Purchase Requisition`,
+      to: `/procurement/requisitions/${pr.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${pr.requisition_number} ${pr.title} ${pr.justification || ''}`
+    });
+  }
+
+  for (const plan of procurementPlansStore.value) {
+    items.push({
+      id: `rec-plan-${plan.id}`,
+      recordCode: plan.plan_number,
+      label: plan.name,
+      module: 'Procurement',
+      moduleId: 'procurement',
+      section: `${plan.plan_number} · Annual Plan`,
+      to: `/procurement/plans/${plan.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${plan.plan_number} ${plan.name}`
+    });
+  }
+
+  for (const rfq of rfqsStore.value) {
+    items.push({
+      id: `rec-rfq-${rfq.id}`,
+      recordCode: rfq.rfq_number,
+      label: rfq.title,
+      module: 'Procurement',
+      moduleId: 'procurement',
+      section: `${rfq.rfq_number} · RFQ / Tender`,
+      to: `/procurement/rfqs/${rfq.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${rfq.rfq_number} ${rfq.title}`
+    });
+  }
+
+  for (const po of purchaseOrdersStore.value) {
+    items.push({
+      id: `rec-po-${po.id}`,
+      recordCode: po.order_number,
+      label: `${po.supplier_name} Order`,
+      module: 'Procurement',
+      moduleId: 'procurement',
+      section: `${po.order_number} · Purchase Order`,
+      to: `/procurement/orders/${po.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${po.order_number} ${po.supplier_name} ${po.supplier_code} ${po.entity_name || ''}`
+    });
+  }
+
+  for (const sup of suppliersStore.value) {
+    items.push({
+      id: `rec-sup-${sup.id}`,
+      recordCode: sup.code,
+      label: sup.trade_name || sup.legal_name,
+      module: 'Procurement',
+      moduleId: 'procurement',
+      section: `${sup.code} · Supplier`,
+      to: `/procurement/suppliers/${sup.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${sup.code} ${sup.trade_name} ${sup.legal_name} ${sup.tin}`
+    });
+  }
+
+  for (const sc of scorecardsStore.value) {
+    items.push({
+      id: `rec-sc-${sc.id}`,
+      recordCode: sc.code,
+      label: sc.name,
+      module: 'PMS',
+      moduleId: 'pms',
+      section: `${sc.code} · Scorecard`,
+      to: `/pms/scorecards/${sc.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${sc.code} ${sc.name}`
+    });
+  }
+
+  for (const emp of staffList) {
+    items.push({
+      id: `rec-emp-${emp.id}`,
+      recordCode: emp.code,
+      label: emp.name,
+      module: 'HR',
+      moduleId: 'hr',
+      section: `${emp.code} · ${emp.position}`,
+      to: '/hr/employees',
+      kind: 'record',
+      subscribed: true,
+      keywords: `${emp.code} ${emp.name} ${emp.position} ${emp.department} ${emp.entity_name}`
+    });
+  }
+
+  for (const alloc of allocationsData.value) {
+    items.push({
+      id: `rec-lal-${alloc.id}`,
+      recordCode: alloc.code,
+      label: `${alloc.employee_name} Leave Quota`,
+      module: 'HR',
+      moduleId: 'hr',
+      section: `${alloc.code} · Leave Allocation`,
+      to: `/hr/leave-allocations/${alloc.id}`,
+      kind: 'record',
+      subscribed: true,
+      keywords: `${alloc.code} ${alloc.employee_name} ${alloc.employee_code}`
+    });
+  }
+
+  for (const sep of separationsData.value) {
+    items.push({
+      id: `rec-sep-${sep.id}`,
+      recordCode: sep.code,
+      label: `${sep.employee_name} Separation`,
+      module: 'HR',
+      moduleId: 'hr',
+      section: `${sep.code} · Separation Case`,
+      to: '/hr/separations',
+      kind: 'record',
+      subscribed: true,
+      keywords: `${sep.code} ${sep.employee_name} ${sep.employee_code}`
+    });
+  }
+
+  for (const ot of overtimeRequestsData.value) {
+    items.push({
+      id: `rec-ot-${ot.id}`,
+      recordCode: ot.code,
+      label: `${ot.employee_name} Overtime`,
+      module: 'HR',
+      moduleId: 'hr',
+      section: `${ot.code} · Overtime Request`,
+      to: '/hr/overtime',
+      kind: 'record',
+      subscribed: true,
+      keywords: `${ot.code} ${ot.employee_name} ${ot.employee_code}`
+    });
+  }
+
+  return items;
+}
+
+export const findCatalogItemByPath = (path: string): GlobalSearchItem | undefined => {
+  const clean = path.split('?')[0];
+  return (
+    GLOBAL_SEARCH_CATALOG.find((item) => item.to === clean && item.kind !== 'create') ||
+    GLOBAL_SEARCH_CATALOG.find((item) => item.to === clean)
+  );
+};
+
+export const searchLiveRecords = (rawQuery: string, limit = 6): GlobalSearchItem[] => {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return [];
+  const scored: Array<{ item: GlobalSearchItem; score: number }> = [];
+
+  for (const item of getLiveRecordItems()) {
+    const code = (item.recordCode ?? '').toLowerCase();
+    const label = item.label.toLowerCase();
+    const keywords = (item.keywords ?? '').toLowerCase();
+
+    let score = 0;
+    if (code === q) score += 160;
+    else if (code.startsWith(q)) score += 130;
+    else if (code.includes(q)) score += 105;
+    else if (label.startsWith(q)) score += 80;
+    else if (label.includes(q)) score += 60;
+    else if (keywords.includes(q)) score += 35;
+
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || (a.item.recordCode || '').localeCompare(b.item.recordCode || ''));
+  return scored.slice(0, limit).map((s) => s.item);
+};
+
+export const searchQuickCommands = (rawQuery: string, limit = 5): GlobalSearchItem[] => {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return QUICK_COMMANDS.slice(0, limit);
+
+  const scored: Array<{ item: GlobalSearchItem; score: number }> = [];
+  for (const cmd of QUICK_COMMANDS) {
+    const label = cmd.label.toLowerCase();
+    const keywords = (cmd.keywords ?? '').toLowerCase();
+    let score = 0;
+    if (label === q) score += 120;
+    else if (label.startsWith(q)) score += 90;
+    else if (label.includes(q)) score += 65;
+    else if (keywords.includes(q)) score += 45;
+    if (score > 0) scored.push({ item: cmd, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label));
+  return scored.slice(0, limit).map((s) => s.item);
+};
 
 export const searchGlobalCatalog = (rawQuery: string, limit = 12): GlobalSearchItem[] => {
   const q = rawQuery.trim().toLowerCase();

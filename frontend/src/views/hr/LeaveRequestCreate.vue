@@ -9,6 +9,8 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
@@ -34,7 +36,7 @@ const activeTab = ref<TabKey>('details');
 
 const tabs = computed<BaseTabItem<TabKey>[]>(() => [
   { id: 'details', label: 'Leave Detail', icon: CalendarDays },
-  { id: 'schedule', label: `Daily Breakdown Schedule (${form.value?.schedule?.length || 0})`, icon: List }
+  { id: 'schedule', label: 'Daily Breakdown Schedule', icon: List, count: form.value?.schedule?.length || 0 }
 ]);
 
 const scheduleColumns: DynamicTableColumn[] = [
@@ -124,8 +126,9 @@ const employeeOptions = computed<SelectOption[]>(() => {
 
 // ─── Covering Colleagues (LeaveRequest.handover_employee_id) ───
 const colleagueOptions = computed<SelectOption[]>(() => {
+  const activeEmpId = Number(form.value.employee_id || CURRENT_USER_EMPLOYEE_ID);
   return employeesList
-    .filter(e => e.id !== form.value.employee_id)
+    .filter(e => e.id !== activeEmpId)
     .map(e => ({
       value: e.id,
       label: `${e.name} (${e.position})`
@@ -183,14 +186,22 @@ export interface ScheduleDayItem {
   day_value: number;
 }
 
+// ─── Work Shifts (LeaveRequest.target_shift_id Figma 7009:113954) ───
+const targetShiftOptions: SelectOption[] = [
+  { value: 1, label: 'Office Shift (08:30 – 17:30)' },
+  { value: 2, label: 'Retail Morning Shift (07:00 – 15:00)' },
+  { value: 3, label: 'Retail Evening Shift (14:00 – 22:00)' }
+];
+
 // ─── Master Form State ───
 const form = ref({
   entity_id: 3,
-  employee_id: 22,
-  leave_type_id: 1,
-  start_date: '2026-09-01',
-  end_date: '2026-09-02',
-  handover_employee_id: 14 as number | null,
+  employee_id: 22 as number | '',
+  leave_type_id: '' as number | '',
+  start_date: '',
+  end_date: '',
+  handover_employee_id: '' as number | '',
+  target_shift_id: '' as number | '',
   is_half_day: false,
   reason: '',
   attachments: [] as { name: string; size: string }[],
@@ -198,14 +209,16 @@ const form = ref({
 });
 
 // Accordion toggle for Reason & Attachments
-const isReasonOpen = ref(true);
+const isReasonOpen = ref(false);
 
 // Submit on Behalf toggle (Figma 8949:92097)
 const CURRENT_USER_EMPLOYEE_ID = 22;
 const submitOnBehalf = ref(false);
 
 watch(submitOnBehalf, (enabled) => {
-  if (!enabled) {
+  if (enabled) {
+    form.value.employee_id = '';
+  } else {
     form.value.employee_id = CURRENT_USER_EMPLOYEE_ID;
   }
 });
@@ -214,22 +227,27 @@ watch(submitOnBehalf, (enabled) => {
 const activePortionRowIdx = ref<number | null>(null);
 
 // Selected employee profile
-const selectedEmployee = computed<EmployeeInfo>(() => {
-  return employeesList.find(e => e.id === form.value.employee_id) || employeesList[0];
+const selectedEmployee = computed<EmployeeInfo | null>(() => {
+  if (!form.value.employee_id) return null;
+  return employeesList.find(e => e.id === Number(form.value.employee_id)) || null;
 });
 
-const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => ({
-  id: selectedEmployee.value.id,
-  name: selectedEmployee.value.name,
-  code: selectedEmployee.value.code,
-  role: selectedEmployee.value.position,
-  avatar: selectedEmployee.value.avatar
-}));
+const behalfEmployeePreview = computed<BehalfEmployeePreview | null>(() => {
+  if (!selectedEmployee.value) return null;
+  return {
+    id: selectedEmployee.value.id,
+    name: selectedEmployee.value.name,
+    code: selectedEmployee.value.code,
+    role: selectedEmployee.value.position,
+    avatar: selectedEmployee.value.avatar
+  };
+});
 
 // Selected employee active leave balance
 const activeLeaveBalance = computed<LeaveBalanceInfo>(() => {
-  const empBalances = balancesByEmployee[form.value.employee_id] || balancesByEmployee[22];
-  return empBalances[form.value.leave_type_id] || empBalances[1];
+  const empId = Number(form.value.employee_id || CURRENT_USER_EMPLOYEE_ID);
+  const empBalances = balancesByEmployee[empId] || balancesByEmployee[22];
+  return empBalances[Number(form.value.leave_type_id) || 1] || empBalances[1];
 });
 
 // Sync from route query params when arriving from QuickCreateModal Expand
@@ -328,39 +346,40 @@ const handleClearForm = () => {
   form.value = {
     entity_id: 3,
     employee_id: 22,
-    leave_type_id: 1,
-    start_date: new Date().toISOString().slice(0, 10),
-    end_date: new Date().toISOString().slice(0, 10),
-    handover_employee_id: 14,
+    leave_type_id: '',
+    start_date: '',
+    end_date: '',
+    handover_employee_id: '',
+    target_shift_id: '',
     is_half_day: false,
     reason: '',
     attachments: [],
     schedule: []
   };
   rebuildSchedule();
-  showToast('Form cleared.');
+  isSaved.value = false;
+  toast.info('Form cleared.');
 };
 
 const handleSaveDraft = () => {
   showMoreDropdown.value = false;
-  showToast('Leave request saved as Draft.');
+  toast.success('Leave request saved as Draft.');
   isSaved.value = true;
+  router.push('/hr/leave-requests');
 };
 
 const handleSubmit = () => {
-  if (!form.value.start_date || !form.value.end_date) {
-    showToast('Please select valid start and end dates.');
+  if (!form.value.leave_type_id || !form.value.start_date || !form.value.end_date) {
+    toast.warning('Please select Leave Type, Start Date, and End Date.');
     return;
   }
   if (computedRequestedDays.value <= 0) {
-    showToast('At least one day must be included in the request.');
+    toast.warning('At least one day must be included in the request.');
     return;
   }
   isSaved.value = true;
-  showToast('Leave request submitted successfully.');
-  setTimeout(() => {
-    router.push('/hr/leave-requests');
-  }, 1000);
+  toast.success('Leave request submitted.');
+  router.push('/hr/leave-requests');
 };
 
 const uploadedAttachments = computed<UploadedDocumentFile[]>({
@@ -422,20 +441,12 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
           </Transition>
         </div>
 
-        <!-- Clear Form Secondary Button -->
-        <AppButton 
-          variant="outline" 
-          size="sm" 
-          @click="handleClearForm"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton size="sm" @clear="handleClearForm" />
 
         <!-- Save Primary Button -->
-        <AppButton 
-          variant="primary" 
-          size="sm" 
+        <AppButton
+          variant="primary"
+          size="sm"
           @click="handleSubmit"
         >
           Save
@@ -488,28 +499,9 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
         </template>
       </SubmitOnBehalfCard>
 
-      <!-- ════ MASTER FORM CARD (Card 1) ════ -->
+      <!-- ════ MASTER FORM CARD (Figma 7009:113954) ════ -->
       <div class="clean-card">
-        <!-- Row 1: Select Entity * | Hand Over Employee * (2-Column Grid) -->
-        <div class="form-grid-2col">
-          <FormSelect
-            v-model="form.entity_id"
-            label="Select Entity"
-            :options="entityOptions"
-            placeholder="Select Entity"
-            :required="true"
-          />
-
-          <FormSelect
-            v-model="form.handover_employee_id"
-            label="Hand Over Employee"
-            :options="colleagueOptions"
-            placeholder="Select Employee"
-            :required="true"
-          />
-        </div>
-
-        <!-- Row 2: Leave Type * | Start Date * | End Date * (3-Column Grid) -->
+        <!-- Row 1: Leave Type * | Start Date * | End Date * (3-Column Grid) -->
         <div class="form-grid-3col">
           <FormSelect
             v-model="form.leave_type_id"
@@ -517,6 +509,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             :options="leaveTypeOptions"
             placeholder="Select Type"
             :required="true"
+            :teleport="true"
           />
 
           <FormInput
@@ -524,24 +517,35 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             type="date"
             label="Start Date"
             :required="true"
-            :icon="Calendar"
-          >
-            <template #suffix>
-              <span class="gc-badge">GC</span>
-            </template>
-          </FormInput>
+          />
 
           <FormInput
             v-model="form.end_date"
             type="date"
             label="End Date"
             :required="true"
-            :icon="Calendar"
-          >
-            <template #suffix>
-              <span class="gc-badge">GC</span>
-            </template>
-          </FormInput>
+          />
+        </div>
+
+        <!-- Row 2: Hand Over Employee | Target Work Shift -->
+        <div class="form-grid-3col">
+          <FormSelect
+            v-model="form.handover_employee_id"
+            label="Hand Over Employee"
+            :options="colleagueOptions"
+            placeholder="Select Employee"
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormSelect
+            v-model="form.target_shift_id"
+            label="Target Work Shift"
+            :options="targetShiftOptions"
+            placeholder="Select Shift"
+            :clearable="true"
+            :teleport="true"
+          />
         </div>
 
         <!-- Half Day Checkbox Strip -->
@@ -554,20 +558,11 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
         </div>
       </div>
 
-      <!-- ════ CARD 2: ACCORDION - LEAVE DESCRIPTION / REASON ════ -->
-      <div class="clean-card accordion-card">
-        <!-- Accordion Header -->
-        <div class="accordion-header" @click="isReasonOpen = !isReasonOpen">
-          <div class="accordion-title-wrap">
-            <span class="accordion-title-text">Leave Description / Reason</span>
-            <ChevronDown :size="16" class="accordion-arrow" :class="{ 'rotate-180': isReasonOpen }" />
-          </div>
-        </div>
-
-        <!-- Accordion Body -->
-        <div v-show="isReasonOpen" class="accordion-body-content">
-          <!-- Section 1: Supporting Document Required (QMT Dropzone 3345:4137) -->
+      <!-- ════ CARD 2: COLLAPSIBLE LEAVE DESCRIPTION / REASON (Figma 7009:113954) ════ -->
+      <BaseCollapsible title="Leave Description / Reason" :default-open="false" radius="lg">
+        <div class="collapsible-reason-stack">
           <FormFileUpload
+            v-if="Number(form.leave_type_id) === 2 || Number(form.leave_type_id) === 3 || uploadedAttachments.length > 0"
             v-model="uploadedAttachments"
             label="Supporting Document Required"
             required
@@ -577,15 +572,12 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             uploaded-by="Employee"
           />
 
-          <!-- Section 2: Standard Rich Text Component -->
-          <FormRichText 
-            v-model="form.reason" 
-            label="Reason & Additional Justification"
-            placeholder="Explain the detailed justification, medical notes, or travel remarks..."
+          <FormRichText
+            v-model="form.reason"
             :max-length="5000"
           />
         </div>
-      </div>
+      </BaseCollapsible>
     </div>
 
     <!-- ─── TAB 2: DAILY BREAKDOWN SCHEDULE (Figma Node 7009:114091) ─── -->
@@ -663,8 +655,13 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
+}
+.collapsible-reason-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 /* Top Nav Bar */
@@ -684,7 +681,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 .badge-not-saved {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -693,7 +690,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 .badge-saved {
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -748,7 +745,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -769,7 +766,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -789,7 +786,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: none;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -815,7 +812,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -843,7 +840,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
 /* GC Badge inside Date inputs */
 .gc-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -889,7 +886,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .elc-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -898,7 +895,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -913,7 +910,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 1px 8px;
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .elc-metrics-col {
@@ -930,12 +927,12 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .elc-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .elc-stat-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -946,7 +943,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
 .text-brand-blue {
   color: var(--alias-color-text-brand-primary, #0b529c) !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .elc-stat-divider {
@@ -980,7 +977,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .accordion-title-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1009,7 +1006,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .field-title-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1046,7 +1043,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .upload-prompt-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1056,7 +1053,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .upload-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1081,7 +1078,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .att-name {
@@ -1091,7 +1088,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
 .att-size {
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .btn-remove-att {
@@ -1144,7 +1141,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1160,7 +1157,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border-radius: 4px;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .tb-btn:hover {
@@ -1179,7 +1176,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: none;
   outline: none;
   padding: 12px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -1194,7 +1191,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .char-counter-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1207,14 +1204,14 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
 .schedule-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .schedule-subtitle {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1224,7 +1221,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .debit-pill {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1241,7 +1238,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 .schedule-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 10px 14px;
   text-align: left;
@@ -1250,7 +1247,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
 .schedule-table td {
   padding: 10px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1284,7 +1281,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1316,7 +1313,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -1339,7 +1336,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   text-align: center;
   padding: 24px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 /* Schedule Expand Modal Layout */
@@ -1362,7 +1359,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .modal-field-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1376,7 +1373,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-md, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }

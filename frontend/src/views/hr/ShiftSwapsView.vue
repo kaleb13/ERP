@@ -16,6 +16,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 
@@ -175,6 +176,39 @@ const swaps = ref<ShiftSwapRecord[]>([
 
 // ─── Notification Toast & Status Helpers ───
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const swapStatusOptions: Array<{
+  value: SwapState;
+  label: string;
+  color: 'success' | 'blue' | 'warning' | 'error';
+  requiresReason?: boolean;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
+}> = [
+  { value: 'requested', label: 'Requested', color: 'warning' },
+  { value: 'accepted', label: 'Accepted by Counterpart', color: 'blue' },
+  { value: 'approved', label: 'Approved', color: 'success' },
+  { value: 'rejected', label: 'Rejected', color: 'error', requiresReason: true, reasonLabel: 'Rejection Reason', reasonPlaceholder: 'Explain why this shift swap is rejected...' },
+  { value: 'cancelled', label: 'Cancelled', color: 'error', requiresReason: true, reasonLabel: 'Cancellation Reason', reasonPlaceholder: 'Explain why this shift swap is cancelled...' }
+];
+
+const handleOpenSwapStatusTransition = (swap: ShiftSwapRecord) => {
+  openStatusModal({
+    entityType: 'Shift Swap',
+    entityName: `${swap.requester_name} \u2194 ${swap.counterpart_name} (${swap.code})`,
+    current: swap.swap_state,
+    currentLabel: getSwapStatusLabel(swap.swap_state),
+    currentColor: getSwapStatusColor(swap.swap_state),
+    options: swapStatusOptions,
+    onApply: (nextStatus, reason) => {
+      swap.swap_state = nextStatus as SwapState;
+      toast.success(
+        `Shift Swap ${swap.code} updated to ${getSwapStatusLabel(swap.swap_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 const activeActionMenuId = ref<string | null>(null);
 
 const getSwapStatusColor = (state: string): 'success' | 'blue' | 'warning' | 'error' => {
@@ -694,7 +728,7 @@ const paginatedTableSwaps = computed(() => {
         title="Shift Swaps Directory"
         subtitle="Tabular directory of shift swap requests, consent status, and supervisory approvals."
         v-model:searchQuery="tableSearchQuery"
-        searchPlaceholder="Search by Employee or Code..."
+        searchPlaceholder="Search shift swaps..."
         :columns="tableColumns"
         :totalEntries="filteredTableSwaps.length"
         v-model:currentPage="tableCurrentPage"
@@ -727,6 +761,8 @@ const paginatedTableSwaps = computed(() => {
                 { value: 'rejected', label: 'Rejected' }
               ]"
               placeholder="Select Status"
+              clearable
+              clear-value="all"
             />
           </div>
         </template>
@@ -780,7 +816,12 @@ const paginatedTableSwaps = computed(() => {
                   </div>
                 </td>
                 <td v-if="isColVisible('status')">
-                  <BaseBadge :color="getSwapStatusColor(swap.swap_state)">
+                  <BaseBadge
+                    clickable
+                    :color="getSwapStatusColor(swap.swap_state)"
+                    title="Click to change shift swap status"
+                    @click="handleOpenSwapStatusTransition(swap)"
+                  >
                     {{ getSwapStatusLabel(swap.swap_state) }}
                   </BaseBadge>
                 </td>
@@ -900,7 +941,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .page-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -908,7 +949,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .page-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
@@ -924,7 +965,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -969,7 +1010,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .metric-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -978,14 +1019,14 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .metric-value {
-  font-size: 24px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 32px;
 }
 
 .metric-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1033,14 +1074,14 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .swap-card-code {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 18px;
 }
 
 .swap-card-date {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1055,7 +1096,7 @@ const paginatedTableSwaps = computed(() => {
   color: var(--alias-color-text-warning, #bb4d00);
   padding: 2px 8px;
   border-radius: 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
 }
@@ -1068,7 +1109,7 @@ const paginatedTableSwaps = computed(() => {
   color: var(--alias-color-text-brand-primary, #0b529c);
   padding: 2px 8px;
   border-radius: 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
 }
@@ -1109,7 +1150,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .banner-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 24px;
@@ -1117,7 +1158,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .banner-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 18px;
@@ -1140,7 +1181,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -1160,7 +1201,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -1218,7 +1259,7 @@ const paginatedTableSwaps = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -1236,14 +1277,14 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .party-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .party-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1257,14 +1298,14 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .party-shift-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .party-shift-val {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1300,7 +1341,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   cursor: pointer;
@@ -1321,7 +1362,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .reason-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1335,13 +1376,13 @@ const paginatedTableSwaps = computed(() => {
   padding: 0 13px;
   display: flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
 
 .reason-status-hint {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
@@ -1365,7 +1406,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   cursor: pointer;
@@ -1386,7 +1427,7 @@ const paginatedTableSwaps = computed(() => {
   border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   cursor: pointer;
@@ -1410,14 +1451,14 @@ const paginatedTableSwaps = computed(() => {
 .qmt-swaps-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-swaps-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   text-align: left;
   padding: 12px 16px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1449,7 +1490,7 @@ const paginatedTableSwaps = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   flex-shrink: 0;
@@ -1473,12 +1514,12 @@ const paginatedTableSwaps = computed(() => {
 
 .table-user-info .user-name {
   font-weight: 600;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-user-info .user-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1486,7 +1527,7 @@ const paginatedTableSwaps = computed(() => {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -1549,7 +1590,7 @@ const paginatedTableSwaps = computed(() => {
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1588,13 +1629,13 @@ const paginatedTableSwaps = computed(() => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: none;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   cursor: pointer;
 }
 
 .table-audit-state {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1619,7 +1660,7 @@ const paginatedTableSwaps = computed(() => {
 .swaps-table-view-card :deep(.erp-table th) {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 12px 16px;
   text-align: left;

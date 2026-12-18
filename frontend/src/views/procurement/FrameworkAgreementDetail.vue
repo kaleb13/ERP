@@ -1305,7 +1305,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .detail-layout--split {
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
 }
 
 .detail-layout--collapsed {
@@ -1346,14 +1346,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-count-note,
 .collapsible-note {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1379,7 +1379,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -1390,7 +1390,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1413,13 +1413,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .utilization-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .utilization-stats {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1457,13 +1457,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1473,7 +1473,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1495,7 +1495,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1507,7 +1507,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1543,7 +1543,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1553,7 +1553,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1568,7 +1568,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 .empty-table-cell {
   text-align: center;
   padding: 24px 16px !important;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1590,7 +1590,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .prose-block {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1613,7 +1613,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1626,7 +1626,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-empty-state {
   padding: 16px 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1682,7 +1682,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-row-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 400;
   line-height: 26px;
   color: var(--alias-color-text-tertiary, #737373);

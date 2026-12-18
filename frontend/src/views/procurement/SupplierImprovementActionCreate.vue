@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions } from './purchaseRequisitionData';
@@ -36,8 +38,8 @@ const isEditMode = computed(() => editId.value !== null);
 const existing = computed(() => (editId.value ? getImprovementActionById(editId.value) : null));
 
 const isSaved = ref(isEditMode.value);
-const isFindingOpen = ref(true);
-const isRequiredActionOpen = ref(true);
+const isFindingOpen = ref(false);
+const isRequiredActionOpen = ref(false);
 
 const form = ref({
   title: existing.value?.title ?? '',
@@ -60,7 +62,7 @@ const scorecardOptions = computed(() => [
   { value: '', label: 'None (Not Scorecard-Linked)' },
   ...supplierScorecardsStore.value.map((s) => ({
     value: String(s.id),
-    label: `${s.scorecard_number} — ${getPerformanceSupplierLabel(s.supplier_id)} (${s.overall_score.toFixed(1)})`
+    label: `${s.scorecard_number} â€” ${getPerformanceSupplierLabel(s.supplier_id)} (${s.overall_score.toFixed(1)})`
   }))
 ]);
 
@@ -70,6 +72,19 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const errors = ref<Record<string, string>>({});
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
 const stripHtml = (val: string) =>
   (val || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -152,7 +167,7 @@ const handleSave = () => {
 
   isSaved.value = true;
   toast.success(`${code} saved.`);
-  router.push(`/procurement/improvement-actions/${aId}`);
+  router.push('/procurement/improvement-actions');
 };
 </script>
 
@@ -166,10 +181,12 @@ const handleSave = () => {
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -258,12 +275,12 @@ const handleSave = () => {
 .create-header-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .form-stack { display: flex; flex-direction: column; gap: 20px; }
-.form-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.form-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: var(--alias-radius-2xl, 16px); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
 .accordion-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; overflow: hidden; }
 .card-accordion-header { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); }
 .card-accordion-header.is-collapsed { border-bottom: none; }
-.card-accordion-title { font-size: var(--qmt-font-size-md, 16px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.card-accordion-title { font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .req-star { color: var(--alias-color-icon-error, #e7000b); }
 .header-chevron { color: var(--alias-color-text-tertiary, #737373); }
 .card-accordion-body { padding: 20px 24px; }

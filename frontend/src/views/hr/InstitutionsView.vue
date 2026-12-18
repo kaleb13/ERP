@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Building2, Plus, Search, Filter,
@@ -555,6 +555,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', handleGlobalClick);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredInstitutions.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedInstitutions = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredInstitutions.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -564,10 +574,17 @@ onUnmounted(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /> (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
+      :totalEntries="filteredInstitutions.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+    > (Rule 10.1 & Rule 9) ═══ -->
     <AppDataTable
       title="Institutions"
       subtitle="External education and certification bodies including universities, colleges, TVET, professional bodies, and regulators."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search institutions..."
       :columns="tableColumns"
       @toggleColumn="handleToggleColumn"
     >
@@ -579,7 +596,7 @@ onUnmounted(() => {
           <input 
             type="text" 
             v-model="searchQuery" 
-            placeholder="Search institution, code, or location..." 
+            placeholder="Search institutions..." 
             class="filter-search-input"
           />
           <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn" aria-label="Clear search">
@@ -597,6 +614,8 @@ onUnmounted(() => {
               ...institutionTypeOptions
             ]"
             placeholder="Select Type"
+            clearable
+            clear-value="All"
           />
         </div>
 
@@ -610,6 +629,8 @@ onUnmounted(() => {
               ...countryOptions
             ]"
             placeholder="Select Country"
+            clearable
+            clear-value="All"
           />
         </div>
 
@@ -624,6 +645,8 @@ onUnmounted(() => {
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
+            clear-value="All"
           />
         </div>
       </template>
@@ -650,6 +673,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <!-- Name Header (Rule 9.4 & 9.5) -->
               <th v-if="isColumnVisible('name')" class="col-name">Institution Name</th>
@@ -666,7 +690,7 @@ onUnmounted(() => {
           <tbody>
             <!-- Empty State -->
             <tr v-if="filteredInstitutions.length === 0">
-              <td :colspan="tableColumns.length + 1" class="empty-state-cell">
+              <td :colspan="tableColumns.length + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <Building2 :size="36" class="empty-state-icon" />
                   <p class="empty-state-title">No institutions found</p>
@@ -677,7 +701,7 @@ onUnmounted(() => {
 
             <!-- Data Rows -->
             <tr 
-              v-for="item in filteredInstitutions" 
+              v-for="(item, _rowIdx) in paginatedInstitutions" 
               :key="item.id"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
@@ -690,6 +714,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name & Code (Rule 9.4 & 9.5: Secondary Color #404040 for Name, Subtext Code) -->
               <td v-if="isColumnVisible('name')" class="col-name" @click="handleInspect(item)">
@@ -974,7 +999,7 @@ onUnmounted(() => {
 .filter-search-input {
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   width: 100%;
   outline: none;
@@ -1006,7 +1031,7 @@ onUnmounted(() => {
 }
 
 .filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1015,7 +1040,7 @@ onUnmounted(() => {
 .filter-select {
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   cursor: pointer;
@@ -1032,7 +1057,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1059,7 +1084,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
@@ -1069,7 +1094,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -1079,7 +1104,7 @@ onUnmounted(() => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 /* Column Widths & Alignments */
@@ -1142,13 +1167,13 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1156,7 +1181,7 @@ onUnmounted(() => {
 /* Tertiary Plain Text (Rule 9.5 & 9.6: Anti-Badge Standard) */
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .external-portal-link {
@@ -1165,7 +1190,7 @@ onUnmounted(() => {
   gap: 4px;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1221,7 +1246,7 @@ onUnmounted(() => {
   gap: 8px;
   width: 100%;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
@@ -1273,14 +1298,14 @@ onUnmounted(() => {
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .empty-state-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1307,7 +1332,7 @@ onUnmounted(() => {
 }
 
 .modal-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -1332,13 +1357,13 @@ onUnmounted(() => {
 }
 
 .inspect-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .inspect-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

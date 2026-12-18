@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -51,6 +52,70 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenAssuranceTransition = (row: ScorecardMeasureActualRecord) => {
+  const reasonRequired = new Set(['returned', 'rejected']);
+  openStatusModal({
+    entityType: 'Assurance Status',
+    entityName: resolveActualMeasureMeta(row).measureName,
+    current: row.assurance_state,
+    currentLabel: getAssuranceLabel(row.assurance_state),
+    currentColor: getAssuranceColor(row.assurance_state),
+    options: actualAssuranceStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getAssuranceColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter assurance note for marking actual as ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.assurance_state = nextStatus as ScorecardMeasureActualRecord['assurance_state'];
+      toast.success(
+        `Assurance status updated to ${getAssuranceLabel(row.assurance_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenDataStateTransition = (row: ScorecardMeasureActualRecord) => {
+  openStatusModal({
+    entityType: 'Actual Data State',
+    entityName: resolveActualMeasureMeta(row).measureName,
+    current: row.data_state,
+    currentLabel: getDataStateLabel(row.data_state),
+    currentColor: getDataStateColor(row.data_state),
+    options: actualDataStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getDataStateColor(opt.value),
+      requiresReason: opt.value === 'corrected',
+      reasonLabel: 'Correction Reason',
+      reasonPlaceholder: 'Explain what changed in this corrected actual...'
+    })),
+    onApply: (nextStatus, reason) => {
+      row.data_state = nextStatus as ScorecardMeasureActualRecord['data_state'];
+      toast.success(
+        `Data state updated to ${getDataStateLabel(row.data_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenActualRecordStateTransition = (row: ScorecardMeasureActualRecord) => {
+  openStateModal({
+    entityType: 'Measure Actual',
+    entityName: resolveActualMeasureMeta(row).measureName,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Measure actual record is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Measure Actuals' }];
 
@@ -513,14 +578,18 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('measure')" class="th-lead sortable-th" @click="toggleColumnSort('measure')">
-              <div class="lead-cell-wrap" @click.stop>
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   size="sm"
                   :modelValue="allSelectedOnPage"
                   :indeterminate="isSomeSelectedOnPage"
                   @update:modelValue="toggleSelectAll"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('measure')" class="th-lead sortable-th" @click="toggleColumnSort('measure')">
+              <div class="lead-cell-wrap" @click.stop>
+
                 <span class="th-sort-btn" @click="toggleColumnSort('measure')">
                   <span>Measure</span>
                   <ArrowUp v-if="sortKey === 'measure' && sortOrder === 'asc'" :size="16" class="sort-icon" />
@@ -562,20 +631,22 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
         </thead>
         <tbody>
           <tr
-            v-for="row in paginatedActuals"
+            v-for="(row, _rowIdx) in paginatedActuals"
             :key="row.id"
             class="clickable-row"
             @click="openDetail(row)"
           >
-            <td v-if="isColVisible('measure')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(c) => toggleRowSelection(row.id, c)"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('measure')" class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ resolveActualMeasureMeta(row).measureName }}</span>
                   <span class="cell-subtext tabular-nums">
@@ -613,12 +684,24 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
               <span v-else>—</span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getAssuranceColor(row.assurance_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getAssuranceColor(row.assurance_state)"
+                size="sm"
+                title="Click to change assurance status"
+                @click="handleOpenAssuranceTransition(row)"
+              >
                 {{ getAssuranceLabel(row.assurance_state) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('data_state')">
-              <BaseBadge :color="getDataStateColor(row.data_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getDataStateColor(row.data_state)"
+                size="sm"
+                title="Click to change data state"
+                @click="handleOpenDataStateTransition(row)"
+              >
                 {{ getDataStateLabel(row.data_state) }}
               </BaseBadge>
             </td>
@@ -632,7 +715,13 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
               <span>{{ resolveActualMeasureMeta(row).collectorName }}</span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenActualRecordStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -653,7 +742,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
           </tr>
 
           <tr v-if="paginatedActuals.length === 0">
-            <td :colspan="columns.filter((c) => c.visible).length" class="empty-table-cell">
+            <td :colspan="columns.filter((c) => c.visible).length + 2" class="empty-table-cell">
               No measure actuals match the active search or filters.
             </td>
           </tr>
@@ -705,7 +794,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -744,7 +833,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -789,7 +878,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }

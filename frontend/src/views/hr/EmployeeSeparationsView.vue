@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Eye, CheckCircle2, Clock,
@@ -20,6 +20,7 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import TerminationNoticeModal, { type TerminationNoticePayload } from '../../components/hr/TerminationNoticeModal.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   separationsData,
   SEPARATION_TYPE_MAP,
@@ -49,6 +50,47 @@ const activeTab = ref<SeparationTabKey>('all');
 const searchQuery = ref('');
 const selectedTypeFilter = ref<string>('all');
 const { toast } = useToast();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const separationStatusOptions = (Object.keys(SEPARATION_STATUS_MAP) as SeparationStatus[]).map((st) => ({
+  value: st,
+  label: SEPARATION_STATUS_MAP[st].label,
+  color: getSeparationStatusColor(st),
+  requiresReason: st === 'cancelled',
+  reasonLabel: 'Cancellation Reason',
+  reasonPlaceholder: 'Explain why this separation case is cancelled...'
+}));
+
+const handleOpenSeparationStatusTransition = (item: EmployeeSeparationRecord) => {
+  openStatusModal({
+    entityType: 'Employee Separation',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.separation_state,
+    currentLabel: SEPARATION_STATUS_MAP[item.separation_state].label,
+    currentColor: getSeparationStatusColor(item.separation_state),
+    options: separationStatusOptions,
+    onApply: (nextStatus, reason) => {
+      item.separation_state = nextStatus as SeparationStatus;
+      toast.success(
+        `${item.employee_name} separation updated to ${SEPARATION_STATUS_MAP[item.separation_state].label}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenSeparationStateTransition = (item: EmployeeSeparationRecord) => {
+  openStateModal({
+    entityType: 'Employee Separation',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `${item.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const getSeparationStatusColor = (state: string): 'success' | 'warning' | 'error' | 'blue' | 'indigo' => {
   switch (state) {
@@ -330,6 +372,16 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
     }
   });
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredSeparations.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedSeparations = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredSeparations.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -339,57 +391,32 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- Admin KPI Metrics Grid (AGENTS.md Rule 2 & Rule 21 Type B) -->
-    <!-- Clickable Filter Behavior: Clicking a card filters the table by that status! -->
+    <!-- Admin KPI Metrics Grid -->
     <div class="metrics-grid">
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'all' }"
-        @click="handleMetricClick('all')"
-      >
-        <MetricCard
-          label="Total Separations"
-          :value="metrics.total"
-          subtext="All recorded employee exit cases"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'in_clearance' }"
-        @click="handleMetricClick('in_clearance')"
-      >
-        <MetricCard
-          label="In Clearance"
-          :value="metrics.inClearance"
-          subtext="Active departmental handovers in progress"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'pending' }"
-        @click="handleMetricClick('pending')"
-      >
-        <MetricCard
-          label="Pending Approval"
-          :value="metrics.pending"
-          subtext="Awaiting executive or HR sign-off"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'settled' }"
-        @click="handleMetricClick('settled')"
-      >
-        <MetricCard
-          label="Settled & Finalized"
-          :value="metrics.settled"
-          subtext="Clearance finalized and accounts settled"
-          :showMenu="false"
-        />
-      </div>
+      <MetricCard
+        label="Total Separations"
+        :value="metrics.total"
+        subtext="All recorded employee exit cases"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="In Clearance"
+        :value="metrics.inClearance"
+        subtext="Active departmental handovers in progress"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Pending Approval"
+        :value="metrics.pending"
+        subtext="Awaiting executive or HR sign-off"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Settled & Finalized"
+        :value="metrics.settled"
+        subtext="Clearance finalized and accounts settled"
+        :showMenu="false"
+      />
     </div>
 
     <!-- Primary Tab Group (AGENTS.md Single Tab Rule) -->
@@ -406,9 +433,13 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
       title="Employee Separations"
       subtitle="Lifecycle management of employee exits, statutory notice periods, and cross-departmental clearances."
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search separation..."
       :columns="tableColumns"
-      :totalEntries="filteredSeparations.length"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredSeparations.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Primary Action in Toolbar #actions Slot (AGENTS.md Rule 10) -->
       <template #actions>
@@ -430,6 +461,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                   @update:model-value="toggleSelectAll"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <!-- Rule 4: Name Column First, with Code inside -->
               <th>Employee</th>
               <th v-if="tableColumns.find(c => c.key === 'separation_type')?.visible">Separation Type</th>
@@ -446,10 +478,10 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
           </thead>
           <tbody>
             <tr v-if="filteredSeparations.length === 0">
-              <td colspan="10" class="td-empty">No separation records found matching criteria.</td>
+              <td colspan="11" class="td-empty">No separation records found matching criteria.</td>
             </tr>
             <tr 
-              v-for="item in filteredSeparations" 
+              v-for="(item, _rowIdx) in paginatedSeparations" 
               :key="item.id"
               class="clickable-row"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -461,6 +493,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
                   @update:model-value="toggleSelectRow(item.id)"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
               
               <!-- Rule 4 & 5: Name in Secondary Color #404040, Code underneath in Tertiary #737373 -->
               <td class="td-identity">
@@ -500,7 +533,12 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
               <!-- Status Pills strictly for Lifecycle State (Rule 6 & 9) -->
               <td v-if="tableColumns.find(c => c.key === 'separation_state')?.visible" class="td-state">
-                <BaseBadge :color="getSeparationStatusColor(item.separation_state)">
+                <BaseBadge
+                  clickable
+                  :color="getSeparationStatusColor(item.separation_state)"
+                  title="Click to change separation status"
+                  @click="handleOpenSeparationStatusTransition(item)"
+                >
                   {{ SEPARATION_STATUS_MAP[item.separation_state].label }}
                 </BaseBadge>
               </td>
@@ -550,7 +588,12 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
               <!-- State (Rule 9: Active / Inactive reserved for State) -->
               <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  title="Click to change record state"
+                  @click="handleOpenSeparationStateTransition(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -805,7 +848,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .role-switcher-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -816,7 +859,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 28px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -854,7 +897,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -869,7 +912,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table th {
@@ -877,7 +920,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -923,32 +966,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
   color: var(--alias-color-text-secondary, #404040);
-}
-
-.metric-clickable-wrapper {
-  cursor: pointer;
-  border-radius: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-clickable-wrapper:hover {
-  transform: translateY(-2px);
-}
-
-.metric-clickable-wrapper.is-active-filter {
-  box-shadow: 0 0 0 2px #0b529c;
 }
 
 .action-dropdown-wrapper {
@@ -1000,7 +1029,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -1049,7 +1078,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .compact-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1074,7 +1103,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 0 42px 0 34px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1101,7 +1130,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 2px 6px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   pointer-events: none;
@@ -1145,21 +1174,21 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   padding: 2px 8px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   margin-bottom: 4px;
 }
 
 .inspector-title {
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .inspector-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0;
 }
@@ -1167,7 +1196,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 .btn-close-inspector {
   background: none;
   border: none;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
 }
@@ -1181,7 +1210,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 
 .section-label {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #a1a1a1);
@@ -1205,18 +1234,18 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .node-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .node-val {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .narrative-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1229,7 +1258,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .meta-sub {
@@ -1257,7 +1286,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   cursor: pointer;
 }
 
@@ -1269,7 +1298,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   text-decoration: none;
 }
@@ -1286,7 +1315,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
   height: 27px;
   padding: 0 11px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -1333,7 +1362,7 @@ const handleNavigateToClearance = (separationId: number, openRegister = false) =
 }
 
 .clearance-muted-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

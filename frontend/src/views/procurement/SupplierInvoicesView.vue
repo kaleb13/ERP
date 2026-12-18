@@ -30,6 +30,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   supplierInvoicesStore,
@@ -50,6 +51,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenInvoiceStatusTransition = (row: SupplierInvoiceReferenceRecord) => {
+  const reasonRequired = new Set(['returned_to_supplier', 'rejected', 'cancelled', 'exception']);
+  openStatusModal({
+    entityType: 'Supplier Invoice',
+    entityName: row.internal_reference_number,
+    current: row.status,
+    currentLabel: formatInvoiceStatusLabel(row.status),
+    currentColor: getInvoiceStatusBadgeColor(row.status),
+    options: invoiceStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getInvoiceStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why invoice ${row.internal_reference_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.status = nextStatus as SupplierInvoiceReferenceRecord['status'];
+      toast.success(
+        `${row.internal_reference_number} updated to ${formatInvoiceStatusLabel(row.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenInvoiceStateTransition = (row: SupplierInvoiceReferenceRecord) => {
+  openStateModal({
+    entityType: 'Supplier Invoice',
+    entityName: row.internal_reference_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.internal_reference_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Invoices' }];
 
@@ -467,15 +508,18 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('supplier_invoice_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all invoices"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('supplier_invoice_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -564,7 +608,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
         <tbody>
           <tr v-if="paginatedRecords.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Receipt :size="28" class="empty-state-icon" />
                 <p class="empty-state-title">No supplier invoices match your criteria</p>
@@ -574,20 +618,23 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
           </tr>
 
           <tr
-            v-for="row in paginatedRecords"
+            v-for="(row, _rowIdx) in paginatedRecords"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="router.push(`/procurement/invoices/${row.id}`)"
           >
-            <td v-if="isColVisible('supplier_invoice_number')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.supplier_invoice_number}`"
-                  @click.stop
                   @update:modelValue="() => toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('supplier_invoice_number')" class="td-lead">
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack">
                   <span class="cell-primary-title tabular-nums">{{ row.supplier_invoice_number }}</span>
                   <span class="cell-subtext tabular-nums">
@@ -623,7 +670,13 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
             </td>
 
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getInvoiceStatusBadgeColor(row.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getInvoiceStatusBadgeColor(row.status)"
+                size="sm"
+                title="Click to change invoice status"
+                @click="handleOpenInvoiceStatusTransition(row)"
+              >
                 {{ formatInvoiceStatusLabel(row.status) }}
               </BaseBadge>
             </td>
@@ -655,7 +708,13 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
             </td>
 
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenInvoiceStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -747,7 +806,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -758,7 +817,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -780,7 +839,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -822,23 +881,23 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -911,14 +970,14 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

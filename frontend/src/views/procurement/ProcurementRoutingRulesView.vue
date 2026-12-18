@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, ArrowRight, MoreVertical, Eye, Edit2, Trash2,
@@ -89,9 +89,23 @@ const activeTab = ref<RoutingTabKey>(
       : 'approval'
 );
 
+const isViewActive = ref(true);
+
+onActivated(() => {
+  isViewActive.value = true;
+});
+
+onDeactivated(() => {
+  isViewActive.value = false;
+  inspectingApprovalRoute.value = null;
+  inspectingAssignmentRule.value = null;
+  inspectingDelegation.value = null;
+});
+
 watch(
   () => route.query.tab,
   (newTab) => {
+    if (!isViewActive.value || route.path !== '/procurement/routing-rules') return;
     if (newTab === 'assignment' || newTab === 'approval' || newTab === 'delegations') {
       activeTab.value = newTab;
     }
@@ -99,7 +113,10 @@ watch(
 );
 
 watch(activeTab, (tab) => {
-  router.replace({ query: { ...route.query, tab } });
+  if (!isViewActive.value || route.path !== '/procurement/routing-rules') return;
+  if (route.query.tab !== tab) {
+    router.replace({ query: { ...route.query, tab } });
+  }
   inspectingApprovalRoute.value = null;
   inspectingAssignmentRule.value = null;
   inspectingDelegation.value = null;
@@ -2006,24 +2023,28 @@ const handleQuickSaveDelegation = () => {
                 v-model="filterDocType"
                 :options="[{ value: '', label: 'All Document Types' }, ...documentTypeOptions]"
                 placeholder="Select Type"
+                clearable
               />
               <FormSelect
                 label="Workflow"
                 v-model="filterApprovalWorkflow"
                 :options="[{ value: '', label: 'All Workflows' }, ...workflowOptions]"
                 placeholder="Select Workflow"
+                clearable
               />
               <FormSelect
                 label="Priority"
                 v-model="filterApprovalPriority"
                 :options="[{ value: '', label: 'All Priorities' }, ...approvalPriorityOptions]"
                 placeholder="Select Priority"
+                clearable
               />
               <FormSelect
                 label="Category Scope"
                 v-model="filterApprovalCategory"
                 :options="approvalCategoryOptions"
                 placeholder="Select Scope"
+                clearable
               />
               <FormSelect
                 label="State"
@@ -2034,6 +2055,7 @@ const handleQuickSaveDelegation = () => {
                   { value: 'inactive', label: 'Inactive' }
                 ]"
                 placeholder="Select State"
+                clearable
               />
             </div>
             <div v-if="activeApprovalFilterCount > 0" class="filter-panel-footer">
@@ -2047,21 +2069,23 @@ const handleQuickSaveDelegation = () => {
           <table class="erp-table">
             <thead>
               <tr>
+                <th class="th-checkbox">
+                  <FormCheckbox
+                      :model-value="isAllApprovalSelected"
+                      :indeterminate="isPartialApprovalSelected" size="sm"
+                      @update:model-value="toggleSelectAllApproval"
+                    >
+                      <span class="sr-only">Select all routes on this page</span>
+                    </FormCheckbox>
+                </th>
+                <th class="th-row-num">#</th>
                 <th
                   v-if="isApprovalColVisible('document_type')"
                   class="sortable"
                   @click="handleSortApprovalColumn('document_type')"
                 >
                   <div class="th-content name-header-content">
-                    <FormCheckbox
-                      :model-value="isAllApprovalSelected"
-                      :indeterminate="isPartialApprovalSelected"
-                      size="md"
-                      @click.stop
-                      @update:model-value="toggleSelectAllApproval"
-                    >
-                      <span class="sr-only">Select all routes on this page</span>
-                    </FormCheckbox>
+
                     <span>Document Type</span>
                     <component :is="sortApprovalOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortApproval === 'document_type'" :size="16" class="sort-icon active-sort" />
                   </div>
@@ -2136,7 +2160,7 @@ const handleQuickSaveDelegation = () => {
 
             <tbody>
               <tr v-if="paginatedApprovalRoutes.length === 0">
-                <td :colspan="approvalTableColumns.filter(c => c.visible !== false).length" class="empty-state-cell">
+                <td :colspan="approvalTableColumns.filter(c => c.visible !== false).length + 2" class="empty-state-cell">
                   <div class="empty-state-container">
                     <Route :size="32" class="empty-state-icon" />
                     <p class="empty-state-title">No approval routes found</p>
@@ -2146,23 +2170,25 @@ const handleQuickSaveDelegation = () => {
               </tr>
 
               <tr
-                v-for="item in paginatedApprovalRoutes"
+                v-for="(item, _rowIdx) in paginatedApprovalRoutes"
                 :key="item.id"
                 class="erp-row"
                 :class="{ 'row-selected': selectedApprovalRowIds.includes(item.id) }"
                 @click="openApprovalDetail(item)"
               >
                 <!-- Identity Column -->
-                <td v-if="isApprovalColVisible('document_type')" class="td-name">
-                  <div class="name-cell-content">
-                    <FormCheckbox
-                      :model-value="selectedApprovalRowIds.includes(item.id)"
-                      size="md"
-                      @click.stop
+                <td class="td-checkbox" @click.stop>
+                  <FormCheckbox
+                      :model-value="selectedApprovalRowIds.includes(item.id)" size="sm"
                       @update:model-value="() => toggleSelectApprovalRow(item.id)"
                     >
                       <span class="sr-only">Select route #{{ item.id }}</span>
                     </FormCheckbox>
+                </td>
+                <td class="td-row-num tabular-nums">{{ ((currentApprovalPage - 1) * perApprovalPage) + _rowIdx + 1 }}</td>
+                <td v-if="isApprovalColVisible('document_type')" class="td-name">
+                  <div class="name-cell-content">
+
                     <div class="name-cell-stack">
                       <span class="table-name-primary">{{ item.document_type_name }}</span>
                       <span class="table-code-subtext">{{ item.document_type_id }} · #{{ item.id }}</span>
@@ -2318,30 +2344,35 @@ const handleQuickSaveDelegation = () => {
                 v-model="filterAssignmentUnit"
                 :options="[{ value: '', label: 'All Buying Desks' }, ...assignmentUnitOptions]"
                 placeholder="Select Desk"
+                clearable
               />
               <FormSelect
                 label="Default Buyer"
                 v-model="filterAssignmentBuyer"
                 :options="[{ value: '', label: 'All Buyers' }, ...buyerOptions]"
                 placeholder="Select Buyer"
+                clearable
               />
               <FormSelect
                 label="Spend Category"
                 v-model="filterAssignmentCategory"
                 :options="assignmentCategoryOptions"
                 placeholder="Select Category"
+                clearable
               />
               <FormSelect
                 label="Sourcing Origin"
                 v-model="filterAssignmentOrigin"
                 :options="originOptions"
                 placeholder="Select Origin"
+                clearable
               />
               <FormSelect
                 label="Requesting Branch"
                 v-model="filterAssignmentEntity"
                 :options="requestingEntityOptions"
                 placeholder="Select Entity"
+                clearable
               />
               <FormSelect
                 label="State"
@@ -2352,6 +2383,7 @@ const handleQuickSaveDelegation = () => {
                   { value: 'inactive', label: 'Inactive' }
                 ]"
                 placeholder="Select State"
+                clearable
               />
             </div>
             <div v-if="activeAssignmentFilterCount > 0" class="filter-panel-footer">
@@ -2365,21 +2397,23 @@ const handleQuickSaveDelegation = () => {
           <table class="erp-table">
             <thead>
               <tr>
+                <th class="th-checkbox">
+                  <FormCheckbox
+                      :model-value="isAllAssignmentSelected"
+                      :indeterminate="isPartialAssignmentSelected" size="sm"
+                      @update:model-value="toggleSelectAllAssignment"
+                    >
+                      <span class="sr-only">Select all rules on this page</span>
+                    </FormCheckbox>
+                </th>
+                <th class="th-row-num">#</th>
                 <th
                   v-if="isAssignmentColVisible('assigned_unit')"
                   class="sortable"
                   @click="handleSortAssignmentColumn('assigned_unit')"
                 >
                   <div class="th-content name-header-content">
-                    <FormCheckbox
-                      :model-value="isAllAssignmentSelected"
-                      :indeterminate="isPartialAssignmentSelected"
-                      size="md"
-                      @click.stop
-                      @update:model-value="toggleSelectAllAssignment"
-                    >
-                      <span class="sr-only">Select all rules on this page</span>
-                    </FormCheckbox>
+
                     <span>Assigned Buying Desk</span>
                     <component :is="sortAssignmentOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortAssignment === 'assigned_unit'" :size="16" class="sort-icon active-sort" />
                   </div>
@@ -2483,7 +2517,7 @@ const handleQuickSaveDelegation = () => {
 
             <tbody>
               <tr v-if="paginatedAssignmentRules.length === 0">
-                <td :colspan="assignmentTableColumns.filter(c => c.visible !== false).length" class="empty-state-cell">
+                <td :colspan="assignmentTableColumns.filter(c => c.visible !== false).length + 2" class="empty-state-cell">
                   <div class="empty-state-container">
                     <GitPullRequest :size="32" class="empty-state-icon" />
                     <p class="empty-state-title">No assignment rules found</p>
@@ -2493,23 +2527,25 @@ const handleQuickSaveDelegation = () => {
               </tr>
 
               <tr
-                v-for="item in paginatedAssignmentRules"
+                v-for="(item, _rowIdx) in paginatedAssignmentRules"
                 :key="item.id"
                 class="erp-row"
                 :class="{ 'row-selected': selectedAssignmentRowIds.includes(item.id) }"
                 @click="openAssignmentDetail(item)"
               >
                 <!-- Identity Column -->
-                <td v-if="isAssignmentColVisible('assigned_unit')" class="td-name">
-                  <div class="name-cell-content">
-                    <FormCheckbox
-                      :model-value="selectedAssignmentRowIds.includes(item.id)"
-                      size="md"
-                      @click.stop
+                <td class="td-checkbox" @click.stop>
+                  <FormCheckbox
+                      :model-value="selectedAssignmentRowIds.includes(item.id)" size="sm"
                       @update:model-value="() => toggleSelectAssignmentRow(item.id)"
                     >
                       <span class="sr-only">Select rule #{{ item.id }}</span>
                     </FormCheckbox>
+                </td>
+                <td class="td-row-num tabular-nums">{{ ((currentAssignmentPage - 1) * perAssignmentPage) + _rowIdx + 1 }}</td>
+                <td v-if="isAssignmentColVisible('assigned_unit')" class="td-name">
+                  <div class="name-cell-content">
+
                     <div class="name-cell-stack">
                       <span class="table-name-primary">{{ item.unit_name }}</span>
                       <span class="table-code-subtext">Rule #{{ item.id }} · {{ item.uuid.slice(0, 12) }}...</span>
@@ -2684,30 +2720,35 @@ const handleQuickSaveDelegation = () => {
                 v-model="filterDelegator"
                 :options="[{ value: '', label: 'All Absent Approvers' }, ...delegatorUserOptions]"
                 placeholder="Select Approver"
+                clearable
               />
               <FormSelect
                 label="Acting Delegate"
                 v-model="filterDelegate"
                 :options="[{ value: '', label: 'All Acting Delegates' }, ...delegateUserOptions]"
                 placeholder="Select Delegate"
+                clearable
               />
               <FormSelect
                 label="Document Scope"
                 v-model="filterDelegationDocType"
                 :options="delegationDocTypeOptions"
                 placeholder="Select Scope"
+                clearable
               />
               <FormSelect
                 label="Delegation Reason"
                 v-model="filterDelegationType"
                 :options="[{ value: '', label: 'All Reasons' }, ...delegationTypeOptions]"
                 placeholder="Select Reason"
+                clearable
               />
               <FormSelect
                 label="Delegation Status"
                 v-model="filterDelegationStatus"
                 :options="[{ value: '', label: 'All Statuses' }, ...delegationStatusOptions]"
                 placeholder="Select Status"
+                clearable
               />
             </div>
             <div v-if="activeDelegationFilterCount > 0" class="filter-panel-footer">
@@ -2721,21 +2762,23 @@ const handleQuickSaveDelegation = () => {
           <table class="erp-table">
             <thead>
               <tr>
+                <th class="th-checkbox">
+                  <FormCheckbox
+                      :model-value="isAllDelegationSelected"
+                      :indeterminate="isPartialDelegationSelected" size="sm"
+                      @update:model-value="toggleSelectAllDelegation"
+                    >
+                      <span class="sr-only">Select all delegations on this page</span>
+                    </FormCheckbox>
+                </th>
+                <th class="th-row-num">#</th>
                 <th
                   v-if="isDelegationColVisible('delegator_name')"
                   class="sortable"
                   @click="handleSortDelegationColumn('delegator_name')"
                 >
                   <div class="th-content name-header-content">
-                    <FormCheckbox
-                      :model-value="isAllDelegationSelected"
-                      :indeterminate="isPartialDelegationSelected"
-                      size="md"
-                      @click.stop
-                      @update:model-value="toggleSelectAllDelegation"
-                    >
-                      <span class="sr-only">Select all delegations on this page</span>
-                    </FormCheckbox>
+
                     <span>Absent Approver</span>
                     <component :is="sortDelegationOrder === 'asc' ? ArrowUp : ArrowDown" v-if="sortDelegation === 'delegator_name'" :size="16" class="sort-icon active-sort" />
                   </div>
@@ -2813,7 +2856,7 @@ const handleQuickSaveDelegation = () => {
 
             <tbody>
               <tr v-if="paginatedDelegations.length === 0">
-                <td :colspan="delegationTableColumns.filter(c => c.visible !== false).length" class="empty-state-cell">
+                <td :colspan="delegationTableColumns.filter(c => c.visible !== false).length + 2" class="empty-state-cell">
                   <div class="empty-state-container">
                     <UserCheck :size="32" class="empty-state-icon" />
                     <p class="empty-state-title">No approval delegations found</p>
@@ -2823,23 +2866,25 @@ const handleQuickSaveDelegation = () => {
               </tr>
 
               <tr
-                v-for="item in paginatedDelegations"
+                v-for="(item, _rowIdx) in paginatedDelegations"
                 :key="item.id"
                 class="erp-row"
                 :class="{ 'row-selected': selectedDelegationRowIds.includes(item.id) }"
                 @click="openDelegationDetail(item)"
               >
                 <!-- Absent Approver (Identity Column with lead checkbox) -->
-                <td v-if="isDelegationColVisible('delegator_name')" class="td-name">
-                  <div class="name-cell-content">
-                    <FormCheckbox
-                      :model-value="selectedDelegationRowIds.includes(item.id)"
-                      size="md"
-                      @click.stop
+                <td class="td-checkbox" @click.stop>
+                  <FormCheckbox
+                      :model-value="selectedDelegationRowIds.includes(item.id)" size="sm"
                       @update:model-value="() => toggleSelectDelegationRow(item.id)"
                     >
                       <span class="sr-only">Select delegation #{{ item.id }}</span>
                     </FormCheckbox>
+                </td>
+                <td class="td-row-num tabular-nums">{{ ((currentDelegationPage - 1) * perDelegationPage) + _rowIdx + 1 }}</td>
+                <td v-if="isDelegationColVisible('delegator_name')" class="td-name">
+                  <div class="name-cell-content">
+
                     <BaseAvatar
                       :src="item.delegator_avatar"
                       :name="item.delegator_name"
@@ -3275,7 +3320,7 @@ const handleQuickSaveDelegation = () => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table thead tr {
@@ -3285,7 +3330,7 @@ const handleQuickSaveDelegation = () => {
 
 .erp-table th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0;
@@ -3329,7 +3374,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
@@ -3357,18 +3402,18 @@ const handleQuickSaveDelegation = () => {
 .table-name-primary {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .table-workflow-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   max-width: 280px;
   display: inline-block;
@@ -3384,18 +3429,18 @@ const handleQuickSaveDelegation = () => {
 .table-buyer-name {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-category-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
 }
 
 .table-reason-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -3403,18 +3448,18 @@ const handleQuickSaveDelegation = () => {
 .td-amount-bold {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .tertiary-italic {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-style: italic;
 }
 
@@ -3427,13 +3472,13 @@ const handleQuickSaveDelegation = () => {
 }
 
 .scope-text-global {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-style: italic;
 }
 
 .scope-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
@@ -3494,7 +3539,7 @@ const handleQuickSaveDelegation = () => {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -3548,12 +3593,12 @@ const handleQuickSaveDelegation = () => {
 .empty-state-title {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -3592,7 +3637,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-hero-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -3600,7 +3645,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-hero-sub {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -3619,13 +3664,13 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-metric-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .dossier-metric-value {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -3650,14 +3695,14 @@ const handleQuickSaveDelegation = () => {
 }
 
 .dossier-section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .dossier-section-hint {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3685,7 +3730,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .rule-flow-eyebrow {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -3693,7 +3738,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .rule-flow-primary {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
@@ -3704,13 +3749,13 @@ const handleQuickSaveDelegation = () => {
 }
 
 .rule-flow-meta {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .rule-flow-caption {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3759,13 +3804,13 @@ const handleQuickSaveDelegation = () => {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -3785,7 +3830,7 @@ const handleQuickSaveDelegation = () => {
 }
 
 .detail-description {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;

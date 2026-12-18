@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
   Clock, AlertTriangle, AlertCircle, CheckCircle2,
   Send, Eye
@@ -457,6 +457,26 @@ const getExceptionTypeLabel = (type: string) => {
     default: return type;
   }
 };
+
+const timesheetPage = ref(1);
+const timesheetPerPage = ref(10);
+watch(() => filteredTimesheet.value.length, () => {
+  timesheetPage.value = 1;
+});
+const paginatedTimesheet = computed(() => {
+  const start = (timesheetPage.value - 1) * timesheetPerPage.value;
+  return filteredTimesheet.value.slice(start, start + timesheetPerPage.value);
+});
+
+const exceptionPage = ref(1);
+const exceptionPerPage = ref(10);
+watch(() => filteredExceptions.value.length, () => {
+  exceptionPage.value = 1;
+});
+const paginatedExceptions = computed(() => {
+  const start = (exceptionPage.value - 1) * exceptionPerPage.value;
+  return filteredExceptions.value.slice(start, start + exceptionPerPage.value);
+});
 </script>
 
 <template>
@@ -497,7 +517,7 @@ const getExceptionTypeLabel = (type: string) => {
           :value="`${totalWorkedHours} Hrs`"
           subtext="Net of break time this period"
           :icon="Clock"
-          size="md"
+          size="Small"
           :show-menu="false"
         />
       </div>
@@ -508,7 +528,7 @@ const getExceptionTypeLabel = (type: string) => {
           :value="`${presentDaysCount} Days`"
           subtext="Scheduled shifts fulfilled"
           :icon="CheckCircle2"
-          size="md"
+          size="Small"
           :show-menu="false"
         />
       </div>
@@ -519,22 +539,18 @@ const getExceptionTypeLabel = (type: string) => {
           :value="`${lateDaysCount} Incident`"
           subtext="Clocked after shift grace"
           :icon="AlertTriangle"
-          size="md"
+          size="Small"
           :show-menu="false"
         />
       </div>
 
-      <div 
-        class="metric-wrapper metric-interactive" 
-        :class="{ 'metric-active': activeTab === 'exceptions' }"
-        @click="activeTab = 'exceptions'"
-      >
+      <div class="metric-wrapper">
         <MetricCard
           label="Open Exceptions"
           :value="`${openExceptionsCount}`"
-          subtext="Click to view & justify anomalies"
+          subtext="Attendance log anomalies"
           :icon="AlertCircle"
-          size="md"
+          size="Small"
           :show-menu="false"
         />
       </div>
@@ -551,10 +567,14 @@ const getExceptionTypeLabel = (type: string) => {
         title="Personal Attendance Timesheet"
         subtitle="Daily records of punch logs, scheduled duration, actual worked hours, and status."
         v-model:searchQuery="timesheetSearch"
+        searchPlaceholder="Search attendance record..."
         :columns="timesheetColumns"
-        :totalEntries="filteredTimesheet.length"
         :showFilter="false"
         :showSort="false"
+        :totalEntries="filteredTimesheet.length"
+        v-model:currentPage="timesheetPage"
+        v-model:perPage="timesheetPerPage"
+        :showPagination="true"
       >
         <table class="erp-table">
           <thead>
@@ -571,7 +591,7 @@ const getExceptionTypeLabel = (type: string) => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in filteredTimesheet" :key="row.id">
+            <tr v-for="row in paginatedTimesheet" :key="row.id">
               <!-- Name/Primary Column: Secondary Color (#404040, font-weight 500) -->
               <td class="td-primary">
                 <span class="cell-date-main">{{ row.date }}</span>
@@ -636,10 +656,14 @@ const getExceptionTypeLabel = (type: string) => {
         title="My Attendance Exceptions"
         subtitle="Automated punch anomalies detected by the attendance engine. Submit justification to regularize your times."
         v-model:searchQuery="exceptionsSearch"
+        searchPlaceholder="Search attendance exception..."
         :columns="exceptionsColumns"
-        :totalEntries="filteredExceptions.length"
         :showFilter="false"
         :showSort="false"
+        :totalEntries="filteredExceptions.length"
+        v-model:currentPage="exceptionPage"
+        v-model:perPage="exceptionPerPage"
+        :showPagination="true"
       >
         <table class="erp-table">
           <thead>
@@ -655,7 +679,7 @@ const getExceptionTypeLabel = (type: string) => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="ex in filteredExceptions" :key="ex.id">
+            <tr v-for="ex in paginatedExceptions" :key="ex.id">
               <!-- First column in Secondary Color (#404040) -->
               <td class="td-primary">
                 <span class="cell-date-main">{{ ex.date }}</span>
@@ -871,7 +895,7 @@ const getExceptionTypeLabel = (type: string) => {
   border-radius: 50%;
   background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -884,14 +908,14 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .context-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
 }
 
 .context-meta {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -903,7 +927,7 @@ const getExceptionTypeLabel = (type: string) => {
 .month-select {
   height: 36px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -927,20 +951,6 @@ const getExceptionTypeLabel = (type: string) => {
   min-height: 106px;
 }
 
-.metric-interactive {
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-1px);
-}
-
-.metric-active {
-  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
-  border-radius: 10px;
-}
-
 /* ─── Tabs Row ─── */
 .tabs-row {
   margin-top: 4px;
@@ -961,7 +971,7 @@ const getExceptionTypeLabel = (type: string) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-primary, #fafafa);
@@ -972,7 +982,7 @@ const getExceptionTypeLabel = (type: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid #f8fafc;
 }
 
@@ -983,13 +993,13 @@ const getExceptionTypeLabel = (type: string) => {
 
 .cell-date-main {
   display: block;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1011,7 +1021,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .anomaly-tag {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-hover, #f5f5f5);
   padding: 3px 8px;
@@ -1026,7 +1036,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 28px;
   padding: 0 10px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-warning, #bb4d00);
   background: var(--alias-color-background-warning-surface, #fffbeb);
   border: 1px solid var(--alias-color-border-warning, #ffd230);
@@ -1045,7 +1055,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 30px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -1065,7 +1075,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 30px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1110,7 +1120,7 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .modal-title-text {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1119,7 +1129,7 @@ const getExceptionTypeLabel = (type: string) => {
 .btn-modal-close {
   background: transparent;
   border: none;
-  font-size: 24px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   cursor: pointer;
   line-height: 1;
@@ -1147,7 +1157,7 @@ const getExceptionTypeLabel = (type: string) => {
 .summary-item {
   display: flex;
   justify-content: space-between;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .summary-label {
@@ -1165,7 +1175,9 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .modal-footer-clean {
-  padding: 14px 24px 20px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -1175,7 +1187,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1192,7 +1204,7 @@ const getExceptionTypeLabel = (type: string) => {
   height: 38px;
   padding: 0 18px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   background: var(--alias-color-background-brand-blue, #0b529c);
@@ -1222,14 +1234,14 @@ const getExceptionTypeLabel = (type: string) => {
 }
 
 .audit-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .audit-card-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   padding: 10px 14px;
   border-radius: 8px;

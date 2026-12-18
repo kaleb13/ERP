@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, MoreVertical,
@@ -16,6 +16,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 
@@ -124,6 +125,24 @@ const searchQuery = ref('');
 const statusFilter = ref<'all' | 'pending' | 'approved' | 'effected' | 'rejected'>('all');
 const selectedRowIds = ref<number[]>([]);
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const handleOpenStatusTransition = (item: typeof movements.value[number]) => {
+  openStatusModal({
+    entityType: 'Employee Movement',
+    entityName: `${item.name} (${item.emp_code})`,
+    current: item.status,
+    currentLabel: item.status.charAt(0).toUpperCase() + item.status.slice(1),
+    currentColor: getStatusColor(item.status),
+    preset: 'movement',
+    onApply: (nextStatus, reason) => {
+      item.status = nextStatus as typeof item.status;
+      toast.success(
+        `${item.name} movement status updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}`
+      );
+    }
+  });
+};
 
 const movementMetrics = computed(() => {
   const pendingCount = movements.value.filter(m => m.status === 'pending').length;
@@ -236,6 +255,16 @@ const handleBatchDelete = () => {
   showToast(`Removed ${selectedRowIds.value.length} records.`);
   selectedRowIds.value = [];
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredMovements.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedMovements = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredMovements.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -250,41 +279,34 @@ const handleBatchDelete = () => {
       <MetricCard
         label="Awaiting Action"
         :value="`${movementMetrics.awaitingAction} Pending`"
-        subtext="Requires your endorsement"
+        :subtext="`${Math.round((movementMetrics.awaitingAction / Math.max(1, movementMetrics.total)) * 100)}% of movements`"
         :icon="Clock"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-card-clickable"
-        :class="{ 'metric-card-selected': statusFilter === 'pending' }"
-        @click="statusFilter = statusFilter === 'pending' ? 'all' : 'pending'"
       />
       <MetricCard
         label="All Pending Queue"
         :value="`${movementMetrics.allPending} In Review`"
-        subtext="Active department approval chains"
+        :subtext="(movementMetrics.total - movementMetrics.allPending) + ' resolved'"
         :icon="GitPullRequest"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-card-clickable"
-        @click="statusFilter = 'pending'"
       />
       <MetricCard
         label="Ready to Effect"
         :value="`${movementMetrics.readyToEffect} Approved`"
-        subtext="Endorsed by governance"
+        :subtext="movementMetrics.effectedCount + ' effected'"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-card-clickable"
-        :class="{ 'metric-card-selected': statusFilter === 'approved' }"
-        @click="statusFilter = statusFilter === 'approved' ? 'all' : 'approved'"
       />
       <MetricCard
         label="All Lifecycle Records"
         :value="`${movementMetrics.total} Total`"
-        subtext="Complete organizational movement registry"
+        :subtext="movementMetrics.effectedCount + ' completed · ' + movementMetrics.allPending + ' active'"
         :icon="Briefcase"
+        :trailing-icon="true"
         :show-menu="false"
-        class="metric-card-clickable"
-        :class="{ 'metric-card-selected': statusFilter === 'all' }"
-        @click="statusFilter = 'all'"
       />
     </div>
 
@@ -294,8 +316,12 @@ const handleBatchDelete = () => {
       subtitle="Manage lifecycle employee promotions, lateral transfers, grade step increments, secondments, and active employment assignments across facilities."
       :columns="tableColumns"
       v-model:searchQuery="searchQuery"
-      :totalEntries="filteredMovements.length"
+      searchPlaceholder="Search movement..."
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredMovements.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <template #actions>
         <AppButton variant="primary" size="sm" @click="handleNavigateCreate">
@@ -315,6 +341,7 @@ const handleBatchDelete = () => {
                     @update:modelValue="(v) => handleToggleSelectAll(Boolean(v))"
                   />
                 </th>
+                <th v-if="isColVisible('select')" class="th-row-num">#</th>
                 <th v-if="isColVisible('name')">Name</th>
                 <th v-if="isColVisible('movement_type')">Movement Type</th>
                 <th v-if="isColVisible('transition')">Transition Detail</th>
@@ -325,7 +352,7 @@ const handleBatchDelete = () => {
             </thead>
             <tbody>
               <tr
-                v-for="item in filteredMovements"
+                v-for="(item, _rowIdx) in paginatedMovements"
                 :key="item.id"
                 class="table-row-hover"
                 @click="handleInspectDetails(item.id)"
@@ -337,6 +364,7 @@ const handleBatchDelete = () => {
                     @update:modelValue="() => handleToggleRow(item.id)"
                   />
                 </td>
+                <td v-if="isColVisible('select')" class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Name (Avatar + Bold Name + EMP code subtext underneath) -->
                 <td v-if="isColVisible('name')">
@@ -368,7 +396,12 @@ const handleBatchDelete = () => {
 
                 <!-- Status (Status Pill: Rejected, Pending, Effected, Approved) -->
                 <td v-if="isColVisible('status')">
-                  <BaseBadge :color="getStatusColor(item.status)">
+                  <BaseBadge
+                    clickable
+                    :color="getStatusColor(item.status)"
+                    title="Click to change movement status"
+                    @click="handleOpenStatusTransition(item)"
+                  >
                     {{ item.status.charAt(0).toUpperCase() + item.status.slice(1) }}
                   </BaseBadge>
                 </td>
@@ -392,7 +425,7 @@ const handleBatchDelete = () => {
 
               <!-- Empty State -->
               <tr v-if="filteredMovements.length === 0">
-                <td colspan="7" class="empty-state-cell">
+                <td colspan="8" class="empty-state-cell">
                   <span class="empty-text">No movement records found matching your search.</span>
                 </td>
               </tr>
@@ -434,15 +467,6 @@ const handleBatchDelete = () => {
   gap: 16px;
 }
 
-.metric-card-clickable {
-  cursor: pointer;
-}
-
-.metric-card-selected {
-  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
-  box-shadow: 0 0 0 1px #0b529c;
-}
-
 @media (max-width: 1120px) {
   .metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -474,14 +498,14 @@ const handleBatchDelete = () => {
 
 .table-card-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
@@ -525,7 +549,7 @@ const handleBatchDelete = () => {
   width: 100%;
   height: 36px;
   padding: 0 12px 0 32px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -555,7 +579,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -595,7 +619,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -620,7 +644,7 @@ const handleBatchDelete = () => {
 .erp-table th {
   height: 38px;
   padding: 8px 18px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -632,7 +656,7 @@ const handleBatchDelete = () => {
 .erp-table td {
   height: 44px;
   padding: 10px 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -678,13 +702,13 @@ const handleBatchDelete = () => {
 }
 
 .table-emp-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-emp-code {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -706,7 +730,7 @@ const handleBatchDelete = () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-surface, #fffbeb);
   color: var(--alias-color-text-warning, #bb4d00);
@@ -766,7 +790,7 @@ const handleBatchDelete = () => {
   padding: 8px 12px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -790,7 +814,7 @@ const handleBatchDelete = () => {
 }
 
 .empty-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -801,7 +825,7 @@ const handleBatchDelete = () => {
   justify-content: space-between;
   padding: 16px 24px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -833,7 +857,7 @@ const handleBatchDelete = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -853,7 +877,7 @@ const handleBatchDelete = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -870,7 +894,7 @@ const handleBatchDelete = () => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }

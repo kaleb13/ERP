@@ -7,13 +7,15 @@
   2. DEDICATED TABS: Use primary capsule tabs (default rounded/pill):
      - Tab 1: Master entity parameters ([Entity] Details)
      - Tab 2+: Child rosters / line items using <DynamicSubTable />
-  3. REACTIVE COUNTERS: Child tab labels must display reactive item counts (e.g. Bands (2)).
+  3. REACTIVE COUNTERS: Always pass reactive numeric counts via the tab's `count` prop
+     so they render as QMT badges — NEVER place numbers in parentheses/brackets inside `label`.
   4. VALIDATION ROUTE-BACK: If Tab 1 validation fails while on Tab 2, switch activeTab to Tab 1.
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts" generic="T extends string | number">
-import { computed, type Component } from 'vue';
+import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
 import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
+import { useCardBleed } from '../composables/useCardBleed';
 
 export type TabType = 'rounded' | 'underline' | 'segmented' | 'button' | 'outline';
 export type TabColor = 'light' | 'brand';
@@ -102,6 +104,89 @@ const emit = defineEmits<{
   'tab-click': [tab: BaseTabItem<T>];
 }>();
 
+const tabsBarRef = ref<HTMLElement | null>(null);
+const pillRect = ref<{ left: number; top: number; width: number; height: number } | null>(null);
+const pillReady = ref(false);
+let pillResizeObserver: ResizeObserver | null = null;
+
+const measureSlidingPill = () => {
+  const container = tabsBarRef.value;
+  if (!container || props.type !== 'rounded') {
+    pillRect.value = null;
+    pillReady.value = false;
+    return;
+  }
+  const activeEl = container.querySelector<HTMLElement>('.qmt-tab--rounded.active');
+  if (!activeEl) {
+    pillRect.value = null;
+    pillReady.value = false;
+    return;
+  }
+  pillRect.value = {
+    left: activeEl.offsetLeft,
+    top: activeEl.offsetTop,
+    width: activeEl.offsetWidth,
+    height: activeEl.offsetHeight
+  };
+  if (!pillReady.value) {
+    requestAnimationFrame(() => {
+      pillReady.value = true;
+    });
+  }
+};
+
+const activePillStyle = computed(() => {
+  if (!pillRect.value) return undefined;
+  return {
+    width: `${pillRect.value.width}px`,
+    height: `${pillRect.value.height}px`,
+    transform: `translate3d(${pillRect.value.left}px, ${pillRect.value.top}px, 0)`
+  };
+});
+
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined' && tabsBarRef.value) {
+    pillResizeObserver = new ResizeObserver(measureSlidingPill);
+    pillResizeObserver.observe(tabsBarRef.value);
+  }
+  nextTick(measureSlidingPill);
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    document.fonts.ready.then(measureSlidingPill).catch(() => {});
+  }
+});
+
+onActivated(() => {
+  nextTick(measureSlidingPill);
+});
+
+onUnmounted(() => {
+  if (pillResizeObserver) {
+    pillResizeObserver.disconnect();
+    pillResizeObserver = null;
+  }
+});
+
+watch(
+  () => [props.modelValue, props.tabs, props.size, props.type, props.fullWidth, props.orientation],
+  () => {
+    nextTick(measureSlidingPill);
+  },
+  { deep: true }
+);
+
+const { bleedLeft, bleedRight } = useCardBleed(
+  tabsBarRef,
+  () => props.type === 'underline' && props.orientation === 'horizontal'
+);
+const containerInlineStyle = computed(() =>
+  props.type === 'underline' && props.orientation === 'horizontal'
+    ? {
+        '--qmt-tab-bleed-left': `${bleedLeft.value}px`,
+        '--qmt-tab-bleed-right': `${bleedRight.value}px`
+      }
+    : undefined
+);
+
 const handleTabClick = (tab: BaseTabItem<T>) => {
   if (!tab.disabled) {
     emit('update:modelValue', tab.id);
@@ -111,23 +196,43 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 </script>
 
 <template>
-  <div class="qmt-tabs-wrapper" :class="{ 'qmt-tabs-wrapper--full': fullWidth }">
+  <div
+    class="qmt-tabs-wrapper"
+    :class="{ 'qmt-tabs-wrapper--full': fullWidth || (type === 'underline' && orientation === 'horizontal') }"
+  >
     <!-- Optional Prefix Slot -->
     <slot name="prefix" />
 
     <!-- Main Tab Bar -->
-    <div 
+    <div
+      ref="tabsBarRef"
       :class="[
         'qmt-tabs',
         `qmt-tabs--${type}`,
         `qmt-tabs--${size}`,
         `qmt-tabs--${effectiveColor}`,
         `qmt-tabs--${orientation}`,
-        { 'qmt-tabs--full': fullWidth }
+        {
+          'qmt-tabs--full': fullWidth,
+          'has-sliding-pill': type === 'rounded' && Boolean(activePillStyle)
+        }
       ]"
+      :style="containerInlineStyle"
       role="tablist"
       :aria-orientation="orientation"
     >
+      <!-- Sliding Active Pill Backdrop for Primary Rounded Tabs -->
+      <div
+        v-if="type === 'rounded' && activePillStyle"
+        :class="[
+          'qmt-tab-sliding-pill',
+          `is-${effectiveColor}`,
+          { 'is-animated': pillReady }
+        ]"
+        :style="activePillStyle"
+        aria-hidden="true"
+      />
+
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -242,98 +347,164 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   1. PRIMARY TAB: Type Rounded (Figma Node 5603:2799)
-   - Pill bar with Fill: color/background/secondary (#F5F5F5)
-   - Outline / Stroke: color/border/subtle (1px solid #E5E5E5)
-   - Active: White pill with #E5E5E5 border, subtle drop shadow, #404040 text
+   1. PRIMARY TAB: Type Rounded (Figma Node 5603:2799 — Refined Capsule)
+   - Track: color/background/secondary (#F5F5F5) + 1px #E5E5E5 border + 3px inset
+   - Inactive: #737373 Medium (500), subtle hover tint (#404040)
+   - Active: Sliding crisp white pill (#FFFFFF) with subtle border & elevation
    ══════════════════════════════════════════════════════════════════ */
 .qmt-tabs--rounded {
   background-color: var(--qmt-tab-rounded-list-bg, var(--alias-color-background-secondary, #f5f5f5));
   border: 1px solid var(--qmt-tab-rounded-list-border, var(--alias-color-border-subtle, #e5e5e5));
   border-radius: var(--qmt-tab-rounded-list-radius, 9999px);
-  padding: var(--qmt-tab-list-padding, 4px);
-  gap: var(--qmt-tab-list-gap, 4px);
+  padding: 3px;
+  gap: 2px;
   box-sizing: border-box;
 }
 
 .qmt-tabs--rounded.qmt-tabs--vertical {
-  border-radius: 20px;
+  border-radius: 16px;
+}
+
+.qmt-tab-sliding-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--qmt-tab-rounded-radius, 9999px);
+  pointer-events: none;
+  z-index: 0;
+  box-sizing: border-box;
+}
+
+.qmt-tab-sliding-pill.is-animated {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qmt-tab-sliding-pill.is-animated {
+    transition: none;
+  }
+}
+
+.qmt-tab-sliding-pill.is-light {
+  background-color: var(--qmt-tab-segmented-current-bg, var(--alias-color-background-surface-elevated, #ffffff));
+  border: 1px solid var(--qmt-tab-rounded-border-current, var(--alias-color-border-subtle, #e5e5e5));
+  box-shadow:
+    0px 1px 2px rgba(10, 13, 18, 0.06),
+    0px 1px 1px rgba(10, 13, 18, 0.04);
+}
+
+.qmt-tab-sliding-pill.is-brand {
+  background-color: var(--alias-color-background-brand-blue, #0b529c);
+  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
+  box-shadow: 0px 1px 3px rgba(11, 82, 156, 0.24);
 }
 
 .qmt-tab--rounded {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--qmt-tab-gap, 8px);
   border-radius: var(--qmt-tab-rounded-radius, 9999px);
   border: 1px solid transparent;
   background-color: transparent;
-  color: var(--qmt-tab-segmented-fg, #404040);
-  font-weight: 600;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease-in-out;
+  transition: color 0.15s ease, background-color 0.15s ease;
   outline: none;
   box-sizing: border-box;
 }
 
 .qmt-tab--rounded.qmt-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
-  padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  min-width: 91px;
-  font-size: var(--qmt-alias-font-size-sm, 14px);
-  line-height: var(--qmt-alias-line-height-sm, 20px);
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
 .qmt-tab--rounded.qmt-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
-  padding: 0 var(--qmt-tab-md-padding-x, 16px);
-  min-width: 96px;
+  height: 36px;
+  padding: 0 14px;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.qmt-tab--rounded.qmt-tab--lg {
+  height: 40px;
+  padding: 0 16px;
+  gap: 8px;
   font-size: 14px;
   line-height: 20px;
 }
 
-.qmt-tab--rounded.qmt-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
-  padding: 0 var(--qmt-tab-lg-padding-x, 18px);
-  min-width: 104px;
-  font-size: var(--qmt-font-size-md, 16px);
-  line-height: 22px;
-}
-
 .qmt-tab--rounded:hover:not(.active):not(.is-disabled) {
   color: var(--alias-color-text-secondary, #404040);
-  background-color: var(--alias-color-background-hover, #f5f5f5);
+  background-color: rgba(15, 23, 42, 0.045);
+}
+
+:global([data-theme="dark"]) .qmt-tab--rounded:hover:not(.active):not(.is-disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .qmt-tab--rounded.active.qmt-tab--light {
-  background-color: var(--qmt-tab-segmented-current-bg, #ffffff);
-  border-color: var(--qmt-tab-rounded-border-current, #e5e5e5);
-  box-shadow: 0px 1px 1px rgba(10, 13, 18, 0.06), 0px 1px 1.5px rgba(10, 13, 18, 0.1);
-  color: var(--qmt-tab-light-fg-current, #404040);
+  color: var(--qmt-tab-light-fg-current, var(--alias-color-text-secondary, #404040));
+  font-weight: 600;
 }
 
 .qmt-tab--rounded.active.qmt-tab--brand {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.qmt-tabs--rounded:not(.has-sliding-pill) .qmt-tab--rounded.active.qmt-tab--light {
+  background-color: var(--qmt-tab-segmented-current-bg, var(--alias-color-background-surface-elevated, #ffffff));
+  border-color: var(--qmt-tab-rounded-border-current, var(--alias-color-border-subtle, #e5e5e5));
+  box-shadow:
+    0px 1px 2px rgba(10, 13, 18, 0.06),
+    0px 1px 1px rgba(10, 13, 18, 0.04);
+}
+
+.qmt-tabs--rounded:not(.has-sliding-pill) .qmt-tab--rounded.active.qmt-tab--brand {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border-color: var(--alias-color-background-brand-blue, #0b529c);
-  box-shadow: 0px 1px 2px rgba(11, 82, 156, 0.2);
-  color: #ffffff;
+  box-shadow: 0px 1px 3px rgba(11, 82, 156, 0.24);
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   2. SECONDARY TAB: Type Underline (Figma Node 5578:110)
-   - Bottom border line across container (#D4D4D4)
-   - Active: #E1EEFD bg with #0B529C text and 2px #0B529C bottom indicator
-   - Inactive: #737373 text, hover #F5F5F5
+   2. SECONDARY TAB: Type Underline (Transparent, Full-Width Baseline)
+   - Full-width subtle baseline across container
+   - Active: transparent background, primary brand text & 2px primary underline
+   - Inactive: #737373 text, hover #404040 without background fill
    ══════════════════════════════════════════════════════════════════ */
 .qmt-tabs--underline {
-  gap: var(--qmt-tab-gap, 8px);
-  border-bottom: 1px solid var(--qmt-tab-list-border, #d4d4d4);
+  gap: var(--qmt-tab-gap, 4px);
+  width: 100%;
+  border-bottom: none;
+}
+
+.qmt-tabs--underline:not(.qmt-tabs--vertical)::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--qmt-tab-bleed-left, 0px));
+  right: calc(-1 * var(--qmt-tab-bleed-right, 0px));
+  bottom: 0;
+  height: 1px;
+  background-color: var(--qmt-tab-border-color, var(--alias-color-border-subtle, #e5e5e5));
+  z-index: 1;
+  pointer-events: none;
 }
 
 .qmt-tabs--underline.qmt-tabs--vertical {
+  width: auto;
   border-bottom: none;
-  border-right: 1px solid var(--qmt-tab-list-border, #d4d4d4);
+  border-right: 1px solid var(--qmt-tab-border-color, var(--alias-color-border-subtle, #e5e5e5));
 }
 
 .qmt-tab--underline {
@@ -344,49 +515,45 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   gap: var(--qmt-tab-gap, 8px);
   border: none;
   background: transparent;
-  color: var(--qmt-tab-fg, #737373);
+  color: var(--qmt-tab-fg, var(--alias-color-text-tertiary, #737373));
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  border-radius: 6px 6px 0 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  border-radius: 0;
+  transition: color 0.15s ease;
   outline: none;
 }
 
 .qmt-tab--underline.qmt-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
+  height: var(--qmt-tab-sm-height, 34px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: var(--qmt-alias-font-size-sm, 14px);
-  line-height: var(--qmt-alias-line-height-sm, 20px);
+  font-size: var(--qmt-alias-font-size-sm, 13px);
+  line-height: var(--qmt-alias-line-height-sm, 18px);
 }
 
 .qmt-tab--underline.qmt-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
+  height: var(--qmt-tab-md-height, 36px);
   padding: 0 var(--qmt-tab-md-padding-x, 14px);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .qmt-tab--underline.qmt-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
+  height: var(--qmt-tab-lg-height, 40px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: var(--qmt-font-size-md, 16px);
-  line-height: 22px;
+  font-size: var(--qmt-font-size-md, 14px);
+  line-height: var(--qmt-line-height-md, 20px);
 }
 
 .qmt-tab--underline:hover:not(.is-disabled) {
-  background-color: var(--qmt-tab-bg-hover, #f5f5f5);
-  color: var(--qmt-tab-fg-hover, #404040);
+  background-color: transparent;
+  color: var(--qmt-tab-fg-hover, var(--alias-color-text-secondary, #404040));
 }
 
-.qmt-tab--underline.qmt-tab--brand.active {
-  background-color: var(--qmt-tab-brand-bg-current, #e1eefd);
-  color: var(--qmt-tab-brand-fg-current, #0b529c);
-}
-
+.qmt-tab--underline.qmt-tab--brand.active,
 .qmt-tab--underline.qmt-tab--light.active {
   background-color: transparent;
-  color: var(--qmt-tab-light-fg-current, #404040);
+  color: var(--qmt-tab-brand-fg-current, var(--alias-color-text-brand-primary, #0b529c));
 }
 
 .qmt-tab__underline-indicator {
@@ -395,8 +562,9 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   left: 0;
   right: 0;
   height: 2px;
-  background-color: var(--qmt-tab-brand-indicator, #0b529c);
+  background-color: var(--qmt-tab-brand-indicator, var(--alias-color-text-brand-primary, #0b529c));
   border-radius: 2px 2px 0 0;
+  z-index: 2;
 }
 
 .qmt-tabs--vertical .qmt-tab__underline-indicator {
@@ -410,7 +578,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--light .qmt-tab__underline-indicator {
-  background-color: #404040;
+  background-color: var(--qmt-tab-brand-indicator, var(--alias-color-text-brand-primary, #0b529c));
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -445,21 +613,21 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--segmented.qmt-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
+  height: var(--qmt-tab-sm-height, 34px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--segmented.qmt-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
+  height: var(--qmt-tab-md-height, 36px);
   padding: 0 var(--qmt-tab-md-padding-x, 14px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--segmented.qmt-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
+  height: var(--qmt-tab-lg-height, 40px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
 }
 
 .qmt-tab--segmented:hover:not(.active):not(.is-disabled) {
@@ -506,21 +674,21 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--button.qmt-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
+  height: var(--qmt-tab-sm-height, 34px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--button.qmt-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
+  height: var(--qmt-tab-md-height, 36px);
   padding: 0 var(--qmt-tab-md-padding-x, 14px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--button.qmt-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
+  height: var(--qmt-tab-lg-height, 40px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
 }
 
 .qmt-tab--button:hover:not(.active):not(.is-disabled) {
@@ -565,21 +733,21 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--outline.qmt-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
+  height: var(--qmt-tab-sm-height, 34px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--outline.qmt-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
+  height: var(--qmt-tab-md-height, 36px);
   padding: 0 var(--qmt-tab-md-padding-x, 14px);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-tab--outline.qmt-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
+  height: var(--qmt-tab-lg-height, 40px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
 }
 
 .qmt-tab--outline:hover:not(.active):not(.is-disabled) {
@@ -616,7 +784,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 .qmt-tab__label {
   font-family: inherit;
-  font-weight: 600;
+  font-weight: inherit;
   white-space: nowrap;
 }
 
@@ -626,7 +794,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 /* Count Badge */
 .qmt-tab__count {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 9999px;
@@ -638,7 +806,19 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 /* Count badges on rounded / segmented tabs */
-.qmt-tab--rounded .qmt-tab__count,
+.qmt-tab--rounded .qmt-tab__count {
+  background-color: rgba(115, 115, 115, 0.12);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.qmt-tab--rounded:hover:not(.active):not(.is-disabled) .qmt-tab__count {
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+:global([data-theme="dark"]) .qmt-tab--rounded .qmt-tab__count {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 .qmt-tab--segmented .qmt-tab__count {
   background-color: var(--qmt-tab-count-bg, rgba(255, 255, 255, 0.65));
   color: var(--alias-color-text-secondary, #404040);
@@ -666,13 +846,13 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 .qmt-tab--rounded.active.qmt-tab--light .qmt-tab__count,
 .qmt-tab--segmented.active.qmt-tab--light .qmt-tab__count {
-  background-color: var(--alias-color-background-hover, #f5f5f5);
+  background-color: var(--alias-color-background-secondary, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-tab--rounded.active.qmt-tab--brand .qmt-tab__count,
 .qmt-tab--segmented.active.qmt-tab--brand .qmt-tab__count {
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 

@@ -445,7 +445,6 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
     label: 'Reset Filter',
     onClick: () => {
       activityFilter.value = 'all';
-      toast.info('Activity filter reset.');
     }
   }
 ]);
@@ -1210,7 +1209,7 @@ function getMeasureName(id: number | null): string {
 }
 
 .table-count-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1236,7 +1235,7 @@ function getMeasureName(id: number | null): string {
 
 .hero-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   line-height: 28px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1246,7 +1245,7 @@ function getMeasureName(id: number | null): string {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1269,7 +1268,7 @@ function getMeasureName(id: number | null): string {
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1298,13 +1297,13 @@ function getMeasureName(id: number | null): string {
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
@@ -1312,7 +1311,7 @@ function getMeasureName(id: number | null): string {
 
 .kv-paragraph {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1325,7 +1324,7 @@ function getMeasureName(id: number | null): string {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1347,7 +1346,7 @@ function getMeasureName(id: number | null): string {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1389,7 +1388,7 @@ function getMeasureName(id: number | null): string {
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1447,8 +1446,8 @@ function getMeasureName(id: number | null): string {
 
 .activity-title {
   margin: 0;
-  font-size: var(--qmt-font-size-xl, 20px);
-  line-height: 30px;
+  font-size: var(--qmt-font-size-lg, 16px);
+  line-height: 24px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1460,7 +1459,7 @@ function getMeasureName(id: number | null): string {
 }
 
 .activity-empty {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1508,8 +1507,8 @@ function getMeasureName(id: number | null): string {
 .activity-text {
   margin: 0;
   padding-bottom: 18px;
-  font-size: var(--qmt-font-size-md, 16px);
-  line-height: 24px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 

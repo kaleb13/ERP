@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FileText, ListChecks, X } from 'lucide-vue-next';
+import { FileText, ListChecks } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -9,11 +9,13 @@ import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   deliveryNoticesStore,
@@ -58,7 +60,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Reference Options ────────────────────────────────────────────────────────
+// â”€â”€â”€ Reference Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const poOptions = computed(() =>
   getReceivableGoodsPoOptions(existingNotice.value?.purchase_order_id ?? null)
 );
@@ -67,7 +69,7 @@ const staffSelectOptions = computed(() => [
   ...receivingStaffOptions
 ]);
 
-// ─── Form State (1:1 procurement-v4.sql DeliveryNotice; zero backend-managed columns) ───
+// â”€â”€â”€ Form State (1:1 procurement-v4.sql DeliveryNotice; zero backend-managed columns) â”€â”€â”€
 const activeTab = ref<'details' | 'lines'>('details');
 
 const form = reactive({
@@ -94,7 +96,7 @@ const clearError = (key: string) => {
 
 const uploadedFiles = ref<UploadedDocumentFile[]>([]);
 
-// ─── 1:N Announced Lines (`DeliveryNoticeLine`) ───────────────────────────────
+// â”€â”€â”€ 1:N Announced Lines (`DeliveryNoticeLine`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface NoticeLineDraft {
   id: number;
   purchase_order_line_id: string;
@@ -110,7 +112,7 @@ const createDefaultLine = (idx = 1): NoticeLineDraft => ({
   id: Date.now() + idx,
   purchase_order_line_id: '',
   po_line_description: '',
-  unit: '—',
+  unit: 'â€”',
   announced_quantity: '',
   batch_number: '',
   expiry_date: '',
@@ -136,7 +138,7 @@ const importShipmentOptions = computed(() =>
 const poLineOptions = computed(() =>
   (selectedPO.value?.lines || []).map((pl) => ({
     value: String(pl.id),
-    label: `Line #${pl.line_number} — ${pl.description}`
+    label: `Line #${pl.line_number} â€” ${pl.description}`
   }))
 );
 
@@ -144,7 +146,7 @@ const deliveryScheduleOptions = computed(() => [
   { value: '', label: 'None (Unscheduled)' },
   ...(selectedPO.value?.delivery_schedules || []).map((ds) => ({
     value: String(ds.id),
-    label: `Instalment #${ds.instalment_number} — ${ds.scheduled_date}`
+    label: `Instalment #${ds.instalment_number} â€” ${ds.scheduled_date}`
   }))
 ]);
 
@@ -186,7 +188,7 @@ function hydrateFromPo(poIdStr: string) {
 watch(
   () => form.purchase_order_id,
   (val, prev) => {
-    if (val === prev || isHydratingEdit) return;
+    if (val === prev || isHydratingEdit.value) return;
     hydrateFromPo(val);
   }
 );
@@ -198,7 +200,7 @@ watch(
     for (const row of rows) {
       if (!row.purchase_order_line_id) {
         row.po_line_description = '';
-        row.unit = '—';
+        row.unit = 'â€”';
         continue;
       }
       const pl = poLines.find((x) => String(x.id) === String(row.purchase_order_line_id));
@@ -225,7 +227,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'batch_number', label: 'Batch #', type: 'text', width: '150px' }
 ]);
 
-// ─── Save & Clear ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Save & Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
 }
@@ -339,7 +341,7 @@ function handleSave() {
     n.lines = mappedLines;
     isSaved.value = true;
     toast.success(`Updated ${n.notice_number}.`);
-    router.push(`/procurement/delivery-notices/${n.id}`);
+    router.push('/procurement/delivery-notices');
     return;
   }
 
@@ -377,15 +379,34 @@ function handleSave() {
   deliveryNoticesStore.value.unshift(created);
   isSaved.value = true;
   toast.success(`Created ${noticeNumber}.`);
-  router.push(`/procurement/delivery-notices/${created.id}`);
+  router.push('/procurement/delivery-notices');
 }
 
-let isHydratingEdit = false;
+const isHydratingEdit = ref(false);
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating: isHydratingEdit,
+  captureState: () => ({
+    form: { ...form },
+    linesList: linesList.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    linesList.value = snap.linesList;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
+
 watch(
   editingId,
   () => {
     if (existingNotice.value) {
-      isHydratingEdit = true;
+      isHydratingEdit.value = true;
       const n = existingNotice.value;
       form.purchase_order_id = String(n.purchase_order_id);
       form.location_id = String(n.location_id);
@@ -417,7 +438,8 @@ watch(
             }))
           : [createDefaultLine(1)];
       isSaved.value = true;
-      isHydratingEdit = false;
+      captureBaseline();
+      isHydratingEdit.value = false;
     } else if (route.query.poId) {
       form.purchase_order_id = String(route.query.poId);
       hydrateFromPo(form.purchase_order_id);
@@ -427,7 +449,7 @@ watch(
 );
 
 watch([form, linesList, uploadedFiles], () => {
-  if (!isHydratingEdit) isSaved.value = false;
+  if (!isHydratingEdit.value) isSaved.value = false;
 }, { deep: true });
 </script>
 
@@ -442,10 +464,13 @@ watch([form, linesList, uploadedFiles], () => {
       </AppBreadcrumb>
 
       <div class="header-actions">
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedTerminal"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="md" :disabled="isLockedTerminal" @click="handleSave">
           Save
         </AppButton>
@@ -562,7 +587,7 @@ watch([form, linesList, uploadedFiles], () => {
       </section>
 
       <!-- Collapsed-by-Default Title-Only Accordions -->
-      <BaseCollapsible title="Supporting Documents" :default-open="false" radius="md">
+      <BaseCollapsible title="Supporting Documents" :default-open="false" radius="lg">
         <FormFileUpload
           v-model="uploadedFiles"
           title="Upload Waybill or Packing List"
@@ -570,7 +595,7 @@ watch([form, linesList, uploadedFiles], () => {
         />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Delivery Notes" :default-open="false" radius="md">
+      <BaseCollapsible title="Delivery Notes" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.notes"
           placeholder=""
@@ -669,7 +694,7 @@ watch([form, linesList, uploadedFiles], () => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -696,13 +721,13 @@ watch([form, linesList, uploadedFiles], () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -715,14 +740,14 @@ watch([form, linesList, uploadedFiles], () => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

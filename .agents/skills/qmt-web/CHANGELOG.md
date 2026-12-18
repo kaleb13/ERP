@@ -1,5 +1,77 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.3.5 — 2026-12-17
+- **Uniform Compact `DynamicSubTable` Empty State**:
+  - Updated `DynamicSubTable.vue` `.empty-state-row` to render an identical compact (`padding: 14px 16px`) inline layout across all dynamic tables featuring a `TableProperties` icon (`15px`, `icon-tertiary`) and `"No data added yet. Click + Add Row to start adding."` in `13px` (`--qmt-font-size-sm`) copy.
+
+## 1.3.4 — 2026-12-17
+- **Create Form Section Card Radius Standardization (`16px` / `12px`)**:
+  - Updated `BaseCollapsible.vue` default `radius` to `'lg'` (`var(--alias-radius-2xl, 16px)`), `SubmitOnBehalfCard.vue` outer card to `var(--alias-radius-2xl, 16px)` (keeping inner preview/select boxes `12px`), and standardized outer `.form-card` / `.clean-card` / `.subtable-card` / `<BaseCollapsible>` cards across 61 `*Create.vue` pages (`LeaveTypeCreate`, `LeaveAllocationCreate`, `LeaveRequestCreate`, `LeaveEncashmentCreate`, and 57 HR/Performance/Procurement Create forms) to `16px` (`var(--alias-radius-2xl, 16px)`) matching Figma.
+
+## 1.3.3 — 2026-12-17
+- **Compact Unified Modal Footer Height & Dynamic Table Modal Button Alignment**:
+  - Added `--qmt-modal-footer-padding-y: var(--alias-spacing-lg, 12px)`, `--qmt-modal-footer-padding-x: var(--alias-spacing-3xl, 24px)`, and `--qmt-modal-footer-padding` in `frontend/src/style.css`.
+  - Refactored `DynamicTableModal.vue` footer buttons from oversized `44px` raw `<button>` controls inside a fixed `74px` bar to authoritative `<BaseButton size="sm">` (`32px`) buttons matching `QuickCreateModal.vue`, with compact `12px 24px` footer padding (`~57px` total).
+  - Applied `--qmt-modal-footer-padding` (`12px 24px`) across `QuickCreateModal.vue`, `DeleteConfirmModal.vue` (also aligned buttons to `size="sm"`), `DynamicSubTable.vue`, `BaseDrawer.vue`, `PrintPreviewDrawer.vue`, `TerminationNoticeModal.vue`, and 22 view-level custom modal/drawer footers across Procurement, HR, and Stock Summary (including `32px` row-modal controls in `CommitteeCreate.vue`, `EmployeeCreate.vue`, and `JobPositionCreate.vue`).
+- **Tab Count Badge Enforcement (`BaseTabs` / `UnderlineTabs`)**:
+  - Audited all 98 tabbed views across `frontend/src/` and converted remaining bracketed count labels (`LeaveRequestCreate.vue` `Daily Breakdown Schedule (N)` and `CommitteeCreate.vue` `Appointed Members (N)`) to use the `count` badge prop.
+  - Updated `BaseTabs.vue` architectural header comment and codified both standards in `SKILL.md`.
+
+## 1.3.2 — 2026-12-17
+- **Standardized Post-Save Redirect to Directory / Table View across All Create & Edit Forms**:
+  - Updated 36 Create/Edit views across Company Setup (`EntityCreate`), HR (`LeaveAllocationCreate`, `LeaveEncashmentCreate`, `LeavePolicyCreate`), PMS (`ActionPlanCreate`, `MeasureActualCreate`, `PerformanceAgreementCreate`, `PerformancePeriodCreate`, `PerformanceReviewCreate`, `PerformanceTeamCreate`, `ProgressReportCreate`, `ScorecardCreate`, `StakeholderGroupCreate`), and Procurement (`AwardRecommendationCreate`, `DeliveryNoticeCreate`, `DemandConsolidationCreate`, `FrameworkAgreementCreate`, `GoodsInspectionCreate`, `GoodsReceiptCreate`, `ImportShipmentCreate`, `ProcurementContractCreate`, `ProcurementPeriodLockCreate`, `ProcurementPlanCreate`, `ProcurementPolicyExceptionCreate`, `PurchaseOrderCreate`, `PurchaseRequisitionCreate`, `RfqCreate`, `ServiceAcceptanceCreate`, `SupplierClaimCreate`, `SupplierGuaranteeCreate`, `SupplierImprovementActionCreate`, `SupplierInvoiceCreate`, `SupplierQuotationCreate`, `SupplierRegistrationCreate`, `SupplierReturnCreate`, `SupplierScorecardCreate`) so saving/submitting always returns to the directory table view instead of the detail page.
+  - Codified the **Post-Save Redirect Law** in `SKILL.md`.
+
+## 1.3.1 — 2026-12-17
+- **Tab-Scoped `<BaseAlert>` Placement Cleanup**:
+  - Removed duplicate or misplaced child-line/rule `<BaseAlert>` banners from Tab 1 (`Details`) where the canonical alert belongs on Tab 2 (`Lines`):
+    - `SupplierQuotationCreate.vue` (removed duplicate `Active Bidding Rules` banner from Tab 1; kept `RFQ Line Rules` inside Tab 2 `Quoted Line Items`).
+    - `AwardRecommendationCreate.vue` (removed duplicate `Award Value Exceeds RFQ Internal Estimate` banner from Tab 1; kept inside Tab 2 `Awarded Line Items`).
+    - `ProcurementPlanCreate.vue` (removed duplicate `Planned Spend Exceeds Linked Accounting Budget` banner from Tab 1; kept inside Tab 2 `Planned Items`).
+    - `RfqCreate.vue` (removed duplicate `methodThresholdAlert` banner from Tab 1; kept inside Tab 2 `RFQ Lines`).
+    - `SupplierScorecardCreate.vue` (removed duplicate `Assigned KPI Group` banner from Tab 1 and moved `Manage KPI Groups` button onto Tab 2's KPI Group lock `<BaseAlert>`).
+    - `SupplierPortalDeliveryNoticeCreate.vue` (trimmed cross-tab `"Undelivered lines are pre-loaded in Announced Items."` duplicate text from Tab 1's PO summary banner so Tab 2 owns line-loading guidance).
+  - Codified the **Tab-Scoped `<BaseAlert>` Placement Law** in `SKILL.md`.
+
+## 1.3.0 — 2026-12-17
+- Added **Edit-Mode `Clear Form` ↔ `Undo Change` Behavior (`useEditUndo.ts` + `FormClearUndoButton.vue`)**:
+  - Created `frontend/src/composables/useEditUndo.ts` to snapshot hydrated record state on edit pages (`captureBaseline`), expose `canUndo` (`isEditMode && hasBaseline && !isSaved`), and restore the saved baseline + `SaveStateBadge` (`Saved` / `Draft Saved`) + `markFormClean()` via `undoChanges()`.
+  - Created `frontend/src/components/FormClearUndoButton.vue` rendering `Clear Form` (`<X />`) at rest / in Create mode and automatically switching to `Undo Change` (`<Undo2 />`) as soon as edits are made or `Clear Form` is clicked in Edit mode.
+  - Wired across all 55 edit-capable `*Create.vue` forms in Company Setup, HR, PMS, and Procurement, and updated `DashboardLayout.vue` unsaved-guard click handling (`Undo Change` / `Request`).
+
+## 1.2.4 — 2026-12-16
+- Added **Inline Clickable Status & State Transitions (`<BaseBadge clickable>` + `<StatusTransitionModal />`)** across ERP directory tables:
+  - Added `clickable` prop + automatic `e.stopPropagation()` + keyboard (`Enter`/`Space`) activation to `BaseBadge.vue` (`role="button"`, `tabindex="0"`, subtle hover/focus ring).
+  - Created `useStatusTransitionModal.ts` (`openStatusModal`, `openStateModal`, and domain presets `state`, `approval`, `movement`, `leave`, `supplier_eligibility`, `period`, `sourcing`, `purchase_order`, `verification`) + `StatusTransitionModal.vue` mounted globally in `App.vue`.
+  - Options without extra input (`!opt.requiresReason`) apply immediately on click; transitions requiring a note/reason (Rejection, Return, Cancellation, Suspension, Revocation, Escalation, Closing, Blacklisting) smoothly reveal a required `<FormTextarea>` inside the same modal before applying.
+  - Wired across Procurement (`PurchaseRequisitionsView`, `ProcurementPlansView`, `RfqsView`, `PurchaseOrdersView`, `ProcurementContractsView`, `ProcurementPolicyExceptionsView`, `DemandConsolidationsView`, `AwardRecommendationsView`, `SupplierQuotationsView`, `DeliveryNoticesView`, `GoodsReceiptsView`, `GoodsInspectionsView`, `ServiceAcceptancesView`, `ImportShipmentsView`, `SupplierInvoicesView`, `InvoiceMatchesView`, `ApHandoversView`, `SupplierReturnsView`, `SupplierClaimsView`, `SupplierGuaranteesView`, `SupplierScorecardsView`, `SupplierImprovementActionsView`, `SuppliersView`, `SupplierRegistrationsView`, `FrameworkAgreementsView`, `EvaluationCriteriaView`, `ProcurementPeriodLocksView`), HR (`EmployeeProfile`, `EmployeeMovementsView`, `EmployeeMovementsAdminView`, `LeaveRequestsView`, `LeaveApprovalsView`, `LeaveAllocationsView`, `LeaveEncashmentsView`, `AttendanceView`, `ShiftSwapsView`, `OvertimeRequestsView`, `EmployeeSeparationsView`, `ExitClearanceView`, `FinalSettlementsView`, `ClientAssignmentsView`, `HRServiceAgreementsView`, `HRServiceRequestsView`, `OrgStructuresView`, `EmployeeLettersView`, `LetterTemplatesView`), PMS (`PerformancePeriodsView`, `ScorecardsView`, `ActionPlansView`, `MeasureActualsView`, `MonthlyResultsView`, `PerformanceAgreementsView`, `PerformanceReviewsView`, `ProgressReportsView`, `PerformanceTeamsView`, `StakeholderGroupsView`, `PerformanceFeedbackView`), and Company Setup (`EntitiesView`, `EntityTypesView`).
+
+## 1.2.3 — 2026-12-16
+- Refined **`MetricCard.vue`** + **Sidebar / Module Navigation / Draft Parking UX**:
+  - Updated `--qmt-metric-card-bg` to crisp white (`var(--alias-color-background-surface-elevated, #ffffff)` in light mode, `#171717` dark), `--qmt-metric-card-radius` to `16px`, changed `MetricCard` default `size` to `'Small'`, restored Figma `trailingIcon: false` default (iconless across top-banner cards and routine views; opt-in `:trailing-icon="true"` on 10 high-signal operational/telemetry/exception directories using theme-reactive `--qmt-badge-*` icon tokens), enforced strict single-line ellipsis truncation + hover `:title` tooltips, added `'Warning'` sentiment + `'None'` direction, added automatic colored formatting for numeric/percentage `subtext` metrics across all modules, and enabled `change-style="Badge"` pills on key percentage/threshold KPIs (`RfqsView`, `PurchaseRequisitionsView`, `ProcurementPlanDetail`, `FrameworkAgreementsView`, `HeadcountMonitoringView`, `EmployeeProfile`).
+  - Enabled collapsed sidebar group submenus to open immediately on **hover** (with a `130ms` grace timer and hover gap bridge) in `AppSidebar.vue`.
+  - Added per-module last-route & scroll-position persistence (`useModuleState.ts`) plus non-form `<KeepAlive :max="30">` caching in `App.vue` and `.page-content` scroll save/restore in `DashboardLayout.vue`.
+  - Added global **3-Option Unsaved Changes Confirmation Modal** (`UnsavedChangesModal.vue` via `useUnsavedFormGuard.ts` + automatic field sync across `FormInput`, `FormSelect`, `FormTextarea`, `FormRichText`, `FormCheckbox`, `FormToggle`, `FormCombobox`, and `DynamicSubTable`): users choosing **Park & Leave** persist their draft snapshot (`localStorage`) and see a compact clickable **`<ParkedDraftBanner />`** card above the directory `BaseTable` (with `×` dismiss on the right and click-to-resume).
+
+## 1.2.2 — 2026-12-16
+- Rebuilt **`<MetricCard>` (`frontend/src/components/MetricCard.vue`)** and added `--qmt-metric-card-*` light/dark tokens in `frontend/src/style.css` to match QMT Team Library Figma **`6239:802`**:
+  - Added exact Figma variants (`size`: `Small | Medium | Large`, `state`: `Default | Hover | Focused | Loading | Empty | Error`), `clickable`, `leadingIcon`/`trailingIcon` (`iconTone`: `brand | success | warning | error | info | gray | indigo | purple`), `showHelp`/`helpText`, `showMenu`, `showUnit`/`unit`, `showStatus` (`<BaseBadge size="sm" dot>`), `showSupportingText`/`supportingText`, `showChange` (`change`, `direction`, `sentiment`, `changeStyle`, `showChangeValue`, `comparison`), `showSparkline`/`sparklinePoints`, `showPrevious`, `showProgress`, `showTimestamp` (`Current | Stale` with `Delayed`), `showFooter`, `noDataText`, and `errorMessage` with Retry `<BaseButton>`.
+  - Migrated `ProcurementDashboardView.vue` and `StockSummary.vue` to the explicit Figma props while keeping clean fallback bridging for legacy `subtext`, `trend`, `trendType`, and `sm | md | lg` callers.
+
+## 1.2.1 — 2026-12-16
+- Refined **Table Heights, Collapsed Sidebar UX & Dashboard Visual Invariants**:
+  - Reduced global `.erp-table` header height to `34px` (`padding: 7px 14px`) and cell minimum height to `38px` (`padding: 7px 14px`, `.erp-table tbody tr { height: auto !important; }`) across `style.css` and `BaseTable.vue`.
+  - Updated `AppSidebar.vue` with a `10px` top offset on `.brand-dropdown-menu.collapsed-dropdown`, 2-character active module monograms (`IN`, `PR`, `HR`, `PM`, `CS`, `SC`, `ST`) when collapsed with the rail visible, and hover-to-arrow reveal on the module icon when the module rail is hidden.
+  - Updated `TopbarProfileMenu.vue` + `upgrade-crown.svg` with a full-width rounded cream-gold `Upgrade to Pro` banner and padded left-anchored crown peeking above the top rim.
+  - Codified **Dashboard Visual Invariants**: vertical bar charts ALWAYS keep the stock brand-blue surface (`#F1F7FE` + `#BDDBFA`), ONLY Donut palettes and the far-right `<AppBreadcrumb #extra>` `<BadgeGroup>` vary by module, and Audit Trail / Ledger timelines ALWAYS use `icon-secondary` (`#404040`) for the first/latest circular dot and `icon-tertiary` (`#737373`) for all older dots (`StockSummary.vue` & `ProcurementDashboardView.vue`).
+
+## 1.2.0 — 2026-12-16
+- Refined the **QMT Typography Scale & Airy Table Spacing Standard** proportionally across `style.css`, shared components, and all 218 view stylesheets:
+  - Scaled `--qmt-font-size-*` and `--qmt-line-height-*` proportionally (`xs: 11px/16px`, `sm: 13px/18px`, `md: 14px/20px`, `lg: 16px/24px`, `xl: 18px/26px`, `2xl: 21px/28px`, `3xl: 26px/34px`, `4xl: 34px/42px`, `5xl: 40px/50px`, `6xl/desk: 48px`, `7xl: 58px`) and synced `--alias-font-size-*` aliases.
+  - Trimmed standard control heights proportionally (`--qmt-button-md-height: 36px`, `--qmt-input-sm-height: 36px`, `--qmt-tab-md-height: 36px`, `--qmt-pagination-item-height: 36px`) across `style.css`, `BaseTable.vue`, `BaseTabs.vue`, `UnderlineTabs.vue`, `BasePagination.vue`, and `DynamicSubTable.vue`.
+  - Increased global `.erp-table` data cell breathing room (`padding: 10px 16px !important`, `height: 44px !important` minimum row height, `38px` `<th>` header) so tables feel cleaner and less cramped.
+  - Replaced hardcoded CSS `font-size` rules across 218 view files (`1,594` CSS rules, skipping `@media print` / `.printable*` blocks) with `--qmt-font-size-*` CSS variables.
+
 ## 1.1.0 — 2026-12-15
 - Standardized all file and document upload sections across Haleta ERP onto **`<FormFileUpload>`** aligned 1:1 with QMT Team Library **Dropzone** (`3345:4137`) and **File upload item** (`4102:11054`):
   - Added light & dark `--qmt-input-dropzone-*` and `--qmt-input-file-*` tokens to `frontend/src/style.css`.

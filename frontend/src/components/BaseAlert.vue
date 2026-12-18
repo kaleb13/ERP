@@ -157,15 +157,15 @@ const defaultIconComponent = computed(() => {
 }
 
 .qmt-alert__title {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
   font-weight: 600;
 }
 
 .qmt-alert__description {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
   font-weight: 400;
 }
 

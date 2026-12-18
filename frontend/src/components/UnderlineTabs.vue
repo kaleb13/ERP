@@ -13,9 +13,10 @@
   - DO NOT use as an isolated single tab bar on a page.
 -->
 <script setup lang="ts" generic="T extends string | number">
-import { ref, onMounted, onUnmounted, watch, nextTick, type Component } from 'vue';
+import { ref, onMounted, onUnmounted, watch, nextTick, computed, type Component } from 'vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
+import { useCardBleed } from '../composables/useCardBleed';
 
 export interface UnderlineTabItem<IdType = T> {
   id: IdType;
@@ -68,9 +69,16 @@ const emit = defineEmits<{
   'tab-click': [tab: UnderlineTabItem<T>];
 }>();
 
+const containerRef = ref<HTMLElement | null>(null);
 const tabsRef = ref<HTMLElement | null>(null);
 const canScrollLeft = ref(false);
 const canScrollRight = ref(false);
+
+const { bleedLeft, bleedRight } = useCardBleed(containerRef);
+const containerBleedStyle = computed(() => ({
+  '--qmt-tab-bleed-left': `${bleedLeft.value}px`,
+  '--qmt-tab-bleed-right': `${bleedRight.value}px`
+}));
 
 const updateScrollState = () => {
   const el = tabsRef.value;
@@ -150,12 +158,10 @@ watch(
 </script>
 
 <template>
-  <div 
+  <div
+    ref="containerRef"
     class="qmt-tabs-container"
-    :class="{
-      'has-bottom-border': showBottomBorder,
-      'has-tab-only-border': !showBottomBorder
-    }"
+    :style="containerBleedStyle"
   >
     <!-- Left Scroll Arrow Button -->
     <button 
@@ -276,8 +282,16 @@ watch(
   font-family: var(--qmt-font-family-sans);
 }
 
-.qmt-tabs-container.has-bottom-border {
-  border-bottom: 1px solid var(--qmt-tab-border-color, #e5e5e5);
+.qmt-tabs-container::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--qmt-tab-bleed-left, 0px));
+  right: calc(-1 * var(--qmt-tab-bleed-right, 0px));
+  bottom: 0;
+  height: 1px;
+  background-color: var(--qmt-tab-border-color, var(--alias-color-border-subtle, #e5e5e5));
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* Scroll Arrow Controls */
@@ -338,7 +352,7 @@ watch(
 .justify-end { justify-content: flex-end; }
 .justify-between { justify-content: space-between; }
 
-/* QMT Tab Base (Figma Node 5577:151 / 11601:88931) */
+/* QMT Tab Base (Figma Node 5577:151 / 11601:88931) — Transparent Secondary Underline Standard */
 .qmt-underline-tab {
   position: relative;
   display: inline-flex;
@@ -347,10 +361,10 @@ watch(
   gap: 8px;
   border: none;
   background: transparent;
-  color: var(--qmt-tab-fg, #737373);
+  color: var(--qmt-tab-fg, var(--alias-color-text-tertiary, #737373));
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
   outline: none;
   text-decoration: none;
   border-radius: 0;
@@ -358,17 +372,12 @@ watch(
   flex-shrink: 0;
 }
 
-/* Figma 11601:88931: Inactive tabs carry their own 1px bottom border when container border is off */
-.qmt-tabs-container.has-tab-only-border .qmt-underline-tab:not(.active) {
-  border-bottom: 1px solid var(--qmt-tab-border-color, #e5e5e5);
-}
-
 .qmt-tab-native-badge {
-  height: 22px !important;
-  min-width: 22px;
-  padding: 2px 8px !important;
-  font-size: 12px !important;
-  line-height: 18px !important;
+  height: 20px !important;
+  min-width: 20px;
+  padding: 1px 7px !important;
+  font-size: var(--qmt-font-size-xs, 11px) !important;
+  line-height: var(--qmt-line-height-xs, 16px) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -377,46 +386,46 @@ watch(
 
 /* Sizes */
 .qmt-underline-tab--sm {
-  height: var(--qmt-tab-sm-height, 36px);
+  height: var(--qmt-tab-sm-height, 34px);
   padding: 0 var(--qmt-tab-sm-padding-x, 12px);
-  font-size: var(--qmt-tab-sm-font-size, 14px);
+  font-size: var(--qmt-tab-sm-font-size, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .qmt-underline-tab--md {
-  height: var(--qmt-tab-md-height, 40px);
+  height: var(--qmt-tab-md-height, 36px);
   padding: 0 var(--qmt-tab-md-padding-x, 14px);
-  font-size: var(--qmt-tab-md-font-size, 14px);
+  font-size: var(--qmt-tab-md-font-size, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .qmt-underline-tab--lg {
-  height: var(--qmt-tab-lg-height, 44px);
+  height: var(--qmt-tab-lg-height, 40px);
   padding: 0 var(--qmt-tab-lg-padding-x, 16px);
-  font-size: var(--qmt-tab-lg-font-size, 15px);
+  font-size: var(--qmt-tab-lg-font-size, 14px);
   font-weight: 600;
-  line-height: 22px;
+  line-height: var(--qmt-line-height-md, 20px);
 }
 
-/* Hover State */
+/* Hover State (no background pill/box fill) */
 .qmt-underline-tab:hover:not(.is-disabled) {
-  background-color: var(--qmt-tab-bg-hover, #f5f5f5);
-  color: var(--qmt-tab-fg-hover, #404040);
+  background-color: transparent;
+  color: var(--qmt-tab-fg-hover, var(--alias-color-text-secondary, #404040));
 }
 
-/* Brand Color Scheme Active (Figma 5577:151: bg #e1eefd, text #0b529c) */
+/* Brand Color Scheme Active (no background fill; primary brand text & underline) */
 .qmt-underline-tab--brand.active {
-  background-color: var(--qmt-tab-brand-bg-current, #e1eefd);
-  color: var(--qmt-tab-brand-fg-current, #0b529c);
+  background-color: transparent;
+  color: var(--qmt-tab-brand-fg-current, var(--alias-color-text-brand-primary, #0b529c));
   font-weight: 600;
 }
 
 /* Light Color Scheme Active */
 .qmt-underline-tab--light.active {
   background-color: transparent;
-  color: var(--qmt-tab-light-fg-current, #171717);
+  color: var(--qmt-tab-brand-fg-current, var(--alias-color-text-brand-primary, #0b529c));
   font-weight: 600;
 }
 
@@ -437,20 +446,20 @@ watch(
   white-space: nowrap;
 }
 
-/* Active Bottom Indicator Line (Figma Node 5594:969) */
+/* Active Bottom Indicator Line */
 .qmt-active-indicator {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 2px;
-  background-color: var(--qmt-tab-brand-indicator, #0b529c);
+  background-color: var(--qmt-tab-brand-indicator, var(--alias-color-text-brand-primary, #0b529c));
   border-radius: 2px 2px 0 0;
   z-index: 2;
 }
 
 .qmt-underline-tab--light .qmt-active-indicator {
-  background-color: var(--qmt-tab-light-indicator, #171717);
+  background-color: var(--qmt-tab-brand-indicator, var(--alias-color-text-brand-primary, #0b529c));
 }
 
 /* Count Badges (Figma Node 5594:966 / I5594:966;3345:21149) */
@@ -458,9 +467,9 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   padding: 2px 8px;
   border-radius: 9999px;
   background-color: var(--qmt-badge-gray-bg, #f5f5f5);

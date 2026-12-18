@@ -8,20 +8,22 @@
   - Strict 1-word primary CTA (`Submit`), `Clear Form`, 3-dot `Save as Draft`, transparent breadcrumb
 -->
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X, Truck, Layers, MoreVertical, Save } from 'lucide-vue-next';
+import { Truck, Layers, MoreVertical, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -59,8 +61,10 @@ const editingId = computed(() => {
   return Number.isNaN(n) ? null : n;
 });
 const isFromOrder = computed(() => Boolean(route.query.po) && editingId.value === null);
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(false);
 const isDraftState = ref(false);
+const isHydrating = ref(false);
 
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
@@ -164,8 +168,27 @@ const onPoChange = (val: string | number | null) => {
   }
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    dnLines: dnLines.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    dnLines.value = snap.dnLines;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 // Initialize from query params (?edit=<id> or ?po=<po_number>)
 const initializeForm = () => {
+  isHydrating.value = true;
   fieldErrors.value = {};
   if (editingId.value !== null) {
     const existing = deliveryNoticesStore.value.find((d) => d.id === editingId.value);
@@ -206,6 +229,11 @@ const initializeForm = () => {
           uom: l.uom
         }));
       }
+      isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
       return;
     }
   }
@@ -228,7 +256,19 @@ const initializeForm = () => {
   } else {
     dnLines.value = [];
   }
+  isSaved.value = false;
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 };
+
+watch(
+  [form, dnLines],
+  () => {
+    if (!isHydrating.value) isSaved.value = false;
+  },
+  { deep: true }
+);
 
 watch(
   () => [route.params.supplierId, route.query.po, route.query.edit],
@@ -449,10 +489,12 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave('dispatched')">
           Submit
         </AppButton>
@@ -472,7 +514,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
           type="subtle"
           status="info"
           :title="`${activePo.po_number} ${activePo.title}`"
-          :description="`Receiving location: ${activePo.delivery_location}. Expected by ${formatDisplayDate(activePo.supplier_promised_date || activePo.expected_delivery_date)}. Undelivered lines are pre-loaded in Announced Items.`"
+          :description="`Receiving location: ${activePo.delivery_location}. Expected by ${formatDisplayDate(activePo.supplier_promised_date || activePo.expected_delivery_date)}.`"
         />
 
         <div class="form-grid-3">
@@ -686,14 +728,14 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -709,13 +751,13 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;

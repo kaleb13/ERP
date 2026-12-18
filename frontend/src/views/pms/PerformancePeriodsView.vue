@@ -8,6 +8,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -44,6 +45,64 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenPeriodStatusTransition = (row: PerformancePeriodRecord) => {
+  const allowedNext = PERIOD_STATE_TRANSITIONS[row.period_state] || [];
+  if (!allowedNext.length) {
+    toast.info(`"${row.name}" is already Closed and cannot transition further.`);
+    return;
+  }
+  const options = [
+    {
+      value: row.period_state,
+      label: getPeriodStateLabel(row.period_state),
+      color: getPeriodStateBadgeColor(row.period_state)
+    },
+    ...allowedNext.map((st) => ({
+      value: st,
+      label: getPeriodStateLabel(st),
+      color: getPeriodStateBadgeColor(st),
+      requiresReason: st === 'closed' || st === 'calibration',
+      reasonLabel: st === 'closed' ? 'Closure Note' : 'Calibration Note',
+      reasonPlaceholder: `Enter reason for moving ${row.code} to ${getPeriodStateLabel(st)}...`
+    }))
+  ];
+  openStatusModal({
+    entityType: 'Performance Period',
+    entityName: `${row.name} (${row.code})`,
+    current: row.period_state,
+    currentLabel: getPeriodStateLabel(row.period_state),
+    currentColor: getPeriodStateBadgeColor(row.period_state),
+    options,
+    onApply: (nextStatus, reason) => {
+      const res = transitionPerformancePeriodState({
+        periodId: row.id,
+        toState: nextStatus as PerformancePeriodState,
+        note: reason || ''
+      });
+      if (!res.ok) {
+        toast.warning(res.message);
+        return;
+      }
+      toast.success(res.message);
+    }
+  });
+};
+
+const handleOpenPeriodStateTransition = (row: PerformancePeriodRecord) => {
+  openStateModal({
+    entityType: 'Performance Period',
+    entityName: `${row.name} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Performance Period "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Periods' }];
@@ -456,29 +515,33 @@ const frameworkFilterOptions = computed(() =>
       <MetricCard
         label="Active Windows"
         :value="activeWindowsCount"
-        subtext="Periods in planning, agreement, or execution"
+        subtext="Active cycle windows"
         :icon="CalendarRange"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Evaluation Windows"
         :value="evaluationWindowsCount"
-        subtext="Match pinned framework evaluation rhythm"
+        subtext="Framework aligned"
         :icon="Target"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="In Evaluation"
         :value="inEvaluationCount"
-        subtext="Open evaluation and calibration cycles"
+        subtext="Calibration open"
         :icon="ClipboardCheck"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Closed Periods"
         :value="closedPeriodsCount"
-        subtext="Finalized windows with locked snapshots"
+        subtext="Locked snapshots"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
       />
     </div>
@@ -523,6 +586,7 @@ const frameworkFilterOptions = computed(() =>
             placeholder="Select Entity"
             :options="[{ value: '', label: 'All Entities' }, ...entityFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterType"
@@ -530,6 +594,7 @@ const frameworkFilterOptions = computed(() =>
             placeholder="Select Type"
             :options="[{ value: '', label: 'All Types' }, ...periodTypeOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterFramework"
@@ -537,6 +602,7 @@ const frameworkFilterOptions = computed(() =>
             placeholder="Select Framework"
             :options="[{ value: '', label: 'All Frameworks' }, ...frameworkFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -544,6 +610,7 @@ const frameworkFilterOptions = computed(() =>
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...periodStateOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -555,6 +622,7 @@ const frameworkFilterOptions = computed(() =>
               { value: 'inactive', label: 'Inactive' }
             ]"
             :teleport="true"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -567,15 +635,18 @@ const frameworkFilterOptions = computed(() =>
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('period')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all performance periods"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('period')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Period</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -616,7 +687,7 @@ const frameworkFilterOptions = computed(() =>
         </thead>
         <tbody>
           <tr v-if="paginatedPeriods.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <CalendarRange :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No performance periods found</p>
@@ -628,19 +699,23 @@ const frameworkFilterOptions = computed(() =>
           </tr>
 
           <tr
-            v-for="row in paginatedPeriods"
+            v-for="(row, _rowIdx) in paginatedPeriods"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="router.push(`/pms/periods/${row.id}`)"
           >
-            <td v-if="isColVisible('period')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.code}`"
                   @update:modelValue="toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('period')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="router.push(`/pms/periods/${row.id}`)">
                   <span class="cell-primary-title">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -670,7 +745,13 @@ const frameworkFilterOptions = computed(() =>
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getPeriodStateBadgeColor(row.period_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getPeriodStateBadgeColor(row.period_state)"
+                size="sm"
+                title="Click to transition period status"
+                @click="handleOpenPeriodStatusTransition(row)"
+              >
                 {{ getPeriodStateLabel(row.period_state) }}
               </BaseBadge>
             </td>
@@ -697,7 +778,13 @@ const frameworkFilterOptions = computed(() =>
               </div>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenPeriodStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -837,7 +924,7 @@ const frameworkFilterOptions = computed(() =>
   padding: 8px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -884,7 +971,7 @@ const frameworkFilterOptions = computed(() =>
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -917,20 +1004,20 @@ const frameworkFilterOptions = computed(() =>
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -987,14 +1074,14 @@ const frameworkFilterOptions = computed(() =>
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

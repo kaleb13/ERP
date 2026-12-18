@@ -14,13 +14,13 @@ import AppButton from '../../components/AppButton.vue';
 const router = useRouter();
 const route = useRoute();
 
-// ─── Breadcrumbs (Rule 4: [Monitor] > Work Shifts > Create Work Shift) ───
+// â”€â”€â”€ Breadcrumbs (Rule 4: [Monitor] > Work Shifts > Create Work Shift) â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Work Shifts', to: '/hr/shifts' },
   { label: 'Create Work Shift' }
 ];
 
-// ─── Tabs Configuration ───
+// â”€â”€â”€ Tabs Configuration â”€â”€â”€
 const activeTab = ref('details');
 const formTabs = [
   { id: 'details', label: 'Shift Details' },
@@ -28,7 +28,7 @@ const formTabs = [
   { id: 'night_work', label: 'Night Work Rules' }
 ];
 
-// ─── Form State ───
+// â”€â”€â”€ Form State â”€â”€â”€
 const form = ref({
   code: '',
   name_en: '',
@@ -50,7 +50,7 @@ const form = ref({
 const isSaved = ref(false);
 const isSubmitting = ref(false);
 
-// ─── Pre-fill from query (Expand Full Form Flow) ───
+// â”€â”€â”€ Pre-fill from query (Expand Full Form Flow) â”€â”€â”€
 onMounted(() => {
   if (route.query.code) form.value.code = String(route.query.code);
   if (route.query.name) form.value.name_en = String(route.query.name);
@@ -59,7 +59,7 @@ onMounted(() => {
   if (route.query.end_time) form.value.end_time = String(route.query.end_time);
 });
 
-// ─── Computed Duration & Analytics ───
+// â”€â”€â”€ Computed Duration & Analytics â”€â”€â”€
 const grossMinutes = computed(() => {
   if (!form.value.start_time || !form.value.end_time) return 0;
   const [sh, sm] = form.value.start_time.split(':').map(Number);
@@ -83,7 +83,7 @@ function formatDuration(mins: number): string {
   return `${h}h ${m}m`;
 }
 
-// ─── Form Actions ───
+// â”€â”€â”€ Form Actions â”€â”€â”€
 const handleClearForm = () => {
   form.value = {
     code: '',
@@ -220,7 +220,7 @@ const handleSave = () => {
               <h4 class="strip-title">Operating Hours & Schedule Span</h4>
               <div class="duration-live-badge">
                 <span>Gross: <strong>{{ formatDuration(grossMinutes) }}</strong></span>
-                <span class="divider">·</span>
+                <span class="divider">Â·</span>
                 <span>Net Work: <strong class="text-blue-600">{{ formatDuration(netMinutes) }}</strong></span>
               </div>
             </div>
@@ -364,7 +364,7 @@ const handleSave = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -385,7 +385,7 @@ const handleSave = () => {
   padding: 0 1.25rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -415,7 +415,7 @@ const handleSave = () => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 1.75rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
@@ -425,14 +425,14 @@ const handleSave = () => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .section-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -464,7 +464,7 @@ const handleSave = () => {
 }
 
 .strip-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -474,7 +474,7 @@ const handleSave = () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 4px 10px;
@@ -507,14 +507,14 @@ const handleSave = () => {
 }
 
 .callout-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0 0 2px 0;
 }
 
 .callout-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
   margin: 0;
   line-height: 1.45;

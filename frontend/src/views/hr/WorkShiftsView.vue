@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Clock, Plus, Filter, MoreVertical,
@@ -321,6 +321,16 @@ const handleBatchDelete = () => {
   toast.success(`${selectedRowIds.value.length} shifts deleted.`);
   selectedRowIds.value = [];
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredShifts.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedShifts = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredShifts.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -335,9 +345,13 @@ const handleBatchDelete = () => {
       title="Work Shifts"
       subtitle="Define labour time windows, shift rotations, break deductions, and statutory night-work intervals."
       :columns="tableColumns"
-      :totalEntries="filteredShifts.length"
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search work shift..."
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredShifts.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Custom Toolbar Actions -->
       <template #actions>
@@ -398,6 +412,7 @@ const handleBatchDelete = () => {
                     aria-label="Select all rows"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="isColVisible('name')" class="th-name">Shift Name</th>
                 <th v-if="isColVisible('category')">Category</th>
                 <th v-if="isColVisible('window')">Working Window</th>
@@ -411,7 +426,7 @@ const handleBatchDelete = () => {
             </thead>
             <tbody>
               <tr 
-                v-for="shift in filteredShifts" 
+                v-for="(shift, _rowIdx) in paginatedShifts" 
                 :key="shift.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedRowIds.includes(shift.id) }"
@@ -425,6 +440,7 @@ const handleBatchDelete = () => {
                     aria-label="Select row"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Name & Code (Name-First Rule) -->
                 <td v-if="isColVisible('name')" class="td-name">
@@ -521,7 +537,7 @@ const handleBatchDelete = () => {
       <template v-else #default>
         <div class="shifts-cards-grid">
           <div 
-            v-for="shift in filteredShifts" 
+            v-for="shift in paginatedShifts" 
             :key="shift.id"
             class="shift-card-item"
           >
@@ -730,7 +746,7 @@ const handleBatchDelete = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -763,7 +779,7 @@ const handleBatchDelete = () => {
   height: 34px;
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -773,7 +789,7 @@ const handleBatchDelete = () => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -783,7 +799,7 @@ const handleBatchDelete = () => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -807,13 +823,13 @@ const handleBatchDelete = () => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 1px;
 }
@@ -823,7 +839,7 @@ const handleBatchDelete = () => {
 }
 
 .plain-cell-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -834,7 +850,7 @@ const handleBatchDelete = () => {
 }
 
 .overnight-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -849,12 +865,12 @@ const handleBatchDelete = () => {
 }
 
 .break-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .night-cell-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-accent-indigo, #432dd7);
 }
@@ -908,7 +924,7 @@ const handleBatchDelete = () => {
   gap: 0.5rem;
   width: 100%;
   padding: 7px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
@@ -959,20 +975,20 @@ const handleBatchDelete = () => {
 }
 
 .shift-card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .shift-card-code {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .category-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 8px;
   background: var(--alias-color-background-hover, #f5f5f5);
@@ -1022,13 +1038,13 @@ const handleBatchDelete = () => {
 }
 
 .window-range {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .overnight-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -1039,7 +1055,7 @@ const handleBatchDelete = () => {
 .metric-row {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1067,7 +1083,7 @@ const handleBatchDelete = () => {
   background: var(--alias-color-background-primary, #fafafa);
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .grace-lbl {
@@ -1087,7 +1103,7 @@ const handleBatchDelete = () => {
   color: #5b21b6;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 

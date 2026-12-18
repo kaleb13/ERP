@@ -161,9 +161,6 @@ const toggleLiveStream = () => {
   isLive.value = !isLive.value;
   if (isLive.value) {
     runLiveMorphCycle();
-    toast.success('Live valuation active', 'Charts and stock movements are updating in real time.');
-  } else {
-    toast.info('Live valuation paused', 'Click the badge again to resume live updates.');
   }
 };
 
@@ -622,10 +619,13 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
         :key="kpi.id"
         :label="kpi.label"
         :value="kpi.value"
-        :subtext="kpi.sub"
-        :trend="kpi.isTrend ? kpi.trend : undefined"
-        trendType="up"
-        :showMenu="true"
+        :subtext="kpi.isTrend ? '' : kpi.sub"
+        :show-change="Boolean(kpi.isTrend && kpi.trend)"
+        :change="kpi.isTrend ? kpi.trend : undefined"
+        :comparison="kpi.isTrend ? kpi.sub : undefined"
+        direction="Up"
+        sentiment="Positive"
+        :show-menu="true"
         @menu-click="kpi.id === 'low_stock' ? (showAllAlertsModal = true) : toggleLiveStream()"
       />
     </div>
@@ -1056,7 +1056,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .card-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1064,7 +1064,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   margin: 0;
 }
 .card-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
 }
@@ -1118,14 +1118,14 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   width: 100%;
 }
 .status-card-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-transform: uppercase;
   color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0;
 }
 .status-card-scope {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1180,7 +1180,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   pointer-events: none;
 }
 .donut-pct {
-  font-size: var(--qmt-font-size-3xl, 32px);
+  font-size: var(--qmt-font-size-3xl, 26px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1;
@@ -1188,7 +1188,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   font-variant-numeric: tabular-nums;
 }
 .donut-pct-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1209,7 +1209,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   cursor: pointer;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -1234,13 +1234,13 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 .legend-label {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   transition: color 0.15s ease;
 }
 .legend-value {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   transition: color 0.15s ease;
@@ -1250,7 +1250,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
 .alert-title { display: flex; align-items: center; gap: 8px; }
 .alert-bell { color: var(--alias-color-icon-tertiary, #737373); }
 .link-view-all {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 500;
   text-decoration: none;
@@ -1271,13 +1271,13 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 .alert-item:last-child { border-bottom: none; }
 .alert-main {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .alert-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 3px 0 0 0;
 }
@@ -1329,7 +1329,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1354,7 +1354,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   justify-content: space-between;
   align-items: flex-end;
   padding-bottom: 28px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   width: 36px;
   flex-shrink: 0;
@@ -1415,7 +1415,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 .bar-label {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   height: 28px;
   line-height: 28px;
@@ -1442,9 +1442,9 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   from { opacity: 0; transform: translate(-50%, 4px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
-.tip-cat { font-size: 12px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.tip-val { font-size: var(--qmt-font-size-sm, 14px); font-weight: 700; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
-.tip-label { font-size: var(--qmt-font-size-xs, 12px); color: var(--alias-color-text-tertiary, #737373); }
+.tip-cat { font-size: var(--qmt-font-size-xs, 11px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.tip-val { font-size: var(--qmt-font-size-sm, 13px); font-weight: 700; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
+.tip-label { font-size: var(--qmt-font-size-xs, 11px); color: var(--alias-color-text-tertiary, #737373); }
 
 /* Ledger (Exact Original No-Card / No-Background Timeline — Zero Badges) */
 .ledger-section {
@@ -1461,7 +1461,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   padding: 0;
 }
 .ledger-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1500,11 +1500,11 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--alias-color-icon-secondary, #404040);
+  background: var(--alias-color-icon-tertiary, #737373);
   transition: background-color 0.25s ease;
 }
 .timeline-dot-latest {
-  background: var(--alias-color-background-brand-blue, #0b529c);
+  background: var(--alias-color-icon-secondary, #404040);
 }
 .timeline-content {
   display: flex;
@@ -1514,7 +1514,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   min-height: 28px;
 }
 .timeline-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .timeline-item:hover .timeline-text {
@@ -1570,7 +1570,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .qmt-modal-title {
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1599,7 +1599,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   gap: 18px;
 }
 .qmt-modal-footer {
-  padding: 16px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
@@ -1620,11 +1620,11 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   gap: 2px;
 }
 .doc-meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .doc-meta-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1634,7 +1634,7 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
   overflow-x: auto;
 }
 .doc-notes {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

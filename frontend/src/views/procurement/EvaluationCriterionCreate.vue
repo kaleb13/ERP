@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { categoryOptions, entityOptions } from './purchaseRequisitionData';
 import {
@@ -30,7 +32,7 @@ const isEditMode = computed(() => editId.value !== null);
 const existing = computed(() => (editId.value ? getCriterionById(editId.value) : null));
 
 const isSaved = ref(isEditMode.value);
-const isDescriptionOpen = ref(true);
+const isDescriptionOpen = ref(false);
 
 const form = ref({
   name: existing.value?.name ?? String(route.query.name || ''),
@@ -55,6 +57,19 @@ watch(form, () => {
 }, { deep: true });
 
 const fieldErrors = ref<Record<string, string>>({});
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Evaluation Criteria', to: '/procurement/evaluation-criteria' },
@@ -151,7 +166,7 @@ const handleSave = () => {
 
 <template>
   <div class="criterion-create-page">
-    <!-- Transparent canvas header bar; no [⋮] draft menu because EvaluationCriterion has no draft status -->
+    <!-- Transparent canvas header bar; no [â‹®] draft menu because EvaluationCriterion has no draft status -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -160,10 +175,12 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">Save</AppButton>
       </div>
     </div>
@@ -268,7 +285,7 @@ const handleSave = () => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -313,7 +330,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

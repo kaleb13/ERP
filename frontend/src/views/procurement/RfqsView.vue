@@ -17,6 +17,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -44,6 +45,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'RFQs & Tenders' }];
@@ -114,6 +116,22 @@ const kpiUnderEvaluation = computed(
 const kpiAwarded = computed(
   () => rfqsStore.value.filter((r) => r.rfq_status_lookup_value_id === 'awarded').length
 );
+const kpiPctOpen = computed(() =>
+  kpiTotal.value ? Math.round((kpiOpenIssued.value / kpiTotal.value) * 100) : 0
+);
+const kpiPctEvaluation = computed(() =>
+  kpiTotal.value ? Math.round((kpiUnderEvaluation.value / kpiTotal.value) * 100) : 0
+);
+const kpiPctAwarded = computed(() =>
+  kpiTotal.value ? Math.round((kpiAwarded.value / kpiTotal.value) * 100) : 0
+);
+const kpiActiveCount = computed(
+  () => rfqsStore.value.filter((r) => r.state === 'active').length
+);
+const kpiEstimateCompact = computed(() => {
+  const est = rfqsStore.value.reduce((s, r) => s + (Number(r.estimated_value) || 0), 0);
+  return est >= 1_000_000 ? `ETB ${(est / 1_000_000).toFixed(1)}M est.` : `ETB ${Math.round(est / 1000)}K est.`;
+});
 
 const activeFilterCount = computed(() =>
   [filterMethod.value, filterStatus.value, filterUnit.value, filterCategory.value, filterState.value].filter(Boolean).length
@@ -382,28 +400,47 @@ const bulkDelete = async () => {
         <MetricCard
           label="Total Events"
           :value="kpiTotal"
-          subtext="Active sourcing records"
+          :show-change="true"
+          :change="`${kpiActiveCount} active`"
+          direction="None"
+          sentiment="Positive"
+          :comparison="kpiEstimateCompact"
           :icon="Megaphone"
           :show-menu="false"
         />
         <MetricCard
           label="Open"
           :value="kpiOpenIssued"
-          subtext="Accepting bids"
+          :show-change="true"
+          :change="`${kpiPctOpen}%`"
+          direction="None"
+          sentiment="Warning"
+          change-style="Text"
+          comparison="accepting bids"
           :icon="Clock"
           :show-menu="false"
         />
         <MetricCard
           label="Evaluation"
           :value="kpiUnderEvaluation"
-          subtext="Opening and scoring"
+          :show-change="true"
+          :change="`${kpiPctEvaluation}%`"
+          direction="None"
+          sentiment="Warning"
+          change-style="Text"
+          comparison="scoring & review"
           :icon="CheckCircle2"
           :show-menu="false"
         />
         <MetricCard
           label="Awarded"
           :value="kpiAwarded"
-          subtext="Completed awards"
+          :show-change="true"
+          :change="`${kpiPctAwarded}%`"
+          direction="Up"
+          sentiment="Positive"
+          change-style="Text"
+          comparison="award completion"
           :icon="Award"
           :show-menu="false"
         />
@@ -541,24 +578,28 @@ const bulkDelete = async () => {
             label="Purchase Method"
             placeholder="All Methods"
             :options="[{ value: '', label: 'All Methods' }, ...purchaseMethodOptions.filter((m) => ['RFQ', 'OPEN_TENDER', 'RESTRICTED_TENDER'].includes(m.value))]"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Workflow Status"
             placeholder="All Statuses"
             :options="[{ value: '', label: 'All Statuses' }, ...rfqStatusOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterUnit"
             label="Procurement Unit"
             placeholder="All Units"
             :options="[{ value: '', label: 'All Units' }, ...procurementUnitOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterCategory"
             label="Category"
             placeholder="All Categories"
             :options="[{ value: '', label: 'All Categories' }, ...categoryOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -569,6 +610,7 @@ const bulkDelete = async () => {
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -579,16 +621,19 @@ const bulkDelete = async () => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('title')" class="th-lead">
-              <div class="th-name-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  size="md"
+                  :indeterminate="isPartiallySelected" size="sm"
                   @update:model-value="toggleSelectAll"
                 >
                   <span class="sr-only">Select all RFQs</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('title')" class="th-lead">
+              <div class="th-name-content">
+
                 <span>RFQ / Tender</span>
               </div>
             </th>
@@ -609,24 +654,26 @@ const bulkDelete = async () => {
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td colspan="14" class="empty-cell">No sourcing events match the active filters.</td>
+            <td colspan="16" class="empty-cell">No sourcing events match the active filters.</td>
           </tr>
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             @click="router.push(`/procurement/rfqs/${row.id}`)"
           >
-            <td v-if="isColVisible('title')" class="td-lead">
-              <div class="name-cell-content">
-                <FormCheckbox
-                  :model-value="selectedIds.includes(row.id)"
-                  size="md"
-                  @click.stop
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
+                  :model-value="selectedIds.includes(row.id)" size="sm"
                   @update:model-value="() => toggleSelectRow(row.id)"
                 >
                   <span class="sr-only">Select {{ row.rfq_number }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('title')" class="td-lead">
+              <div class="name-cell-content">
+
                 <div class="name-cell-stack">
                   <span class="table-name-primary">{{ row.title }}</span>
                   <span class="table-code-subtext">{{ row.rfq_number }}</span>
@@ -671,12 +718,35 @@ const bulkDelete = async () => {
               />
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getRfqStatusColor(row.rfq_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                :color="getRfqStatusColor(row.rfq_status_lookup_value_id)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  preset: 'sourcing',
+                  entityType: 'RFQ / Tender',
+                  entityName: row.rfq_number,
+                  current: row.rfq_status_lookup_value_id,
+                  currentLabel: getRfqStatusLabel(row.rfq_status_lookup_value_id),
+                  currentColor: getRfqStatusColor(row.rfq_status_lookup_value_id),
+                  onApply: (next) => { row.rfq_status_lookup_value_id = next as any; }
+                })"
+              >
                 {{ getRfqStatusLabel(row.rfq_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'RFQ / Tender',
+                  entityName: row.rfq_number,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -736,7 +806,7 @@ const bulkDelete = async () => {
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -744,7 +814,7 @@ const bulkDelete = async () => {
 
 .page-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
@@ -793,7 +863,7 @@ const bulkDelete = async () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-family: inherit;
   outline: none;
   transition: border-color 0.15s ease;
@@ -856,7 +926,7 @@ const bulkDelete = async () => {
 
 .rfq-card-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -866,7 +936,7 @@ const bulkDelete = async () => {
 }
 
 .rfq-card-sub {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -894,13 +964,13 @@ const bulkDelete = async () => {
 }
 
 .rfq-info-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .rfq-info-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -925,7 +995,7 @@ const bulkDelete = async () => {
 }
 
 .progress-stage-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -950,7 +1020,7 @@ const bulkDelete = async () => {
 }
 
 .progress-response-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -974,14 +1044,14 @@ const bulkDelete = async () => {
 
 .empty-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1007,7 +1077,7 @@ const bulkDelete = async () => {
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 12px 20px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1017,7 +1087,7 @@ const bulkDelete = async () => {
   padding: 14px 20px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   white-space: nowrap;
 }
 
@@ -1045,13 +1115,13 @@ const bulkDelete = async () => {
 }
 
 .table-name-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

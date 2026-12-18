@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Users,
@@ -16,6 +16,7 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 import {
   serviceAgreementsData,
@@ -31,6 +32,47 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const agreementStateList: AgreementState[] = ['draft', 'pending_approval', 'active', 'suspended', 'expired', 'terminated'];
+const handleOpenAgreementStatusTransition = (item: HRServiceAgreementRecord) => {
+  const reasonRequired = new Set(['suspended', 'terminated']);
+  openStatusModal({
+    entityType: 'HR Service Agreement',
+    entityName: `${item.client_party_name} (${item.code})`,
+    current: item.agreement_state_lookup_value_id,
+    currentLabel: item.agreement_state_lookup_value_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+    currentColor: getAgreementStatusColor(item.agreement_state_lookup_value_id),
+    options: agreementStateList.map((st) => ({
+      value: st,
+      label: st.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+      color: getAgreementStatusColor(st),
+      requiresReason: reasonRequired.has(st),
+      reasonLabel: `${st.charAt(0).toUpperCase() + st.slice(1)} Reason`,
+      reasonPlaceholder: `Explain why agreement ${item.code} is ${st}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      updateAgreementState(item.id, nextStatus as AgreementState);
+      toast.success(
+        `${item.code} updated to ${nextStatus.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenAgreementStateTransition = (item: HRServiceAgreementRecord) => {
+  openStateModal({
+    entityType: 'HR Service Agreement',
+    entityName: `${item.client_party_name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `${item.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const handleBulkDeleteAgreements = async () => {
   const count = selectedIds.value.length;
@@ -275,6 +317,16 @@ const handleStateChange = (id: number, newState: AgreementState) => {
     selectedAgreement.value.agreement_state_lookup_value_id = newState;
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredAgreements.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedAgreements = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredAgreements.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -322,10 +374,14 @@ const handleStateChange = (id: number, newState: AgreementState) => {
       <AppDataTable
         title="HR Service Agreements"
         subtitle="Manage workforce supply contracts, employer-of-record facilities, cross-entity staffing, and service fee models."
-        :totalEntries="filteredAgreements.length"
         v-model:searchQuery="searchQuery"
+        searchPlaceholder="Search service agreement..."
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredAgreements.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
@@ -348,6 +404,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
                     @change="toggleSelectAll"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('client')">Client & Agreement</th>
                 <th v-if="isColumnVisible('provider')">Provider Entity</th>
                 <th v-if="isColumnVisible('client_type')">Client Tenancy</th>
@@ -363,7 +420,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
             </thead>
             <tbody>
               <tr
-                v-for="item in filteredAgreements"
+                v-for="(item, _rowIdx) in paginatedAgreements"
                 :key="item.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedIds.includes(item.id) }"
@@ -377,6 +434,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
                     @change="toggleSelectRow(item.id)"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Client Name & Code (Rule 9: Name on top, Code underneath as subtext) -->
                 <td v-if="isColumnVisible('client')" class="td-client">
@@ -432,14 +490,24 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
                 <!-- Status (Lifecycle state) -->
                 <td v-if="isColumnVisible('status')">
-                  <BaseBadge :color="getAgreementStatusColor(item.agreement_state_lookup_value_id)">
+                  <BaseBadge
+                    clickable
+                    :color="getAgreementStatusColor(item.agreement_state_lookup_value_id)"
+                    title="Click to change agreement status"
+                    @click="handleOpenAgreementStatusTransition(item)"
+                  >
                     {{ item.agreement_state_lookup_value_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) }}
                   </BaseBadge>
                 </td>
 
                 <!-- State (Rule 9: Active / Inactive) -->
                 <td v-if="isColumnVisible('state')">
-                  <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <BaseBadge
+                    clickable
+                    :color="item.state === 'active' ? 'success' : 'gray'"
+                    title="Click to change record state"
+                    @click="handleOpenAgreementStateTransition(item)"
+                  >
                     {{ item.state.charAt(0).toUpperCase() + item.state.slice(1) }}
                   </BaseBadge>
                 </td>
@@ -525,7 +593,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
               <!-- Empty State -->
               <tr v-if="filteredAgreements.length === 0">
-                <td colspan="12" class="td-empty">
+                <td colspan="13" class="td-empty">
                   <div class="empty-state-content">
                     <FileText :size="38" class="empty-icon" />
                     <p class="empty-title">No service agreements found</p>
@@ -726,7 +794,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px */
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -756,7 +824,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -776,7 +844,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   height: 34px;
   padding: 8px 14px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -787,7 +855,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 .erp-table td {
   height: 44px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -798,7 +866,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox,
@@ -827,7 +895,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Rule 7 */
 }
@@ -837,14 +905,14 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Tertiary text (Rule 9) */
 .tertiary-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -905,7 +973,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -951,14 +1019,14 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1003,7 +1071,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .ticket-code-pill {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
@@ -1013,7 +1081,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .detail-subject-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1058,7 +1126,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 
 .block-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1070,21 +1138,21 @@ const handleStateChange = (id: number, newState: AgreementState) => {
 }
 
 .field-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .field-val {
   margin: 2px 0 0 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .desc-text {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
 }
@@ -1105,7 +1173,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1124,7 +1192,7 @@ const handleStateChange = (id: number, newState: AgreementState) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;

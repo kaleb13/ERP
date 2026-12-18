@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ClipboardList, Layers, ChevronDown, ChevronRight, MoreVertical, Save, ArrowDownToLine } from 'lucide-vue-next';
+import { ClipboardList, Layers, ChevronDown, ChevronRight, MoreVertical, Save, ArrowDownToLine } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -16,6 +17,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import PullPlanningNeedsModal from './PullPlanningNeedsModal.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { purchaseRequisitionsStore } from './purchaseRequisitionData';
 import {
@@ -61,8 +63,10 @@ const { toast } = useToast();
 const editingId = computed(() => (route.params.id ? Number(route.params.id) : null));
 const revisingId = computed(() => (route.query.reviseId ? Number(route.query.reviseId) : null));
 const isReviseMode = computed(() => Boolean(revisingId.value));
+const isEditMode = computed(() => Boolean(editingId.value) && !isReviseMode.value);
 const isSaved = ref(false);
-const isNotesOpen = ref(true);
+const isHydrating = ref(false);
+const isNotesOpen = ref(false);
 
 const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   {
@@ -129,7 +133,7 @@ const createDefaultLine = (): PlanLineDraft => ({
   carried_from_line_id: null,
   source_planning_need_line_id: null,
   product_id: 'PROD-101',
-  description: 'Fresh Roma Tomato — Grade A kitchen supply',
+  description: 'Fresh Roma Tomato â€” Grade A kitchen supply',
   procurement_category_id: '11',
   planned_quantity: 100,
   estimated_unit_price: 62,
@@ -259,7 +263,7 @@ const totalPlannedAmount = computed(() =>
   )
 );
 
-// ─── Live Pre-Submit Budget & Threshold Checks ──────────────────────────────
+// â”€â”€â”€ Live Pre-Submit Budget & Threshold Checks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const budgetSelectOptions = computed(() =>
   budgetOptions.map((o) => {
     const cap = getBudgetCeiling(o.value);
@@ -318,10 +322,27 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   ];
 });
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    planLines: planLines.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    planLines.value = snap.planLines;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   [form, planLines],
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
   },
   { deep: true }
 );
@@ -332,6 +353,7 @@ const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
   const existing = procurementPlansStore.value.find((p) => p.id === planId);
   if (!existing) return;
 
+  isHydrating.value = true;
   form.value = {
     plan_number: existing.plan_number,
     name: existing.name,
@@ -375,6 +397,8 @@ const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
   }
   nextTick(() => {
     isSaved.value = !asRevision;
+    if (!asRevision) captureBaseline();
+    isHydrating.value = false;
   });
 };
 
@@ -384,7 +408,7 @@ onMounted(() => {
   } else if (editingId.value) {
     const existing = procurementPlansStore.value.find((p) => p.id === editingId.value);
     if (existing && !['draft', 'returned'].includes(existing.plan_status_lookup_value_id)) {
-      toast.info(`${existing.plan_number} cannot be edited in place — switched to Raise Revision.`);
+      toast.info(`${existing.plan_number} cannot be edited in place â€” switched to Raise Revision.`);
       router.replace({ path: '/procurement/plans/create', query: { reviseId: String(existing.id) } });
       loadPlanIntoForm(existing.id, true);
       return;
@@ -559,7 +583,7 @@ const persistLinesForVersion = (versionId: number) => {
     if (line.source_planning_need_line_id) {
       linkedNeedUpdates.push({
         prLineId: line.source_planning_need_line_id,
-        planLineRef: `${form.value.plan_number} · L${idx + 1}`
+        planLineRef: `${form.value.plan_number} Â· L${idx + 1}`
       });
     }
     nextLineId += 1;
@@ -612,7 +636,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       persistLinesForVersion(nextVerId);
       isSaved.value = true;
       toast.success(`Revision v${nextVerNum} raised for ${plan.plan_number}.`);
-      router.push(`/procurement/plans/${plan.id}`);
+      router.push('/procurement/plans');
       return;
     }
   } else if (editingId.value) {
@@ -646,7 +670,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           ? `Procurement plan ${plan.plan_number} saved as draft.`
           : `Procurement plan ${plan.plan_number} submitted for approval.`
       );
-      router.push(`/procurement/plans/${plan.id}`);
+      router.push('/procurement/plans');
       return;
     }
   } else {
@@ -701,7 +725,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
         ? `Procurement plan ${form.value.plan_number} saved as draft.`
         : `Procurement plan ${form.value.plan_number} submitted for approval.`
     );
-    router.push(`/procurement/plans/${nextPlanId}`);
+    router.push('/procurement/plans');
     return;
   }
 
@@ -735,10 +759,12 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" data-tour="plan-submit" @click="handleSave('submitted')">
           Submit
         </AppButton>
@@ -838,20 +864,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             required
           />
         </div>
-
-        <BaseAlert
-          v-if="isOverLinkedBudget"
-          type="subtle"
-          status="warning"
-          title="Planned Spend Exceeds Linked Accounting Budget"
-          :description="`Total planned items (${formatCurrencyETB(totalPlannedAmount, form.value.currency_id)}) exceed ${form.budget_id}'s fiscal ceiling (${formatCurrencyETB(linkedBudgetCeiling!, form.value.currency_id)}). You can still submit for budget review, or trim lines on Planned Items.`"
-        >
-          <template #title-badge>
-            <BaseBadge color="warning" size="sm">
-              +<MoneyValue :value="formatCurrencyETB(linkedBudgetExcess, form.value.currency_id)" /> Over
-            </BaseBadge>
-          </template>
-        </BaseAlert>
       </div>
 
       <!-- Dedicated Collapsible Notes Card (4px icon gap + header bottom border) -->
@@ -1133,7 +1145,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-card-body {
@@ -1188,7 +1200,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1226,14 +1238,14 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
 .subtable-heading {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1255,12 +1267,12 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 }
 
 .total-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;

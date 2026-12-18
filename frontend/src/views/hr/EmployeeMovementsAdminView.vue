@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Search, ShieldCheck, CheckCircle2, Eye,
@@ -18,6 +18,7 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 
 const router = useRouter();
@@ -260,7 +261,25 @@ const handleToggleColumn = (colKey: string) => {
 const searchQuery = ref('');
 const selectedRowIds = ref<number[]>([]);
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
 const activeActionMenuId = ref<number | null>(null);
+
+const handleOpenMovementStatusTransition = (item: MovementAdminItem) => {
+  openStatusModal({
+    entityType: 'Employee Movement',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.status,
+    currentLabel: item.status.charAt(0).toUpperCase() + item.status.slice(1),
+    currentColor: getStatusColor(item.status),
+    preset: 'movement',
+    onApply: (nextStatus, reason) => {
+      item.status = nextStatus as MovementAdminItem['status'];
+      toast.success(
+        `${item.employee_name} movement updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const toggleActionMenu = (id: number) => {
   activeActionMenuId.value = activeActionMenuId.value === id ? null : id;
@@ -421,6 +440,16 @@ const formatMovementType = (type: string) => {
   };
   return map[type] || type;
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredRecords.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedRecords = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRecords.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -438,9 +467,6 @@ const formatMovementType = (type: string) => {
         subtext="Requires your immediate endorsement"
         :icon="Clock"
         :show-menu="false"
-        class="metric-card-interactive"
-        :class="{ 'metric-card--active': activeTab === 'pending_my_action' }"
-        @click="activeTab = 'pending_my_action'"
       />
       <MetricCard
         label="All Pending Queue"
@@ -448,9 +474,6 @@ const formatMovementType = (type: string) => {
         subtext="Active departmental approval chains"
         :icon="GitPullRequest"
         :show-menu="false"
-        class="metric-card-interactive"
-        :class="{ 'metric-card--active': activeTab === 'all_pending' }"
-        @click="activeTab = 'all_pending'"
       />
       <MetricCard
         label="Ready to Effect"
@@ -458,9 +481,6 @@ const formatMovementType = (type: string) => {
         subtext="Endorsed by governance, ready to sync"
         :icon="CheckCircle2"
         :show-menu="false"
-        class="metric-card-interactive"
-        :class="{ 'metric-card--active': activeTab === 'ready_to_effect' }"
-        @click="activeTab = 'ready_to_effect'"
       />
       <MetricCard
         label="All Lifecycle Records"
@@ -468,9 +488,6 @@ const formatMovementType = (type: string) => {
         subtext="Complete organizational movement registry"
         :icon="Briefcase"
         :show-menu="false"
-        class="metric-card-interactive"
-        :class="{ 'metric-card--active': activeTab === 'history' }"
-        @click="activeTab = 'history'"
       />
     </div>
 
@@ -478,9 +495,15 @@ const formatMovementType = (type: string) => {
     <AppDataTable
       title="Movement Admin &amp; Approvals"
       subtitle="Dedicated administrative workspace to review, endorse, and effectuate employee movement proposals across branches."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search movements..."
       :columns="tableColumns"
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredRecords.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Sub-view Primary Tabs (Single Tab Rule) -->
       <template #header-extra>
@@ -503,7 +526,7 @@ const formatMovementType = (type: string) => {
               v-model="searchQuery"
               type="text"
               class="filter-search-input"
-              placeholder="Search by employee, code, or role..."
+              placeholder="Search movements..."
             />
           </div>
         </div>
@@ -520,6 +543,7 @@ const formatMovementType = (type: string) => {
                   @update:modelValue="handleToggleSelectAll"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th>Name</th>
               <th>Movement Type</th>
               <th>Proposed Transition</th>
@@ -531,7 +555,7 @@ const formatMovementType = (type: string) => {
           </thead>
           <tbody>
             <tr
-              v-for="item in filteredRecords"
+              v-for="(item, _rowIdx) in paginatedRecords"
               :key="item.id"
               class="table-row-hover"
               @click="handleInspectDossier(item.id)"
@@ -543,6 +567,7 @@ const formatMovementType = (type: string) => {
                   @update:modelValue="() => handleToggleRowSelect(item.id)"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Employee Name (Lead column: 2 lines allowed) -->
               <td>
@@ -576,7 +601,12 @@ const formatMovementType = (type: string) => {
 
               <!-- Status (Rule 9: Status Column) -->
               <td>
-                <BaseBadge :color="getStatusColor(item.status)">
+                <BaseBadge
+                  clickable
+                  :color="getStatusColor(item.status)"
+                  title="Click to change movement status"
+                  @click="handleOpenMovementStatusTransition(item)"
+                >
                   {{ item.status.charAt(0).toUpperCase() + item.status.slice(1) }}
                 </BaseBadge>
               </td>
@@ -600,7 +630,7 @@ const formatMovementType = (type: string) => {
 
             <!-- Empty State -->
             <tr v-if="filteredRecords.length === 0">
-              <td colspan="8" class="empty-state-cell">
+              <td colspan="9" class="empty-state-cell">
                 <div class="empty-message-wrap">
                   <ShieldCheck :size="24" class="text-tertiary" />
                   <span class="empty-title">No movement records found</span>
@@ -677,17 +707,6 @@ const formatMovementType = (type: string) => {
   }
 }
 
-.metric-card-interactive {
-  cursor: pointer;
-  user-select: none;
-  transition: all 0.15s ease;
-}
-
-.metric-card-interactive.metric-card--active {
-  border-color: var(--alias-color-background-brand-blue, #0b529c);
-  box-shadow: 0 0 0 1px #0B529C, 0 2px 8px rgba(11, 82, 156, 0.08);
-}
-
 .tabs-subview-wrapper {
   margin-top: 4px;
 }
@@ -698,7 +717,7 @@ const formatMovementType = (type: string) => {
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -738,7 +757,7 @@ const formatMovementType = (type: string) => {
   height: 34px;
   padding: 0 12px 0 32px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
@@ -758,7 +777,7 @@ const formatMovementType = (type: string) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -769,7 +788,7 @@ const formatMovementType = (type: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -809,7 +828,7 @@ const formatMovementType = (type: string) => {
 }
 
 .emp-code-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -827,7 +846,7 @@ const formatMovementType = (type: string) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-warning-surface, #fffbeb);
   color: var(--alias-color-text-warning, #bb4d00);
@@ -844,17 +863,17 @@ const formatMovementType = (type: string) => {
 
 .to-placement-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .salary-delta-mini {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
 
 .workflow-stage-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -921,7 +940,7 @@ const formatMovementType = (type: string) => {
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
@@ -965,13 +984,13 @@ const formatMovementType = (type: string) => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -982,7 +1001,7 @@ const formatMovementType = (type: string) => {
   gap: 5px;
   height: 30px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.15);

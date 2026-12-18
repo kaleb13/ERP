@@ -30,6 +30,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useConfirmModal } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   entityIconOptions,
   entityTypesStore,
@@ -38,6 +39,7 @@ import {
 } from './companySetupData';
 
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmModal();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Entity Types' }];
@@ -454,6 +456,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
             label="Parent Entity Type"
             :options="parentFilterOptions"
             placeholder="All Parents"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -464,6 +467,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="All States"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -474,17 +478,19 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
-              <div class="th-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  size="md"
-                  @click.stop
+                  :indeterminate="isPartiallySelected" size="sm"
                   @update:model-value="toggleSelectAll"
                 >
                   <span class="sr-only">Select all entity types</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
+              <div class="th-content">
+
                 <span>Entity Type</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
@@ -522,7 +528,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedTypes.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-state-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
               <div class="empty-state-container">
                 <Layers :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No entity types found</p>
@@ -531,21 +537,24 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
             </td>
           </tr>
           <tr
-            v-for="row in paginatedTypes"
+            v-for="(row, _rowIdx) in paginatedTypes"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="openEditModal(row)"
           >
-            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
-                  :model-value="selectedIds.includes(row.id)"
-                  size="md"
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
+                  :model-value="selectedIds.includes(row.id)" size="sm"
                   @update:model-value="(v) => toggleRowSelect(row.id, Boolean(v))"
                 >
                   <span class="sr-only">Select {{ row.name }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="entity-type-icon-tile" @click="openEditModal(row)">
                   <component :is="iconMap[row.icon] || Building2" :size="18" />
                 </div>
@@ -562,7 +571,17 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
               <span class="tertiary-plain-text">{{ getParentName(row.parent_id) }}</span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Entity Type',
+                  entityName: row.name,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -689,7 +708,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -743,7 +762,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -786,18 +805,18 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -808,7 +827,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -849,14 +868,14 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-subtext {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -879,7 +898,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

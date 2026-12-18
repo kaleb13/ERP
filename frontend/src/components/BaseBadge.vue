@@ -25,8 +25,9 @@
   - DO NOT use for long compound notifications with action arrows (use `BadgeGroup.vue` instead).
 -->
 <script setup lang="ts">
-import { computed, useSlots } from 'vue';
+import { computed, useAttrs, useSlots } from 'vue';
 import { X } from 'lucide-vue-next';
+import { captureStatusMenuAnchor } from '../composables/useStatusTransitionModal';
 
 export type BadgeType =
   | 'pill-color'
@@ -61,6 +62,7 @@ const props = withDefaults(
     dot?: boolean;
     closable?: boolean;
     iconOnly?: boolean;
+    clickable?: boolean;
   }>(),
   {
     type: 'pill-color',
@@ -69,6 +71,7 @@ const props = withDefaults(
     dot: false,
     closable: false,
     iconOnly: false,
+    clickable: false,
   }
 );
 
@@ -77,6 +80,27 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
+const attrs = useAttrs();
+const isClickable = computed(() => Boolean(props.clickable || attrs.onClick));
+
+const handleBadgeClick = (event: MouseEvent) => {
+  if (isClickable.value) {
+    event.stopPropagation();
+    captureStatusMenuAnchor(event.currentTarget as HTMLElement);
+  }
+};
+
+const handleBadgeKeydown = (event: KeyboardEvent) => {
+  if (!isClickable.value) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    event.stopPropagation();
+    captureStatusMenuAnchor(event.currentTarget as HTMLElement);
+    if (typeof attrs.onClick === 'function') {
+      (attrs.onClick as (e: KeyboardEvent) => void)(event);
+    }
+  }
+};
 
 const resolvedColor = computed(() => {
   if (props.color === 'brand') return 'primary';
@@ -101,12 +125,19 @@ const badgeClasses = computed(() => [
     'qmt-badge--has-trailing': hasTrailingDecorator.value && !props.iconOnly,
     'qmt-badge--has-dot': props.dot && !props.iconOnly,
     'qmt-badge--icon-only': props.iconOnly,
+    'qmt-badge--clickable': isClickable.value,
   },
 ]);
 </script>
 
 <template>
-  <span :class="badgeClasses">
+  <span
+    :class="badgeClasses"
+    :role="isClickable ? 'button' : undefined"
+    :tabindex="isClickable ? 0 : undefined"
+    @click="handleBadgeClick"
+    @keydown="handleBadgeKeydown"
+  >
     <slot name="avatar" />
     <span v-if="dot && !iconOnly" class="qmt-badge__dot" aria-hidden="true" />
     <span v-if="$slots['icon-left']" class="qmt-badge__icon">
@@ -162,6 +193,20 @@ const badgeClasses = computed(() => [
 .qmt-badge--color-gray {
   --qmt-money-currency-color: var(--alias-color-text-tertiary, #737373);
   --qmt-money-currency-opacity: 1;
+}
+
+.qmt-badge--clickable {
+  cursor: pointer;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.qmt-badge--clickable:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+.qmt-badge--clickable:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px currentColor;
 }
 
 /* Sizes (QMT Figma Badge 3345:21147) */

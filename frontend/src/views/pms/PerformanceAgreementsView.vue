@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -46,6 +47,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenAgreementStatusTransition = (row: PerformanceAgreementRecord) => {
+  const reasonRequired = new Set(['declined', 'amended', 'void']);
+  openStatusModal({
+    entityType: 'Performance Agreement',
+    entityName: `${resolveAgreementDisplayTitle(row)} (${row.code})`,
+    current: row.agreement_state,
+    currentLabel: getAgreementStateLabel(row.agreement_state),
+    currentColor: getAgreementStateColor(row.agreement_state),
+    options: agreementStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getAgreementStateColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter reason for marking ${row.code} as ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.agreement_state = nextStatus as PerformanceAgreementRecord['agreement_state'];
+      toast.success(
+        `Agreement ${row.code} updated to ${getAgreementStateLabel(row.agreement_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenAgreementStateTransition = (row: PerformanceAgreementRecord) => {
+  openStateModal({
+    entityType: 'Performance Agreement',
+    entityName: `${resolveAgreementDisplayTitle(row)} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Agreement ${row.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Agreements' }];
 
@@ -444,6 +485,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
             placeholder="Select Period"
             :options="[{ value: '', label: 'All Periods' }, ...periodFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -451,6 +493,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...agreementStateOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -462,6 +505,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
               { value: 'inactive', label: 'Inactive' }
             ]"
             :teleport="true"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -474,15 +518,18 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('agreement')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all agreements"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('agreement')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('subject')">
                   <span>Agreement</span>
                   <ArrowUp v-if="sortKey === 'subject' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -516,7 +563,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
         </thead>
         <tbody>
           <tr v-if="paginatedAgreements.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <FileText :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No performance agreements found</p>
@@ -528,19 +575,23 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
           </tr>
 
           <tr
-            v-for="row in paginatedAgreements"
+            v-for="(row, _rowIdx) in paginatedAgreements"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="router.push(`/pms/agreements/${row.id}`)"
           >
-            <td v-if="isColVisible('agreement')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.code}`"
                   @update:modelValue="toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('agreement')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="router.push(`/pms/agreements/${row.id}`)">
                   <span class="cell-primary-title">
                     {{ getEmployeeRefById(row.subject_employee_id)?.name || row.code }}
@@ -570,7 +621,13 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getAgreementStateColor(row.agreement_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getAgreementStateColor(row.agreement_state)"
+                size="sm"
+                title="Click to change agreement status"
+                @click="handleOpenAgreementStatusTransition(row)"
+              >
                 {{ getAgreementStateLabel(row.agreement_state) }}
               </BaseBadge>
             </td>
@@ -590,7 +647,13 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenAgreementStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -670,7 +733,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
   padding: 8px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -717,7 +780,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -750,20 +813,20 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -814,14 +877,14 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

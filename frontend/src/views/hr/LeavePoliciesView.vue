@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, MoreVertical, Eye, CheckCircle2,
+  Plus, MoreVertical, Eye, Edit3,
   Trash2, ShieldCheck, AlertCircle,
-  LayoutGrid, List
+  LayoutGrid, Table
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
+import AppDataTable, { type SortOption } from '../../components/AppDataTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { formatDisplayDate } from '../../utils/dateFormat';
 import { 
   leavePoliciesData, 
   type LeavePolicyRecord 
@@ -27,31 +30,52 @@ const breadcrumbItems = [
 ];
 
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const policies = leavePoliciesData;
 const searchQuery = ref('');
-const filterState = ref('All');
+const filterState = ref('');
+const currentSort = ref('name');
+const sortOrder = ref<'asc' | 'desc'>('asc');
 const activeActionMenuId = ref<number | null>(null);
 
-// Primary View Mode: Clean Minimal Cards (Figma Node 7009:113269 default) vs Table
+// Primary View Mode: Clean Minimal Cards (Figma Node 7009:113269 default) vs Table (7009:113150)
 type ViewMode = 'cards' | 'table';
 const viewMode = ref<ViewMode>('cards');
 
 const viewTabs: BaseTabItem<ViewMode>[] = [
   { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'Table View', icon: List }
+  { id: 'table', label: 'Table View', icon: Table }
 ];
+
+const stateFilterOptions: SelectOption[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' }
+];
+
+const sortOptions: SortOption[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'entity_name', label: 'Owning Entity' },
+  { key: 'effective_from', label: 'Effective Date' },
+  { key: 'rules_count', label: 'Entitlement Rules' }
+];
+
+const activeFilterCount = computed(() => (filterState.value ? 1 : 0));
+
+const resetFilters = () => {
+  filterState.value = '';
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// ─── Table Columns (AGENTS.md Standard) ───
+// ─── Table Columns (Figma Node 7009:113150 + AGENTS.md Standard) ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Policy Name & Code', visible: true, sortable: true },
-  { key: 'entity_name', label: 'Owning Entity / Branch', visible: true, sortable: true },
+  { key: 'name', label: 'Name', visible: true, sortable: true },
+  { key: 'entity_name', label: 'Owning Entity', visible: true, sortable: true },
   { key: 'work_calendar_name', label: 'Work Calendar', visible: true, sortable: true },
   { key: 'effective_period', label: 'Effective Period', visible: true, sortable: true },
-  { key: 'rules_count', label: 'Entitlement Rules', visible: true, sortable: true },
+  { key: 'rules_count', label: 'Entitlement Rule', visible: true, sortable: true },
   { key: 'state', label: 'State', visible: true, sortable: true },
   { key: 'actions', label: 'Actions', width: '48px', align: 'center', visible: true }
 ]);
@@ -62,9 +86,9 @@ const handleToggleColumn = (colKey: string | { key: string; visible: boolean }) 
   if (col) col.visible = typeof colKey === 'string' ? !col.visible : colKey.visible;
 };
 
-// ─── Filtering ───
+// ─── Filtering & Sorting ───
 const filteredPolicies = computed(() => {
-  return policies.value.filter(p => {
+  const list = policies.value.filter(p => {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase().trim();
       const matchName = p.name.toLowerCase().includes(q);
@@ -73,10 +97,20 @@ const filteredPolicies = computed(() => {
       const matchCal = p.work_calendar_name.toLowerCase().includes(q);
       if (!matchName && !matchCode && !matchEntity && !matchCal) return false;
     }
-    if (filterState.value !== 'All' && p.state !== filterState.value) {
+    if (filterState.value && p.state !== filterState.value) {
       return false;
     }
     return true;
+  });
+
+  const dir = sortOrder.value === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    if (currentSort.value === 'rules_count') {
+      return ((a.rules_count || 0) - (b.rules_count || 0)) * dir;
+    }
+    const valA = String((a as Record<string, any>)[currentSort.value] || '');
+    const valB = String((b as Record<string, any>)[currentSort.value] || '');
+    return valA.localeCompare(valB) * dir;
   });
 });
 
@@ -120,6 +154,23 @@ const goToDetail = (id: number) => {
   router.push(`/hr/leave-policies/${id}`);
 };
 
+const goToEdit = (id: number) => {
+  activeActionMenuId.value = null;
+  router.push({ path: '/hr/leave-policies/create', query: { editId: id } });
+};
+
+const openPolicyStatePicker = (item: LeavePolicyRecord, ev?: MouseEvent) => {
+  openStateModal({
+    title: `Update Policy State · ${item.code}`,
+    currentValue: item.state,
+    anchorEl: (ev?.currentTarget as HTMLElement) || null,
+    onSelect: (next) => {
+      item.state = next as 'active' | 'inactive';
+      showToast(`Policy "${item.code}" marked as ${next}.`);
+    }
+  });
+};
+
 const handleToggleState = (item: LeavePolicyRecord) => {
   item.state = item.state === 'active' ? 'inactive' : 'active';
   activeActionMenuId.value = null;
@@ -134,6 +185,16 @@ const handleDeletePolicy = (id: number) => {
   }
   activeActionMenuId.value = null;
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredPolicies.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedPolicies = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredPolicies.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -200,11 +261,13 @@ const handleDeletePolicy = (id: number) => {
             </div>
             <div class="meta-col">
               <span class="meta-label">Effective Period</span>
-              <span class="meta-val">{{ item.effective_from }} ➔ {{ item.effective_to || 'Current' }}</span>
+              <span class="meta-val">
+                {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
+              </span>
             </div>
             <div class="meta-col">
               <span class="meta-label">Policy Rules</span>
-              <span class="meta-val">{{ item.rules_count || item.rules?.length || 4 }} Rules</span>
+              <span class="meta-val">{{ item.rules_count || item.rules?.length || 0 }} Rules</span>
             </div>
           </div>
         </div>
@@ -222,17 +285,36 @@ const handleDeletePolicy = (id: number) => {
       </div>
     </div>
 
-    <!-- ─── VIEW 2: DENSE DIRECTORY TABLE VIEW ─── -->
+    <!-- ─── VIEW 2: DENSE DIRECTORY TABLE VIEW (Figma Node 7009:113150) ─── -->
     <div v-else class="table-view-wrapper">
       <AppDataTable
-        title="Leave Policies Directory"
-        subtitle="Tabular rulebook register with column customization, batch selection, and inline actions."
         :columns="tableColumns"
         :data="filteredPolicies"
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search policies by name, code, entity, or calendar..."
+        searchPlaceholder="Search policy..."
+        :showFilter="true"
+        :filterCount="activeFilterCount"
+        :showSort="true"
+        :sortOptions="sortOptions"
+        v-model:currentSort="currentSort"
+        v-model:sortOrder="sortOrder"
+        @resetFilter="resetFilters"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredPolicies.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
+        <template #filter-panel>
+          <FormSelect
+            v-model="filterState"
+            label="State"
+            placeholder="All States"
+            :options="stateFilterOptions"
+            :clearable="true"
+          />
+        </template>
+
         <template #default>
           <div class="table-responsive">
             <table class="erp-table">
@@ -247,6 +329,7 @@ const handleDeletePolicy = (id: number) => {
                       aria-label="Select all policies"
                     />
                   </th>
+                  <th class="th-row-num">#</th>
                   <th 
                     v-for="col in tableColumns.filter(c => c.visible !== false)" 
                     :key="col.key"
@@ -258,7 +341,7 @@ const handleDeletePolicy = (id: number) => {
               </thead>
               <tbody>
                 <tr 
-                  v-for="item in filteredPolicies" 
+                  v-for="(item, _rowIdx) in paginatedPolicies" 
                   :key="item.id"
                   class="erp-row clickable-row"
                   @click="goToDetail(item.id)"
@@ -273,6 +356,7 @@ const handleDeletePolicy = (id: number) => {
                       aria-label="Select policy row"
                     />
                   </td>
+                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name & Code -->
                   <td v-if="tableColumns.find(c => c.key === 'name')?.visible !== false">
@@ -289,27 +373,28 @@ const handleDeletePolicy = (id: number) => {
 
                   <!-- Work Calendar -->
                   <td v-if="tableColumns.find(c => c.key === 'work_calendar_name')?.visible !== false">
-                    <div class="calendar-cell-wrap">
-                      <span class="table-text-tertiary">{{ item.work_calendar_name }}</span>
-                      <span class="calendar-hours-subtext">{{ item.calendar_weekly_hours }} hrs/wk</span>
-                    </div>
+                    <span class="table-text-tertiary">{{ item.work_calendar_name }}</span>
                   </td>
 
                   <!-- Effective Period -->
                   <td v-if="tableColumns.find(c => c.key === 'effective_period')?.visible !== false">
                     <span class="table-text-tertiary">
-                      {{ item.effective_from }} ➔ {{ item.effective_to || 'Current' }}
+                      {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
                     </span>
                   </td>
 
                   <!-- Rules Count -->
                   <td v-if="tableColumns.find(c => c.key === 'rules_count')?.visible !== false">
-                    <span class="table-text-tertiary font-medium">{{ item.rules_count }} Rules</span>
+                    <span class="table-text-tertiary font-medium">{{ item.rules_count }} Rules Defined</span>
                   </td>
 
                   <!-- State (Standard BaseBadge) -->
-                  <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false">
-                    <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false" @click.stop>
+                    <BaseBadge
+                      clickable
+                      :color="item.state === 'active' ? 'success' : 'gray'"
+                      @click="openPolicyStatePicker(item, $event)"
+                    >
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>
@@ -334,6 +419,10 @@ const handleDeletePolicy = (id: number) => {
                         <button class="dropdown-item" @click="goToDetail(item.id)">
                           <Eye :size="14" />
                           <span>View Policy Blueprint</span>
+                        </button>
+                        <button class="dropdown-item" @click="goToEdit(item.id)">
+                          <Edit3 :size="14" />
+                          <span>Edit Policy</span>
                         </button>
                         <button class="dropdown-item" @click="handleToggleState(item)">
                           <ShieldCheck :size="14" />
@@ -409,7 +498,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .page-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Secondary is darkest standard color */
   line-height: 30px;
@@ -417,7 +506,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .page-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
@@ -481,7 +570,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .card-policy-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Secondary */
   line-height: 24px;
@@ -489,7 +578,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .card-policy-code {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
@@ -509,14 +598,14 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .meta-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
   line-height: 20px;
 }
 
 .meta-val {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary (Figma Node 7009:113299) */
   line-height: 24px;
@@ -544,14 +633,14 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .empty-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 6px 0;
 }
 
 .empty-desc {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   max-width: 440px;
   margin: 0 0 20px 0;
@@ -572,13 +661,13 @@ const handleDeletePolicy = (id: number) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
 }
 
 .erp-table thead th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -625,19 +714,19 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-tertiary {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .calendar-cell-wrap {
@@ -647,7 +736,7 @@ const handleDeletePolicy = (id: number) => {
 }
 
 .calendar-hours-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -703,7 +792,7 @@ const handleDeletePolicy = (id: number) => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
@@ -739,7 +828,7 @@ const handleDeletePolicy = (id: number) => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: 1px solid transparent;
   cursor: pointer;

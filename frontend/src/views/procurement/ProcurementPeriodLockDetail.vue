@@ -666,7 +666,7 @@ const filteredActivityEntries = computed(() => {
 }
 
 .table-count-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -685,7 +685,7 @@ const filteredActivityEntries = computed(() => {
 
 .hero-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -694,13 +694,13 @@ const filteredActivityEntries = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -718,13 +718,13 @@ const filteredActivityEntries = computed(() => {
 }
 
 .kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -741,7 +741,7 @@ const filteredActivityEntries = computed(() => {
   height: 36px;
   background: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   text-align: left;
@@ -756,7 +756,7 @@ const filteredActivityEntries = computed(() => {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -790,17 +790,17 @@ const filteredActivityEntries = computed(() => {
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .transition-from {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-right: 4px;
 }
@@ -813,7 +813,7 @@ const filteredActivityEntries = computed(() => {
 
 .prose-block {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -848,7 +848,7 @@ const filteredActivityEntries = computed(() => {
 
 .activity-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -860,7 +860,7 @@ const filteredActivityEntries = computed(() => {
 }
 
 .activity-empty {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -908,7 +908,7 @@ const filteredActivityEntries = computed(() => {
 .activity-text {
   margin: 0;
   padding: 2px 0 18px;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }

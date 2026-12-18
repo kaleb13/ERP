@@ -1624,13 +1624,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-count-note {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1656,7 +1656,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1666,7 +1666,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1697,19 +1697,19 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .kv-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1733,7 +1733,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 .erp-table th {
   height: 36px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1773,7 +1773,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table td {
   padding: 12px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -1785,13 +1785,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1818,7 +1818,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .collapsible-note {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1836,7 +1836,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .notes-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1871,13 +1871,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .doc-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .doc-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1899,7 +1899,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1952,7 +1952,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-row-text {
   margin: 0 0 14px;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 400;
   line-height: 26px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1992,7 +1992,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .missing-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -8,10 +8,12 @@ import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   performancePeriodsStore,
@@ -218,6 +220,7 @@ function hydrateForm() {
     form.support_commitments = r.support_commitments || '';
     isDraft.value = r.agreement_state === 'draft';
     isSaved.value = true;
+    captureBaseline();
   } else if (amendSourceRecord.value) {
     const src = amendSourceRecord.value;
     form.entity_id = String(src.entity_id);
@@ -257,6 +260,20 @@ function hydrateForm() {
     isHydrating.value = false;
   });
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({ form: { ...form } }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+  },
+  onAfterUndo: () => {
+    Object.keys(errors).forEach((k) => delete errors[k]);
+  }
+});
 
 onMounted(() => {
   hydrateForm();
@@ -375,7 +392,7 @@ function persistAgreement(asDraft: boolean) {
     toast.success(
       asDraft ? `${rec.code} draft saved.` : `${rec.code} issued for signature.`
     );
-    router.push(`/pms/agreements/${rec.id}`);
+    router.push('/pms/agreements');
     return;
   }
 
@@ -447,7 +464,7 @@ function persistAgreement(asDraft: boolean) {
       ? `${newCode} saved as draft.`
       : `${newCode} issued for subject signature.`
   );
-  router.push(`/pms/agreements/${created.id}`);
+  router.push('/pms/agreements');
 }
 
 const moreActionItems = computed<DropdownMenuItem[]>(() => [
@@ -485,9 +502,12 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="persistAgreement(false)">
           Submit
@@ -596,7 +616,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
     <BaseCollapsible
       title="Implementation"
       :default-open="false"
-      radius="md"
+      radius="lg"
     >
       <FormRichText
         v-model="form.implementation_approach"
@@ -609,7 +629,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
     <BaseCollapsible
       title="Support"
       :default-open="false"
-      radius="md"
+      radius="lg"
     >
       <FormRichText
         v-model="form.support_commitments"
@@ -645,7 +665,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, CheckCircle2,
@@ -15,6 +15,7 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -36,6 +37,33 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete } = useConfirmDelete();
+const { openStatusModal } = useStatusTransitionModal();
+
+const requestStateList: HRServiceRequestState[] = ['open', 'assigned', 'in_progress', 'resolved', 'closed', 'cancelled'];
+const handleOpenRequestStatusTransition = (item: HRServiceRequestRecord) => {
+  const reasonRequired = new Set(['closed', 'cancelled']);
+  openStatusModal({
+    entityType: 'HR Service Request',
+    entityName: `${item.subject} (${item.code})`,
+    current: item.request_state_lookup_value_id,
+    currentLabel: formatRequestState(item.request_state_lookup_value_id),
+    currentColor: getRequestStateColor(item.request_state_lookup_value_id),
+    options: requestStateList.map((st) => ({
+      value: st,
+      label: formatRequestState(st),
+      color: getRequestStateColor(st),
+      requiresReason: reasonRequired.has(st),
+      reasonLabel: `${formatRequestState(st)} Reason`,
+      reasonPlaceholder: `Enter resolution or reason for marking ${item.code} as ${formatRequestState(st)}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      updateServiceRequestState(item.id, nextStatus as HRServiceRequestState);
+      toast.success(
+        `${item.code} updated to ${formatRequestState(nextStatus as HRServiceRequestState)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const handleBulkDeleteRequests = async () => {
   const count = selectedIds.value.length;
@@ -381,6 +409,16 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
     updateServiceRequestState(item.id, 'cancelled');
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredRequests.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedRequests = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRequests.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -390,39 +428,27 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
       <AppBreadcrumb :items="breadcrumbs" />
     </div>
 
-    <!-- KPI Metric Cards (Rule 2 & Figma Layout) -->
+    <!-- KPI Metric Cards -->
     <div class="metrics-grid">
       <MetricCard
         label="TOTAL REQUESTS"
         :value="totalRequests"
         subtext="All employee service tickets logged"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'all' }"
-        @click="activeTab = 'all'"
       />
       <MetricCard
         label="OPEN & UNASSIGNED"
         :value="openRequests"
         subtext="Pending first triage review"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'open' }"
-        @click="activeTab = activeTab === 'open' ? 'all' : 'open'"
       />
       <MetricCard
         label="IN PROGRESS"
         :value="inProgressRequests"
         subtext="Assigned & active HR fulfillment"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'in_progress' }"
-        @click="activeTab = activeTab === 'in_progress' ? 'all' : 'in_progress'"
       />
       <MetricCard
         label="RESOLVED & CLOSED"
         :value="resolvedClosedRequests"
         subtext="Successfully completed tickets"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'resolved' }"
-        @click="activeTab = activeTab === 'resolved' ? 'all' : 'resolved'"
       />
     </div>
 
@@ -431,11 +457,14 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
       <AppDataTable
         title="HR Service Requests"
         subtitle="Manage employee helpdesk tickets, document issuing requests, profile corrections, and benefits inquiries."
-        :total-items="filteredRequests.length"
-        :current-page="1"
-        :per-page="10"
+        v-model:searchQuery="searchQuery"
+        searchPlaceholder="Search service request..."
         :columns="tableColumns"
         @toggle-column="handleToggleColumn"
+        :totalEntries="filteredRequests.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
@@ -453,7 +482,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
               v-model="searchQuery"
               type="text"
               class="search-input"
-              placeholder="Search by Name..."
+              placeholder="Search service request..."
             />
           </div>
         </template>
@@ -471,6 +500,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
                     @change="toggleSelectAll"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('subject')">Name</th>
                 <th v-if="isColumnVisible('audience')">Audience</th>
                 <th v-if="isColumnVisible('category')">Service Category</th>
@@ -481,7 +511,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
             </thead>
             <tbody>
               <tr
-                v-for="item in filteredRequests"
+                v-for="(item, _rowIdx) in paginatedRequests"
                 :key="item.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedIds.includes(item.id) }"
@@ -495,6 +525,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
                     @change="toggleSelectRow(item.id)"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Subject & Code (Figma Standard: Subject on top, Code below) -->
                 <td v-if="isColumnVisible('subject')" class="td-subject">
@@ -521,7 +552,12 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
                 <!-- Status (Figma Status Pill) -->
                 <td v-if="isColumnVisible('status')">
-                  <BaseBadge :color="getRequestStateColor(item.request_state_lookup_value_id)">
+                  <BaseBadge
+                    clickable
+                    :color="getRequestStateColor(item.request_state_lookup_value_id)"
+                    title="Click to change request status"
+                    @click="handleOpenRequestStatusTransition(item)"
+                  >
                     {{ formatRequestState(item.request_state_lookup_value_id) }}
                   </BaseBadge>
                 </td>
@@ -584,7 +620,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
               <!-- Empty State -->
               <tr v-if="filteredRequests.length === 0">
-                <td colspan="9" class="td-empty">
+                <td colspan="10" class="td-empty">
                   <LifeBuoy :size="32" class="empty-icon" />
                   <p class="empty-title">No service requests found</p>
                   <p class="empty-sub">There are no tickets matching the current filter criteria.</p>
@@ -793,21 +829,6 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   gap: 16px;
 }
 
-.metric-interactive {
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-1px);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-}
-
-.metric-active {
-  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
-  box-shadow: 0 0 0 1px #0B529C !important;
-}
-
 /* Table Card Wrapper (Rule 10) */
 .table-card-wrapper {
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -828,7 +849,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px; /* Rule 6: 8-10px well-rounded rectangle */
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -854,12 +875,12 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .search-input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px 0 34px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: border-color 0.15s ease;
@@ -882,7 +903,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -890,7 +911,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -900,7 +921,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox,
@@ -925,33 +946,33 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Rule 9: Secondary Color for Name/Subject */
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
 .table-name-tertiary {
   display: block;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Rule 5/9: Tertiary for right columns */
 }
 
 .table-sub-tertiary {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .tertiary-text {
   color: var(--alias-color-text-tertiary, #737373); /* Rule 5/9 */
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 /* Linked Fulfillment cell */
@@ -960,7 +981,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   align-items: center;
   gap: 5px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1023,7 +1044,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
@@ -1056,14 +1077,14 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .empty-sub {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1121,7 +1142,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 }
 
 .ticket-code-pill {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -1131,7 +1152,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .detail-subject-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1167,7 +1188,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .block-title {
   margin: 0 0 10px 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1182,21 +1203,21 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .field-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-bottom: 2px;
 }
 
 .field-val {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .desc-text {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
 }
@@ -1217,7 +1238,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   cursor: pointer;
@@ -1247,7 +1268,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .letter-box-title {
   display: block;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   margin-bottom: 2px;
@@ -1255,14 +1276,14 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
 
 .letter-box-desc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #1e3a8a;
   line-height: 1.45;
 }
 
 .resolved-timestamp {
   margin: 8px 0 0 0;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
   font-style: italic;
 }
@@ -1282,7 +1303,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
@@ -1303,7 +1324,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1322,7 +1343,7 @@ const handleCancelRequest = (item: HRServiceRequestRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }

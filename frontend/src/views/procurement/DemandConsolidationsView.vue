@@ -15,6 +15,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 import {
   demandConsolidationsStore,
@@ -39,6 +40,45 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenConsolidationStatusTransition = (row: DemandConsolidationRecord) => {
+  openStatusModal({
+    entityType: 'Demand Consolidation',
+    entityName: row.consolidation_number,
+    current: row.consolidation_status_lookup_value_id,
+    currentLabel: getConsolidationStatusLabel(row.consolidation_status_lookup_value_id),
+    currentColor: getConsolidationStatusColor(row.consolidation_status_lookup_value_id),
+    options: consolidationStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getConsolidationStatusColor(opt.value as DemandConsolidationRecord['consolidation_status_lookup_value_id']),
+      requiresReason: opt.value === 'cancelled',
+      reasonLabel: 'Cancellation Reason',
+      reasonPlaceholder: `Explain why worksheet ${row.consolidation_number} is cancelled...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.consolidation_status_lookup_value_id = nextStatus as DemandConsolidationRecord['consolidation_status_lookup_value_id'];
+      toast.success(
+        `${row.consolidation_number} status updated to ${getConsolidationStatusLabel(row.consolidation_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenConsolidationStateTransition = (row: DemandConsolidationRecord) => {
+  openStateModal({
+    entityType: 'Demand Consolidation',
+    entityName: row.consolidation_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.consolidation_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Demand Consolidation' }];
 
@@ -443,18 +483,21 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
             label="Consolidation Basis"
             placeholder="All Bases"
             :options="[{ value: '', label: 'All Bases' }, ...consolidationBasisOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterUnit"
             label="Procurement Unit"
             placeholder="All Units"
             :options="[{ value: '', label: 'All Units' }, ...procurementUnitOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Status"
             placeholder="All Statuses"
             :options="[{ value: '', label: 'All Statuses' }, ...consolidationStatusOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -465,6 +508,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -475,12 +519,16 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('name')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllWorksheetsSelected"
                   @update:modelValue="(v: boolean) => toggleAllWorksheets(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('name')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Worksheet</span>
               </div>
             </th>
@@ -499,7 +547,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
         </thead>
         <tbody>
           <tr v-if="paginatedWorksheets.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-row-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Layers :size="32" class="empty-state-icon" />
                 <p class="empty-state-title">No consolidation worksheets found</p>
@@ -511,18 +559,22 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
           </tr>
 
           <tr
-            v-for="row in paginatedWorksheets"
+            v-for="(row, _rowIdx) in paginatedWorksheets"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedWorksheetIds.includes(row.id) }"
             @click="goToDetail(row)"
           >
-            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedWorksheetIds.includes(row.id)"
                   @update:modelValue="(v: boolean) => toggleWorksheetRow(row.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="goToDetail(row)">
                   <span class="cell-primary-title">{{ row.name }}</span>
                   <span class="cell-subtext">{{ row.code }}</span>
@@ -558,12 +610,24 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
               <span class="tertiary-plain-text">{{ row.converted_rfq_number || '—' }}</span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getConsolidationStatusColor(row.consolidation_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getConsolidationStatusColor(row.consolidation_status_lookup_value_id)"
+                size="sm"
+                title="Click to change consolidation status"
+                @click="handleOpenConsolidationStatusTransition(row)"
+              >
                 {{ getConsolidationStatusLabel(row.consolidation_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge size="sm" :color="row.state === 'active' ? 'success' : 'gray'">
+              <BaseBadge
+                clickable
+                size="sm"
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                title="Click to change record state"
+                @click="handleOpenConsolidationStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -639,7 +703,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -672,7 +736,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -707,24 +771,24 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -772,14 +836,14 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -14,6 +14,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { categoryOptions, getCategoryLabel, getEntityLabel } from './purchaseRequisitionData';
 import {
   evaluationCriteriaStore,
@@ -31,6 +32,21 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStateModal } = useStatusTransitionModal();
+
+const handleOpenCriterionStateTransition = (row: EvaluationCriterionRecord) => {
+  openStateModal({
+    entityType: 'Evaluation Criterion',
+    entityName: `${row.name} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Criterion "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Evaluation Criteria' }];
 
@@ -274,12 +290,14 @@ const bulkDelete = async () => {
             label="Criterion Type"
             placeholder="All Types"
             :options="[{ value: '', label: 'All Types' }, ...criterionTypeOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterMethod"
             label="Scoring Method"
             placeholder="All Methods"
             :options="[{ value: '', label: 'All Methods' }, ...scoringMethodOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterCategory"
@@ -290,6 +308,7 @@ const bulkDelete = async () => {
               { value: '__global', label: 'All Spend Categories (Global)' },
               ...categoryOptions
             ]"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -300,6 +319,7 @@ const bulkDelete = async () => {
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -310,16 +330,19 @@ const bulkDelete = async () => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('name')">
-              <div class="th-name-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  size="md"
+                  :indeterminate="isPartiallySelected" size="sm"
                   @update:model-value="toggleSelectAll"
                 >
                   <span class="sr-only">Select all criteria</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('name')">
+              <div class="th-name-content">
+
                 <span>Criterion</span>
               </div>
             </th>
@@ -336,24 +359,26 @@ const bulkDelete = async () => {
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td colspan="10" class="empty-cell">No evaluation criteria match your filters.</td>
+            <td colspan="12" class="empty-cell">No evaluation criteria match your filters.</td>
           </tr>
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             @click="router.push(`/procurement/evaluation-criteria/${row.id}/edit`)"
           >
-            <td v-if="isColVisible('name')">
-              <div class="name-cell-content">
-                <FormCheckbox
-                  :model-value="selectedIds.includes(row.id)"
-                  size="md"
-                  @click.stop
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
+                  :model-value="selectedIds.includes(row.id)" size="sm"
                   @update:model-value="() => toggleSelectRow(row.id)"
                 >
                   <span class="sr-only">Select {{ row.code }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('name')">
+              <div class="name-cell-content">
+
                 <div class="name-cell-stack">
                   <span class="table-name-primary">{{ row.name }}</span>
                   <span class="table-code-subtext">{{ row.code }}</span>
@@ -388,7 +413,13 @@ const bulkDelete = async () => {
               <span class="cell-muted">{{ getEntityLabel(row.entity_id) }}</span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenCriterionStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -484,7 +515,7 @@ const bulkDelete = async () => {
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 12px 20px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -494,7 +525,7 @@ const bulkDelete = async () => {
   padding: 14px 20px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   white-space: nowrap;
 }
 
@@ -520,13 +551,13 @@ const bulkDelete = async () => {
 }
 
 .table-name-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

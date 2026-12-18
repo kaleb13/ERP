@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, FileText, ListChecks, MoreVertical, Save } from 'lucide-vue-next';
+import { FileText, ListChecks, MoreVertical, Save } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -12,6 +13,7 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
@@ -92,7 +94,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Form State (1:1 procurement-v4.sql ServiceAcceptance; zero phantom booleans) ───
+// â”€â”€â”€ Form State (1:1 procurement-v4.sql ServiceAcceptance; zero phantom booleans) â”€â”€â”€
 const createDefaultForm = () => {
   if (existingAcceptance.value) {
     const rec = existingAcceptance.value;
@@ -330,13 +332,13 @@ const createInitialLines = (): ServiceLineDraft[] => {
 // Always initialize with at least 1 default/example row for DynamicSubTable
 const linesList = ref<ServiceLineDraft[]>(createInitialLines());
 
-// ─── Reference Select Options ────────────────────────────────────────────────
+// â”€â”€â”€ Reference Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const selectedPoLineOptions = computed(() => {
   const po = selectedPo.value;
   if (!po) return [];
   return po.lines.map((pl) => ({
     value: String(pl.id),
-    label: `Line #${pl.line_number} — ${pl.description}`
+    label: `Line #${pl.line_number} â€” ${pl.description}`
   }));
 });
 
@@ -355,7 +357,7 @@ const priceListOptions = computed(() => [
 
 const isMilestoneType = computed(() => form.value.acceptance_type === 'milestone');
 
-// ─── Financial Rollups & Bidirectional Retention Sync ────────────────────────
+// â”€â”€â”€ Financial Rollups & Bidirectional Retention Sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const grossTotal = computed(() =>
   linesList.value.reduce((acc, l) => acc + Number(l.accepted_amount || 0), 0)
 );
@@ -425,7 +427,7 @@ const retentionHint = computed(() => {
   return baseRate > 0 ? `Contract default retention: ${baseRate}%.` : 'Contract specifies 0% retention.';
 });
 
-// ─── Cascading Handlers ──────────────────────────────────────────────────────
+// â”€â”€â”€ Cascading Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const handleSourcePoChange = (val: string | number | (string | number)[] | null) => {
   const idStr = String(Array.isArray(val) ? val[0] ?? '' : val || '');
   form.value.purchase_order_id = idStr;
@@ -581,7 +583,28 @@ watch(
   { deep: true }
 );
 
-// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    linesList: linesList.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    linesList.value = snap.linesList;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
+// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
 
@@ -650,7 +673,7 @@ const getPercentError = (row: ServiceLineDraft): string => {
   return pct < 0 || pct > 100 ? 'Completion % must be between 0 and 100.' : '';
 };
 
-// ─── Save / Draft / Clear ────────────────────────────────────────────────────
+// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -873,7 +896,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         ? `Saved ${rec.acceptance_number} as Draft.`
         : `Submitted ${rec.acceptance_number} for approval.`
     );
-    router.push(`/procurement/service-acceptances/${rec.id}`);
+    router.push('/procurement/service-acceptances');
     return;
   }
 
@@ -960,7 +983,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
       ? `Saved ${created.acceptance_number} as Draft.`
       : `Created ${created.acceptance_number} and submitted for approval.`
   );
-  router.push(`/procurement/service-acceptances/${created.id}`);
+  router.push('/procurement/service-acceptances');
 };
 </script>
 
@@ -987,10 +1010,13 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedAcceptance"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton
           variant="primary"
           size="md"
@@ -1035,7 +1061,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             required
             @update:model-value="handleSourcePoChange"
           />
-          <FormInput :model-value="form.supplier_name || '—'" label="Supplier" disabled />
+          <FormInput :model-value="form.supplier_name || 'â€”'" label="Supplier" disabled />
           <FormInput
             :model-value="form.procurement_contract_number || 'None'"
             label="Linked Contract"
@@ -1148,7 +1174,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         v-model="isDeliverableOpen"
         title="Deliverable Scope Delivered"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.deliverable_description"
@@ -1163,7 +1189,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         v-model="isEvidenceOpen"
         title="Completion Evidence"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.completion_evidence"
@@ -1178,7 +1204,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         v-model="isPerformanceOpen"
         title="Performance & SLA Notes"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.performance_note"
@@ -1192,7 +1218,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         v-model="isDocumentsOpen"
         title="Supporting Documents"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormFileUpload
           v-model="uploadedFiles"
@@ -1342,7 +1368,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1383,13 +1409,13 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 }
 
 .total-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1422,13 +1448,13 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1441,14 +1467,14 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

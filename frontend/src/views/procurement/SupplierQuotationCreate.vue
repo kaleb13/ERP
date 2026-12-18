@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Receipt, ListChecks, FileCheck2, X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { Receipt, ListChecks, FileCheck2, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -16,6 +17,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions, currencyOptions, productOptions, formatMoney } from './purchaseRequisitionData';
@@ -70,7 +72,7 @@ const existing = computed(() => (editId.value ? getQuotationById(editId.value) :
 
 const isSaved = ref(isEditMode.value);
 const activeTab = ref<'details' | 'lines' | 'docs'>('details');
-const isDeliveryTermsOpen = ref(true);
+const isDeliveryTermsOpen = ref(false);
 const isPaymentTermsOpen = ref(false);
 const isWarrantyTermsOpen = ref(false);
 const isNotesOpen = ref(false);
@@ -158,7 +160,7 @@ const initialLines = (): QuotedLineDraft[] => {
 const lineRows = ref<QuotedLineDraft[]>(initialLines());
 
 const rfqOptions = computed(() =>
-  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} — ${r.title}` }))
+  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} â€” ${r.title}` }))
 );
 
 const selectedRfqNum = computed(() => (form.value.rfq_id ? Number(form.value.rfq_id) : 0));
@@ -198,8 +200,8 @@ const rfqSupplierOptions = computed(() => {
 const supplierSelectHint = computed(() => {
   if (!selectedRfq.value) return undefined;
   return isPublicRfq.value
-    ? 'Public RFQ — choose an invited bidder or any registered walk-in supplier.'
-    : 'Invited RFQ — restricted to invited suppliers on this RFQ.';
+    ? 'Public RFQ â€” choose an invited bidder or any registered walk-in supplier.'
+    : 'Invited RFQ â€” restricted to invited suppliers on this RFQ.';
 });
 
 const bidSubmissionOptions = computed(() => {
@@ -214,7 +216,7 @@ const bidSubmissionOptions = computed(() => {
     { value: '', label: isSealedTender.value ? 'Select Opened Envelope' : 'None (Direct Quote)' },
     ...subs.map((b) => ({
       value: String(b.id),
-      label: `${b.submission_number} (${b.envelope_type_lookup_value_id} · ${b.bid_submission_status_lookup_value_id})`,
+      label: `${b.submission_number} (${b.envelope_type_lookup_value_id} Â· ${b.bid_submission_status_lookup_value_id})`,
       disabled: isSealedTender.value && b.bid_submission_status_lookup_value_id === 'received'
     }))
   ];
@@ -238,7 +240,7 @@ const rfqLineOptions = computed(() => {
   if (!selectedRfqNum.value) return [];
   return selectedRfqLines.value.map((l) => ({
     value: String(l.id),
-    label: `Line #${l.line_number} — ${l.description} (${l.quantity} ${l.measurement_id || ''}${l.allows_partial_quantity ? ', partial qty ok' : ''})`
+    label: `Line #${l.line_number} â€” ${l.description} (${l.quantity} ${l.measurement_id || ''}${l.allows_partial_quantity ? ', partial qty ok' : ''})`
   }));
 });
 
@@ -294,10 +296,10 @@ const rfqRulesSummary = computed(() => {
       : 'Full line quantities locked',
     allowsAlternativeOffer.value ? 'Alternative offers allowed' : 'No alternative offers'
   ];
-  return parts.join(' · ');
+  return parts.join(' Â· ');
 });
 
-// Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id — zero duplication)
+// Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id â€” zero duplication)
 const docDraftMap = ref<Record<number, { attachment: string; reviewStatus: string }>>({});
 
 const hydrateDocDrafts = () => {
@@ -510,6 +512,25 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const errors = ref<Record<string, string>>({});
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({
+    form: form.value,
+    lineRows: lineRows.value,
+    docDraftMap: docDraftMap.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lineRows.value = snap.lineRows;
+    docDraftMap.value = snap.docDraftMap;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
 
 watch(
   [form, lineRows],
@@ -793,7 +814,7 @@ const handleSave = () => {
 
   isSaved.value = true;
   toast.success(`${qNo} saved.`);
-  router.push(`/procurement/quotations/${qId}`);
+  router.push('/procurement/quotations');
 };
 </script>
 
@@ -807,10 +828,12 @@ const handleSave = () => {
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -897,20 +920,13 @@ const handleSave = () => {
             description="Marks this offer as a supplier-proposed alternative specification."
           />
         </div>
-        <BaseAlert
-          v-else
-          type="subtle"
-          status="info"
-          :title="`${selectedRfq.rfq_number} · Active Bidding Rules`"
-          :description="rfqRulesSummary"
-        />
       </div>
 
       <!-- Collapsible Quotation / Proforma Attachment (QMT Dropzone 3345:4137) -->
       <BaseCollapsible
         title="Quotation Proforma"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <template v-if="form.document_id?.trim()" #header-right>
           <span class="collapsible-file-count">1 file</span>
@@ -1006,8 +1022,8 @@ const handleSave = () => {
         v-if="selectedRfq"
         type="subtle"
         status="info"
-        :title="`RFQ Line Rules · ${selectedRfq.rfq_number}`"
-        :description="`${rfqRulesSummary}${!canAddQuotedRow ? ' — all requested lines are seeded; Add Row is hidden because alternative offers are disabled.' : ''}`"
+        :title="`RFQ Line Rules Â· ${selectedRfq.rfq_number}`"
+        :description="`${rfqRulesSummary}${!canAddQuotedRow ? ' â€” all requested lines are seeded; Add Row is hidden because alternative offers are disabled.' : ''}`"
       />
       <DynamicSubTable
         v-model="lineRows"
@@ -1178,7 +1194,7 @@ const handleSave = () => {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1188,7 +1204,7 @@ const handleSave = () => {
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
 }
 
@@ -1214,14 +1230,14 @@ const handleSave = () => {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1237,13 +1253,13 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -1281,18 +1297,18 @@ const handleSave = () => {
 }
 
 .collapsible-file-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .doc-checklist-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .doc-rule-tag {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1303,7 +1319,7 @@ const handleSave = () => {
 
 .doc-checklist-desc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1314,7 +1330,7 @@ const handleSave = () => {
 }
 
 .doc-empty-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1337,21 +1353,21 @@ const handleSave = () => {
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sub-section-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1399,7 +1415,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1420,7 +1436,7 @@ const handleSave = () => {
 
 .rich-sub-label {
   margin: 0 0 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

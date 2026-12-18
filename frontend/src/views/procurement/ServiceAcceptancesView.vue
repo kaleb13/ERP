@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -45,6 +46,47 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const serviceAcceptanceStatusList: ServiceAcceptanceStatus[] = ['draft', 'submitted', 'approved', 'returned', 'rejected', 'cancelled'];
+const handleOpenAcceptanceStatusTransition = (acc: ServiceAcceptanceRecord) => {
+  const reasonRequired = new Set(['returned', 'rejected', 'cancelled']);
+  openStatusModal({
+    entityType: 'Service Acceptance',
+    entityName: acc.acceptance_number,
+    current: acc.status,
+    currentLabel: formatStatusLabel(acc.status),
+    currentColor: getServiceAcceptanceBadgeColor(acc.status),
+    options: serviceAcceptanceStatusList.map((st) => ({
+      value: st,
+      label: formatStatusLabel(st),
+      color: getServiceAcceptanceBadgeColor(st),
+      requiresReason: reasonRequired.has(st),
+      reasonLabel: `${formatStatusLabel(st)} Reason`,
+      reasonPlaceholder: `Explain why acceptance ${acc.acceptance_number} is ${formatStatusLabel(st).toLowerCase()}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      acc.status = nextStatus as ServiceAcceptanceStatus;
+      toast.success(
+        `${acc.acceptance_number} updated to ${formatStatusLabel(acc.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenAcceptanceStateTransition = (acc: ServiceAcceptanceRecord) => {
+  openStateModal({
+    entityType: 'Service Acceptance',
+    entityName: acc.acceptance_number,
+    current: acc.state,
+    onApply: (nextState, reason) => {
+      acc.state = nextState;
+      toast.success(
+        `${acc.acceptance_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 if (route.query.view) {
   router.replace(`/procurement/service-acceptances/${route.query.view}`);
@@ -515,15 +557,18 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('acceptance_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all service acceptances"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('acceptance_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -625,7 +670,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
         </thead>
         <tbody>
           <tr v-if="paginatedAcceptances.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <FileCheck :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No service acceptances found</p>
@@ -637,19 +682,23 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
           </tr>
 
           <tr
-            v-for="acc in paginatedAcceptances"
+            v-for="(acc, _rowIdx) in paginatedAcceptances"
             :key="acc.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(acc.id) }"
             @click="router.push(`/procurement/service-acceptances/${acc.id}`)"
           >
-            <td v-if="isColVisible('acceptance_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(acc.id)"
                   :aria-label="`Select ${acc.acceptance_number}`"
                   @update:modelValue="toggleSelectRow(acc.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('acceptance_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div
                   class="lead-text-stack"
                   @click="router.push(`/procurement/service-acceptances/${acc.id}`)"
@@ -680,7 +729,13 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getServiceAcceptanceBadgeColor(acc.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getServiceAcceptanceBadgeColor(acc.status)"
+                size="sm"
+                title="Click to change acceptance status"
+                @click="handleOpenAcceptanceStatusTransition(acc)"
+              >
                 {{ formatStatusLabel(acc.status) }}
               </BaseBadge>
             </td>
@@ -720,7 +775,13 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="acc.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="acc.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenAcceptanceStateTransition(acc)"
+              >
                 {{ acc.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -796,7 +857,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 
 .erp-table thead th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 12px 16px;
@@ -808,7 +869,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
   padding: 13px 16px;
   vertical-align: middle;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table tbody tr:last-child td {
@@ -825,7 +886,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-subtle, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -854,27 +915,27 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 
 /* Lead column = Secondary (#404040); standard columns = Tertiary (#737373); net total = Secondary */
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.35;
 }
 
 .cell-tertiary-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -957,14 +1018,14 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

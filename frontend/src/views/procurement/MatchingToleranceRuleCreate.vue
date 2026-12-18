@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -26,6 +28,7 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.params.id ? Number(route.params.id) : null));
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(false);
 const isScopeOpen = ref(false);
 
@@ -66,6 +69,18 @@ const showsQuantityVariance = computed(() =>
 
 const fieldErrors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   form,
   () => {
@@ -96,6 +111,7 @@ onMounted(() => {
       if (existing.procurement_category_id || existing.supplier_id) {
         isScopeOpen.value = true;
       }
+      captureBaseline();
       nextTick(() => {
         isSaved.value = true;
       });
@@ -254,7 +270,7 @@ const handleSave = () => {
 
 <template>
   <div class="tolerance-create-page">
-    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) ═══ -->
+    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) â•â•â• -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -263,17 +279,19 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
     </div>
 
-    <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles) ═══ -->
+    <!-- â•â•â• MASTER CONFIGURATION CARD (Divider Lines Only â€” Zero Section Titles) â•â•â• -->
     <div class="clean-card form-card-body">
       <!-- Group 1: Owning Entity & Match Strategy -->
       <div class="form-grid-3">
@@ -377,7 +395,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- ═══ DEDICATED COLLAPSIBLE CARD: OPTIONAL SCOPE OVERRIDES (Nullable FKs) ═══ -->
+    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: OPTIONAL SCOPE OVERRIDES (Nullable FKs) â•â•â• -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"
@@ -439,7 +457,7 @@ const handleSave = () => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-card-body {
@@ -485,7 +503,7 @@ const handleSave = () => {
   justify-content: flex-start;
   gap: 4px;
   padding: 16px 24px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -504,7 +522,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

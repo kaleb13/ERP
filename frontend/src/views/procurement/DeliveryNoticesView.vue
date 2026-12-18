@@ -27,6 +27,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   deliveryNoticesStore,
@@ -39,6 +40,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmDeactivate, confirmActivate, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenNoticeStatusTransition = (n: DeliveryNoticeRecord) => {
+  const validOptions = noticeStatusOptions.filter((o) => Boolean(o.value));
+  openStatusModal({
+    entityType: 'Delivery Notice',
+    entityName: n.notice_number,
+    current: n.status,
+    currentLabel: formatStatusLabel(n.status),
+    currentColor: getNoticeStatusBadgeColor(n.status),
+    options: validOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getNoticeStatusBadgeColor(opt.value as DeliveryNoticeRecord['status']),
+      requiresReason: opt.value === 'cancelled',
+      reasonLabel: 'Cancellation Reason',
+      reasonPlaceholder: `Explain why delivery notice ${n.notice_number} is cancelled...`
+    })),
+    onApply: (nextStatus, reason) => {
+      n.status = nextStatus as DeliveryNoticeRecord['status'];
+      toast.success(
+        `${n.notice_number} updated to ${formatStatusLabel(n.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenNoticeStateTransition = (n: DeliveryNoticeRecord) => {
+  openStateModal({
+    entityType: 'Delivery Notice',
+    entityName: n.notice_number,
+    current: n.state,
+    onApply: (nextState, reason) => {
+      n.state = nextState;
+      toast.success(
+        `${n.notice_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Delivery Notices' }];
 
@@ -429,6 +470,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
             :options="statusFilterOptions"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterLocation"
@@ -437,6 +479,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
             :options="locationFilterOptions"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -445,6 +488,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
             :options="stateFilterOptions"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -455,14 +499,18 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
                   :indeterminate="isSomeSelected"
                   aria-label="Select all delivery notices"
                   @update:model-value="(val) => handleSelectAll(Boolean(val))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -508,26 +556,28 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
         </thead>
         <tbody>
           <tr v-if="paginatedNotices.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-table-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-table-cell">
               No delivery notices match your current search or filters.
             </td>
           </tr>
           <tr
-            v-for="n in paginatedNotices"
+            v-for="(n, _rowIdx) in paginatedNotices"
             :key="n.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(n.id) }"
             @click="router.push(`/procurement/delivery-notices/${n.id}`)"
           >
-            <td class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     :model-value="selectedRowIds.includes(n.id)"
                     :aria-label="`Select ${n.notice_number}`"
                     @update:model-value="(val) => handleSelectRow(n.id, Boolean(val))"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="cell-stack">
                   <span class="cell-primary tabular-nums">{{ n.notice_number }}</span>
                   <span class="cell-sub">
@@ -564,12 +614,24 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
               {{ n.waybill_number || '—' }}
             </td>
             <td v-if="isColVisible('status')" class="cell-nowrap">
-              <BaseBadge :color="getNoticeStatusBadgeColor(n.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getNoticeStatusBadgeColor(n.status)"
+                size="sm"
+                title="Click to change notice status"
+                @click="handleOpenNoticeStatusTransition(n)"
+              >
                 {{ formatStatusLabel(n.status) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')" class="cell-nowrap">
-              <BaseBadge :color="n.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="n.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenNoticeStateTransition(n)"
+              >
                 {{ n.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -632,7 +694,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -647,7 +709,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -712,7 +774,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 }
 
 .clickable-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-subtle-2, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .cell-stack {
@@ -722,13 +784,13 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -769,7 +831,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

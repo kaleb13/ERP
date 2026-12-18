@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, Copy, Check, X, Sliders,
@@ -50,9 +50,22 @@ const activeTab = ref<ToleranceTabId>(
   route.query.tab === 'matching' ? 'matching' : 'receipt'
 );
 
+const isViewActive = ref(true);
+
+onActivated(() => {
+  isViewActive.value = true;
+});
+
+onDeactivated(() => {
+  isViewActive.value = false;
+  inspectingRule.value = null;
+  inspectingMatchingRule.value = null;
+});
+
 watch(
   () => route.query.tab,
   (newTab) => {
+    if (!isViewActive.value || route.path !== '/procurement/tolerances') return;
     if (newTab === 'matching' || newTab === 'receipt') {
       activeTab.value = newTab;
     }
@@ -60,6 +73,7 @@ watch(
 );
 
 watch(activeTab, (tab) => {
+  if (!isViewActive.value || route.path !== '/procurement/tolerances') return;
   inspectingRule.value = null;
   inspectingMatchingRule.value = null;
   if (route.query.tab !== tab) {
@@ -1022,18 +1036,21 @@ const strictBlockCount = computed(
                 { value: '1', label: 'Entity Default' }
               ]"
               placeholder="Select Level"
+              clearable
             />
             <FormSelect
               label="Over-Receipt Action"
               v-model="filterOverAction"
               :options="[{ value: '', label: 'All Actions' }, ...actionOptions]"
               placeholder="Select Action"
+              clearable
             />
             <FormSelect
               label="Under-Receipt Action"
               v-model="filterUnderAction"
               :options="[{ value: '', label: 'All Actions' }, ...actionOptions]"
               placeholder="Select Action"
+              clearable
             />
             <FormSelect
               label="State"
@@ -1044,6 +1061,7 @@ const strictBlockCount = computed(
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select State"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -1057,21 +1075,23 @@ const strictBlockCount = computed(
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all rules on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('scope')"
                 class="sortable"
                 @click="handleSortColumn('scope')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all rules on this page</span>
-                  </FormCheckbox>
+
                   <span>Scope Target</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'scope'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -1143,23 +1163,25 @@ const strictBlockCount = computed(
 
           <tbody>
             <tr
-              v-for="rule in paginatedRules"
+              v-for="(rule, _rowIdx) in paginatedRules"
               :key="rule.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(rule.id) }"
               @click="handleInspect(rule)"
             >
               <!-- 1. Scope Target Identity Cell -->
-              <td v-if="isColumnVisible('scope')" class="td-name">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(rule.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(rule.id)" size="sm"
                     @update:model-value="toggleSelectRow(rule.id)"
                   >
                     <span class="sr-only">Select rule #{{ rule.id }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('scope')" class="td-name">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ getScopeLevel(rule).summary }}</span>
                     <span class="table-code-subtext">
@@ -1285,7 +1307,7 @@ const strictBlockCount = computed(
             </tr>
 
             <tr v-if="paginatedRules.length === 0">
-              <td :colspan="tableColumns.filter(c => c.visible !== false).length" class="empty-state-cell">
+              <td :colspan="tableColumns.filter(c => c.visible !== false).length + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <Sliders :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No receipt tolerance rules found</p>
@@ -1337,12 +1359,14 @@ const strictBlockCount = computed(
               v-model="filterMatchType"
               :options="[{ value: '', label: 'All Match Types' }, ...matchTypeOptions]"
               placeholder="Select Type"
+              clearable
             />
             <FormSelect
               label="Exception Action"
               v-model="filterExceptionAction"
               :options="[{ value: '', label: 'All Actions' }, ...exceptionActionOptions]"
               placeholder="Select Action"
+              clearable
             />
             <FormSelect
               label="Auto-Match Mode"
@@ -1353,6 +1377,7 @@ const strictBlockCount = computed(
                 { value: 'false', label: 'Manual Review' }
               ]"
               placeholder="Select Mode"
+              clearable
             />
             <FormSelect
               label="State"
@@ -1363,6 +1388,7 @@ const strictBlockCount = computed(
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select State"
+              clearable
             />
           </div>
         </template>
@@ -1370,15 +1396,17 @@ const strictBlockCount = computed(
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isMatchColVisible('scope')" class="sortable" @click="handleSortMatchCol('scope')">
-                <div class="th-content name-header-content">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :model-value="isAllMatchSelected"
-                    :indeterminate="isPartialMatchSelected"
-                    size="md"
-                    @click.stop
+                    :indeterminate="isPartialMatchSelected" size="sm"
                     @update:model-value="toggleSelectAllMatch"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isMatchColVisible('scope')" class="sortable" @click="handleSortMatchCol('scope')">
+                <div class="th-content name-header-content">
+
                   <span>Scope Target</span>
                   <component :is="matchSortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="matchSort === 'scope'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -1435,7 +1463,7 @@ const strictBlockCount = computed(
 
           <tbody>
             <tr v-if="paginatedMatchRules.length === 0">
-              <td :colspan="matchTableColumns.filter((c) => c.visible !== false).length" class="empty-state-cell">
+              <td :colspan="matchTableColumns.filter((c) => c.visible !== false).length + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <FileCheck2 :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No matching tolerance rules found</p>
@@ -1445,20 +1473,22 @@ const strictBlockCount = computed(
             </tr>
 
             <tr
-              v-for="item in paginatedMatchRules"
+              v-for="(item, _rowIdx) in paginatedMatchRules"
               :key="item.id"
               class="table-row-hover"
               :class="{ 'row-selected': selectedMatchRowIds.includes(item.id) }"
               @click="handleInspectMatch(item)"
             >
-              <td v-if="isMatchColVisible('scope')">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedMatchRowIds.includes(item.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedMatchRowIds.includes(item.id)" size="sm"
                     @update:model-value="toggleSelectMatchRow(item.id)"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((matchPage - 1) * matchPerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isMatchColVisible('scope')">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ getMatchingScopeSummary(item).summary }}</span>
                     <span class="table-code-subtext">
@@ -1660,7 +1690,7 @@ const strictBlockCount = computed(
 }
 
 .dossier-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1668,7 +1698,7 @@ const strictBlockCount = computed(
 }
 
 .dossier-sub {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1689,14 +1719,14 @@ const strictBlockCount = computed(
 }
 
 .dossier-section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .dossier-section-hint {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1717,14 +1747,14 @@ const strictBlockCount = computed(
 }
 
 .tolerance-stat-value {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
 .tolerance-stat-caption {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1753,7 +1783,7 @@ const strictBlockCount = computed(
 }
 
 .meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -1761,7 +1791,7 @@ const strictBlockCount = computed(
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1776,7 +1806,7 @@ const strictBlockCount = computed(
 }
 
 .detail-notes-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   margin: 0;
@@ -1786,7 +1816,7 @@ const strictBlockCount = computed(
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
 }
 
@@ -1799,7 +1829,7 @@ const strictBlockCount = computed(
   padding: 12px 16px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   user-select: none;
   white-space: nowrap;
 }
@@ -1845,7 +1875,7 @@ const strictBlockCount = computed(
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-info-surface, #f0f9ff);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
@@ -1871,13 +1901,13 @@ const strictBlockCount = computed(
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1888,18 +1918,18 @@ const strictBlockCount = computed(
 }
 
 .td-amount-bold {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tertiary-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-cell-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1948,7 +1978,7 @@ const strictBlockCount = computed(
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
@@ -2007,14 +2037,14 @@ const strictBlockCount = computed(
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

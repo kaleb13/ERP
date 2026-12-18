@@ -9,18 +9,20 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X, Layers, ListChecks, Building2, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { Layers, ListChecks, Building2, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { entityOptions } from './purchaseRequisitionData';
 import {
@@ -31,6 +33,9 @@ import {
   performanceCategoryOptions,
   performanceSupplierOptions,
   type CriterionSource,
+  getCriterionSourceMeta,
+  validateKpiBounds,
+  describeKpiRule,
   getKpiGroupById,
   getKpiGroupLines,
   getSupplierAssignedKpiGroup,
@@ -60,7 +65,7 @@ interface CriterionRowDraft {
 }
 
 const activeTab = ref<'details' | 'lines' | 'suppliers'>('details');
-const isDescriptionOpen = ref(true);
+const isDescriptionOpen = ref(false);
 
 interface AssignedSupplierDraft {
   id: number;
@@ -120,8 +125,8 @@ const createBlankRow = (order = 1): CriterionRowDraft => ({
   name: '',
   source_lookup_value_id: 'manual',
   weight_percent: 0,
-  target_value: '',
-  floor_value: '',
+  target_value: 5,
+  floor_value: 1,
   display_order: order
 });
 
@@ -149,6 +154,81 @@ const kpiRows = ref<CriterionRowDraft[]>(buildInitialRows());
 const supplierRows = ref<AssignedSupplierDraft[]>(buildInitialSupplierRows());
 const isSaved = ref(isEditMode.value);
 const errors = ref<Record<string, string>>({});
+
+// Track each row's previous source so switching Data Source auto-fills sensible defaults
+// without overwriting user-customized target/floor thresholds.
+const previousRowSources = new Map<number, CriterionSource | ''>();
+const syncRowSourceTracker = (rows: CriterionRowDraft[]) => {
+  previousRowSources.clear();
+  for (const r of rows) {
+    previousRowSources.set(r.id, r.source_lookup_value_id);
+  }
+};
+syncRowSourceTracker(kpiRows.value);
+
+const applySourceDefaultsToRow = (
+  row: CriterionRowDraft,
+  prevSource: CriterionSource | '',
+  nextSource: CriterionSource | ''
+) => {
+  if (!nextSource || prevSource === nextSource) return;
+  const prevMeta = getCriterionSourceMeta(prevSource || 'manual');
+  const nextMeta = getCriterionSourceMeta(nextSource);
+  const targetIsDefaultOrBlank =
+    row.target_value === '' || row.target_value === null || Number(row.target_value) === prevMeta.defaultTarget;
+  const floorIsDefaultOrBlank =
+    row.floor_value === '' || row.floor_value === null || Number(row.floor_value) === prevMeta.defaultFloor;
+
+  if (targetIsDefaultOrBlank) row.target_value = nextMeta.defaultTarget;
+  if (floorIsDefaultOrBlank) row.floor_value = nextMeta.defaultFloor;
+};
+
+const handleModalSourceChange = (row: CriterionRowDraft, nextSource: CriterionSource | '') => {
+  const prevSource = row.source_lookup_value_id;
+  row.source_lookup_value_id = nextSource;
+  applySourceDefaultsToRow(row, prevSource, nextSource);
+};
+
+const getRowModalAlertStatus = (row: CriterionRowDraft): 'info' | 'warning' | 'error' => {
+  const bounds = validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value);
+  if (bounds.error) return 'error';
+  if (bounds.warning) return 'warning';
+  return 'info';
+};
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({
+    scopeForm: scopeForm.value,
+    kpiRows: kpiRows.value,
+    supplierRows: supplierRows.value
+  }),
+  restoreState: (snap) => {
+    scopeForm.value = snap.scopeForm;
+    syncRowSourceTracker(snap.kpiRows);
+    kpiRows.value = snap.kpiRows;
+    supplierRows.value = snap.supplierRows;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
+
+watch(
+  kpiRows,
+  (rows) => {
+    for (const row of rows) {
+      const prevSrc = previousRowSources.get(row.id);
+      if (prevSrc !== undefined && prevSrc !== row.source_lookup_value_id) {
+        applySourceDefaultsToRow(row, prevSrc, row.source_lookup_value_id);
+      }
+      previousRowSources.set(row.id, row.source_lookup_value_id);
+    }
+  },
+  { deep: true }
+);
 
 watch([scopeForm, kpiRows, supplierRows], () => {
   isSaved.value = false;
@@ -222,7 +302,7 @@ const kpiColumns = computed<DynamicTableColumn[]>(() => [
     key: 'name',
     label: 'KPI Name',
     type: 'text',
-    minWidth: '220px'
+    minWidth: '200px'
   },
   {
     key: 'source_lookup_value_id',
@@ -231,7 +311,7 @@ const kpiColumns = computed<DynamicTableColumn[]>(() => [
     options: criterionSourceOptions,
     placeholder: 'Select Source',
     searchable: true,
-    minWidth: '220px'
+    minWidth: '190px'
   },
   {
     key: 'weight_percent',
@@ -240,14 +320,34 @@ const kpiColumns = computed<DynamicTableColumn[]>(() => [
     min: 0,
     max: 100,
     step: 1,
-    minWidth: '120px'
+    unit: '%',
+    minWidth: '115px'
   },
   {
     key: 'target_value',
     label: 'Target Value',
     type: 'number',
-    step: 0.5,
-    minWidth: '120px'
+    step: (row) => getCriterionSourceMeta(row.source_lookup_value_id).step,
+    unit: (row) => getCriterionSourceMeta(row.source_lookup_value_id).unit,
+    tooltipTitle: 'Target Value (100 Points)',
+    tooltipDesc:
+      'Metric at or past this target earns 100 points. Higher-is-better % KPIs default to 100%; lower-is-better metrics (Price Variance, Claims) default to 0.',
+    error: (row) => validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error,
+    warning: (row) => validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).warning,
+    minWidth: '150px'
+  },
+  {
+    key: 'floor_value',
+    label: 'Floor Value',
+    type: 'number',
+    step: (row) => getCriterionSourceMeta(row.source_lookup_value_id).step,
+    unit: (row) => getCriterionSourceMeta(row.source_lookup_value_id).unit,
+    tooltipTitle: 'Floor Value (0 Points)',
+    tooltipDesc:
+      'Metric at or past this floor earns 0 points and flags a breach. Higher-is-better % KPIs default to 0%; lower-is-better metrics have Floor > Target (e.g. 5% max price variance).',
+    error: (row) => validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error,
+    warning: (row) => validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).warning,
+    minWidth: '150px'
   }
 ]);
 
@@ -343,6 +443,12 @@ const handleSave = () => {
     if (!Number(row.weight_percent) || Number(row.weight_percent) <= 0) {
       activeTab.value = 'lines';
       toast.error(`Row #${i + 1}: Weight (%) must be greater than 0.`);
+      return;
+    }
+    const boundErr = validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error;
+    if (boundErr) {
+      activeTab.value = 'lines';
+      toast.error(`Row #${i + 1}: ${boundErr}`);
       return;
     }
   }
@@ -455,10 +561,12 @@ const handleSave = () => {
         </template>
       </AppBreadcrumb>
       <div class="header-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
@@ -577,12 +685,13 @@ const handleSave = () => {
           <div class="modal-grid-2">
             <FormInput v-model="row.name" label="KPI Name" required />
             <FormSelect
-              v-model="row.source_lookup_value_id"
+              :modelValue="row.source_lookup_value_id"
               label="Data Source"
               placeholder="Select Source"
               :options="criterionSourceOptions"
               searchable
               required
+              @update:modelValue="(val) => handleModalSourceChange(row, val)"
             />
             <FormInput
               v-model.number="row.weight_percent"
@@ -595,13 +704,39 @@ const handleSave = () => {
             <FormInput
               v-model="row.target_value"
               type="number"
-              label="Target Value"
+              :step="getCriterionSourceMeta(row.source_lookup_value_id).step"
+              :label="`Target Value (${getCriterionSourceMeta(row.source_lookup_value_id).unit})`"
+              :hint="getCriterionSourceMeta(row.source_lookup_value_id).targetHint"
+              :error="validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error"
             />
             <FormInput
               v-model="row.floor_value"
               type="number"
-              label="Floor Value"
+              :step="getCriterionSourceMeta(row.source_lookup_value_id).step"
+              :label="`Floor Value (${getCriterionSourceMeta(row.source_lookup_value_id).unit})`"
+              :hint="getCriterionSourceMeta(row.source_lookup_value_id).floorHint"
+              :error="validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error"
             />
+          </div>
+          <div class="modal-rule-preview">
+            <BaseAlert
+              type="subtle"
+              :status="getRowModalAlertStatus(row)"
+              :title="
+                validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).warning ||
+                getCriterionSourceMeta(row.source_lookup_value_id).directionLabel
+              "
+              :description="describeKpiRule(row.source_lookup_value_id, row.target_value, row.floor_value)"
+            >
+              <template #title-badge>
+                <BaseBadge
+                  size="sm"
+                  :color="getCriterionSourceMeta(row.source_lookup_value_id).direction === 'lower_better' ? 'indigo' : 'blue'"
+                >
+                  {{ getCriterionSourceMeta(row.source_lookup_value_id).unitLabel }}
+                </BaseBadge>
+              </template>
+            </BaseAlert>
           </div>
         </template>
       </DynamicSubTable>
@@ -700,7 +835,7 @@ const handleSave = () => {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -736,7 +871,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -753,7 +888,7 @@ const handleSave = () => {
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -776,14 +911,14 @@ const handleSave = () => {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -799,13 +934,13 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -821,6 +956,10 @@ const handleSave = () => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.modal-rule-preview {
+  margin-top: 16px;
 }
 
 @media (max-width: 820px) {

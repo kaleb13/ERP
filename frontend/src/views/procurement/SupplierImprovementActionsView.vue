@@ -15,6 +15,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   supplierImprovementActionsStore,
@@ -34,6 +35,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenActionStatusTransition = (row: SupplierImprovementActionRecord) => {
+  const reasonRequired = new Set(['escalated', 'cancelled']);
+  openStatusModal({
+    entityType: 'Improvement Action',
+    entityName: row.action_title,
+    current: row.improvement_action_status_lookup_value_id,
+    currentLabel: getImprovementStatusLabel(row.improvement_action_status_lookup_value_id),
+    currentColor: getImprovementStatusColor(row.improvement_action_status_lookup_value_id),
+    options: improvementActionStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: opt.color,
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter reason for marking action as ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.improvement_action_status_lookup_value_id = nextStatus as SupplierImprovementActionRecord['improvement_action_status_lookup_value_id'];
+      toast.success(
+        `Action updated to ${getImprovementStatusLabel(row.improvement_action_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenActionStateTransition = (row: SupplierImprovementActionRecord) => {
+  openStateModal({
+    entityType: 'Improvement Action',
+    entityName: row.action_title,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Improvement action is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Improvement Actions' }];
 
@@ -271,9 +312,9 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect v-model="filterType" label="Action Type" placeholder="All Types" :options="[{ value: '', label: 'All Types' }, ...improvementActionTypeOptions]" />
-          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...improvementActionStatusOptions]" />
-          <FormSelect v-model="filterOwner" label="Follow-Up Owner" placeholder="All Owners" :options="[{ value: '', label: 'All Owners' }, ...performanceEmployeeOptions]" />
+          <FormSelect v-model="filterType" label="Action Type" placeholder="All Types" :options="[{ value: '', label: 'All Types' }, ...improvementActionTypeOptions]" clearable />
+          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...improvementActionStatusOptions]" clearable />
+          <FormSelect v-model="filterOwner" label="Follow-Up Owner" placeholder="All Owners" :options="[{ value: '', label: 'All Owners' }, ...performanceEmployeeOptions]" clearable />
           <FormSelect
             v-model="filterState"
             label="State"
@@ -283,6 +324,7 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -293,11 +335,15 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
       <table class="erp-table">
         <thead>
           <tr>
-            <th>
-              <div class="th-name-content">
-                <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="md" @update:model-value="toggleAll">
+            <th class="th-checkbox">
+              <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="sm" @update:model-value="toggleAll">
                   <span class="sr-only">Select all improvement actions</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th>
+              <div class="th-name-content">
+
                 <span>Improvement Action</span>
               </div>
             </th>
@@ -313,19 +359,23 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td colspan="9" class="empty-cell">No supplier improvement actions match your search or filters.</td>
+            <td colspan="11" class="empty-cell">No supplier improvement actions match your search or filters.</td>
           </tr>
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             @click="router.push(`/procurement/improvement-actions/${row.id}`)"
           >
-            <td>
-              <div class="name-cell-content">
-                <FormCheckbox :model-value="selectedIds.includes(row.id)" size="md" @click.stop @update:model-value="(v) => toggleRow(row.id, v)">
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :model-value="selectedIds.includes(row.id)" size="sm" @update:model-value="(v) => toggleRow(row.id, v)">
                   <span class="sr-only">Select {{ row.code }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td>
+              <div class="name-cell-content">
+
                 <div class="cell-stack">
                   <span class="cell-primary">{{ row.title }}</span>
                   <span class="cell-sub">{{ row.code }}</span>
@@ -342,12 +392,24 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
             <td v-if="isColVisible('owner')"><span class="cell-muted">{{ getPerformanceEmployeeLabel(row.owner_employee_id).split(' (')[0] }}</span></td>
             <td v-if="isColVisible('target_date')"><span class="cell-muted">{{ formatDisplayDate(row.target_date) }}</span></td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getImprovementStatusColor(row.improvement_action_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getImprovementStatusColor(row.improvement_action_status_lookup_value_id)"
+                size="sm"
+                title="Click to change action status"
+                @click="handleOpenActionStatusTransition(row)"
+              >
                 {{ getImprovementStatusLabel(row.improvement_action_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenActionStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -386,8 +448,8 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 .filter-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .filter-panel-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
 .erp-table { width: 100%; border-collapse: collapse; }
-.erp-table th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
-.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
+.erp-table th { padding: 12px 16px; text-align: left; font-size: var(--qmt-font-size-xs, 11px); font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
+.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
 .erp-row { cursor: pointer; }
 .erp-row:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .erp-row:last-child td { border-bottom: none; }
@@ -395,10 +457,10 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .th-actions, .td-actions { width: 64px; text-align: center; }
 .cell-stack { display: flex; flex-direction: column; gap: 2px; }
-.cell-primary { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.cell-sub { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
+.cell-primary { font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.cell-sub { font-size: var(--qmt-font-size-xs, 11px); color: var(--alias-color-text-tertiary, #737373); }
 .cell-muted { color: var(--alias-color-text-secondary, #404040); white-space: nowrap; }
-.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: var(--qmt-font-size-sm, 14px); }
+.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: var(--qmt-font-size-sm, 13px); }
 .btn-action-dots { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--alias-color-text-tertiary, #737373); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .btn-action-dots:hover { background-color: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 @media (max-width: 1024px) { .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

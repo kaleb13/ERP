@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, Building2, Briefcase, Users,
+  Building2, Briefcase, Users,
   Calendar, DollarSign, FileText, MoreVertical,
   CheckCircle2, AlertCircle, Plus, Trash2,
   Maximize2, Percent, Layers
@@ -10,12 +10,14 @@ import {
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -50,6 +52,7 @@ const breadcrumbItems = computed(() => [
 // ─── SAVE STATE & TOAST ───────────────────────────────────────────────────
 const { toast } = useToast();
 const isSaved = ref(false);
+const isHydrating = ref(true);
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -141,6 +144,10 @@ const costAllocations = ref<EditableAllocationLine[]>([
 
 const selectedAllocIds = ref<number[]>([]);
 const allocationBasis = ref<'percent' | 'amount'>('percent');
+const allocationModeTabs: BaseTabItem<'percent' | 'amount'>[] = [
+  { id: 'percent', label: 'Percentage Share (%)', icon: Percent },
+  { id: 'amount', label: 'Fixed Currency (ETB)', icon: DollarSign }
+];
 
 // ─── OPTIONS CATALOGS (From HR Schema Designer 1.sql) ─────────────────────
 const employeeOptions = [
@@ -403,8 +410,35 @@ const saveAllocModal = () => {
   closeAllocModal();
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    formData: formData.value,
+    costAllocations: costAllocations.value,
+    allocationBasis: allocationBasis.value
+  }),
+  restoreState: (snap) => {
+    formData.value = snap.formData;
+    costAllocations.value = snap.costAllocations;
+    allocationBasis.value = snap.allocationBasis;
+  }
+});
+
+watch(
+  [formData, costAllocations, allocationBasis],
+  () => {
+    if (!isHydrating.value) {
+      isSaved.value = false;
+    }
+  },
+  { deep: true }
+);
+
 // ─── INITIALIZATION / EDIT PREFILL ────────────────────────────────────────
 onMounted(() => {
+  isHydrating.value = true;
   if (route.query.agreement_id) {
     formData.value.hr_service_agreement_id = Number(route.query.agreement_id);
   }
@@ -453,8 +487,12 @@ onMounted(() => {
       }
 
       isSaved.value = true;
+      captureBaseline();
     }
   }
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 });
 
 // ─── SAVE HANDLER (Rule 27: Plain text "Save", zero icon) ─────────────────
@@ -583,39 +621,38 @@ const handleSaveDraft = () => {
 };
 
 const handleClear = () => {
-  if (confirm('Are you sure you want to clear this client assignment form?')) {
-    formData.value = {
-      employee_id: 61,
-      hr_service_agreement_id: 3,
-      client_branch_entity_id: 7,
-      client_organization_unit_id: 14,
-      client_position_id: 24,
-      client_role_title: '',
-      duty_station_admin_unit_id: 315,
-      start_date: new Date().toISOString().substring(0, 10),
-      end_date: '',
-      assignment_state_lookup_value_id: 'active',
-      notes: ''
-    };
-    costAllocations.value = [
-      {
-        id: 1,
-        target_type: 'client_assignment',
-        target_entity_id: null,
-        target_entity_name: null,
-        organization_unit_id: null,
-        organization_unit_name: null,
-        client_assignment_id: null,
-        split_type: 'percent',
-        percent: 100.0,
-        amount: null,
-        order: 1,
-        state: 'active',
-        notes: 'Default assignment allocation'
-      }
-    ];
-    isSaved.value = false;
-  }
+  formData.value = {
+    employee_id: 61,
+    hr_service_agreement_id: 3,
+    client_branch_entity_id: 7,
+    client_organization_unit_id: 14,
+    client_position_id: 24,
+    client_role_title: '',
+    duty_station_admin_unit_id: 315,
+    start_date: new Date().toISOString().substring(0, 10),
+    end_date: '',
+    assignment_state_lookup_value_id: 'active',
+    notes: ''
+  };
+  costAllocations.value = [
+    {
+      id: 1,
+      target_type: 'client_assignment',
+      target_entity_id: null,
+      target_entity_name: null,
+      organization_unit_id: null,
+      organization_unit_name: null,
+      client_assignment_id: null,
+      split_type: 'percent',
+      percent: 100.0,
+      amount: null,
+      order: 1,
+      state: 'active',
+      notes: 'Default assignment allocation'
+    }
+  ];
+  isSaved.value = false;
+  toast.info('Form cleared.');
 };
 </script>
 
@@ -656,15 +693,13 @@ const handleClear = () => {
           </div>
         </div>
 
-        <!-- Clear Form Secondary Button -->
-        <AppButton
-          variant="outline"
+        <!-- Clear Form / Undo Change Secondary Button -->
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
-          @click="handleClear"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+          @clear="handleClear"
+          @undo="undoChanges"
+        />
 
         <!-- Save Primary Button (Rule 27: Plain text "Save", zero icon) -->
         <AppButton
@@ -874,26 +909,11 @@ const handleClear = () => {
           <!-- Basis Mode Selector & Balance Status -->
           <div class="alloc-summary-bar">
             <!-- Mode Switcher -->
-            <div class="alloc-mode-pills">
-              <button
-                type="button"
-                class="mode-pill-btn"
-                :class="{ active: allocationBasis === 'percent' }"
-                @click="setAllocationBasis('percent')"
-              >
-                <Percent :size="13" />
-                <span>Percentage Share (%)</span>
-              </button>
-              <button
-                type="button"
-                class="mode-pill-btn"
-                :class="{ active: allocationBasis === 'amount' }"
-                @click="setAllocationBasis('amount')"
-              >
-                <DollarSign :size="13" />
-                <span>Fixed Currency (ETB)</span>
-              </button>
-            </div>
+            <BaseTabs
+              :modelValue="allocationBasis"
+              :tabs="allocationModeTabs"
+              @update:modelValue="setAllocationBasis($event)"
+            />
 
             <!-- Balance Indicator Meter -->
             <div v-if="allocationBasis === 'percent'" class="balance-status-container">
@@ -1346,7 +1366,7 @@ const handleClear = () => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1367,7 +1387,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1390,7 +1410,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -1444,14 +1464,14 @@ const handleClear = () => {
 }
 
 .card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.45;
@@ -1469,7 +1489,7 @@ const handleClear = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .info-tag-label {
@@ -1487,7 +1507,7 @@ const handleClear = () => {
 .info-tag-badge {
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1570,7 +1590,7 @@ const handleClear = () => {
   width: 100%;
   padding: 12px 14px;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
@@ -1587,7 +1607,7 @@ const handleClear = () => {
 }
 
 .char-counter {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1610,37 +1630,6 @@ const handleClear = () => {
   flex-wrap: wrap;
 }
 
-.alloc-mode-pills {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  padding: 3px;
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-}
-
-.mode-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.mode-pill-btn.active {
-  background-color: var(--alias-color-background-brand-blue, #0b529c);
-  color: #ffffff;
-}
-
 .balance-status-container {
   display: flex;
   align-items: center;
@@ -1652,7 +1641,7 @@ const handleClear = () => {
   gap: 6px;
   padding: 4px 12px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1693,14 +1682,14 @@ const handleClear = () => {
 .child-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .child-th {
   height: 34px;
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1720,7 +1709,7 @@ const handleClear = () => {
 }
 
 .child-table-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .child-th-check,
@@ -1751,7 +1740,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
   width: 100%;
@@ -1778,7 +1767,7 @@ const handleClear = () => {
 }
 
 .row-index-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -1797,7 +1786,7 @@ const handleClear = () => {
   padding: 0 10px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -1823,7 +1812,7 @@ const handleClear = () => {
 .input-unit-suffix {
   position: absolute;
   right: 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   pointer-events: none;
@@ -1894,14 +1883,14 @@ const handleClear = () => {
 }
 
 .empty-alloc-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-alloc-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   max-width: 480px;
@@ -1921,7 +1910,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
@@ -1972,14 +1961,14 @@ const handleClear = () => {
 }
 
 .row-modal-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .row-modal-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -2025,7 +2014,7 @@ const handleClear = () => {
 }
 
 .modal-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2036,7 +2025,7 @@ const handleClear = () => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -2052,7 +2041,7 @@ const handleClear = () => {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 22px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -2064,7 +2053,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -2080,7 +2069,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }

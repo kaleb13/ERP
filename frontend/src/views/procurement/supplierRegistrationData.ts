@@ -3,11 +3,17 @@ import ethioTelecomLogo from '../../assets/Ethiotelecom.png';
 import shoaLogo from '../../assets/Shoa.png';
 import siemensLogo from '../../assets/Siemens.png';
 import queensLogo from '../../assets/Queens.png';
+import { suppliersStore } from './supplierData';
+import { setSupplierKpiGroup } from './supplierPerformanceData';
 
 /**
- * Supplier Registration data layer.
- * Schema source: procurement-v4.sql #3 -> SupplierRegistration + SupplierRegistrationCategory.
- * Lookups: SUPPLIER_REGISTRATION_STATUS, SUPPLIER_BUSINESS_TYPE, PROCUREMENT_ORIGIN.
+ * Supplier Registration & Two-Stage Qualification data layer.
+ * Schema source: procurement-v4.sql #3:
+ *   Stage 1 (SREG): SupplierRegistration -> approves & creates core Party + Supplier
+ *   Stage 2 (SQUAL): SupplierQualification + SupplierQualificationDocument +
+ *                    SupplierProcurementCategory + SupplierUser
+ * Lookups: SUPPLIER_REGISTRATION_STATUS, QUALIFICATION_STATUS, PORTAL_ACCOUNT_STATUS,
+ *          SUPPLIER_BUSINESS_TYPE, PROCUREMENT_ORIGIN, DOCUMENT_REVIEW_RESULT.
  */
 
 export type SupplierRegistrationStatus =
@@ -18,6 +24,21 @@ export type SupplierRegistrationStatus =
   | 'approved'
   | 'rejected'
   | 'inactive';
+export type QualificationStatus =
+  | 'draft'
+  | 'submitted'
+  | 'under_review'
+  | 'returned'
+  | 'approved'
+  | 'rejected'
+  | 'expired';
+export type PortalAccountStatus =
+  | 'pending'
+  | 'invited'
+  | 'active'
+  | 'suspended'
+  | 'expired'
+  | 'revoked';
 export type SupplierBusinessType =
   | 'manufacturer'
   | 'distributor'
@@ -61,6 +82,12 @@ export interface SupplierRegistrationCategoryRecord {
   procurement_category_id: string;
   /** NULL = undecided by the approver */
   is_approved: boolean | null;
+  /** SupplierProcurementCategory.is_preferred (set during Stage 2 qualification) */
+  is_preferred?: boolean;
+  /** SupplierProcurementCategory.minimum_order_value (nullable) */
+  minimum_order_value?: number | null;
+  /** Timestamp set once category is granted & activated */
+  approved_at?: string | null;
   state: RowState;
 }
 
@@ -88,8 +115,16 @@ export interface SupplierRegistrationPortalUserRecord {
   email: string;
   designation: string;
   is_primary_contact: boolean;
+  /** Stage 2 approver decision for SupplierUser portal access (NULL = pending) */
+  is_approved?: boolean | null;
+  /** PORTAL_ACCOUNT_STATUS (pending before invite -> invited / active on approval) */
+  portal_account_status_lookup_value_id?: PortalAccountStatus;
+  decided_by?: string | null;
+  decided_at?: string | null;
   state: RowState;
 }
+
+export type Stage2ApprovalDomain = 'qualification' | 'categories' | 'portal_users';
 
 export interface SupplierRegistrationRecord {
   id: number;
@@ -120,10 +155,25 @@ export interface SupplierRegistrationRecord {
   qualified_to: string;
   maximum_order_value: number | null;
   currency_id: string;
+  /** Optional initial KPI Group chosen during registration and confirmed during Stage 2 Qualification */
+  supplier_kpi_group_id?: number | null;
   party_id?: number | null;
   supplier_id: number | null;
   decided_by: string | null;
   supplier_registration_status_lookup_value_id: SupplierRegistrationStatus;
+  /** Stage 2 (SupplierQualification / SQUAL) fields unlocked after Stage 1 approves core Supplier */
+  qualification_number?: string | null;
+  qualification_status_lookup_value_id?: QualificationStatus;
+  qualification_decided_at?: string | null;
+  qualification_decided_by?: string | null;
+  qualification_review_note?: string;
+  qualification_decision_note?: string;
+  /** Independent Stage 2 approval timestamps & exact chronological order */
+  categories_approved_at?: string | null;
+  categories_approved_by?: string | null;
+  portal_users_approved_at?: string | null;
+  portal_users_approved_by?: string | null;
+  stage2_approval_order?: Stage2ApprovalDomain[];
   state: RowState;
 }
 
@@ -205,9 +255,25 @@ export const documentReviewResultOptions = [
 ];
 
 export const resolutionOptions = [
-  { value: 'approved', label: 'Approve Registration' },
+  { value: 'approved', label: 'Approve Supplier' },
   { value: 'returned', label: 'Return for Correction' },
   { value: 'rejected', label: 'Reject Registration' }
+];
+
+export const stage2ResolutionOptions = [
+  { value: 'approved', label: 'Approve Qualification' },
+  { value: 'returned', label: 'Return Qualification' },
+  { value: 'rejected', label: 'Reject Qualification' }
+];
+
+export const qualificationStatusOptions = [
+  { value: 'draft', label: 'Pending Stage 1' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'under_review', label: 'Under Review' },
+  { value: 'returned', label: 'Returned' },
+  { value: 'approved', label: 'Qualified' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'expired', label: 'Expired' }
 ];
 
 // ─── Label & Badge Helpers ───────────────────────────────────────────────────
@@ -291,6 +357,226 @@ export function getDocumentReviewColor(
   }
 }
 
+export function getQualificationStatusLabel(val?: QualificationStatus): string {
+  if (!val) return 'Pending Stage 1';
+  return qualificationStatusOptions.find((o) => o.value === val)?.label ?? val;
+}
+
+export function getQualificationStatusBadgeColor(
+  val?: QualificationStatus
+): 'success' | 'warning' | 'error' | 'indigo' | 'purple' | 'blue' | 'gray' {
+  switch (val) {
+    case 'approved':
+      return 'success';
+    case 'under_review':
+    case 'submitted':
+      return 'indigo';
+    case 'returned':
+      return 'purple';
+    case 'rejected':
+      return 'error';
+    case 'expired':
+      return 'gray';
+    case 'draft':
+    default:
+      return 'blue';
+  }
+}
+
+export function getPortalUserDecisionLabel(user: SupplierRegistrationPortalUserRecord): string {
+  if (user.portal_account_status_lookup_value_id === 'active') return 'Active';
+  if (user.portal_account_status_lookup_value_id === 'invited') return 'Invited';
+  if (user.is_approved === true) return 'Approved';
+  if (user.is_approved === false) return 'Declined';
+  return 'Pending';
+}
+
+export function getPortalUserDecisionColor(
+  user: SupplierRegistrationPortalUserRecord
+): 'success' | 'warning' | 'error' | 'blue' {
+  if (user.portal_account_status_lookup_value_id === 'active') return 'success';
+  if (user.portal_account_status_lookup_value_id === 'invited') return 'blue';
+  if (user.is_approved === true) return 'success';
+  if (user.is_approved === false) return 'error';
+  return 'warning';
+}
+
+export function getEffectiveOnboardingStatus(reg: SupplierRegistrationRecord): {
+  label: string;
+  color: 'success' | 'warning' | 'error' | 'indigo' | 'purple' | 'primary' | 'gray';
+} {
+  if (reg.supplier_registration_status_lookup_value_id !== 'approved') {
+    return {
+      label: getStatusLabel(reg.supplier_registration_status_lookup_value_id),
+      color: getStatusBadgeColor(reg.supplier_registration_status_lookup_value_id)
+    };
+  }
+  const qual = reg.qualification_status_lookup_value_id;
+  if (qual === 'approved') {
+    return { label: 'Qualified', color: 'success' };
+  }
+  if (qual === 'returned') {
+    return { label: 'Qualification Returned', color: 'purple' };
+  }
+  if (qual === 'rejected') {
+    return { label: 'Qualification Rejected', color: 'error' };
+  }
+  return { label: 'Supplier Approved', color: 'primary' };
+}
+
+export function generateQualificationNumber(registrationNumber: string): string {
+  const digits = registrationNumber.replace(/\D/g, '') || '001';
+  return `SQUAL-${digits.padStart(3, '0')}`;
+}
+
+export function syncQualifiedSupplierToHub(
+  reg: SupplierRegistrationRecord,
+  categories: SupplierRegistrationCategoryRecord[],
+  documents: SupplierRegistrationDocumentRecord[],
+  portalUsers: SupplierRegistrationPortalUserRecord[]
+): void {
+  if (!reg.supplier_id) return;
+  const existing = suppliersStore.value.find((s) => s.id === reg.supplier_id);
+  const today = new Date().toISOString().split('T')[0];
+
+  const mappedDocs = documents.map((d, idx) => ({
+    id: d.id || Date.now() + idx,
+    document_type: getDocumentTypeLabel(d.document_type_lookup_value_id),
+    reference_number: d.reference_number || '—',
+    issued_at: d.issued_at || today,
+    expires_at: d.expires_at || null,
+    is_mandatory: d.is_mandatory,
+    review_result: (d.review_result_lookup_value_id === 'returned'
+      ? 'pending'
+      : d.review_result_lookup_value_id) as 'pending' | 'compliant' | 'non_compliant' | 'waived',
+    verified_by: d.verified_by ?? null,
+    verified_at: d.verified_at ?? null
+  }));
+
+  const mappedCategories = categories
+    .filter((c) => c.is_approved === true)
+    .map((c, idx) => {
+      const fullLabel = getCategoryLabel(c.procurement_category_id);
+      const codeMatch = fullLabel.match(/\(([^)]+)\)/);
+      return {
+        id: c.id || Date.now() + idx,
+        category_name: fullLabel.replace(/\s*\([^)]+\)/, '').trim(),
+        category_code: codeMatch ? codeMatch[1] : `CAT-${c.procurement_category_id}`,
+        is_preferred: Boolean(c.is_preferred),
+        minimum_order_value: c.minimum_order_value ?? null,
+        approved_at: c.approved_at || today,
+        status: 'active' as const,
+        supplier_procurement_status_lookup_value_id: 'active' as const
+      };
+    });
+
+  const mappedPortalUsers = portalUsers
+    .filter((u) => u.is_approved === true)
+    .map((u, idx) => ({
+      id: u.id || Date.now() + idx,
+      full_name: u.full_name,
+      email: u.email,
+      designation: u.designation || 'Supplier Contact',
+      is_primary_contact: u.is_primary_contact,
+      status: (u.portal_account_status_lookup_value_id === 'active'
+        ? 'active'
+        : 'invited') as 'invited' | 'active',
+      portal_account_status_lookup_value_id: (u.portal_account_status_lookup_value_id === 'active'
+        ? 'active'
+        : 'invited') as 'invited' | 'active'
+    }));
+
+  const qualificationPayload = {
+    qualification_number: reg.qualification_number || generateQualificationNumber(reg.registration_number),
+    application_type: 'new' as const,
+    application_type_lookup_value_id: 'new' as const,
+    channel: 'internal' as const,
+    channel_lookup_value_id: 'internal' as const,
+    qualified_from: reg.qualified_from || today,
+    qualified_to: reg.qualified_to || today,
+    maximum_order_value: reg.maximum_order_value,
+    currency_id: reg.currency_id || 'ETB',
+    review_notes: reg.qualification_review_note || undefined,
+    decision_notes: reg.qualification_decision_note || undefined,
+    status: 'approved' as const,
+    qualification_status_lookup_value_id: 'approved' as const,
+    decided_by: reg.qualification_decided_by || 'Marta Tadesse',
+    decided_at: (reg.qualification_decided_at || today).slice(0, 10)
+  };
+
+  if (existing) {
+    existing.eligibility_status = 'active';
+    existing.qualification = qualificationPayload;
+    existing.documents = mappedDocs;
+    existing.categories = mappedCategories;
+    existing.portal_users = mappedPortalUsers;
+    setSupplierKpiGroup(`SUP-${reg.supplier_id}`, reg.supplier_kpi_group_id ?? null);
+    return;
+  }
+
+  setSupplierKpiGroup(`SUP-${reg.supplier_id}`, reg.supplier_kpi_group_id ?? null);
+
+  suppliersStore.value.unshift({
+    id: reg.supplier_id,
+    code: `SUP-${reg.supplier_id}`,
+    logo_url: reg.logo_url,
+    legal_name: reg.legal_name,
+    trade_name: reg.trade_name || reg.legal_name,
+    tin: reg.tin,
+    vat_registration_number: reg.vat_registration_number || 'Not VAT-registered',
+    business_type: getBusinessTypeLabel(reg.business_type_lookup_value_id),
+    origin: reg.origin_lookup_value_id,
+    entity_name: getEntityLabel(reg.entity_id),
+    contact_person: reg.contact_person_name,
+    email: reg.email,
+    phone: reg.phone,
+    address: reg.address,
+    bank_summary: reg.bank_details
+      ? `${reg.bank_details.bank_name}, ${reg.bank_details.branch} — ${maskAccountNumber(reg.bank_details.account_number)}`
+      : 'Not configured',
+    eligibility_status: 'active',
+    qualification: qualificationPayload,
+    documents: mappedDocs,
+    categories: mappedCategories,
+    status_logs: [
+      {
+        id: Date.now(),
+        scope: 'Initial Qualification',
+        from_status: 'pending',
+        to_status: 'active',
+        effective_from: reg.qualified_from || today,
+        effective_to: null,
+        changed_at: today,
+        changed_by: reg.qualification_decided_by || 'Marta Tadesse',
+        reason: `Qualified via ${reg.registration_number} / ${qualificationPayload.qualification_number}.`
+      }
+    ],
+    risk: {
+      risk_level: 'low',
+      risk_score: 0,
+      concentration_percent: 0,
+      requires_dual_approval: false,
+      restrictions: { max_po_amount: null, note: '' },
+      assessed_at: '',
+      next_review_at: '',
+      assessed_by: '',
+      events: []
+    },
+    price_lists: [],
+    portal_users: mappedPortalUsers,
+    change_requests: [],
+    scorecard: null,
+    score_history: [],
+    improvement_actions: [],
+    linked_counts: {
+      purchase_orders: 0,
+      returns: 0,
+      invoices: 0,
+      contracts: 0
+    }
+  });
+}
+
 export function maskAccountNumber(val: string): string {
   if (!val) return '—';
   return val.length <= 4 ? val : `•••• ${val.slice(-4)}`;
@@ -340,9 +626,21 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     qualified_to: '2027-06-30',
     maximum_order_value: 1500000,
     currency_id: 'ETB',
+    supplier_kpi_group_id: 1,
+    party_id: 9501,
     supplier_id: 501,
     decided_by: 'Marta Tadesse',
     supplier_registration_status_lookup_value_id: 'approved',
+    qualification_number: 'SQUAL-041',
+    qualification_status_lookup_value_id: 'approved',
+    qualification_decided_at: '2026-07-04 11:20',
+    qualification_decided_by: 'Marta Tadesse',
+    qualification_decision_note: 'Trade license and VAT certificate verified. Office Supplies granted and portal account activated.',
+    categories_approved_at: '2026-07-04 11:25',
+    categories_approved_by: 'Marta Tadesse',
+    portal_users_approved_at: '2026-07-04 11:30',
+    portal_users_approved_by: 'Marta Tadesse',
+    stage2_approval_order: ['qualification', 'categories', 'portal_users'],
     state: 'active'
   },
   {
@@ -379,9 +677,66 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     qualified_to: '2027-06-30',
     maximum_order_value: 500000,
     currency_id: 'ETB',
-    supplier_id: 502,
+    supplier_kpi_group_id: 1,
+    party_id: null,
+    supplier_id: null,
     decided_by: null,
     supplier_registration_status_lookup_value_id: 'pending_verification',
+    qualification_number: null,
+    qualification_status_lookup_value_id: 'draft',
+    qualification_decided_at: null,
+    qualification_decided_by: null,
+    qualification_decision_note: '',
+    state: 'active'
+  },
+  {
+    id: 3,
+    uuid: 'sreg-0003-abyssinia-packaging',
+    registration_number: 'SREG-043',
+    legal_name: 'Abyssinia Packaging PLC',
+    trade_name: 'Abyssinia Pack',
+    tin: '0033445566',
+    vat_registration_number: 'VAT-0061290',
+    business_license_number: 'AA/7820/22',
+    contact_person_name: 'Dawit Bekele',
+    email: 'bids@abyssiniapack.example',
+    phone: '+251 11 440 8820',
+    address: 'Akaki Kality Industrial Zone, Addis Ababa',
+    bank_details: {
+      bank_name: 'Commercial Bank of Ethiopia',
+      branch: 'Kality Branch',
+      account_name: 'Abyssinia Packaging PLC',
+      account_number: '1000249811402'
+    },
+    email_verified_at: '2026-07-28 08:40',
+    phone_verified_at: '2026-07-28 08:44',
+    verification_expires_at: null,
+    submitted_at: '2026-07-27 16:15',
+    decided_at: '2026-07-29 10:05',
+    decision_note: 'TIN, trade license number, and bank profile verified. Core supplier created for qualification review.',
+    business_type_lookup_value_id: 'manufacturer',
+    origin_lookup_value_id: 'local',
+    entity_id: '2',
+    fiscal_year_id: 'FY-2026',
+    qualified_from: '2026-08-01',
+    qualified_to: '2027-07-31',
+    maximum_order_value: 850000,
+    currency_id: 'ETB',
+    supplier_kpi_group_id: null,
+    party_id: 9541,
+    supplier_id: 541,
+    decided_by: 'Marta Tadesse',
+    supplier_registration_status_lookup_value_id: 'approved',
+    qualification_number: 'SQUAL-043',
+    qualification_status_lookup_value_id: 'under_review',
+    qualification_decided_at: null,
+    qualification_decided_by: null,
+    qualification_decision_note: '',
+    categories_approved_at: null,
+    categories_approved_by: null,
+    portal_users_approved_at: null,
+    portal_users_approved_by: null,
+    stage2_approval_order: [],
     state: 'active'
   },
   {
@@ -418,9 +773,16 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     qualified_to: '2028-07-31',
     maximum_order_value: null,
     currency_id: 'EUR',
+    supplier_kpi_group_id: 2,
+    party_id: null,
     supplier_id: null,
     decided_by: null,
     supplier_registration_status_lookup_value_id: 'pending_review',
+    qualification_number: null,
+    qualification_status_lookup_value_id: 'draft',
+    qualification_decided_at: null,
+    qualification_decided_by: null,
+    qualification_decision_note: '',
     state: 'active'
   },
   {
@@ -448,7 +810,7 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     verification_expires_at: null,
     submitted_at: '2026-08-04 10:30',
     decided_at: '2026-08-06 13:45',
-    decision_note: 'Renewed tax clearance certificate required before final sign-off.',
+    decision_note: 'Trade license number and bank branch details need confirmation before approving supplier.',
     business_type_lookup_value_id: 'retailer',
     origin_lookup_value_id: 'local',
     entity_id: '2',
@@ -457,20 +819,29 @@ export const supplierRegistrationsStore = ref<SupplierRegistrationRecord[]>([
     qualified_to: '2027-06-30',
     maximum_order_value: 200000,
     currency_id: 'ETB',
-    supplier_id: 540,
+    supplier_kpi_group_id: 1,
+    party_id: null,
+    supplier_id: null,
     decided_by: 'Marta Tadesse',
     supplier_registration_status_lookup_value_id: 'returned',
+    qualification_number: null,
+    qualification_status_lookup_value_id: 'draft',
+    qualification_decided_at: null,
+    qualification_decided_by: null,
+    qualification_decision_note: '',
     state: 'active'
   }
 ]);
 
 export const supplierRegistrationCategoriesStore = ref<SupplierRegistrationCategoryRecord[]>([
-  { id: 1, uuid: 'srcat-0001', supplier_registration_id: 1, procurement_category_id: '50', is_approved: true, state: 'active' },
-  { id: 2, uuid: 'srcat-0002', supplier_registration_id: 1, procurement_category_id: '10', is_approved: false, state: 'active' },
-  { id: 3, uuid: 'srcat-0003', supplier_registration_id: 2, procurement_category_id: '30', is_approved: null, state: 'active' },
-  { id: 5, uuid: 'srcat-0005', supplier_registration_id: 4, procurement_category_id: '20', is_approved: null, state: 'active' },
-  { id: 6, uuid: 'srcat-0006', supplier_registration_id: 4, procurement_category_id: '50', is_approved: null, state: 'active' },
-  { id: 7, uuid: 'srcat-0007', supplier_registration_id: 5, procurement_category_id: '50', is_approved: null, state: 'active' }
+  { id: 1, uuid: 'srcat-0001', supplier_registration_id: 1, procurement_category_id: '50', is_approved: true, is_preferred: true, approved_at: '2026-07-04', state: 'active' },
+  { id: 2, uuid: 'srcat-0002', supplier_registration_id: 1, procurement_category_id: '10', is_approved: false, is_preferred: false, approved_at: null, state: 'active' },
+  { id: 3, uuid: 'srcat-0003', supplier_registration_id: 2, procurement_category_id: '30', is_approved: null, is_preferred: false, approved_at: null, state: 'active' },
+  { id: 4, uuid: 'srcat-0004', supplier_registration_id: 3, procurement_category_id: '50', is_approved: true, is_preferred: true, approved_at: '2026-07-29', state: 'active' },
+  { id: 8, uuid: 'srcat-0008', supplier_registration_id: 3, procurement_category_id: '10', is_approved: null, is_preferred: false, approved_at: null, state: 'active' },
+  { id: 5, uuid: 'srcat-0005', supplier_registration_id: 4, procurement_category_id: '20', is_approved: null, is_preferred: false, approved_at: null, state: 'active' },
+  { id: 6, uuid: 'srcat-0006', supplier_registration_id: 4, procurement_category_id: '50', is_approved: null, is_preferred: false, approved_at: null, state: 'active' },
+  { id: 7, uuid: 'srcat-0007', supplier_registration_id: 5, procurement_category_id: '50', is_approved: null, is_preferred: false, approved_at: null, state: 'active' }
 ]);
 
 export function getRegistrationCategories(registrationId: number) {
@@ -519,6 +890,51 @@ export const supplierRegistrationDocumentsStore = ref<SupplierRegistrationDocume
     issued_at: '2026-02-01',
     expires_at: '2027-02-01',
     is_mandatory: true,
+    review_result_lookup_value_id: 'pending',
+    verified_by: null,
+    verified_at: null,
+    remarks: '',
+    state: 'active'
+  },
+  {
+    id: 6,
+    uuid: 'srdoc-0006',
+    supplier_registration_id: 3,
+    document_type_lookup_value_id: 'trade_license',
+    reference_number: 'AA/7820/22',
+    issued_at: '2026-01-20',
+    expires_at: '2027-01-20',
+    is_mandatory: true,
+    review_result_lookup_value_id: 'compliant',
+    verified_by: 'Marta Tadesse',
+    verified_at: '2026-07-29 10:15',
+    remarks: '',
+    state: 'active'
+  },
+  {
+    id: 7,
+    uuid: 'srdoc-0007',
+    supplier_registration_id: 3,
+    document_type_lookup_value_id: 'tax_clearance',
+    reference_number: 'MOR-TC-2026-84',
+    issued_at: '2026-07-01',
+    expires_at: '2026-12-31',
+    is_mandatory: true,
+    review_result_lookup_value_id: 'pending',
+    verified_by: null,
+    verified_at: null,
+    remarks: '',
+    state: 'active'
+  },
+  {
+    id: 8,
+    uuid: 'srdoc-0008',
+    supplier_registration_id: 3,
+    document_type_lookup_value_id: 'iso_certificate',
+    reference_number: 'ISO-9001-ET-412',
+    issued_at: '2025-11-15',
+    expires_at: '2028-11-15',
+    is_mandatory: false,
     review_result_lookup_value_id: 'pending',
     verified_by: null,
     verified_at: null,
@@ -576,6 +992,10 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     email: 'enterprise@ethiotelecom.et',
     designation: 'Enterprise Account Director',
     is_primary_contact: true,
+    is_approved: true,
+    portal_account_status_lookup_value_id: 'active',
+    decided_by: 'Marta Tadesse',
+    decided_at: '2026-07-04 11:20',
     state: 'active'
   },
   {
@@ -586,6 +1006,38 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     email: 'wholesale@shoasupermarket.example',
     designation: 'Wholesale Manager',
     is_primary_contact: true,
+    is_approved: null,
+    portal_account_status_lookup_value_id: 'pending',
+    decided_by: null,
+    decided_at: null,
+    state: 'active'
+  },
+  {
+    id: 5,
+    uuid: 'srpu-0005',
+    supplier_registration_id: 3,
+    full_name: 'Dawit Bekele',
+    email: 'bids@abyssiniapack.example',
+    designation: 'Commercial Director',
+    is_primary_contact: true,
+    is_approved: true,
+    portal_account_status_lookup_value_id: 'pending',
+    decided_by: 'Marta Tadesse',
+    decided_at: '2026-07-29 10:20',
+    state: 'active'
+  },
+  {
+    id: 6,
+    uuid: 'srpu-0006',
+    supplier_registration_id: 3,
+    full_name: 'Selamawit Girma',
+    email: 'sales@abyssiniapack.example',
+    designation: 'Bid Coordinator',
+    is_primary_contact: false,
+    is_approved: null,
+    portal_account_status_lookup_value_id: 'pending',
+    decided_by: null,
+    decided_at: null,
     state: 'active'
   },
   {
@@ -596,6 +1048,10 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     email: 'export@siemens.example',
     designation: 'Export Manager',
     is_primary_contact: true,
+    is_approved: null,
+    portal_account_status_lookup_value_id: 'pending',
+    decided_by: null,
+    decided_at: null,
     state: 'active'
   },
   {
@@ -606,6 +1062,10 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     email: 'tenders@siemens.example',
     designation: 'Bid Coordinator',
     is_primary_contact: false,
+    is_approved: null,
+    portal_account_status_lookup_value_id: 'pending',
+    decided_by: null,
+    decided_at: null,
     state: 'active'
   }
 ]);

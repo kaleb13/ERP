@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, ArrowDown, ArrowUp,
@@ -359,6 +359,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeActionMenu);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredJobTitles.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedJobTitles = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredJobTitles.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -374,7 +384,7 @@ onUnmounted(() => {
         title="Job Titles & Roles Catalogue"
         subtitle="Maintain standardized enterprise role nomenclature (JobTitle), position categories driving OT-exemption and statutory benefit eligibility, and multi-entity governance approvals."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search Name..."
+        searchPlaceholder="Search job title..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="activeFilterCount"
@@ -384,6 +394,10 @@ onUnmounted(() => {
         :showColumns="true"
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredJobTitles.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Primary Action -->
         <template #actions>
@@ -400,16 +414,22 @@ onUnmounted(() => {
               label="Position Category"
               v-model="filterCategory"
               :options="['All', 'Non-Management', 'Management', 'Executive']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Status"
               v-model="filterStatus"
               :options="['All', 'Approved for All Entities', 'Approved for This Entity Only']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Record State"
               v-model="filterState"
               :options="['All', 'Active', 'Inactive']"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -427,6 +447,7 @@ onUnmounted(() => {
                   aria-label="Select All" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <!-- Name Column (Secondary color) with Code as sub-text in tertiary color -->
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
@@ -457,7 +478,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr 
-              v-for="item in filteredJobTitles" 
+              v-for="(item, _rowIdx) in paginatedJobTitles" 
               :key="item.id"
               class="erp-row cursor-pointer"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -470,6 +491,7 @@ onUnmounted(() => {
                   @change="toggleRowSelection(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Rule 4 & 5: Name is Secondary Color (#404040), Code is Tertiary subtext (#737373) -->
               <td v-if="isColumnVisible('name')" class="col-name">
@@ -556,7 +578,7 @@ onUnmounted(() => {
             </tr>
 
             <tr v-if="filteredJobTitles.length === 0">
-              <td colspan="7" class="table-empty-row">
+              <td colspan="8" class="table-empty-row">
                 <div class="empty-state-box">
                   <p class="empty-title">No Job Titles Found</p>
                   <p class="empty-subtitle">Adjust your filter options or create a new job title catalogue role.</p>
@@ -653,7 +675,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -682,7 +704,7 @@ onUnmounted(() => {
   height: 34px;
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -715,12 +737,12 @@ onUnmounted(() => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   vertical-align: middle;
 }
 
@@ -751,20 +773,20 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary Color for primary entity name */
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for code subtext */
 }
 
 /* Tertiary text color for all subsequent columns */
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action 3-dots Menu */
@@ -820,7 +842,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   cursor: pointer;
@@ -851,13 +873,13 @@ onUnmounted(() => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, FileText, List, MoreVertical, Save } from 'lucide-vue-next';
+import { FileText, List, MoreVertical, Save } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -9,6 +10,7 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -43,6 +45,7 @@ const editingId = computed(() => (route.params.id ? Number(route.params.id) : nu
 const existingReturn = computed(() =>
   editingId.value ? supplierReturnsStore.value.find((r) => r.id === editingId.value) ?? null : null
 );
+const isEditMode = computed(() => Boolean(existingReturn.value));
 
 const isLockedReturn = computed(() =>
   Boolean(
@@ -51,7 +54,7 @@ const isLockedReturn = computed(() =>
   )
 );
 
-// ─── Optional Deep-Link Query Prefills (?grn=, ?insp=, ?return_type=) ───────
+// â”€â”€â”€ Optional Deep-Link Query Prefills (?grn=, ?insp=, ?return_type=) â”€â”€â”€â”€â”€â”€â”€
 const queryGrn = (route.query.grn as string) || '';
 const queryInsp = (route.query.insp as string) || '';
 const queryReturnType = (route.query.return_type as SupplierReturnType) || '';
@@ -102,7 +105,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Form State (100% SQL-Backed Columns — Zero Phantom Booleans) ───────────
+// â”€â”€â”€ Form State (100% SQL-Backed Columns â€” Zero Phantom Booleans) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const createDefaultForm = () => {
   if (existingReturn.value) {
     const rec = existingReturn.value;
@@ -155,7 +158,7 @@ const createDefaultForm = () => {
       expects_credit_note: true,
       reason:
         initialReturnType === 'receipt_reversal'
-          ? `Receipt reversal for posted ${src.receipt_number} (StockOperation #${src.stock_operation_id || '—'}).`
+          ? `Receipt reversal for posted ${src.receipt_number} (StockOperation #${src.stock_operation_id || 'â€”'}).`
           : ''
     };
   }
@@ -204,7 +207,7 @@ const currencyCode = computed(() => linkedPo.value?.currency_code || 'ETB');
 const grnOptions = computed(() =>
   returnableGrnsForType(form.value.return_type).map((g) => ({
     value: String(g.id),
-    label: `${g.receipt_number} — ${g.supplier_name} (${g.purchase_order_number})`
+    label: `${g.receipt_number} â€” ${g.supplier_name} (${g.purchase_order_number})`
   }))
 );
 
@@ -215,7 +218,7 @@ const inspectionRefOptions = computed(() => {
     .filter((i) => i.goods_receipt_id === grnId)
     .map((i) => ({
       value: String(i.id),
-      label: `${i.inspection_number} — ${i.overall_result} (${i.status})`
+      label: `${i.inspection_number} â€” ${i.overall_result} (${i.status})`
     }));
 });
 
@@ -230,12 +233,12 @@ const grnLineOptions = computed(() => {
     const avail = getAvailableReturnableQty(l, editingId.value);
     return {
       value: String(l.id),
-      label: `Line #${l.line_number} — ${l.po_line_description} (Avail: ${avail} ${l.unit})`
+      label: `Line #${l.line_number} â€” ${l.po_line_description} (Avail: ${avail} ${l.unit})`
     };
   });
 });
 
-// ─── Inline Date Validation for Optional SQL replacement_due_date ───────────
+// â”€â”€â”€ Inline Date Validation for Optional SQL replacement_due_date â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const replacementDueError = computed(() => {
   if (fieldErrors.value.replacement_due_date) return fieldErrors.value.replacement_due_date;
   const returnedDay = (form.value.returned_at || '').slice(0, 10);
@@ -249,7 +252,7 @@ const replacementDueError = computed(() => {
   return '';
 });
 
-// ─── Typed Draft Line Model (Zero Editable replaced_quantity / credited_amount) ──
+// â”€â”€â”€ Typed Draft Line Model (Zero Editable replaced_quantity / credited_amount) â”€â”€
 interface ReturnLineDraft {
   id: number;
   goods_receipt_line_id: string;
@@ -273,7 +276,7 @@ const makeBlankDefaultLine = (idx = 0): ReturnLineDraft => ({
   item_description: '',
   available_qty: 0,
   returned_quantity: 0,
-  unit: '—',
+  unit: 'â€”',
   conversion_factor: 1,
   unit_price: 0,
   product_batch_id: '',
@@ -449,7 +452,7 @@ const documentsStatusNote = computed(() => {
   return `${count} ${count === 1 ? 'file' : 'files'}`;
 });
 
-// ─── Reactive Cascade Handlers ──────────────────────────────────────────────
+// â”€â”€â”€ Reactive Cascade Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const handleSourceGrnChange = (val: string | number | (string | number)[]) => {
   const idStr = String(Array.isArray(val) ? val[0] ?? '' : val || '');
   form.value.goods_receipt_id = idStr;
@@ -587,7 +590,28 @@ watch(
   { deep: true }
 );
 
-// ─── Inline Validation Helpers (Expand Modal) ───────────────────────────────
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    linesList: linesList.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    linesList.value = snap.linesList;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
+// â”€â”€â”€ Inline Validation Helpers (Expand Modal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const getReturnQtyError = (row: Record<string, any>): string => {
   const qty = Number(row.returned_quantity || 0);
   const avail = Number(row.available_qty || 0);
@@ -606,7 +630,7 @@ const getReturnQtyHint = (row: Record<string, any>): string => {
   return '';
 };
 
-// ─── Primary Rounded Capsule Tabs ───────────────────────────────────────────
+// â”€â”€â”€ Primary Rounded Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
 
@@ -615,7 +639,7 @@ const tabOptions = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'lines', label: 'Returned Lines', icon: List, count: linesList.value.length }
 ]);
 
-// ─── DynamicSubTable Columns (5 Inline Scanning Columns) ────────────────────
+// â”€â”€â”€ DynamicSubTable Columns (5 Inline Scanning Columns) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const lineTableColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'goods_receipt_line_id',
@@ -826,7 +850,7 @@ const persistReturn = (isQuickDraft = false) => {
     isDraftState.value = true;
     isSaved.value = true;
     toast.success(`Saved draft changes to ${rec.return_number}.`);
-    router.push(`/procurement/returns/${rec.id}`);
+    router.push('/procurement/returns');
     return;
   }
 
@@ -910,7 +934,7 @@ const persistReturn = (isQuickDraft = false) => {
   isDraftState.value = true;
   isSaved.value = true;
   toast.success(`Created ${newReturn.return_number} (Draft).`);
-  router.push(`/procurement/returns/${newReturn.id}`);
+  router.push('/procurement/returns');
 };
 
 const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
@@ -950,15 +974,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton
-          variant="secondary-gray"
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
           :disabled="isLockedReturn"
-          @click="clearForm"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton
           variant="primary"
@@ -1044,13 +1066,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           />
 
           <FormInput
-            :model-value="form.purchase_order_number || '—'"
+            :model-value="form.purchase_order_number || 'â€”'"
             label="Purchase Order"
             :disabled="true"
           />
 
           <FormInput
-            :model-value="form.supplier_name || '—'"
+            :model-value="form.supplier_name || 'â€”'"
             label="Supplier"
             :disabled="true"
           />
@@ -1114,7 +1136,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model="isDocumentsOpen"
         title="Supporting Documents"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">{{ documentsStatusNote }}</span>
@@ -1123,7 +1145,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <FormFileUpload
           v-model="uploadedFiles"
           title="Upload Signed Return Note, Defect Photos, or Recall Notice"
-          helper-text="PDF, PNG, JPG, DOCX, XLSX · Linked to this return's core document"
+          helper-text="PDF, PNG, JPG, DOCX, XLSX Â· Linked to this return's core document"
           :disabled="isLockedReturn"
           :document-id="existingReturn?.document_id || undefined"
           uploaded-by="Meseret Tadesse"
@@ -1219,7 +1241,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 />
 
                 <FormInput
-                  :model-value="row.unit || '—'"
+                  :model-value="row.unit || 'â€”'"
                   label="Order Unit"
                   :disabled="true"
                 />
@@ -1302,7 +1324,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-grid-3 {
@@ -1330,7 +1352,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .collapsible-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1342,7 +1364,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .subtable-summary-bar {
@@ -1361,14 +1383,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1384,13 +1406,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

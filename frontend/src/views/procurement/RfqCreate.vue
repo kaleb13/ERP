@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  FileText, ListChecks, Users, Scale, FileCheck2, Megaphone, MoreVertical, X, Save, ChevronDown, ChevronRight, Download
+  FileText, ListChecks, Users, Scale, FileCheck2, Megaphone, MoreVertical, Save, ChevronDown, ChevronRight, Download
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -10,6 +10,7 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -18,6 +19,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { thresholdBandsStore } from './procurementMethodData';
@@ -107,7 +109,7 @@ onMounted(() => {
     !['draft', 'approved'].includes(existingRfq.value.rfq_status_lookup_value_id)
   ) {
     toast.warning(
-      `${existingRfq.value.rfq_number} is already ${existingRfq.value.rfq_status_lookup_value_id.replace(/_/g, ' ')} — evaluation criteria and terms are locked after issue.`
+      `${existingRfq.value.rfq_number} is already ${existingRfq.value.rfq_status_lookup_value_id.replace(/_/g, ' ')} â€” evaluation criteria and terms are locked after issue.`
     );
     router.replace(`/procurement/rfqs/${existingRfq.value.id}`);
   }
@@ -116,7 +118,7 @@ onMounted(() => {
 const isSaved = ref(isEditMode.value);
 const activeTab = ref<'details' | 'lines' | 'suppliers' | 'rubric' | 'docs' | 'publications'>('details');
 
-const isScopeOpen = ref(true);
+const isScopeOpen = ref(false);
 const isTermsOpen = ref(false);
 const isPaymentTermsOpen = ref(false);
 const isNotesOpen = ref(false);
@@ -132,7 +134,7 @@ const consolidationOptions = computed(() => [
   { value: '', label: 'None (Direct Sourcing)' },
   ...demandConsolidationsStore.value.map((dc) => ({
     value: String(dc.id),
-    label: `${dc.code} — ${dc.name}`
+    label: `${dc.code} â€” ${dc.name}`
   }))
 ]);
 
@@ -147,7 +149,7 @@ const sourcePr = initialPrId ? getRequisitionById(initialPrId) : null;
 const sourceReissueRfq = reissueFromId ? getRfqById(reissueFromId) : null;
 const sourceReissueTender = reissueFromId ? getRfqTenderDetail(reissueFromId) : null;
 
-// ─── Tab 1: Master Rfq Form ──────────────────────────────────────────────────
+// â”€â”€â”€ Tab 1: Master Rfq Form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const form = ref({
   title:
     existingRfq.value?.title ??
@@ -219,11 +221,11 @@ const form = ref({
 });
 
 if (!isEditMode.value && !form.value.title) {
-  if (sourceConsolidation) form.value.title = `${sourceConsolidation.name} — RFQ`;
+  if (sourceConsolidation) form.value.title = `${sourceConsolidation.name} â€” RFQ`;
   else if (sourcePr) form.value.title = sourcePr.title;
 }
 
-// ─── 1:1 RfqTenderDetail Sidecar Form ────────────────────────────────────────
+// â”€â”€â”€ 1:1 RfqTenderDetail Sidecar Form â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const tenderForm = ref({
   is_sealed: existingTender.value?.is_sealed ?? sourceReissueTender?.is_sealed ?? true,
   is_two_envelope: existingTender.value?.is_two_envelope ?? sourceReissueTender?.is_two_envelope ?? true,
@@ -252,7 +254,7 @@ watch(
   }
 );
 
-// ─── Tab 2: RfqLine DynamicSubTable ──────────────────────────────────────────
+// â”€â”€â”€ Tab 2: RfqLine DynamicSubTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface RfqLineDraft {
   id: number;
   product_id: string;
@@ -390,7 +392,7 @@ watch(
       form.value.procurement_unit_id = dc.procurement_unit_id;
       if (dc.procurement_category_id) form.value.procurement_category_id = dc.procurement_category_id;
       form.value.currency_id = dc.currency_id;
-      if (!form.value.title.trim()) form.value.title = `${dc.name} — RFQ`;
+      if (!form.value.title.trim()) form.value.title = `${dc.name} â€” RFQ`;
       const loaded = buildLinesFromConsolidation(dc.id);
       if (loaded.length > 0) rfqLines.value = loaded;
     }
@@ -427,7 +429,7 @@ const totalEstimatedValue = computed(() =>
   rfqLines.value.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.estimated_unit_price) || 0), 0)
 );
 
-// ─── Live Pre-Submit Threshold & Supplier Eligibility Checks ────────────────
+// â”€â”€â”€ Live Pre-Submit Threshold & Supplier Eligibility Checks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const methodThresholdAlert = computed<{
   title: string;
   badge: string;
@@ -457,7 +459,7 @@ const methodThresholdAlert = computed<{
   );
   const rangeText =
     primaryBand.maximum_amount !== null
-      ? `${formatMoney(primaryBand.minimum_amount, form.value.currency_id)} – ${formatMoney(primaryBand.maximum_amount, form.value.currency_id)}`
+      ? `${formatMoney(primaryBand.minimum_amount, form.value.currency_id)} â€“ ${formatMoney(primaryBand.maximum_amount, form.value.currency_id)}`
       : `above ${formatMoney(primaryBand.minimum_amount, form.value.currency_id)}`;
   const recText = recommended ? ` Policy requires ${recommended.method_name} for this amount.` : '';
 
@@ -468,7 +470,7 @@ const methodThresholdAlert = computed<{
   };
 });
 
-// ─── Tab 3: RfqSupplier DynamicSubTable ──────────────────────────────────────
+// â”€â”€â”€ Tab 3: RfqSupplier DynamicSubTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface RfqSupplierDraft {
   id: number;
   supplier_id: string;
@@ -539,7 +541,7 @@ const supplierColumns: DynamicTableColumn[] = [
     unique: true,
     warning: (row) =>
       row.supplier_id && !String(row.supplier_qualification_id || '').trim()
-        ? 'Unqualified supplier — waiver required'
+        ? 'Unqualified supplier â€” waiver required'
         : undefined,
     placeholder: 'Select Supplier',
     searchable: true,
@@ -585,7 +587,7 @@ const unqualifiedSupplierRows = computed(() =>
     .filter((x) => x.supplierId && !x.qualId.trim())
 );
 
-// ─── Tab 4: RfqEvaluationCriterion DynamicSubTable ───────────────────────────
+// â”€â”€â”€ Tab 4: RfqEvaluationCriterion DynamicSubTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface RfqCriterionDraft {
   id: number;
   evaluation_criterion_id: string;
@@ -600,7 +602,7 @@ interface RfqCriterionDraft {
 const criterionOptions = computed(() =>
   evaluationCriteriaStore.value
     .filter((c) => c.state === 'active')
-    .map((c) => ({ value: String(c.id), label: `${c.code} — ${c.name}` }))
+    .map((c) => ({ value: String(c.id), label: `${c.code} â€” ${c.name}` }))
 );
 
 const createDefaultCriterion = (order = 1): RfqCriterionDraft => ({
@@ -718,7 +720,7 @@ const rubricColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'is_knockout', label: 'Knockout', type: 'checkbox', minWidth: '120px' }
 ]);
 
-// ─── Tab 5: RfqRequiredDocument DynamicSubTable ──────────────────────────────
+// â”€â”€â”€ Tab 5: RfqRequiredDocument DynamicSubTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface RfqDocDraft {
   id: number;
   document_type_lookup_value_id: SupplierDocumentType;
@@ -803,7 +805,7 @@ watch(
   }
 );
 
-// ─── Tab 6: RfqPublication DynamicSubTable ───────────────────────────────────
+// â”€â”€â”€ Tab 6: RfqPublication DynamicSubTable â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface RfqPubDraft {
   id: number;
   channel_lookup_value_id: TenderPublicationChannel;
@@ -855,7 +857,31 @@ watch([form, tenderForm, rfqLines, rfqSuppliers, rfqCriteria, rfqDocs, rfqPublic
   isSaved.value = false;
 }, { deep: true });
 
-// ─── Navigation & Actions ────────────────────────────────────────────────────
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({
+    form: form.value,
+    tenderForm: tenderForm.value,
+    rfqLines: rfqLines.value,
+    rfqSuppliers: rfqSuppliers.value,
+    rfqCriteria: rfqCriteria.value,
+    rfqDocs: rfqDocs.value,
+    rfqPublications: rfqPublications.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    tenderForm.value = snap.tenderForm;
+    rfqLines.value = snap.rfqLines;
+    rfqSuppliers.value = snap.rfqSuppliers;
+    rfqCriteria.value = snap.rfqCriteria;
+    rfqDocs.value = snap.rfqDocs;
+    rfqPublications.value = snap.rfqPublications;
+  }
+});
+captureBaseline();
+
+// â”€â”€â”€ Navigation & Actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'RFQs & Tenders', to: '/procurement/rfqs' },
   { label: isEditMode.value ? `Edit ${existingRfq.value?.rfq_number ?? ''}` : 'Create RFQ / Tender' }
@@ -1157,7 +1183,7 @@ const handleSave = (isDraft = false) => {
 
   isSaved.value = true;
   toast.success(isDraft ? `${rfqNum} saved as draft.` : `${rfqNum} issued to invited suppliers.`);
-  router.push(`/procurement/rfqs/${targetId}`);
+  router.push('/procurement/rfqs');
 };
 </script>
 
@@ -1179,10 +1205,12 @@ const handleSave = (isDraft = false) => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" data-tour="rfq-submit" @click="handleSave(false)">
           {{ showTenderSidecar ? 'Issue Tender' : 'Issue RFQ' }}
@@ -1271,18 +1299,6 @@ const handleSave = (isDraft = false) => {
             description="Advertise openly across public channels instead of invited suppliers only."
           />
         </div>
-
-        <BaseAlert
-          v-if="methodThresholdAlert"
-          type="subtle"
-          status="warning"
-          :title="methodThresholdAlert.title"
-          :description="methodThresholdAlert.description"
-        >
-          <template #title-badge>
-            <BaseBadge color="warning" size="sm">{{ methodThresholdAlert.badge }}</BaseBadge>
-          </template>
-        </BaseAlert>
       </div>
 
       <!-- 1:1 RfqTenderDetail Sidecar Card (Visible for Open / Restricted Tenders) -->
@@ -1500,7 +1516,7 @@ const handleSave = (isDraft = false) => {
                   label="Supplier"
                   placeholder="Select Supplier"
                   :options="getRowOptions('supplier_id')"
-                  :hint="row.supplier_id && !String(row.supplier_qualification_id || '').trim() ? 'Unqualified supplier — inviting requires a policy waiver.' : ''"
+                  :hint="row.supplier_id && !String(row.supplier_qualification_id || '').trim() ? 'Unqualified supplier â€” inviting requires a policy waiver.' : ''"
                   searchable
                   required
                 />
@@ -1703,7 +1719,7 @@ const handleSave = (isDraft = false) => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -1762,7 +1778,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1805,14 +1821,14 @@ const handleSave = (isDraft = false) => {
 
 .subtable-heading {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subheading {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1827,13 +1843,13 @@ const handleSave = (isDraft = false) => {
 }
 
 .total-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;

@@ -27,7 +27,7 @@ const breadcrumbItems = [
 
 // ─── Action Menu State ───
 const showMoreDropdown = ref(false);
-const isDescriptionOpen = ref(true);
+const isDescriptionOpen = ref(false);
 
 // ─── Employees Directory Dataset (Matching Image 1 & 2) ───
 export interface EmployeeProfileItem {
@@ -535,7 +535,7 @@ const closeMenus = () => {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
   border-radius: 9999px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -590,7 +590,7 @@ const closeMenus = () => {
   padding: 8px 12px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 6px;
@@ -610,7 +610,7 @@ const closeMenus = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -631,7 +631,7 @@ const closeMenus = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -655,7 +655,7 @@ const closeMenus = () => {
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -691,7 +691,7 @@ const closeMenus = () => {
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -725,7 +725,7 @@ const closeMenus = () => {
 .native-date-input {
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   width: 100%;
   background: transparent;
@@ -738,7 +738,7 @@ const closeMenus = () => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -759,7 +759,7 @@ const closeMenus = () => {
   border-radius: 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
 }
 
@@ -807,7 +807,7 @@ const closeMenus = () => {
 }
 
 .profile-name {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -816,7 +816,7 @@ const closeMenus = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .profile-code {
@@ -833,7 +833,7 @@ const closeMenus = () => {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -851,7 +851,7 @@ const closeMenus = () => {
 }
 
 .profile-salary-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -861,7 +861,7 @@ const closeMenus = () => {
 }
 
 .profile-works-at-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -923,13 +923,13 @@ const closeMenus = () => {
 }
 
 .delta-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
@@ -953,7 +953,7 @@ const closeMenus = () => {
 }
 
 .accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -984,7 +984,7 @@ const closeMenus = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   padding: 4px 6px;
   border-radius: 4px;
@@ -1012,7 +1012,7 @@ const closeMenus = () => {
   background: transparent;
   color: var(--alias-color-text-tertiary, #737373);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   cursor: pointer;
   transition: all 0.1s;
 }
@@ -1032,7 +1032,7 @@ const closeMenus = () => {
   padding: 12px 16px;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.6;
   resize: vertical;
@@ -1050,7 +1050,7 @@ const closeMenus = () => {
 }
 
 .char-count-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

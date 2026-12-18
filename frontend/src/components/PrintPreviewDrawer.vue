@@ -575,7 +575,7 @@ const handlePDF = () => {
 .drawer-footer {
   background: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  padding: 20px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   display: flex;
   justify-content: space-between;
   align-items: center;

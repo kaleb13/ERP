@@ -228,13 +228,13 @@ const isActiveRoute = (path: string) =>
 }
 
 .brand-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .brand-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -266,7 +266,7 @@ const isActiveRoute = (path: string) =>
 }
 
 .switcher-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -281,7 +281,7 @@ const isActiveRoute = (path: string) =>
 }
 
 .unread-pill {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #e17100);
 }
@@ -304,7 +304,7 @@ const isActiveRoute = (path: string) =>
   border: none;
   background: transparent;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   text-align: left;
@@ -321,8 +321,8 @@ const isActiveRoute = (path: string) =>
 }
 
 .portal-nav-item.is-active {
-  background-color: #f1f7fe;
-  color: var(--alias-color-brand-primary, #0b529c);
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 

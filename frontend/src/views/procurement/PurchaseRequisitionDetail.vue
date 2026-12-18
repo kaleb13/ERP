@@ -53,6 +53,9 @@ import {
   getMethodLabel,
   getBuyerLabel,
   getLocationLabel,
+  getBudgetLineLabel,
+  getCostCenterLabel,
+  projectOptions,
   getFiscalYearLabel,
   getPlanLineLabel,
   getRequisitionStatusLabel,
@@ -123,6 +126,9 @@ const stripHtml = (val: string | null | undefined) =>
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+const getProjectLabel = (id: string | null | undefined) =>
+  id ? (projectOptions.find((p) => p.value === id)?.label ?? id) : '—';
 
 const openLineIds = computed(() =>
   lines.value.filter((l) => getLineOpenQuantity(l) > 0).map((l) => l.id)
@@ -735,48 +741,55 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       <div class="dossier-column">
         <!-- Card 1: Compact Hero Identity Card -->
         <div class="detail-card hero-card">
-          <div class="hero-left">
-            <BaseAvatar
-              :src="requesterProfile.avatar"
-              :name="requesterProfile.label"
-              :placeholder="!requesterProfile.avatar"
-              size="lg"
-              bordered
-            />
-            <div class="hero-identity">
-              <div class="hero-title-row">
-                <h2 class="hero-title">{{ requisition.title }}</h2>
-                <BaseBadge
-                  v-if="requisition.urgency_lookup_value_id !== 'normal'"
-                  :color="getUrgencyBadgeColor(requisition.urgency_lookup_value_id)"
-                  size="sm"
-                >
-                  {{ getUrgencyLabel(requisition.urgency_lookup_value_id) }}
-                </BaseBadge>
+          <div class="hero-top-row">
+            <div class="hero-left">
+              <BaseAvatar
+                :src="requesterProfile.avatar"
+                :name="requesterProfile.label"
+                :placeholder="!requesterProfile.avatar"
+                size="lg"
+                bordered
+              />
+              <div class="hero-identity">
+                <div class="hero-title-row">
+                  <h2 class="hero-title">{{ requisition.title }}</h2>
+                  <BaseBadge
+                    v-if="requisition.urgency_lookup_value_id !== 'normal'"
+                    :color="getUrgencyBadgeColor(requisition.urgency_lookup_value_id)"
+                    size="sm"
+                  >
+                    {{ getUrgencyLabel(requisition.urgency_lookup_value_id) }}
+                  </BaseBadge>
+                </div>
+                <span class="hero-meta">
+                  {{ requesterProfile.label }} · {{ getDepartmentLabel(requisition.organization_unit_id) }} · {{ getEntityLabel(requisition.entity_id) }}
+                </span>
               </div>
-              <span class="hero-meta">
-                {{ requesterProfile.label }} · {{ getDepartmentLabel(requisition.organization_unit_id) }} · {{ getEntityLabel(requisition.entity_id) }}
-              </span>
+            </div>
+
+            <div class="hero-right">
+              <div class="hero-meta-grid">
+                <div class="meta-pair">
+                  <span class="meta-label">Total</span>
+                  <span class="meta-value meta-value-accent">
+                    <MoneyValue :value="formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id)" />
+                  </span>
+                </div>
+                <div class="meta-pair">
+                  <span class="meta-label">Required</span>
+                  <span class="meta-value">{{ formatDisplayDate(requisition.required_date) }}</span>
+                </div>
+                <div class="meta-pair">
+                  <span class="meta-label">Type</span>
+                  <span class="meta-value">{{ getRequisitionTypeLabel(requisition.type_lookup_value_id) }}</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="hero-right">
-            <div class="hero-meta-grid">
-              <div class="meta-pair">
-                <span class="meta-label">Total</span>
-                <span class="meta-value meta-value-accent">
-                  <MoneyValue :value="formatMoney(requisition.approved_total || liveApprovedTotal, requisition.currency_id)" />
-                </span>
-              </div>
-              <div class="meta-pair">
-                <span class="meta-label">Required</span>
-                <span class="meta-value">{{ formatDisplayDate(requisition.required_date) }}</span>
-              </div>
-              <div class="meta-pair">
-                <span class="meta-label">Type</span>
-                <span class="meta-value">{{ getRequisitionTypeLabel(requisition.type_lookup_value_id) }}</span>
-              </div>
-            </div>
+          <div v-if="stripHtml(requisition.justification)" class="hero-justification-strip">
+            <span class="hero-justification-label">Justification</span>
+            <p class="hero-justification-text">{{ stripHtml(requisition.justification) }}</p>
           </div>
         </div>
 
@@ -869,6 +882,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <th>Item</th>
                   <th>Coverage</th>
                   <th class="th-right">Requested</th>
+                  <th class="th-right">Unit Price</th>
                   <th class="th-right">Approved Qty</th>
                   <th class="th-right">Est. Amount</th>
                   <th>Status</th>
@@ -894,7 +908,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                           :size="14"
                           class="row-chevron"
                         />
-                        <span class="cell-primary">{{ stripHtml(line.description) }}</span>
+                        <div class="cell-stack">
+                          <span class="cell-primary">{{ stripHtml(line.description) }}</span>
+                          <span class="cell-sub">{{ getCategoryLabel(line.procurement_category_id) }}</span>
+                        </div>
                       </div>
                     </td>
                     <td>
@@ -904,6 +921,11 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     </td>
                     <td class="td-right">
                       <span class="numeric-cell">{{ line.requested_quantity }} {{ line.measurement_id || '' }}</span>
+                    </td>
+                    <td class="td-right">
+                      <span class="numeric-cell">
+                        <MoneyValue :value="formatMoney(line.estimated_unit_price, requisition.currency_id)" />
+                      </span>
                     </td>
                     <td class="td-right" @click.stop>
                       <div v-if="canDecide" class="inline-qty-wrap">
@@ -932,7 +954,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     </td>
                   </tr>
                   <tr v-if="expandedLineId === line.id" class="line-spec-detail-row">
-                    <td colspan="7" class="line-spec-detail-cell">
+                    <td colspan="8" class="line-spec-detail-cell">
                       <div class="line-spec-grid">
                         <div class="line-spec-item line-spec-item--wide">
                           <span class="detail-label">Specification</span>
@@ -944,6 +966,44 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                           <span class="detail-label">Plan Line</span>
                           <span class="line-spec-text">
                             {{ line.procurement_plan_version_line_id ? getPlanLineLabel(line.procurement_plan_version_line_id) : 'Not linked to plan' }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Budget Line</span>
+                          <span class="line-spec-text">
+                            {{ line.budget_line_id ? getBudgetLineLabel(line.budget_line_id) : 'Not specified' }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Cost Center</span>
+                          <span class="line-spec-text">
+                            {{ line.cost_center_dimension_id ? getCostCenterLabel(line.cost_center_dimension_id) : '—' }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Project Dimension</span>
+                          <span class="line-spec-text">
+                            {{ getProjectLabel(line.project_dimension_id) }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Delivery Location</span>
+                          <span class="line-spec-text">
+                            {{ line.location_id ? getLocationLabel(line.location_id) : getLocationLabel(requisition.delivery_location_id) }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Line Required Date</span>
+                          <span class="line-spec-text">
+                            {{ formatDisplayDate(line.required_date || requisition.required_date) }}
+                          </span>
+                        </div>
+                        <div class="line-spec-item">
+                          <span class="detail-label">Stock Conversion</span>
+                          <span class="line-spec-text">
+                            {{ line.conversion_factor || 1 }} × {{ line.measurement_id || '' }} →
+                            {{ line.requested_stock_quantity ?? (line.requested_quantity * (line.conversion_factor || 1)) }}
+                            {{ line.stock_measurement_id || line.measurement_id || '' }}
                           </span>
                         </div>
                         <div class="line-spec-item">
@@ -1343,7 +1403,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 24px;
   align-items: start;
 }
@@ -1373,14 +1433,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1388,10 +1448,37 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 .hero-card {
   padding: 14px 20px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-top-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.hero-justification-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 10px;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.hero-justification-label {
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.hero-justification-text {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 1.5;
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-left {
@@ -1417,7 +1504,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 1.3;
   color: var(--alias-color-text-secondary, #404040);
@@ -1425,7 +1512,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .hero-code,
 .hero-meta {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1453,12 +1540,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1519,7 +1606,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .line-spec-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.45;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1558,13 +1645,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .pex-summary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .pex-summary-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1614,14 +1701,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1639,13 +1726,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1682,14 +1769,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .warning-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .warning-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1713,7 +1800,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1721,6 +1808,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .erp-table thead th.th-seq {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
   padding-left: 24px;
   width: 64px;
 }
@@ -1744,10 +1835,18 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .erp-table tbody td.td-seq {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding-left: 24px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
+}
+
+.erp-row:hover td.td-seq {
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td.td-right {
@@ -1761,24 +1860,24 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .numeric-cell {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -1813,13 +1912,13 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .delta-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1844,7 +1943,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   border: none;
   background: transparent;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -1898,7 +1997,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1914,7 +2013,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .detail-description {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1923,7 +2022,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
   margin: 12px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1948,7 +2047,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1960,7 +2059,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-empty-state {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   padding: 12px 0;
 }
@@ -2014,7 +2113,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
 .activity-text {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2024,7 +2123,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-time {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }

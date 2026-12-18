@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
   surface: 'card',
   chevronPosition: 'inline',
   flush: false,
-  radius: 'md'
+  radius: 'lg'
 });
 
 const emit = defineEmits<{
@@ -171,14 +171,14 @@ const toggle = () => {
 }
 
 .qmt-collapsible__title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-collapsible__subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }

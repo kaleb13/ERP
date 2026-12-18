@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, Building2, Briefcase, FileText,
+  Building2, Briefcase, FileText,
   DollarSign, MoreVertical, CheckCircle2
 } from 'lucide-vue-next';;
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -46,6 +48,7 @@ const breadcrumbItems = computed(() => [
 // ─── SAVE STATE & TOAST ───────────────────────────────────────────────────
 const { toast } = useToast();
 const isSaved = ref(false);
+const isHydrating = ref(true);
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -151,8 +154,29 @@ const selectedClientPartyName = computed(() => {
   return c ? c.label.split(' (')[0] : 'Client Organization';
 });
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({ formData: formData.value }),
+  restoreState: (snap) => {
+    formData.value = snap.formData;
+  }
+});
+
+watch(
+  formData,
+  () => {
+    if (!isHydrating.value) {
+      isSaved.value = false;
+    }
+  },
+  { deep: true }
+);
+
 // ─── INITIALIZATION / EDIT PREFILL ────────────────────────────────────────
 onMounted(() => {
+  isHydrating.value = true;
   if (editId.value) {
     const existing = serviceAgreementsData.value.find(a => a.id === editId.value);
     if (existing) {
@@ -172,8 +196,12 @@ onMounted(() => {
         notes: existing.notes || ''
       };
       isSaved.value = true;
+      captureBaseline();
     }
   }
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 });
 
 // ─── SAVE HANDLER (Rule 27: Plain text Save button) ───────────────────────
@@ -250,24 +278,23 @@ const handleSaveDraft = () => {
 };
 
 const handleClear = () => {
-  if (confirm('Are you sure you want to clear this creation form?')) {
-    formData.value = {
-      provider_entity_id: 20,
-      client_party_id: 940,
-      client_entity_id: 1,
-      agreement_type_lookup_value_id: 'staffing',
-      agreement_state_lookup_value_id: 'active',
-      start_date: new Date().toISOString().substring(0, 10),
-      end_date: '',
-      max_employees: 25,
-      payroll_responsibility_lookup_value_id: 'client_funds_employer_pays',
-      service_fee_type_lookup_value_id: 'percent_of_payroll',
-      service_fee_value: 8.0,
-      billing_currency_id: 1,
-      notes: ''
-    };
-    isSaved.value = false;
-  }
+  formData.value = {
+    provider_entity_id: 20,
+    client_party_id: 940,
+    client_entity_id: 1,
+    agreement_type_lookup_value_id: 'staffing',
+    agreement_state_lookup_value_id: 'active',
+    start_date: new Date().toISOString().substring(0, 10),
+    end_date: '',
+    max_employees: 25,
+    payroll_responsibility_lookup_value_id: 'client_funds_employer_pays',
+    service_fee_type_lookup_value_id: 'percent_of_payroll',
+    service_fee_value: 8.0,
+    billing_currency_id: 1,
+    notes: ''
+  };
+  isSaved.value = false;
+  toast.info('Form cleared.');
 };
 </script>
 
@@ -308,15 +335,13 @@ const handleClear = () => {
           </div>
         </div>
 
-        <!-- Clear Form Secondary Button -->
-        <AppButton
-          variant="outline"
+        <!-- Clear Form / Undo Change Secondary Button -->
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
-          @click="handleClear"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+          @clear="handleClear"
+          @undo="undoChanges"
+        />
 
         <!-- Save Primary Button (Rule 27: Plain text "Save", zero icon) -->
         <AppButton
@@ -566,7 +591,7 @@ const handleClear = () => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -587,7 +612,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -610,7 +635,7 @@ const handleClear = () => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -668,14 +693,14 @@ const handleClear = () => {
 }
 
 .card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -749,7 +774,7 @@ const handleClear = () => {
   width: 100%;
   padding: 12px 14px;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.5;
@@ -766,7 +791,7 @@ const handleClear = () => {
 }
 
 .char-counter {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

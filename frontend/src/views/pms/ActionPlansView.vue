@@ -18,6 +18,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -47,6 +48,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
+  const reasonRequired = new Set(['delayed', 'dropped', 'carried_over']);
+  openStatusModal({
+    entityType: 'Action Plan Activity',
+    entityName: `${row.name} (${row.code})`,
+    current: row.activity_state,
+    currentLabel: getActivityStateLabel(row.activity_state),
+    currentColor: getActivityStateColor(row.activity_state),
+    options: activityStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getActivityStateColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why activity ${row.code} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.activity_state = nextStatus as ScorecardActivityRecord['activity_state'];
+      toast.success(
+        `Activity ${row.code} status updated to ${getActivityStateLabel(row.activity_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenActivityStateTransition = (row: ScorecardActivityRecord) => {
+  openStateModal({
+    entityType: 'Action Plan Activity',
+    entityName: `${row.name} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Activity "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Action Plans' }];
 
@@ -441,6 +482,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
             placeholder="Select Scorecard"
             :options="[{ value: '', label: 'All Scorecards' }, ...scorecardFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterGroup"
@@ -448,6 +490,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
             placeholder="Select Group"
             :options="[{ value: '', label: 'All Groups' }, ...activityGroupOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -455,6 +498,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...activityStateOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -466,6 +510,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
               { value: 'inactive', label: 'Inactive' }
             ]"
             :teleport="true"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -478,15 +523,18 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('activity')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all activities"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('activity')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Activity</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -520,7 +568,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
         </thead>
         <tbody>
           <tr v-if="paginatedActivities.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ClipboardList :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No action plan activities found</p>
@@ -532,19 +580,23 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
           </tr>
 
           <tr
-            v-for="row in paginatedActivities"
+            v-for="(row, _rowIdx) in paginatedActivities"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="router.push(`/pms/action-plans/${row.id}`)"
           >
-            <td v-if="isColVisible('activity')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.name}`"
                   @update:modelValue="toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('activity')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="router.push(`/pms/action-plans/${row.id}`)">
                   <span class="cell-primary-title">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">
@@ -570,7 +622,13 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getActivityStateColor(row.activity_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getActivityStateColor(row.activity_state)"
+                size="sm"
+                title="Click to change activity status"
+                @click="handleOpenActivityStatusTransition(row)"
+              >
                 {{ getActivityStateLabel(row.activity_state) }}
               </BaseBadge>
             </td>
@@ -592,7 +650,13 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
               </div>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenActivityStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -672,7 +736,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
   padding: 8px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -719,7 +783,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -752,20 +816,20 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -822,14 +886,14 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

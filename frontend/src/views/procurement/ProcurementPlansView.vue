@@ -18,6 +18,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 
@@ -43,6 +44,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Procurement Plans' }];
@@ -499,29 +501,33 @@ const getFilterUnitOptions = computed(() => [
       <MetricCard
         label="Total Procurement Plans"
         :value="totalPlansCount"
-        subtext="Annual & periodic buying plans"
+        subtext="Annual buying plans"
         :icon="ClipboardList"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Approved Plans"
         :value="approvedPlansCount"
-        subtext="Active for requisition drawdown"
+        subtext="Active for drawdown"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Draft & In Review"
         :value="inReviewPlansCount"
-        subtext="Pending submission or revision"
+        subtext="Pending submission"
         :icon="Clock"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Total Planned Value"
         :value="formatCurrencyETB(totalPlannedBudget)"
-        subtext="Sum of current version estimates"
+        subtext="Current plan estimates"
         :icon="Banknote"
+        :trailing-icon="true"
         :show-menu="false"
       />
     </div>
@@ -562,18 +568,21 @@ const getFilterUnitOptions = computed(() => [
             label="Period Type"
             :options="[{ value: '', label: 'All Period Types' }, ...planPeriodTypeOptions]"
             placeholder="Select Type"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Plan Status"
             :options="[{ value: '', label: 'All Statuses' }, ...planStatusOptions]"
             placeholder="Select Status"
+            clearable
           />
           <FormSelect
             v-model="filterUnitId"
             label="Procurement Unit"
             :options="getFilterUnitOptions"
             placeholder="Select Unit"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -586,12 +595,16 @@ const getFilterUnitOptions = computed(() => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v) => toggleSelectAllPage(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Plan</span>
               </div>
             </th>
@@ -610,7 +623,7 @@ const getFilterUnitOptions = computed(() => [
         </thead>
         <tbody>
           <tr v-if="paginatedPlans.length === 0">
-            <td :colspan="9" class="empty-row-cell">
+            <td :colspan="9 + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ClipboardList :size="32" class="empty-state-icon" />
                 <p class="empty-state-title">No procurement plans found</p>
@@ -622,19 +635,23 @@ const getFilterUnitOptions = computed(() => [
           </tr>
 
           <tr
-            v-for="plan in paginatedPlans"
+            v-for="(plan, _rowIdx) in paginatedPlans"
             :key="plan.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(plan.id) }"
             @click="goToDetail(plan)"
           >
             <!-- Lead Identity Column -->
-            <td class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(plan.id)"
                   @update:modelValue="(v) => toggleSelectRow(plan.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="goToDetail(plan)">
                   <span class="cell-primary-title">{{ plan.name }}</span>
                   <span class="cell-subtext">{{ plan.plan_number }} • {{ plan.fiscal_year_id }}</span>
@@ -669,13 +686,36 @@ const getFilterUnitOptions = computed(() => [
             </td>
 
             <td v-if="isColumnVisible('plan_status')">
-              <BaseBadge size="sm" :color="getPlanStatusBadgeColor(plan.plan_status_lookup_value_id)">
+              <BaseBadge
+                size="sm"
+                :color="getPlanStatusBadgeColor(plan.plan_status_lookup_value_id)"
+                clickable
+                @click="openStatusModal({
+                  preset: 'approval',
+                  entityType: 'Procurement Plan',
+                  entityName: plan.plan_number,
+                  current: plan.plan_status_lookup_value_id,
+                  currentLabel: getPlanStatusLabel(plan.plan_status_lookup_value_id),
+                  currentColor: getPlanStatusBadgeColor(plan.plan_status_lookup_value_id),
+                  onApply: (next) => { plan.plan_status_lookup_value_id = next as any; }
+                })"
+              >
                 {{ getPlanStatusLabel(plan.plan_status_lookup_value_id) }}
               </BaseBadge>
             </td>
 
             <td v-if="isColumnVisible('state')">
-              <BaseBadge size="sm" :color="plan.state === 'active' ? 'success' : 'gray'">
+              <BaseBadge
+                size="sm"
+                :color="plan.state === 'active' ? 'success' : 'gray'"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Procurement Plan',
+                  entityName: plan.plan_number,
+                  current: plan.state,
+                  onApply: (next) => { plan.state = next; }
+                })"
+              >
                 {{ plan.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -819,7 +859,7 @@ const getFilterUnitOptions = computed(() => [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -852,7 +892,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -886,23 +926,23 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-secondary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -913,7 +953,7 @@ const getFilterUnitOptions = computed(() => [
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -960,14 +1000,14 @@ const getFilterUnitOptions = computed(() => [
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

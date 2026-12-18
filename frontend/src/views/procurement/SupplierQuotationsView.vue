@@ -15,6 +15,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { currencyOptions, formatMoney } from './purchaseRequisitionData';
 import {
@@ -34,6 +35,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenQuotationStatusTransition = (row: SupplierQuotationRecord) => {
+  const reasonRequired = new Set(['non_responsive', 'rejected', 'superseded']);
+  openStatusModal({
+    entityType: 'Supplier Quotation',
+    entityName: row.quotation_number,
+    current: row.quotation_status_lookup_value_id,
+    currentLabel: getQuotationStatusLabel(row.quotation_status_lookup_value_id),
+    currentColor: getQuotationStatusColor(row.quotation_status_lookup_value_id),
+    options: quotationStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: opt.color,
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why quotation ${row.quotation_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.quotation_status_lookup_value_id = nextStatus as SupplierQuotationRecord['quotation_status_lookup_value_id'];
+      toast.success(
+        `${row.quotation_number} status updated to ${getQuotationStatusLabel(row.quotation_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenQuotationStateTransition = (row: SupplierQuotationRecord) => {
+  openStateModal({
+    entityType: 'Supplier Quotation',
+    entityName: row.quotation_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.quotation_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Quotations' }];
 
@@ -281,10 +322,10 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect v-model="filterRfq" label="RFQ / Tender" placeholder="All RFQs" :options="[{ value: '', label: 'All RFQs' }, ...rfqFilterOptions]" />
-          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...quotationStatusOptions]" />
-          <FormSelect v-model="filterIncoterm" label="Incoterm" placeholder="All Incoterms" :options="[{ value: '', label: 'All Incoterms' }, ...incotermOptions]" />
-          <FormSelect v-model="filterCurrency" label="Currency" placeholder="All Currencies" :options="[{ value: '', label: 'All Currencies' }, ...currencyOptions]" />
+          <FormSelect v-model="filterRfq" label="RFQ / Tender" placeholder="All RFQs" :options="[{ value: '', label: 'All RFQs' }, ...rfqFilterOptions]" clearable />
+          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...quotationStatusOptions]" clearable />
+          <FormSelect v-model="filterIncoterm" label="Incoterm" placeholder="All Incoterms" :options="[{ value: '', label: 'All Incoterms' }, ...incotermOptions]" clearable />
+          <FormSelect v-model="filterCurrency" label="Currency" placeholder="All Currencies" :options="[{ value: '', label: 'All Currencies' }, ...currencyOptions]" clearable />
           <FormSelect
             v-model="filterState"
             label="State"
@@ -294,6 +335,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -304,16 +346,19 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
       <table class="erp-table">
           <thead>
             <tr>
-              <th>
-                <div class="th-name-content">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :model-value="allSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
+                    :indeterminate="isPartiallySelected" size="sm"
                     @update:model-value="toggleAll"
                   >
                     <span class="sr-only">Select all quotations</span>
                   </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
+              <th>
+                <div class="th-name-content">
+
                   <span>Quotation</span>
                 </div>
               </th>
@@ -334,24 +379,26 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
           </thead>
           <tbody>
             <tr v-if="paginatedItems.length === 0">
-              <td colspan="14" class="empty-cell">No supplier quotations match your search or filters.</td>
+              <td colspan="16" class="empty-cell">No supplier quotations match your search or filters.</td>
             </tr>
             <tr
-              v-for="row in paginatedItems"
+              v-for="(row, _rowIdx) in paginatedItems"
               :key="row.id"
               class="erp-row"
               @click="router.push(`/procurement/quotations/${row.id}`)"
             >
-              <td>
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedIds.includes(row.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedIds.includes(row.id)" size="sm"
                     @update:model-value="(v) => toggleRow(row.id, v)"
                   >
                     <span class="sr-only">Select {{ row.quotation_number }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td>
+                <div class="name-cell-content">
+
                   <div class="cell-stack">
                     <span class="cell-primary">{{ row.quotation_number }}</span>
                     <span class="cell-sub">{{ getSupplierForRfqSupplier(row.rfq_supplier_id) }}</span>
@@ -391,12 +438,24 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
                 <span class="cell-muted">Rev {{ row.revision_number }}</span>
               </td>
               <td v-if="isColVisible('status')">
-                <BaseBadge :color="getQuotationStatusColor(row.quotation_status_lookup_value_id)" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="getQuotationStatusColor(row.quotation_status_lookup_value_id)"
+                  size="sm"
+                  title="Click to change quotation status"
+                  @click="handleOpenQuotationStatusTransition(row)"
+                >
                   {{ getQuotationStatusLabel(row.quotation_status_lookup_value_id) }}
                 </BaseBadge>
               </td>
               <td v-if="isColVisible('state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="row.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  title="Click to change record state"
+                  @click="handleOpenQuotationStateTransition(row)"
+                >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -462,7 +521,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 .erp-table th {
   padding: 12px 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -472,7 +531,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -527,13 +586,13 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -553,7 +612,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
   padding: 36px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {

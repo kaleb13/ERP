@@ -7,6 +7,7 @@ import {
   FileCheck2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -37,6 +38,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Purchase Orders' }];
@@ -257,6 +259,20 @@ const toggleSelectRow = (id: number) => {
 };
 
 // ─── Row Lifecycle & Canonical Confirmations (useConfirmDelete) ──────────────
+const handleOpenStateTransition = (po: PurchaseOrderRecord) => {
+  openStateModal({
+    entityType: 'Purchase Order',
+    entityName: po.order_number,
+    current: po.state,
+    onApply: (nextState, reason) => {
+      po.state = nextState;
+      toast.success(
+        `Purchase Order ${po.order_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
 const submitOrderForApproval = (po: PurchaseOrderRecord) => {
   const from = po.status;
   po.status = 'pending_approval';
@@ -485,6 +501,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             :options="[{ value: '', label: 'All Suppliers' }, ...supplierFilterOptions]"
             searchable
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterUnit"
@@ -492,6 +509,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             placeholder="Select Unit"
             :options="[{ value: '', label: 'All Units' }, ...unitFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterCategory"
@@ -499,6 +517,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             placeholder="Select Category"
             :options="[{ value: '', label: 'All Categories' }, ...categoryFilterOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterOrigin"
@@ -506,6 +525,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             placeholder="Select Origin"
             :options="[{ value: '', label: 'All Origins' }, ...originOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -513,6 +533,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...purchaseOrderStatusOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -524,6 +545,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
               { value: 'inactive', label: 'Inactive' }
             ]"
             :teleport="true"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -536,15 +558,18 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('order_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all purchase orders"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('order_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('order_number')">
                   <span>Purchase Order</span>
                   <ArrowUp v-if="sortKey === 'order_number' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -598,7 +623,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
         </thead>
         <tbody>
           <tr v-if="paginatedOrders.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ShoppingCart :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No purchase orders found</p>
@@ -610,19 +635,23 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
           </tr>
 
           <tr
-            v-for="po in paginatedOrders"
+            v-for="(po, _rowIdx) in paginatedOrders"
             :key="po.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(po.id) }"
             @click="router.push(`/procurement/orders/${po.id}`)"
           >
-            <td v-if="isColVisible('order_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(po.id)"
                   :aria-label="`Select ${po.order_number}`"
                   @update:modelValue="toggleSelectRow(po.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('order_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="router.push(`/procurement/orders/${po.id}`)">
                   <span class="cell-primary-title">{{ po.order_number }}</span>
                   <span class="cell-subtext">
@@ -648,7 +677,20 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getPoStatusBadgeColor(po.status)" size="sm">
+              <BaseBadge
+                :color="getPoStatusBadgeColor(po.status)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  preset: 'purchase_order',
+                  entityType: 'Purchase Order',
+                  entityName: po.order_number,
+                  current: po.status,
+                  currentLabel: getPoStatusLabel(po.status),
+                  currentColor: getPoStatusBadgeColor(po.status),
+                  onApply: (next) => { po.status = next as any; }
+                })"
+              >
                 {{ getPoStatusLabel(po.status) }}
               </BaseBadge>
             </td>
@@ -672,7 +714,13 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="po.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="po.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenStateTransition(po)"
+              >
                 {{ po.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -750,7 +798,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
   padding: 8px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -805,7 +853,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -841,21 +889,21 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
 
 .cell-secondary-text {
   display: block;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -867,7 +915,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -876,7 +924,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 
 .tertiary-plain-text {
   display: block;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -922,14 +970,14 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Calendar, FileText, ListChecks, MoreVertical, X } from 'lucide-vue-next';
+import { Calendar, FileText, ListChecks, MoreVertical } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -11,11 +11,13 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   purchaseOrdersStore,
@@ -94,7 +96,7 @@ function clearError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
 
-// ─── Header Form State (Zero Backend-Managed Fields, Zero Synthetic Booleans) ─
+// â”€â”€â”€ Header Form State (Zero Backend-Managed Fields, Zero Synthetic Booleans) â”€
 const form = reactive({
   entity_name: 'Haleta Hospitality Group HQ',
   order_basis: 'direct_purchase' as
@@ -190,7 +192,7 @@ const createTabs = computed<BaseTabItem<CreateTab>[]>(() => [
   { id: 'schedules', label: 'Delivery Schedule', icon: Calendar, count: deliverySchedules.value.length }
 ]);
 
-// ─── Select Options ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const supplierOptions = computed(() => getQualifiedSupplierOptions());
 const unitOptions = computed(() => getProcurementUnitOptions());
 const categoryOptions = computed(() => getProcurementCategoryOptions());
@@ -201,7 +203,7 @@ const currencyOptions = currencyCatalogue.map((c) => ({
 }));
 const productOptions = [
   { value: '', label: 'Free-Text Description' },
-  ...productCatalogue.map((p) => ({ value: String(p.id), label: `${p.code} — ${p.name}` }))
+  ...productCatalogue.map((p) => ({ value: String(p.id), label: `${p.code} â€” ${p.name}` }))
 ];
 const uomOptions = measurementCatalogue.map((m) => ({ value: m.code, label: m.label }));
 const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label: t.label }));
@@ -209,35 +211,35 @@ const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label
 const activeAgreementOptions = computed(() =>
   frameworkAgreementsStore.value
     .filter((fa) => fa.status === 'active' || fa.status === 'approved')
-    .map((fa) => ({ value: String(fa.id), label: `${fa.agreement_number} — ${fa.title}` }))
+    .map((fa) => ({ value: String(fa.id), label: `${fa.agreement_number} â€” ${fa.title}` }))
 );
 
 const awardOptions = computed(() =>
   awardRecommendationsStore.value.map((a) => ({
     value: String(a.id),
-    label: `${a.recommendation_number} — ${a.supplier_name}`
+    label: `${a.recommendation_number} â€” ${a.supplier_name}`
   }))
 );
 
 const prLinkOptions = approvedPurchaseRequisitionsForPo.map((pr) => ({
   value: String(pr.id),
-  label: `${pr.requisition_number} — ${pr.title}`
+  label: `${pr.requisition_number} â€” ${pr.title}`
 }));
 
 const cancelledPoOptions = computed(() =>
   purchaseOrdersStore.value
     .filter((po) => po.status === 'cancelled')
-    .map((po) => ({ value: String(po.id), label: `${po.order_number} — ${po.supplier_name}` }))
+    .map((po) => ({ value: String(po.id), label: `${po.order_number} â€” ${po.supplier_name}` }))
 );
 
 const scheduleLineOptions = computed(() =>
   orderLines.value.map((row, idx) => ({
     value: String(idx + 1),
-    label: `Line ${idx + 1}${row.description ? ` — ${row.description}` : ''}`
+    label: `Line ${idx + 1}${row.description ? ` â€” ${row.description}` : ''}`
   }))
 );
 
-// ─── Upstream Auto-Population Helpers ────────────────────────────────────────
+// â”€â”€â”€ Upstream Auto-Population Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const selectedAgreement = computed(() =>
   form.framework_agreement_id
     ? frameworkAgreementsStore.value.find((fa) => String(fa.id) === form.framework_agreement_id) ||
@@ -264,7 +266,7 @@ const selectedCategoryMeta = computed(() =>
 
 const selectedCategoryClassLabel = computed(() => {
   const code = selectedCategoryMeta.value?.class_code;
-  if (!code) return '—';
+  if (!code) return 'â€”';
   if (code === 'goods') return 'Goods';
   if (code === 'service') return 'Service';
   if (code === 'work') return 'Works';
@@ -383,7 +385,7 @@ function applyCancelledPoReplacement(idStr: string) {
   }));
 }
 
-// ─── Line Financial Calculations ─────────────────────────────────────────────
+// â”€â”€â”€ Line Financial Calculations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function computeLineAmounts(row: EditableLineRow) {
   const qty = Math.max(0, Number(row.ordered_quantity || 0));
   const price = row.is_free_of_charge ? 0 : Math.max(0, Number(row.unit_price || 0));
@@ -446,7 +448,7 @@ function handleProductChange(row: EditableLineRow, val: string | number | null) 
   }
 }
 
-// ─── DynamicSubTable Scanning Columns (3–5 Core Columns + Expand Modal) ──────
+// â”€â”€â”€ DynamicSubTable Scanning Columns (3â€“5 Core Columns + Expand Modal) â”€â”€â”€â”€â”€â”€
 const lineTableColumns: DynamicTableColumn[] = [
   { key: 'description', label: 'Item / Description', type: 'text', minWidth: '240px' },
   { key: 'ordered_quantity', label: 'Qty', type: 'number', width: '100px', min: 1 },
@@ -462,7 +464,7 @@ const scheduleTableColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'location_id', label: 'Location', type: 'select', minWidth: '210px', options: deliveryLocationOptions }
 ]);
 
-// ─── Save / Draft / Clear ────────────────────────────────────────────────────
+// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -662,7 +664,7 @@ function handleSave(asDraft = false) {
     isDraftState.value = asDraft;
     isSaved.value = true;
     toast.success(`Updated ${po.order_number}.`);
-    router.push(`/procurement/orders/${po.id}`);
+    router.push('/procurement/orders');
     return;
   }
 
@@ -757,8 +759,27 @@ function handleSave(asDraft = false) {
       ? `Saved ${orderNumber} as Draft.`
       : `Created ${orderNumber} and submitted for approval.`
   );
-  router.push(`/procurement/orders/${newOrder.id}`);
+  router.push('/procurement/orders');
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: { ...form },
+    orderLines: orderLines.value,
+    deliverySchedules: deliverySchedules.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    orderLines.value = snap.orderLines;
+    deliverySchedules.value = snap.deliverySchedules;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 watch(
   editId,
@@ -828,8 +849,9 @@ watch(
               location_id: s.location_id ? String(s.location_id) : '40'
             }))
           : [createDefaultSchedule(1)];
-      isDraftState.value = o.status === 'draft';
+      isDraftState.value = po.status === 'draft';
       isSaved.value = true;
+      captureBaseline();
     } else if (route.query.replacePoId) {
       form.order_basis = 'replacement_cancelled_po';
       form.parent_purchase_order_id = String(route.query.replacePoId);
@@ -867,10 +889,13 @@ watch([form, orderLines, deliverySchedules], () => {
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedNonDraft"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="md" :disabled="isLockedNonDraft" @click="handleSave(false)">
           Save
         </AppButton>
@@ -1191,19 +1216,19 @@ watch([form, orderLines, deliverySchedules], () => {
       </section>
 
       <!-- Collapsed-by-Default Rich Text Accordions -->
-      <BaseCollapsible title="Delivery Terms" :default-open="false" radius="md">
+      <BaseCollapsible title="Delivery Terms" :default-open="false" radius="lg">
         <FormRichText v-model="form.delivery_terms" placeholder="" :disabled="isLockedNonDraft" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Payment Terms" :default-open="false" radius="md">
+      <BaseCollapsible title="Payment Terms" :default-open="false" radius="lg">
         <FormRichText v-model="form.payment_terms_text" placeholder="" :disabled="isLockedNonDraft" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Warranty Terms" :default-open="false" radius="md">
+      <BaseCollapsible title="Warranty Terms" :default-open="false" radius="lg">
         <FormRichText v-model="form.warranty_terms" placeholder="" :disabled="isLockedNonDraft" :max-length="5000" />
       </BaseCollapsible>
 
-      <BaseCollapsible title="Order Notes" :default-open="false" radius="md">
+      <BaseCollapsible title="Order Notes" :default-open="false" radius="lg">
         <FormRichText v-model="form.notes" placeholder="" :disabled="isLockedNonDraft" :max-length="5000" />
       </BaseCollapsible>
     </template>
@@ -1383,7 +1408,7 @@ watch([form, orderLines, deliverySchedules], () => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1410,13 +1435,13 @@ watch([form, orderLines, deliverySchedules], () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1429,14 +1454,14 @@ watch([form, orderLines, deliverySchedules], () => {
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1470,12 +1495,12 @@ watch([form, orderLines, deliverySchedules], () => {
 }
 
 .total-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -1487,7 +1512,7 @@ watch([form, orderLines, deliverySchedules], () => {
 }
 
 .cell-readonly-num {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

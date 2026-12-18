@@ -1,31 +1,33 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, MoreVertical, CheckCircle2, ShieldCheck,
-  AlertCircle, Trash2
-} from 'lucide-vue-next';;
+  Plus, MoreVertical, ShieldCheck,
+  AlertCircle, Trash2, Calendar,
+  Activity, Heart, UserCheck, Users, GraduationCap, Clock
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
+import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
-import { 
-  leaveTypesData, 
-  createLeaveType, 
-  type LeaveTypeRecord 
+import {
+  leaveTypesData,
+  createLeaveType,
+  type LeaveTypeRecord
 } from './leavePolicyData';
 
 const router = useRouter();
 
-// ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3: Exact Sidebar Page Name Only) ───
+// ─── Breadcrumb Navigation Standard (Exact Sidebar Page Name Only) ───
 const breadcrumbItems = [
-  { label: 'Leave Type' }
+  { label: 'Leave Types' }
 ];
 
 const leaveTypes = leaveTypesData;
@@ -38,48 +40,66 @@ const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// ─── Quick Create Form State (<= 5 Required Fields per Rule 4) ───
+const entityOptions: SelectOption[] = [
+  { value: 0, label: 'Platform Global (All Entities)' },
+  { value: 3, label: 'Haleta Corporate Headquarters' },
+  { value: 7, label: 'Bole Commercial Branch' },
+  { value: 9, label: 'Bahir Dar Regional Hub' }
+];
+
+const iconComponentMap: Record<string, any> = {
+  Calendar,
+  Activity,
+  Heart,
+  UserCheck,
+  Users,
+  GraduationCap,
+  Clock
+};
+
+// ─── Quick Create Form State (Figma 7009:113898) ───
 const quickForm = ref({
-  code: '',
   name: '',
-  description: '',
-  is_paid: true,
+  code: '',
+  entity_id: '' as number | '',
+  is_paid: false,
+  affects_attendance: false,
   requires_attachment: false,
-  affects_attendance: true
+  requires_allocation: false
 });
 
 const resetQuickForm = () => {
   quickForm.value = {
-    code: '',
     name: '',
-    description: '',
-    is_paid: true,
+    code: '',
+    entity_id: '',
+    is_paid: false,
+    affects_attendance: false,
     requires_attachment: false,
-    affects_attendance: true
+    requires_allocation: false
   };
 };
 
-// ─── Table Columns Architecture (AGENTS.md Rule 9) ───
+// ─── Table Columns Architecture (Figma 7009:113363) ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Leave Type Name & Code', sortable: true },
-  { key: 'is_paid', label: 'Compensation Type', sortable: true },
-  { key: 'requires_attachment', label: 'Document Evidence', sortable: true },
+  { key: 'name', label: 'Name', sortable: true },
+  { key: 'requires_attachment', label: 'Document Required', sortable: true },
   { key: 'affects_attendance', label: 'Affects Attendance', sortable: true },
   { key: 'state', label: 'State', sortable: true },
-  { key: 'actions', label: 'Actions', width: '48px', align: 'center' }
+  { key: 'actions', label: 'Actions', width: '64px', align: 'center' }
 ]);
 
 const filteredTypes = computed(() => {
   if (!searchQuery.value) return leaveTypes.value;
   const q = searchQuery.value.toLowerCase().trim();
-  return leaveTypes.value.filter(t => 
-    t.name.toLowerCase().includes(q) || 
+  return leaveTypes.value.filter(t =>
+    t.name.toLowerCase().includes(q) ||
     t.code.toLowerCase().includes(q) ||
     t.description.toLowerCase().includes(q)
   );
 });
 
-// ─── Selection for Batch Operations (AGENTS.md Rule 11) ───
+// ─── Selection for Batch Operations ───
 const selectedIds = ref<number[]>([]);
 
 const isAllSelected = computed(() => {
@@ -111,23 +131,43 @@ const handleBatchDelete = () => {
 
 // ─── Create Handler ───
 const handleQuickSave = () => {
-  if (!quickForm.value.code.trim() || !quickForm.value.name.trim()) {
-    alert('Please enter both leave code and name.');
+  if (!quickForm.value.name.trim()) {
+    toast.warning('Please enter a leave type name.');
     return;
   }
 
+  const derivedCode = (quickForm.value.code || quickForm.value.name)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  const chosenEnt = entityOptions.find(e => e.value === quickForm.value.entity_id);
+
   const newRec = createLeaveType({
-    code: quickForm.value.code,
+    code: derivedCode,
     name: quickForm.value.name,
-    description: quickForm.value.description,
+    entity_id: quickForm.value.entity_id === '' ? null : Number(quickForm.value.entity_id),
+    entity_name: chosenEnt?.label || '',
     is_paid: quickForm.value.is_paid,
     requires_attachment: quickForm.value.requires_attachment,
-    affects_attendance: quickForm.value.affects_attendance
+    affects_attendance: quickForm.value.affects_attendance,
+    requires_allocation: quickForm.value.requires_allocation
   });
 
-  showToast(`Leave category "${newRec.name}" created successfully.`);
+  showToast(`Leave type "${newRec.name}" created.`);
   isQuickCreateOpen.value = false;
   resetQuickForm();
+};
+
+const handleExpandToFull = () => {
+  const q: Record<string, string> = {};
+  if (quickForm.value.name) q.name = quickForm.value.name;
+  if (quickForm.value.entity_id !== '') q.entity_id = String(quickForm.value.entity_id);
+  q.is_paid = String(quickForm.value.is_paid);
+  q.affects_attendance = String(quickForm.value.affects_attendance);
+  q.requires_attachment = String(quickForm.value.requires_attachment);
+  q.requires_allocation = String(quickForm.value.requires_allocation);
+  isQuickCreateOpen.value = false;
+  router.push({ path: '/hr/leave-types/create', query: q });
 };
 
 const handleDeleteType = (id: number) => {
@@ -138,6 +178,16 @@ const handleDeleteType = (id: number) => {
   }
   activeActionMenuId.value = null;
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredTypes.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedTypes = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredTypes.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -147,22 +197,26 @@ const handleDeleteType = (id: number) => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ─── Unified Data Table Card (AGENTS.md Rule 10) ─── -->
+    <!-- ─── Unified Data Table Card (Figma 7009:113363) ─── -->
     <AppDataTable
-      title="Leave Types"
-      subtitle="Master catalog of statutory and enterprise leave categories governing paid compensation, documentation, and attendance impact."
+      title="Leave Type Catalog"
+      subtitle="Master catalog of statutory and enterprise leave types governing paid compensation, documentation, and attendance impact."
       :total-records="filteredTypes.length"
       :columns="tableColumns"
       :data="filteredTypes"
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search leave categories by name, code, or description..."
+      searchPlaceholder="Search type..."
+      :totalEntries="filteredTypes.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Top-Right Actions Slot -->
       <template #actions>
         <AppButton variant="primary" size="sm" @click="isQuickCreateOpen = true">
-  <template #icon-left><Plus :size="15" /></template>
-  Add Leave Type
-</AppButton>
+          <template #icon-left><Plus :size="15" /></template>
+          Create Leave Type
+        </AppButton>
       </template>
 
       <!-- Data Table Body -->
@@ -172,56 +226,55 @@ const handleDeleteType = (id: number) => {
             <thead>
               <tr>
                 <th class="th-checkbox" width="40">
-                  <input
-                    type="checkbox"
-                    :checked="isAllSelected"
-                    @change="toggleSelectAll"
-                    class="table-checkbox"
+                  <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="selectedIds.length > 0 && !isAllSelected"
+                    @update:model-value="toggleSelectAll"
                     aria-label="Select all leave types"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-for="col in tableColumns" :key="col.key" :style="{ width: col.width }">
                   {{ col.label }}
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in filteredTypes" :key="item.id" class="erp-row">
+              <tr v-for="(item, _rowIdx) in paginatedTypes" :key="item.id" class="erp-row">
                 <!-- Checkbox -->
                 <td class="td-checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="selectedIds.includes(item.id)"
-                    @change="toggleSelectRow(item.id)"
-                    class="table-checkbox"
+                  <FormCheckbox
+                    :model-value="selectedIds.includes(item.id)"
+                    @update:model-value="toggleSelectRow(item.id)"
                     aria-label="Select row"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
-                <!-- Name & Code (Rule 4: Zero standalone code, Rule 5: #404040 secondary) -->
+                <!-- Name & Code + Icon Bubble (Figma 7009:113363) -->
                 <td class="td-name-col">
-                  <div class="name-column-wrap">
-                    <span class="table-name-primary">{{ item.name }}</span>
-                    <span class="table-code-subtext">{{ item.code }}</span>
+                  <div class="type-identity-wrap">
+                    <span class="type-icon-circle">
+                      <component :is="iconComponentMap[item.icon_name || 'Calendar'] || Calendar" :size="15" />
+                    </span>
+                    <div class="name-column-wrap">
+                      <span class="table-name-primary">{{ item.name }}</span>
+                      <span class="table-code-subtext">{{ item.code }}</span>
+                    </div>
                   </div>
                 </td>
 
-                <!-- Compensation Type (Rule 6: Plain text tertiary #737373) -->
-                <td class="td-tertiary">
-                  {{ item.is_paid ? 'Paid Rest Leave (100% Basic)' : 'Unpaid Absence' }}
+                <!-- Document Required -->
+                <td class="td-cell-text">
+                  {{ item.requires_attachment ? 'Yes' : 'No' }}
                 </td>
 
-                <!-- Document Evidence (Rule 6: Plain text) -->
-                <td class="td-tertiary">
-                  {{ item.requires_attachment ? 'Medical Certificate / Note Required' : 'Self-Certified (No Attachment)' }}
+                <!-- Affects Attendance -->
+                <td class="td-cell-text">
+                  {{ item.affects_attendance ? 'Yes' : 'No' }}
                 </td>
 
-                <!-- Affects Attendance (Rule 6: Plain text) -->
-                <td class="td-tertiary">
-                  {{ item.affects_attendance ? 'Logs on_leave in AttendanceDay' : 'Independent of Daily Roster' }}
-                </td>
-
-                <!-- State Column (Rule 9: Status pill reserved for State) -->
+                <!-- State Column -->
                 <td>
                   <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
@@ -242,18 +295,18 @@ const handleDeleteType = (id: number) => {
 
                     <Transition name="dropdown-fade">
                       <div v-if="activeActionMenuId === item.id" class="dropdown-action-menu">
-                        <button 
-                          type="button" 
-                          class="dropdown-item" 
+                        <button
+                          type="button"
+                          class="dropdown-item"
                           @click="item.state = item.state === 'active' ? 'inactive' : 'active'; activeActionMenuId = null; showToast(`Status updated to ${item.state}.`);"
                         >
                           <ShieldCheck :size="13" />
-                          <span>{{ item.state === 'active' ? 'Deactivate Type' : 'Activate Type' }}</span>
+                          <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
                         </button>
                         <div class="dropdown-divider"></div>
-                        <button 
-                          type="button" 
-                          class="dropdown-item text-danger" 
+                        <button
+                          type="button"
+                          class="dropdown-item text-danger"
                           @click="handleDeleteType(item.id)"
                         >
                           <Trash2 :size="13" />
@@ -274,7 +327,7 @@ const handleDeleteType = (id: number) => {
                     <p class="empty-desc">Register standard leave categories (Annual, Sick, Maternity, etc.) in the catalog.</p>
                     <AppButton variant="primary" size="sm" @click="isQuickCreateOpen = true">
                       <template #icon-left><Plus :size="15" /></template>
-                      Add Leave Type
+                      Create Leave Type
                     </AppButton>
                   </div>
                 </td>
@@ -285,69 +338,72 @@ const handleDeleteType = (id: number) => {
       </template>
     </AppDataTable>
 
-    <!-- Floating Batch Action Bar (AGENTS.md Rule 11) -->
-    <TableFloatingBar 
-      :count="selectedIds.length" 
-      @delete="handleBatchDelete" 
+    <!-- Floating Batch Action Bar -->
+    <TableFloatingBar
+      :show="selectedIds.length > 0"
+      :count="selectedIds.length"
+      :show-change-status="false"
+      :show-activate="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      :show-more="false"
+      @delete="handleBatchDelete"
+      @clear="selectedIds = []"
     />
 
-    <!-- ─── QuickCreateModal (AGENTS.md Rule 4 for <= 5 Required Fields) ─── -->
+    <!-- ─── QuickCreateModal (Figma 7009:113898) ─── -->
     <QuickCreateModal
       v-model:show="isQuickCreateOpen"
-      title="Add Leave Type"
+      title="Create Leave Type"
+      width="lg"
       :showExpandButton="true"
       @save="handleQuickSave"
       @cancel="resetQuickForm"
-      @expand="isQuickCreateOpen = false; router.push('/hr/leave-types/create');"
+      @expand="handleExpandToFull"
     >
       <div class="quick-form-stack">
-        <!-- 1. Code & 2. Name -->
         <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label required-mark">Leave Type Code</label>
-            <FormInput
-              v-model="quickForm.code"
-              placeholder=""
-              @keyup.enter="handleQuickSave"
-            />
-          </div>
+          <FormInput
+            v-model="quickForm.name"
+            label="Leave Type Name"
+            required
+            @keyup.enter="handleQuickSave"
+          />
 
-          <div class="form-group">
-            <label class="form-label required-mark">Leave Type Name</label>
-            <FormInput
-              v-model="quickForm.name"
-              placeholder=""
-              @keyup.enter="handleQuickSave"
-            />
-          </div>
-        </div>
-
-        <!-- 3. Paid Leave Checkbox -->
-        <div class="checkbox-wrapper">
-          <FormCheckbox
-            v-model="quickForm.is_paid"
-            label="Paid Leave Compensation"
-            description="When enabled, employee receives standard basic wage pay during authorized leave days."
+          <FormSelect
+            v-model="quickForm.entity_id"
+            label="Owning Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :clearable="true"
+            :teleport="true"
           />
         </div>
 
-        <!-- 4. Requires Attachment Checkbox -->
-        <div class="checkbox-wrapper">
-          <FormCheckbox
-            v-model="quickForm.requires_attachment"
-            label="Require Supporting Evidence"
-            description="Employee must attach certified documentation (e.g., medical sick note, hospital certificate, summons) when submitting a request."
-          />
-        </div>
+        <FormCheckbox
+          v-model="quickForm.is_paid"
+          label="Paid Leave Compensation"
+          description="Employees receive regular basic salary compensation during this absence. Unchecking designates this as unpaid absence."
+        />
 
-        <!-- 5. Affects Attendance Checkbox -->
-        <div class="checkbox-wrapper">
-          <FormCheckbox
-            v-model="quickForm.affects_attendance"
-            label="Record on_leave in Daily Attendance"
-            description="Automatically stamps attendance rosters and biometric day logs with on_leave status to prevent unauthorized absence flags."
-          />
-        </div>
+        <FormCheckbox
+          v-model="quickForm.affects_attendance"
+          label="Affects Attendance & Shift Rosters"
+          description="Writes on_leave status into automated daily attendance ledgers and exempts staff from shift clocking infractions."
+        />
+
+        <FormCheckbox
+          v-model="quickForm.requires_attachment"
+          label="Mandatory Supporting Document / Evidence"
+          description="Leave requests under this category must carry formal medical certificate, legal summons, or academic documentation."
+        />
+
+        <FormCheckbox
+          v-model="quickForm.requires_allocation"
+          label="Requires Balance Allocation"
+          description="When enabled, employees must be issued an active leave allocation quota before requesting this leave. Disable for incident-based leaves (e.g. Bereavement, Maternity, Paternity) that do not track an upfront yearly balance."
+        />
       </div>
     </QuickCreateModal>
   </div>
@@ -375,7 +431,7 @@ const handleDeleteType = (id: number) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   display: inline-flex;
@@ -401,7 +457,7 @@ const handleDeleteType = (id: number) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -411,7 +467,7 @@ const handleDeleteType = (id: number) => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -433,24 +489,40 @@ const handleDeleteType = (id: number) => {
   cursor: pointer;
 }
 
+.type-identity-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.type-icon-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  color: var(--alias-color-text-secondary, #404040);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
 .name-column-wrap {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.td-tertiary {
+.td-cell-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Actions Menu */
@@ -498,7 +570,7 @@ const handleDeleteType = (id: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -542,7 +614,7 @@ const handleDeleteType = (id: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -572,13 +644,13 @@ const handleDeleteType = (id: number) => {
   margin-bottom: 6px;
 }
 .empty-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .empty-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

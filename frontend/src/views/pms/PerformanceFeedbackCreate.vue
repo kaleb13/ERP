@@ -412,7 +412,7 @@ function handleSubmit() {
       />
     </section>
 
-    <BaseCollapsible title="Recipients" :default-open="false" radius="md" flush>
+    <BaseCollapsible title="Recipients" :default-open="false" radius="lg" flush>
       <template v-if="previewRecipients.length > 0" #header-right>
         <span class="collapsible-count tabular-nums">
           {{ previewRecipients.length }} {{ previewRecipients.length === 1 ? 'recipient' : 'recipients' }}
@@ -473,7 +473,7 @@ function handleSubmit() {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
 }
 
@@ -502,7 +502,7 @@ function handleSubmit() {
 }
 
 .collapsible-count {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -515,7 +515,7 @@ function handleSubmit() {
 
 .erp-table th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -525,7 +525,7 @@ function handleSubmit() {
 
 .erp-table td {
   padding: 14px 16px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   letter-spacing: 0;
@@ -539,6 +539,6 @@ function handleSubmit() {
   text-align: left;
   padding: 24px 16px;
   color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 </style>

@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Info,
   MoreVertical,
   Settings,
   Trash2,
-  Upload,
-  X
+  Upload
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -15,10 +14,12 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   costingRuleOptions,
@@ -160,6 +161,28 @@ const handleLogoSelected = (payload: SelectedSingleFilePayload) => {
   }
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({
+    form: form.value,
+    logoFileName: logoFileName.value,
+    entityLevel: entityLevel.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    logoFileName.value = snap.logoFileName;
+    entityLevel.value = snap.entityLevel;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
+onMounted(() => {
+  captureBaseline();
+});
+
 const toggleSector = (sector: string, checked: boolean) => {
   if (checked) {
     if (!form.value.sectors.includes(sector)) form.value.sectors.push(sector);
@@ -271,7 +294,7 @@ const handleSave = (saveAsInactive = false) => {
     });
     isSaved.value = true;
     toast.success(`Updated "${trimmedName}".`);
-    router.push(`/company-setup/entities/${existingEntity.value.id}`);
+    router.push('/company-setup/entities');
     return;
   }
 
@@ -313,7 +336,7 @@ const handleSave = (saveAsInactive = false) => {
 
   isSaved.value = true;
   toast.success(`${levelMeta.value.singular} "${trimmedName}" saved.`);
-  router.push(`/company-setup/entities/${nextId}`);
+  router.push('/company-setup/entities');
 };
 
 const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
@@ -351,10 +374,12 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           Save
@@ -647,7 +672,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -668,7 +693,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .upload-panel-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -738,13 +763,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .upload-cta-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .upload-sub-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

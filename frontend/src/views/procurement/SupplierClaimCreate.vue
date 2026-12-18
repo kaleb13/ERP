@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X, MoreVertical, Save, FileText, List } from 'lucide-vue-next';
+import { MoreVertical, Save, FileText, List } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -152,7 +154,7 @@ const productOptions = computed(() => getLiveProductOptions());
 const contractOptions = computed(() =>
   procurementContractsStore.value
     .filter((c) => c.state === 'active')
-    .map((c) => ({ value: String(c.id), label: `${c.contract_number} — ${c.supplier_name}` }))
+    .map((c) => ({ value: String(c.id), label: `${c.contract_number} â€” ${c.supplier_name}` }))
 );
 
 const activeCurrencyCode = computed(
@@ -213,7 +215,7 @@ const handleReturnSelect = (val: string | number | (string | number)[]) => {
       lines.value = rtv.lines.map((rl, idx) => ({
         id: Date.now() + idx + 1,
         line_number: idx + 1,
-        description: `${rl.item_description} — ${rl.reason}`,
+        description: `${rl.item_description} â€” ${rl.reason}`,
         product_id: '',
         claimed_quantity: rl.returned_quantity,
         measurement_id: '1',
@@ -244,6 +246,26 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     disabled: isLocked.value
   }
 ]);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    lines: lines.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lines.value = snap.lines;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
 
 const hydrateEdit = () => {
   const c = existingClaim.value;
@@ -281,6 +303,7 @@ const hydrateEdit = () => {
   uploadedFiles.value = c.document_files ? c.document_files.map((f) => ({ ...f })) : [];
   isDraftState.value = c.status === 'draft';
   isSaved.value = true;
+  captureBaseline();
   nextTick(() => {
     isHydrating.value = false;
   });
@@ -297,11 +320,6 @@ onMounted(() => {
 
 const clearForm = () => {
   if (isLocked.value) return;
-  if (existingClaim.value) {
-    hydrateEdit();
-    toast.info('Reverted unsaved changes.');
-    return;
-  }
   form.value = createDefaultForm();
   lines.value = [makeDefaultLine(1)];
   uploadedFiles.value = [];
@@ -410,7 +428,7 @@ const persistClaim = (saveAsDraft: boolean) => {
     isDraftState.value = saveAsDraft;
     isSaved.value = true;
     toast.success(`Saved ${rec.claim_number}.`);
-    router.push(`/procurement/claims/${rec.id}`);
+    router.push('/procurement/claims');
     return;
   }
 
@@ -474,7 +492,7 @@ const persistClaim = (saveAsDraft: boolean) => {
   toast.success(
     saveAsDraft ? `Saved ${created.claim_number} as Draft.` : `Raised ${created.claim_number}.`
   );
-  router.push(`/procurement/claims/${created.id}`);
+  router.push('/procurement/claims');
 };
 
 const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
@@ -513,10 +531,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" :disabled="isLocked" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          :disabled="isLocked"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" :disabled="isLocked" @click="persistClaim(false)">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
@@ -669,7 +690,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model="isDocumentsOpen"
         title="Supporting Documents"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">{{ documentsNote }}</span>
@@ -678,14 +699,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <FormFileUpload
           v-model="uploadedFiles"
           title="Upload Defect Reports, SLA Audits, or LD Calculations"
-          helper-text="PDF, PNG, JPG, XLSX · Linked to this claim's core document"
+          helper-text="PDF, PNG, JPG, XLSX Â· Linked to this claim's core document"
           :disabled="isLocked"
           uploaded-by="Abebe Kebede"
         />
       </BaseCollapsible>
     </div>
 
-    <!-- TAB 2: CLAIM LINES (Always ≥1 Default Row) -->
+    <!-- TAB 2: CLAIM LINES (Always â‰¥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -814,7 +835,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-grid-3 {
@@ -836,7 +857,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .collapsible-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -848,7 +869,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .subtable-summary-bar {
@@ -867,14 +888,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -890,13 +911,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

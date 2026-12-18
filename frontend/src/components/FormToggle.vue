@@ -13,7 +13,8 @@
   - DO NOT use for table row multi-selection (use `FormCheckbox.vue`).
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: boolean;
@@ -48,16 +49,27 @@ const isPressed = computed(() => Boolean(props.modelValue));
 const hasError = computed(() => Boolean(props.error));
 const errorMessage = computed(() => (typeof props.error === 'string' ? props.error : ''));
 
+const wrapperRef = ref<HTMLElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'toggle',
+  getLabel: () => props.label || props.name || 'toggle',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', Boolean(val)),
+  getElement: () => wrapperRef.value
+});
+
 const onChange = (event: Event) => {
   if (props.disabled) return;
   const target = event.target as HTMLInputElement;
   emit('update:modelValue', target.checked);
   emit('change', target.checked);
+  notifyUserEdit(target.checked);
 };
 </script>
 
 <template>
   <label
+    ref="wrapperRef"
     class="qmt-toggle-wrapper"
     :class="[
       `qmt-toggle--${size}`,
@@ -247,13 +259,13 @@ const onChange = (event: Event) => {
 }
 
 .qmt-toggle--sm .qmt-toggle-label {
-  font-size: var(--qmt-checkbox-sm-font, 14px);
-  line-height: 20px;
+  font-size: var(--qmt-checkbox-sm-font, 12px);
+  line-height: 18px;
 }
 
 .qmt-toggle--md .qmt-toggle-label {
-  font-size: var(--qmt-checkbox-md-font, 16px);
-  line-height: 24px;
+  font-size: var(--qmt-checkbox-md-font, 13px);
+  line-height: 20px;
 }
 
 .qmt-toggle-desc {
@@ -262,18 +274,18 @@ const onChange = (event: Event) => {
 }
 
 .qmt-toggle--sm .qmt-toggle-desc {
-  font-size: var(--qmt-checkbox-sm-supporting-font, 12px);
-  line-height: 18px;
+  font-size: var(--qmt-checkbox-sm-supporting-font, var(--qmt-font-size-xs, 11px));
+  line-height: var(--qmt-line-height-xs, 16px);
 }
 
 .qmt-toggle--md .qmt-toggle-desc {
-  font-size: var(--qmt-checkbox-md-supporting-font, 14px);
-  line-height: 20px;
+  font-size: var(--qmt-checkbox-md-supporting-font, var(--qmt-font-size-xs, 11px));
+  line-height: var(--qmt-line-height-xs, 16px);
 }
 
 .qmt-toggle-error {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--qmt-checkbox-mark-error, #c10007);
 }
 

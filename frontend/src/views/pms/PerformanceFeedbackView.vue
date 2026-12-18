@@ -28,6 +28,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   performanceFeedbackStore,
@@ -57,6 +58,21 @@ import { getEmployeeRefById, getOrgUnitRefById } from './scorecardData';
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStateModal } = useStatusTransitionModal();
+
+const handleOpenFeedbackStateTransition = (row: PerformanceFeedbackRecord) => {
+  openStateModal({
+    entityType: 'Performance Feedback',
+    entityName: row.subject || `Feedback #${row.id}`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Feedback record is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const searchQuery = ref('');
 const periodFilter = ref<number | ''>('');
@@ -639,9 +655,12 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
               </td>
               <td v-if="visibleColumnKeys.has('state')">
                 <BaseBadge
+                  clickable
                   :color="row.state === 'active' ? 'success' : 'gray'"
                   size="sm"
                   rounded="pill"
+                  title="Click to change record state"
+                  @click="handleOpenFeedbackStateTransition(row)"
                 >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
@@ -898,7 +917,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -910,7 +929,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -964,7 +983,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -974,7 +993,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 
 .cell-sub {
   margin-top: 2px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -987,7 +1006,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
   text-align: left;
   padding: 32px 24px;
   color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {
@@ -1046,19 +1065,19 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 
 .section-heading {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0;
 }
 
 .meta-date {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .message-body {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.55;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1078,7 +1097,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .objective-label {
@@ -1108,12 +1127,12 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

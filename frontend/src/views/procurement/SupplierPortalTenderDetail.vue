@@ -2107,14 +2107,14 @@ const submitDirectQuotation = () => {
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2140,7 +2140,7 @@ const submitDirectQuotation = () => {
 
 .hero-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2150,7 +2150,7 @@ const submitDirectQuotation = () => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .meta-inline {
@@ -2204,14 +2204,14 @@ const submitDirectQuotation = () => {
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2266,7 +2266,7 @@ const submitDirectQuotation = () => {
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -2285,7 +2285,7 @@ const submitDirectQuotation = () => {
 .erp-table td {
   padding: 14px 16px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   vertical-align: middle;
 }
 
@@ -2323,12 +2323,12 @@ const submitDirectQuotation = () => {
 }
 
 .cell-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2340,7 +2340,7 @@ const submitDirectQuotation = () => {
 
 .hash-code {
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   padding: 3px 8px;
@@ -2352,7 +2352,7 @@ const submitDirectQuotation = () => {
   padding: 36px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .terms-grid {
@@ -2377,12 +2377,12 @@ const submitDirectQuotation = () => {
 }
 
 .term-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .term-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.45;
@@ -2421,13 +2421,13 @@ const submitDirectQuotation = () => {
 }
 
 .clar-seq {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2465,7 +2465,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-box-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -2478,7 +2478,7 @@ const submitDirectQuotation = () => {
 
 .clar-text {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2491,7 +2491,7 @@ const submitDirectQuotation = () => {
   border-radius: 6px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   width: fit-content;
@@ -2571,7 +2571,7 @@ const submitDirectQuotation = () => {
 }
 
 .quote-breakdown-item {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
 }
@@ -2588,12 +2588,12 @@ const submitDirectQuotation = () => {
 }
 
 .quote-total-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .quote-total-val {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -2633,14 +2633,14 @@ const submitDirectQuotation = () => {
 
 .outcome-waiting-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .outcome-waiting-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2654,7 +2654,7 @@ const submitDirectQuotation = () => {
 
 .specs-paragraph {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2763,7 +2763,7 @@ const submitDirectQuotation = () => {
 }
 
 .clar-thread-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -2772,13 +2772,13 @@ const submitDirectQuotation = () => {
 }
 
 .clar-thread-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .clar-thread-preview {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -2814,13 +2814,13 @@ const submitDirectQuotation = () => {
 }
 
 .clar-chat-header-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-chat-header-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2853,14 +2853,14 @@ const submitDirectQuotation = () => {
 
 .clar-empty-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-empty-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2918,26 +2918,26 @@ const submitDirectQuotation = () => {
 }
 
 .clar-bubble-sender {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-bubble-time {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .clar-bubble-body {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .clar-wait {
   align-self: flex-start;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-style: italic;
   color: var(--alias-color-text-tertiary, #737373);
   padding-left: 4px;

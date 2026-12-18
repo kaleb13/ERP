@@ -1,4 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { recordRouteForModule, saveScrollPosition } from '../composables/useModuleState';
+import { closeStatusTransitionModal } from '../composables/useStatusTransitionModal';
+import {
+  getIsActiveFormDirty,
+  isFormRoutePath,
+  promptUnsavedChanges,
+  resetActiveFormTracking,
+  setUnsavedGuardRouter,
+  shouldBypassUnsavedGuard
+} from '../composables/useUnsavedFormGuard';
 import Home from '../views/Home.vue';
 import StockSummary from '../views/StockSummary.vue';
 import EmployeeProfile from '../views/hr/EmployeeProfile.vue';
@@ -1739,6 +1749,40 @@ const router = createRouter({
       redirect: '/pms/periods'
     }
   ]
+});
+
+setUnsavedGuardRouter(router);
+
+router.beforeEach(async (to, from) => {
+  const pageContent = document.querySelector('.page-content') as HTMLElement | null;
+  if (pageContent && from.fullPath) {
+    saveScrollPosition(from.fullPath, pageContent.scrollTop);
+  }
+
+  if (
+    from.path !== to.path &&
+    isFormRoutePath(from.path) &&
+    getIsActiveFormDirty() &&
+    !shouldBypassUnsavedGuard(from.path)
+  ) {
+    const allow = await promptUnsavedChanges(from.fullPath, to.fullPath);
+    if (!allow) {
+      return false;
+    }
+  }
+
+  return true;
+});
+
+router.beforeResolve((to, from) => {
+  if (to.path !== from.path) {
+    resetActiveFormTracking(to.path);
+  }
+});
+
+router.afterEach((to) => {
+  closeStatusTransitionModal();
+  recordRouteForModule(to.fullPath);
 });
 
 export default router;

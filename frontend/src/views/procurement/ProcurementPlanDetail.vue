@@ -677,11 +677,6 @@ const formatVersionStatusLabel = (status: string): string => {
 
 const handleFocusModeChange = (collapsed: boolean) => {
   isFocusMode.value = collapsed;
-  if (collapsed) {
-    toast.info('Focus mode enabled — approval sidebar minimized.');
-  } else {
-    toast.info('Approval sidebar restored.');
-  }
 };
 
 const approvalStatusSummary = computed<ApprovalStatusSummary | null>(() => {
@@ -1237,13 +1232,16 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
             <MetricCard
               label="Used / Spent"
               :value="formatCurrencyETB(totalActual, plan.currency_id)"
-              :subtext="
+              :show-change="true"
+              :change="`${spentPercent}%`"
+              :direction="spentPercent > 100 ? 'Down' : 'Up'"
+              :sentiment="spentPercent > 100 ? 'Negative' : spentPercent >= 85 ? 'Warning' : 'Positive'"
+              change-style="Text"
+              :comparison="
                 totalOpenPipeline > 0
-                  ? `+ ${formatCurrencyETB(totalOpenPipeline, plan.currency_id)} in open PR/POs`
-                  : `${spentPercent}% of planned budget`
+                  ? `+ ${formatCurrencyETB(totalOpenPipeline, plan.currency_id)} open`
+                  : 'of planned budget'
               "
-              :trend="`${spentPercent}%`"
-              :trend-type="spentPercent > 100 ? 'down' : 'neutral'"
               :icon="CreditCard"
               :show-menu="false"
             />
@@ -1254,13 +1252,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                   ? formatCurrencyETB(remainingBudget, plan.currency_id)
                   : `-${formatCurrencyETB(Math.abs(remainingBudget), plan.currency_id)}`
               "
-              :subtext="
-                remainingBudget >= 0
-                  ? `${Math.max(0, Number((100 - spentPercent).toFixed(1)))}% unspent`
-                  : 'Exceeds approved plan estimate'
-              "
-              :trend="remainingBudget >= 0 ? 'Available' : 'Over Plan'"
-              :trend-type="remainingBudget >= 0 ? 'up' : 'down'"
+              :show-change="true"
+              :change="remainingBudget >= 0 ? `${Math.max(0, Number((100 - spentPercent).toFixed(1)))}%` : 'Over'"
+              :direction="remainingBudget >= 0 ? 'None' : 'Down'"
+              :sentiment="remainingBudget >= 0 ? 'Positive' : 'Negative'"
+              change-style="Text"
+              :comparison="remainingBudget >= 0 ? 'unspent budget' : 'Exceeds plan'"
               :icon="ShieldCheck"
               :show-menu="false"
             />
@@ -2107,7 +2104,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .detail-split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 24px;
   align-items: start;
   width: 100%;
@@ -2183,13 +2180,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .hero-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-meta {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2207,12 +2204,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .hero-meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .hero-meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -2234,14 +2231,14 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2263,7 +2260,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2271,7 +2268,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 .detail-code {
   display: inline-block;
   margin-top: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2294,13 +2291,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2335,14 +2332,14 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .progress-pct-value {
-  font-size: var(--qmt-font-size-xl, 20px);
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   line-height: 1.2;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .progress-pct-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2398,7 +2395,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2410,7 +2407,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .legend-ceiling {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2452,7 +2449,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .breakdown-empty {
   padding: 20px 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   text-align: center;
 }
@@ -2504,13 +2501,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .breakdown-row-name {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .breakdown-row-meta {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2522,18 +2519,18 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .breakdown-row-spent {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .breakdown-row-planned {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .breakdown-row-pct {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   margin-left: 4px;
@@ -2564,7 +2561,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .breakdown-foot-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2585,7 +2582,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   background-color: var(--alias-color-background-brand-blue-subtle, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
@@ -2607,7 +2604,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -2618,7 +2615,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .progress-metric-val {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2636,7 +2633,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .progress-metric-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2666,7 +2663,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .line-progress-pct {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   min-width: 32px;
@@ -2694,14 +2691,14 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2722,12 +2719,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .meta-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2747,7 +2744,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -2790,7 +2787,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .erp-table tbody td.td-seq {
   padding-left: 24px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2815,19 +2812,19 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
 
 .cell-secondary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2876,7 +2873,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .cell-decision-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
@@ -2887,7 +2884,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .cell-execution {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
 }
@@ -2896,7 +2893,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   padding: 36px 24px !important;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {
@@ -2947,7 +2944,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2963,13 +2960,13 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .detail-description {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .version-inline-tag {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2993,7 +2990,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3006,7 +3003,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .activity-empty-state {
   padding: 16px 24px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3062,7 +3059,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .activity-row-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 400;
   line-height: 26px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -3121,20 +3118,20 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 
 .preview-modal-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .preview-modal-compare-tag {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .preview-modal-subtitle {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3173,12 +3170,12 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 }
 
 .preview-summary-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .preview-summary-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -3200,7 +3197,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
 .preview-modal-footer {
   display: flex;
   justify-content: flex-end;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }

@@ -31,6 +31,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   apHandoversStore,
@@ -47,6 +48,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenHandoverStatusTransition = (row: ApHandoverRecord) => {
+  const reasonRequired = new Set(['rejected', 'cancelled']);
+  openStatusModal({
+    entityType: 'AP Handover',
+    entityName: row.handover_number,
+    current: row.status,
+    currentLabel: formatApHandoverStatusLabel(row.status),
+    currentColor: getApHandoverStatusBadgeColor(row.status),
+    options: apHandoverStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getApHandoverStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter reason for marking ${row.handover_number} as ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.status = nextStatus as ApHandoverRecord['status'];
+      toast.success(
+        `${row.handover_number} status updated to ${formatApHandoverStatusLabel(row.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenHandoverStateTransition = (row: ApHandoverRecord) => {
+  openStateModal({
+    entityType: 'AP Handover',
+    entityName: row.handover_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.handover_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'AP Handovers' }];
 
@@ -448,15 +489,18 @@ const submitQueueHandover = () => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('handover_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all handovers"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('handover_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleSort('handover_number')">
                   <span>Handover</span>
                   <ArrowUp
@@ -541,7 +585,7 @@ const submitQueueHandover = () => {
 
         <tbody>
           <tr v-if="paginatedRecords.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Send :size="28" class="empty-state-icon" />
                 <p class="empty-state-title">No AP handovers match your criteria</p>
@@ -551,20 +595,23 @@ const submitQueueHandover = () => {
           </tr>
 
           <tr
-            v-for="row in paginatedRecords"
+            v-for="(row, _rowIdx) in paginatedRecords"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="router.push(`/procurement/ap-handovers/${row.id}`)"
           >
-            <td v-if="isColVisible('handover_number')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.handover_number}`"
-                  @click.stop
                   @update:modelValue="() => toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('handover_number')" class="td-lead">
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack">
                   <span class="cell-primary-title tabular-nums">{{ row.handover_number }}</span>
                   <span class="cell-subtext tabular-nums">
@@ -600,7 +647,13 @@ const submitQueueHandover = () => {
             </td>
 
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getApHandoverStatusBadgeColor(row.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getApHandoverStatusBadgeColor(row.status)"
+                size="sm"
+                title="Click to change handover status"
+                @click="handleOpenHandoverStatusTransition(row)"
+              >
                 {{ formatApHandoverStatusLabel(row.status) }}
               </BaseBadge>
             </td>
@@ -636,7 +689,13 @@ const submitQueueHandover = () => {
             </td>
 
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenHandoverStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -762,7 +821,7 @@ const submitQueueHandover = () => {
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -773,7 +832,7 @@ const submitQueueHandover = () => {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -795,7 +854,7 @@ const submitQueueHandover = () => {
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -837,23 +896,23 @@ const submitQueueHandover = () => {
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -926,14 +985,14 @@ const submitQueueHandover = () => {
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

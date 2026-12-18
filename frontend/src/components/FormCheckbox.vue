@@ -17,6 +17,7 @@
 -->
 <script setup lang="ts">
 import { Comment, Fragment, Text, computed, onMounted, ref, useSlots, watch, type VNode } from 'vue';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 type CheckboxValue = string | number;
 
@@ -110,6 +111,15 @@ const syncIndeterminate = () => {
 onMounted(syncIndeterminate);
 watch(() => props.indeterminate, syncIndeterminate);
 
+const wrapperRef = ref<HTMLElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'checkbox',
+  getLabel: () => props.label || props.ariaLabel || props.name || 'checkbox',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', val),
+  getElement: () => wrapperRef.value
+});
+
 const onInput = (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (Array.isArray(props.modelValue)) {
@@ -124,16 +134,19 @@ const onInput = (event: Event) => {
     }
     emit('update:modelValue', next);
     emit('change', next);
+    notifyUserEdit(next);
     return;
   }
 
   emit('update:modelValue', target.checked);
   emit('change', target.checked);
+  notifyUserEdit(target.checked);
 };
 </script>
 
 <template>
   <label
+    ref="wrapperRef"
     class="qmt-checkbox-wrapper"
     :class="[
       `qmt-checkbox--${size}`,
@@ -400,8 +413,8 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox--md .qmt-checkbox-label {
-  font-size: var(--qmt-checkbox-md-font, var(--qmt-font-size-sm, 14px));
-  line-height: var(--qmt-line-height-sm, 20px);
+  font-size: var(--qmt-checkbox-md-font, var(--qmt-font-size-sm, 13px));
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .qmt-checkbox-desc {
@@ -410,18 +423,18 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox--sm .qmt-checkbox-desc {
-  font-size: var(--qmt-checkbox-sm-supporting-font, var(--qmt-font-size-xs, 12px));
-  line-height: var(--qmt-line-height-xs, 18px);
+  font-size: var(--qmt-checkbox-sm-supporting-font, var(--qmt-font-size-xs, 11px));
+  line-height: var(--qmt-line-height-xs, 16px);
 }
 
 .qmt-checkbox--md .qmt-checkbox-desc {
-  font-size: var(--qmt-checkbox-md-supporting-font, var(--qmt-font-size-xs, 12px));
-  line-height: var(--qmt-line-height-xs, 18px);
+  font-size: var(--qmt-checkbox-md-supporting-font, var(--qmt-font-size-xs, 11px));
+  line-height: var(--qmt-line-height-xs, 16px);
 }
 
 .qmt-checkbox-error {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--qmt-checkbox-mark-error, #c10007);
 }
 

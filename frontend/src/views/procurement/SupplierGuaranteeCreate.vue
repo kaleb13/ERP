@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
@@ -59,6 +60,27 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
       ]
     : [{ label: 'Create Guarantee' }])
 ]);
+
+const createEmptyForm = () => ({
+  guarantee_type: 'performance_bond' as GuaranteeType,
+  bank_reference: '',
+  issuer_name: '',
+  procurement_contract_id: '',
+  purchase_order_id: '',
+  framework_agreement_id: '',
+  bid_submission_id: '',
+  supplier_id: '',
+  currency_id: '1',
+  guarantee_percent: 10,
+  guarantee_amount: 0,
+  issued_at: todayIso(),
+  valid_from: todayIso(),
+  valid_to: addDaysIso(todayIso(), 365),
+  claim_deadline: addDaysIso(todayIso(), 395),
+  warranty_start_at: '',
+  warranty_end_at: '',
+  release_condition: ''
+});
 
 const createDefaultForm = () => {
   if (existingGuarantee.value) {
@@ -129,6 +151,24 @@ const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: form.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   [form, uploadedFiles],
   () => {
@@ -142,7 +182,7 @@ const currencyOptions = computed(() => getLiveCurrencyOptions());
 const contractOptions = computed(() =>
   procurementContractsStore.value
     .filter((c) => c.state === 'active' && c.status !== 'cancelled')
-    .map((c) => ({ value: String(c.id), label: `${c.contract_number} — ${c.supplier_name}` }))
+    .map((c) => ({ value: String(c.id), label: `${c.contract_number} â€” ${c.supplier_name}` }))
 );
 const poOptions = computed(() => getLivePurchaseOrderOptions());
 const agreementOptions = computed(() => getLiveFrameworkAgreementOptions());
@@ -234,10 +274,8 @@ const handleAmountInput = (val: string | number) => {
 
 const clearForm = () => {
   if (isLocked.value) return;
-  form.value = createDefaultForm();
-  uploadedFiles.value = existingGuarantee.value?.document_files
-    ? existingGuarantee.value.document_files.map((f) => ({ ...f }))
-    : [];
+  form.value = createEmptyForm();
+  uploadedFiles.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form reset to default values.');
@@ -304,7 +342,7 @@ const handleSave = () => {
     rec.framework_agreement_id = faObj ? faObj.id : null;
     rec.framework_agreement_number = faObj ? faObj.agreement_number : null;
     rec.bid_submission_id = bidObj ? Number(bidObj.value) : null;
-    rec.bid_submission_number = bidObj ? bidObj.label.split(' — ')[0].trim() : null;
+    rec.bid_submission_number = bidObj ? bidObj.label.split(' â€” ')[0].trim() : null;
     rec.supplier_id = Number(form.value.supplier_id);
     rec.supplier_name = sup.name;
     rec.currency_id = Number(form.value.currency_id);
@@ -322,7 +360,7 @@ const handleSave = () => {
     isSaved.value = true;
     isDraftState.value = rec.status === 'pending';
     toast.success(`Updated ${rec.guarantee_number}.`);
-    router.push(`/procurement/guarantees/${rec.id}`);
+    router.push('/procurement/guarantees');
     return;
   }
 
@@ -358,7 +396,7 @@ const handleSave = () => {
     framework_agreement_id: faObj ? faObj.id : null,
     framework_agreement_number: faObj ? faObj.agreement_number : null,
     bid_submission_id: bidObj ? Number(bidObj.value) : null,
-    bid_submission_number: bidObj ? bidObj.label.split(' — ')[0].trim() : null,
+    bid_submission_number: bidObj ? bidObj.label.split(' â€” ')[0].trim() : null,
     entity_id: 2,
     supplier_id: Number(form.value.supplier_id),
     supplier_name: sup.name,
@@ -385,7 +423,7 @@ const handleSave = () => {
   isSaved.value = true;
   isDraftState.value = true;
   toast.success(`Registered ${created.guarantee_number} for bank verification.`);
-  router.push(`/procurement/guarantees/${created.id}`);
+  router.push('/procurement/guarantees');
 };
 
 const documentsNote = computed(() => {
@@ -404,10 +442,13 @@ const documentsNote = computed(() => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" :disabled="isLocked" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          :disabled="isLocked"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" :disabled="isLocked" @click="handleSave">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
@@ -595,7 +636,7 @@ const documentsNote = computed(() => {
       v-model="isWarrantyOpen"
       title="Warranty Coverage Window"
       :default-open="false"
-      radius="md"
+      radius="lg"
     >
       <div class="form-grid-3">
         <FormInput
@@ -618,7 +659,7 @@ const documentsNote = computed(() => {
       v-model="isDocumentsOpen"
       title="Supporting Documents"
       :default-open="false"
-      radius="md"
+      radius="lg"
     >
       <template v-if="uploadedFiles.length > 0" #header-right>
         <span class="collapsible-note">{{ documentsNote }}</span>
@@ -627,7 +668,7 @@ const documentsNote = computed(() => {
       <FormFileUpload
         v-model="uploadedFiles"
         title="Upload Scanned Bank Guarantee or Swift Confirmation"
-        helper-text="PDF, PNG, JPG · Attached to this guarantee's core document"
+        helper-text="PDF, PNG, JPG Â· Attached to this guarantee's core document"
         :disabled="isLocked"
         uploaded-by="Abebe Kebede"
       />
@@ -666,7 +707,7 @@ const documentsNote = computed(() => {
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-grid-3 {
@@ -695,7 +736,7 @@ const documentsNote = computed(() => {
 }
 
 .collapsible-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }

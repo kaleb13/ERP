@@ -25,6 +25,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   attendanceDaysStore,
   rawPunchesStore,
@@ -44,6 +45,65 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const attendanceStatusOptions = (['present', 'late', 'early_leave', 'half_day', 'absent', 'on_leave', 'on_duty', 'scheduled'] as AttendanceDayStatus[]).map((st) => ({
+  value: st,
+  label: formatStatusLabel(st),
+  color: getDayStatusBadgeColor(st),
+  requiresReason: st === 'absent' || st === 'early_leave' || st === 'half_day',
+  reasonLabel: `${formatStatusLabel(st)} Reason`,
+  reasonPlaceholder: `Enter note for marking employee as ${formatStatusLabel(st)}...`
+}));
+
+const handleOpenDayStatusTransition = (item: AttendanceDayRecord) => {
+  openStatusModal({
+    entityType: 'Daily Attendance',
+    entityName: `${item.employee_name} (${item.attendance_date})`,
+    current: item.day_status,
+    currentLabel: formatStatusLabel(item.day_status),
+    currentColor: getDayStatusBadgeColor(item.day_status),
+    options: attendanceStatusOptions,
+    onApply: (nextStatus, reason) => {
+      item.day_status = nextStatus as AttendanceDayStatus;
+      toast.success(
+        `${item.employee_name} attendance updated to ${formatStatusLabel(item.day_status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const exceptionStatusOptions = (['open', 'justified', 'regularized', 'rejected'] as const).map((st) => ({
+  value: st,
+  label: formatExceptionState(st),
+  color: getExceptionStateColor(st),
+  requiresReason: st === 'rejected' || st === 'justified',
+  reasonLabel: st === 'rejected' ? 'Rejection Reason' : 'Justification Note',
+  reasonPlaceholder: `Enter reason for marking exception ${formatExceptionState(st)}...`
+}));
+
+const handleOpenExceptionStatusTransition = (ex: AttendanceExceptionRecord) => {
+  openStatusModal({
+    entityType: 'Attendance Exception',
+    entityName: `${ex.employee_name} (${formatExceptionType(ex.exception_type)})`,
+    current: ex.exception_state,
+    currentLabel: formatExceptionState(ex.exception_state),
+    currentColor: getExceptionStateColor(ex.exception_state),
+    options: exceptionStatusOptions,
+    onApply: (nextStatus, reason) => {
+      if (nextStatus === 'open') {
+        ex.exception_state = 'open';
+      } else {
+        resolveAttendanceException(ex.id, nextStatus as 'justified' | 'regularized' | 'rejected', {
+          reviewer_note: reason || `Updated inline to ${formatExceptionState(nextStatus as 'justified' | 'regularized' | 'rejected')}.`
+        });
+      }
+      toast.success(
+        `${ex.employee_name} exception updated to ${formatExceptionState(nextStatus as AttendanceExceptionRecord['exception_state'])}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 // ─── Breadcrumb ───
 const breadcrumbItems = [
@@ -672,21 +732,15 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
       <!-- Row 2: 4 Metric Cards Grid (Dynamic across tabs per Figma 7221:140229, 7221:140393, 7221:140547) -->
       <div class="metrics-grid">
-        <div
+        <MetricCard
           v-for="card in tabMetrics"
           :key="card.id"
-          class="metric-interactive"
-          :class="{ 'metric-active': card.active }"
-          @click="card.onClick"
-        >
-          <MetricCard
-            :label="card.label"
-            :value="card.value"
-            :subtext="card.subtext"
-            size="md"
-            :show-menu="false"
-          />
-        </div>
+          :label="card.label"
+          :value="card.value"
+          :subtext="card.subtext"
+          size="Small"
+          :show-menu="false"
+        />
       </div>
 
       <!-- Row 3: Primary BaseTabs Capsule -->
@@ -768,6 +822,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                 v-model="selectedEntityFilter"
                 label="Facility / Branch"
                 :options="entityOptions"
+                clearable
+                clear-value="all"
               />
             </div>
 
@@ -776,6 +832,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                 v-model="selectedShiftFilter"
                 label="Rostered Shift"
                 :options="shiftFilterOptions"
+                clearable
+                clear-value="all"
               />
             </div>
 
@@ -784,6 +842,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                 v-model="selectedStatusFilter"
                 label="Status"
                 :options="statusFilterOptions"
+                clearable
+                clear-value="all"
               />
             </div>
 
@@ -805,15 +865,19 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             <table class="erp-table">
               <thead>
                 <tr>
-                  <th v-if="isColVisible('employee')" class="th-name">
-                    <div class="name-header-content">
-                      <FormCheckbox
+                  <th class="th-checkbox">
+                    <FormCheckbox
                         :model-value="isCurrentTabAllSelected"
                         :indeterminate="isCurrentTabIndeterminate"
                         size="sm"
                         @change="(val) => handleToggleSelectAll(Boolean(val))"
                         aria-label="Select all rows"
                       />
+                  </th>
+                  <th class="th-row-num">#</th>
+                  <th v-if="isColVisible('employee')" class="th-name">
+                    <div class="name-header-content">
+
                       <span>Name</span>
                     </div>
                   </th>
@@ -828,21 +892,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
               </thead>
               <tbody>
                 <tr
-                  v-for="item in paginatedAttendanceDays"
+                  v-for="(item, _rowIdx) in paginatedAttendanceDays"
                   :key="item.id"
                   :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
                   @click="handleInspectDay(item)"
                 >
                   <!-- Name (Lead Checkbox + 40px Circular Avatar + Name Stack) -->
-                  <td v-if="isColVisible('employee')" class="td-name">
-                    <div class="name-cell-content">
-                      <FormCheckbox
+                  <td class="td-checkbox" @click.stop>
+                    <FormCheckbox
                         :model-value="selectedRowIds.includes(item.id)"
                         size="sm"
-                        @click.stop
                         @change="() => handleToggleRow(item.id)"
                         :aria-label="`Select ${item.employee_name}`"
                       />
+                  </td>
+                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * pageSize) + _rowIdx + 1 }}</td>
+                  <td v-if="isColVisible('employee')" class="td-name">
+                    <div class="name-cell-content">
+
                       <div class="avatar-circular">
                         <img v-if="item.avatar" :src="item.avatar" :alt="item.employee_name" class="avatar-img" />
                         <span v-else class="avatar-initials">{{ item.employee_name.split(' ').map(n => n[0]).join('') }}</span>
@@ -877,10 +944,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                   <!-- Status: BaseBadge pill-color with dot -->
                   <td v-if="isColVisible('status')">
                     <BaseBadge
+                      clickable
                       type="pill-color"
                       :color="getDayStatusBadgeColor(item.day_status)"
                       :dot="item.day_status === 'on_duty'"
                       size="sm"
+                      title="Click to change attendance status"
+                      @click="handleOpenDayStatusTransition(item)"
                     >
                       {{ formatStatusLabel(item.day_status) }}
                     </BaseBadge>
@@ -933,15 +1003,19 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             <table class="erp-table">
               <thead>
                 <tr>
-                  <th v-if="isColVisible('employee')" class="th-name">
-                    <div class="name-header-content">
-                      <FormCheckbox
+                  <th class="th-checkbox">
+                    <FormCheckbox
                         :model-value="isCurrentTabAllSelected"
                         :indeterminate="isCurrentTabIndeterminate"
                         size="sm"
                         @change="(val) => handleToggleSelectAll(Boolean(val))"
                         aria-label="Select all rows"
                       />
+                  </th>
+                  <th class="th-row-num">#</th>
+                  <th v-if="isColVisible('employee')" class="th-name">
+                    <div class="name-header-content">
+
                       <span>Name</span>
                     </div>
                   </th>
@@ -955,21 +1029,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
               </thead>
               <tbody>
                 <tr
-                  v-for="item in paginatedPunches"
+                  v-for="(item, _rowIdx) in paginatedPunches"
                   :key="item.id"
                   :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
                   @click="handleInspectPunch(item)"
                 >
                   <!-- Name (Lead Checkbox + Avatar + Name Stack) -->
-                  <td v-if="isColVisible('employee')" class="td-name">
-                    <div class="name-cell-content">
-                      <FormCheckbox
+                  <td class="td-checkbox" @click.stop>
+                    <FormCheckbox
                         :model-value="selectedRowIds.includes(item.id)"
                         size="sm"
-                        @click.stop
                         @change="() => handleToggleRow(item.id)"
                         :aria-label="`Select ${item.employee_name}`"
                       />
+                  </td>
+                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * pageSize) + _rowIdx + 1 }}</td>
+                  <td v-if="isColVisible('employee')" class="td-name">
+                    <div class="name-cell-content">
+
                       <div class="avatar-circular">
                         <img v-if="item.avatar" :src="item.avatar" :alt="item.employee_name" class="avatar-img" />
                         <span v-else class="avatar-initials">{{ item.employee_name.split(' ').map(n => n[0]).join('') }}</span>
@@ -1044,15 +1121,19 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             <table class="erp-table">
               <thead>
                 <tr>
-                  <th v-if="isColVisible('employee')" class="th-name">
-                    <div class="name-header-content">
-                      <FormCheckbox
+                  <th class="th-checkbox">
+                    <FormCheckbox
                         :model-value="isCurrentTabAllSelected"
                         :indeterminate="isCurrentTabIndeterminate"
                         size="sm"
                         @change="(val) => handleToggleSelectAll(Boolean(val))"
                         aria-label="Select all rows"
                       />
+                  </th>
+                  <th class="th-row-num">#</th>
+                  <th v-if="isColVisible('employee')" class="th-name">
+                    <div class="name-header-content">
+
                       <span>Employee</span>
                     </div>
                   </th>
@@ -1065,21 +1146,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
               </thead>
               <tbody>
                 <tr
-                  v-for="ex in paginatedExceptions"
+                  v-for="(ex, _rowIdx) in paginatedExceptions"
                   :key="ex.id"
                   :class="{ 'row-selected': selectedRowIds.includes(ex.id) }"
                   @click="openRegularizeModal(ex)"
                 >
                   <!-- Employee (Lead Checkbox + Avatar + Name Stack) -->
-                  <td v-if="isColVisible('employee')" class="td-name">
-                    <div class="name-cell-content">
-                      <FormCheckbox
+                  <td class="td-checkbox" @click.stop>
+                    <FormCheckbox
                         :model-value="selectedRowIds.includes(ex.id)"
                         size="sm"
-                        @click.stop
                         @change="() => handleToggleRow(ex.id)"
                         :aria-label="`Select ${ex.employee_name}`"
                       />
+                  </td>
+                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * pageSize) + _rowIdx + 1 }}</td>
+                  <td v-if="isColVisible('employee')" class="td-name">
+                    <div class="name-cell-content">
+
                       <div class="avatar-circular">
                         <img v-if="ex.avatar" :src="ex.avatar" :alt="ex.employee_name" class="avatar-img" />
                         <span v-else class="avatar-initials">{{ ex.employee_name.split(' ').map(n => n[0]).join('') }}</span>
@@ -1115,9 +1199,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
                   <!-- Status -->
                   <td v-if="isColVisible('status')">
                     <BaseBadge
+                      clickable
                       type="pill-color"
                       :color="getExceptionStateColor(ex.exception_state)"
                       size="sm"
+                      title="Click to change exception status"
+                      @click="handleOpenExceptionStatusTransition(ex)"
                     >
                       {{ formatExceptionState(ex.exception_state) }}
                     </BaseBadge>
@@ -1410,7 +1497,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -1456,7 +1543,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .nav-date-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   min-width: 180px;
@@ -1469,21 +1556,6 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-}
-
-.metric-interactive {
-  cursor: pointer;
-  border-radius: 16px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-2px);
-}
-
-.metric-interactive.metric-active {
-  box-shadow: 0 0 0 2px #0B529C;
-  border-radius: 16px;
 }
 
 @media (max-width: 1024px) {
@@ -1531,7 +1603,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .filter-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1539,7 +1611,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .filter-select {
   height: 34px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1551,7 +1623,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .btn-reset-filters {
   margin-top: 18px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
@@ -1575,7 +1647,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
 }
 
@@ -1585,7 +1657,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .erp-table th {
   padding: 12px 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1640,13 +1712,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1686,7 +1758,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .avatar-initials {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1698,13 +1770,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .employee-name-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .employee-meta-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1715,13 +1787,13 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .shift-name-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .shift-time-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1732,24 +1804,24 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .punch-time-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .device-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .variance-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Status Pills (Figma QMT System) */
@@ -1804,7 +1876,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   gap: 4px;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
@@ -1824,7 +1896,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   align-items: center;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -1845,7 +1917,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid #CCE1F8;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1914,7 +1986,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .modal-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1947,7 +2019,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .column-check-item {
   display: flex;
   align-items: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1959,7 +2031,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .column-check-item :deep(.qmt-checkbox-label) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1980,31 +2052,31 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .info-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 4px;
 }
 
 .info-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
 
 .info-justification {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -2022,7 +2094,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .review-box-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 10px;
@@ -2041,7 +2113,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 }
 
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2049,7 +2121,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .modal-input {
   height: 36px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
@@ -2059,7 +2131,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 .modal-textarea {
   width: 100%;
   padding: 8px 10px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
@@ -2072,7 +2144,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 20px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
 }

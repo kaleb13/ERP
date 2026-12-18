@@ -30,6 +30,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   importShipmentsStore,
@@ -48,6 +49,45 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenShipmentStatusTransition = (row: ImportShipmentRecord) => {
+  openStatusModal({
+    entityType: 'Import Shipment',
+    entityName: row.shipment_number,
+    current: row.status,
+    currentLabel: formatImportEnum(row.status),
+    currentColor: shipmentStatusBadgeColor(row.status),
+    options: importShipmentStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: shipmentStatusBadgeColor(opt.value),
+      requiresReason: opt.value === 'closed',
+      reasonLabel: 'Closure Note',
+      reasonPlaceholder: `Enter customs / closure note for ${row.shipment_number}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.status = nextStatus as ImportShipmentRecord['status'];
+      toast.success(
+        `${row.shipment_number} updated to ${formatImportEnum(row.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenShipmentStateTransition = (row: ImportShipmentRecord) => {
+  openStateModal({
+    entityType: 'Import Shipment',
+    entityName: row.shipment_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.shipment_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Import Shipments' }];
 
@@ -509,15 +549,18 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('shipment_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all shipments"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('shipment_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleSort('shipment_number')">
                   <span>Shipment</span>
                   <ArrowUp
@@ -602,7 +645,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
         <tbody>
           <tr v-if="paginatedRecords.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Ship :size="28" class="empty-state-icon" />
                 <p class="empty-state-title">No import shipments match your criteria</p>
@@ -612,20 +655,23 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
           </tr>
 
           <tr
-            v-for="row in paginatedRecords"
+            v-for="(row, _rowIdx) in paginatedRecords"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="router.push(`/procurement/import-shipments/${row.id}`)"
           >
-            <td v-if="isColVisible('shipment_number')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.shipment_number}`"
-                  @click.stop
                   @update:modelValue="() => toggleSelectRow(row.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('shipment_number')" class="td-lead">
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack">
                   <span class="cell-primary-title tabular-nums">{{ row.shipment_number }}</span>
                   <span class="cell-subtext cell-truncate">{{ formatCorridor(row) }}</span>
@@ -655,7 +701,13 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
             </td>
 
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="shipmentStatusBadgeColor(row.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="shipmentStatusBadgeColor(row.status)"
+                size="sm"
+                title="Click to change shipment status"
+                @click="handleOpenShipmentStatusTransition(row)"
+              >
                 {{ formatImportEnum(row.status) }}
               </BaseBadge>
             </td>
@@ -685,7 +737,13 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
             </td>
 
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenShipmentStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -777,7 +835,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -788,7 +846,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -810,7 +868,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -852,23 +910,23 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -941,14 +999,14 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

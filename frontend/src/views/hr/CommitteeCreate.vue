@@ -41,7 +41,7 @@ const activeTab = ref<TabId>('details');
 
 const tabs = computed<TabItem[]>(() => [
   { id: 'details', label: 'Committee Details', icon: Users },
-  { id: 'members', label: `Appointed Members (${members.value.length})`, icon: UserCheck }
+  { id: 'members', label: 'Appointed Members', icon: UserCheck, count: members.value.length }
 ]);
 
 // ─── Options & Catalogs (HR Schema Designer 1.sql lines 462–493) ───
@@ -747,7 +747,7 @@ const handleSaveCommittee = () => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -765,7 +765,7 @@ const handleSaveCommittee = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -810,14 +810,14 @@ const handleSaveCommittee = () => {
 }
 
 .card-section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-section-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -845,7 +845,7 @@ const handleSaveCommittee = () => {
 }
 
 .gc-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -873,7 +873,7 @@ const handleSaveCommittee = () => {
   padding: 0 42px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -888,7 +888,7 @@ const handleSaveCommittee = () => {
   right: 8px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -896,7 +896,7 @@ const handleSaveCommittee = () => {
 }
 
 .gc-hint-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0;
 }
@@ -911,7 +911,7 @@ const handleSaveCommittee = () => {
   display: inline-block;
   padding: 4px 12px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -947,7 +947,7 @@ const handleSaveCommittee = () => {
 
 .child-th {
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -981,7 +981,7 @@ const handleSaveCommittee = () => {
 .child-td-empty {
   padding: 34px 16px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -998,12 +998,12 @@ const handleSaveCommittee = () => {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 .child-row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .child-td {
   padding: 4px 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1020,7 +1020,7 @@ const handleSaveCommittee = () => {
 .child-td-no {
   width: 48px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1070,7 +1070,7 @@ const handleSaveCommittee = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1093,7 +1093,7 @@ const handleSaveCommittee = () => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1159,7 +1159,7 @@ const handleSaveCommittee = () => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1219,7 +1219,7 @@ const handleSaveCommittee = () => {
 
 .row-modal-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1263,14 +1263,14 @@ const handleSaveCommittee = () => {
 }
 
 .modal-form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
 }
 
 .modal-form-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin-top: 4px;
@@ -1300,7 +1300,7 @@ const handleSaveCommittee = () => {
 .modal-form-input {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1316,7 +1316,7 @@ const handleSaveCommittee = () => {
 .modal-form-select {
   height: 38px;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1332,7 +1332,7 @@ const handleSaveCommittee = () => {
 
 .modal-form-textarea {
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1352,24 +1352,28 @@ const handleSaveCommittee = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-delete {
-  background-color: #ef4444;
+  height: var(--qmt-button-sm-height, 32px);
+  background-color: var(--qmt-button-error-bg, #e7000b);
   color: #ffffff;
-  border: none;
+  border: 1px solid var(--qmt-button-error-border, #e7000b);
   border-radius: 8px;
-  padding: 8px 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background-color 0.15s ease;
 }
 .btn-modal-delete:hover {
-  background-color: #dc2626;
+  background-color: var(--qmt-button-error-bg-hover, #c10007);
 }
 
 .row-modal-actions-right {
@@ -1379,15 +1383,15 @@ const handleSaveCommittee = () => {
 }
 
 .btn-modal-ctrl-icon {
-  width: 34px;
-  height: 34px;
+  width: var(--qmt-button-sm-height, 32px);
+  height: var(--qmt-button-sm-height, 32px);
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1401,16 +1405,16 @@ const handleSaveCommittee = () => {
 }
 
 .btn-modal-ctrl-action {
-  height: 34px;
-  padding: 0 12px;
+  height: var(--qmt-button-sm-height, 32px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
-  font-weight: 500;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;

@@ -31,6 +31,7 @@ import {
   Strikethrough, Code, Table as TableIcon, Link2,
   Image as ImageIcon, Undo2, Redo2
 } from 'lucide-vue-next';;
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: string;
@@ -65,7 +66,15 @@ const emit = defineEmits<{
   (e: 'blur'): void;
 }>();
 
+const wrapperRef = ref<HTMLDivElement | null>(null);
 const editorRef = ref<HTMLDivElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'richtext',
+  getLabel: () => props.label || 'description',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', val ?? ''),
+  getElement: () => wrapperRef.value
+});
 const isFocused = ref(false);
 
 // Dropdown states
@@ -192,6 +201,7 @@ const handleInput = () => {
 
   emit('update:modelValue', html);
   emit('change', html);
+  notifyUserEdit(html);
 };
 
 const handleFocus = () => {
@@ -227,7 +237,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="qmt-rich-text-wrapper" :class="{ 'is-disabled': disabled, 'has-error': !!error }">
+  <div ref="wrapperRef" class="qmt-rich-text-wrapper" :class="{ 'is-disabled': disabled, 'has-error': !!error }">
     <!-- Component Label -->
     <label v-if="label" class="qmt-rich-text-label">
       {{ label }}
@@ -770,10 +780,10 @@ onMounted(() => {
 }
 
 .qmt-rich-text-content {
-  padding: 16px 20px;
+  padding: 14px 18px;
   outline: none;
-  font-size: 14px;
-  line-height: 24px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 22px;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   overflow-y: auto;
@@ -803,9 +813,9 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-full, 9999px);
-  padding: 4px 14px;
-  font-size: 12px;
-  line-height: 18px;
+  padding: 3px 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-secondary, #404040);
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.03);
 }
@@ -823,13 +833,13 @@ onMounted(() => {
 }
 
 .qmt-field-error-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-icon-error, #e7000b);
   margin-top: 4px;
 }
 
 .qmt-field-help-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -9,11 +8,13 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   supplierInvoicesStore,
@@ -230,6 +231,19 @@ function buildInitialForm() {
 
 const form = ref(buildInitialForm());
 const errors = ref<Record<string, string>>({});
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
 
 watch(
   form,
@@ -500,7 +514,7 @@ function handleSave() {
     procurement_contract_id: form.value.procurement_contract_id
       ? Number(form.value.procurement_contract_id)
       : null,
-    procurement_contract_number: contractOpt?.label.split(' — ')[0] || null,
+    procurement_contract_number: contractOpt?.label.split(' â€” ')[0] || null,
     duplicate_of_id: suspectedDuplicate.value?.id ?? null,
     duplicate_of_number: suspectedDuplicate.value?.supplier_invoice_number ?? null,
     entity_id: 2,
@@ -535,7 +549,7 @@ function handleSave() {
   }
 
   isSaved.value = true;
-  router.push(`/procurement/invoices/${payload.id}`);
+  router.push('/procurement/invoices');
 }
 </script>
 
@@ -549,10 +563,12 @@ function handleSave() {
         </template>
       </AppBreadcrumb>
       <div class="top-bar-actions">
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="sm" @click="handleClearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="handleClearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
@@ -707,7 +723,7 @@ function handleSave() {
         />
       </div>
 
-      <BaseCollapsible title="Contract, Additional Charges & Supporting Files" :default-open="false" radius="md">
+      <BaseCollapsible title="Contract, Additional Charges & Supporting Files" :default-open="false" radius="lg">
         <div class="collapsible-inner-stack">
           <div class="form-grid-3">
             <FormSelect
@@ -726,14 +742,14 @@ function handleSave() {
           <FormFileUpload
             v-model="form.document_files"
             title="Upload Scanned Fiscal Invoice & Attachments"
-            helper-text="PDF, PNG, JPG · Attached to this supplier invoice reference"
+            helper-text="PDF, PNG, JPG Â· Attached to this supplier invoice reference"
             accept=".pdf,.png,.jpg,.jpeg"
             uploaded-by="Abebe Kebede"
           />
         </div>
       </BaseCollapsible>
 
-      <BaseCollapsible title="Invoice Remarks & Verification Notes" :default-open="false" radius="md">
+      <BaseCollapsible title="Invoice Remarks & Verification Notes" :default-open="false" radius="lg">
         <FormRichText v-model="form.notes" placeholder="" :max-length="5000" />
       </BaseCollapsible>
     </div>
@@ -914,14 +930,14 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -937,13 +953,13 @@ function handleSave() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -968,7 +984,7 @@ function handleSave() {
   display: inline-flex;
   align-items: center;
   padding: 0 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -986,13 +1002,13 @@ function handleSave() {
 }
 
 .total-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .total-val {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1002,7 +1018,7 @@ function handleSave() {
 }
 
 .total-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

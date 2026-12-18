@@ -18,6 +18,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -62,6 +63,50 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenMonthlyStatusTransition = (row: PerformanceMonthlyResultRecord) => {
+  const meta = getMonthlyConfirmationMeta(row);
+  const emp = getEmployeeRefById(row.employee_id)?.name || `Result #${row.id}`;
+  openStatusModal({
+    entityType: 'Monthly Result Confirmation',
+    entityName: `${emp} (${row.month_start})`,
+    current: meta.status,
+    currentLabel: meta.label,
+    currentColor: meta.color,
+    options: [
+      { value: 'draft', label: 'Draft', color: 'warning', requiresReason: true, reasonLabel: 'Revert Reason', reasonPlaceholder: 'Explain why this monthly confirmation is reverted to Draft...' },
+      { value: 'confirmed', label: 'Confirmed', color: 'success' }
+    ],
+    onApply: (nextStatus, reason) => {
+      if (nextStatus === 'confirmed') {
+        row.approved_at = todayIso();
+        row.approved_by_employee_id = 1;
+      } else {
+        row.approved_at = null;
+        row.approved_by_employee_id = null;
+      }
+      toast.success(
+        `Monthly result for ${emp} updated to ${nextStatus === 'confirmed' ? 'Confirmed' : 'Draft'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenMonthlyStateTransition = (row: PerformanceMonthlyResultRecord) => {
+  const emp = getEmployeeRefById(row.employee_id)?.name || `Result #${row.id}`;
+  openStateModal({
+    entityType: 'Monthly Result',
+    entityName: `${emp} (${row.month_start})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Monthly result record is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Monthly Results' }];
 
@@ -724,15 +769,17 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('employee')" class="th-lead sortable-th" @click="toggleColumnSort('employee')">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                     size="sm"
                     :modelValue="allVisibleSelected"
                     @update:modelValue="toggleSelectAllVisible"
                   />
-                </span>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('employee')" class="th-lead sortable-th" @click="toggleColumnSort('employee')">
+              <div class="lead-cell-wrap">
+                
                 <span class="th-sort-btn">
                   <span>Employee</span>
                   <ArrowUp v-if="sortKey === 'employee' && sortOrder === 'asc'" :size="16" class="sort-icon" />
@@ -773,20 +820,22 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
         </thead>
         <tbody>
           <tr
-            v-for="row in paginatedResults"
+            v-for="(row, _rowIdx) in paginatedResults"
             :key="row.id"
             class="clickable-row"
             @click="openDrawer(row)"
           >
-            <td v-if="isColVisible('employee')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(c) => toggleRowSelection(row.id, c)"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('employee')" class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <BaseAvatar
                   :src="getEmployeeRefById(row.employee_id)?.avatar"
                   :name="getEmployeeRefById(row.employee_id)?.name || 'Employee'"
@@ -822,7 +871,13 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
               <span>{{ getMonthlyConfirmationMeta(row).confirmedByText }}</span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getMonthlyConfirmationMeta(row).color" size="sm">
+              <BaseBadge
+                clickable
+                :color="getMonthlyConfirmationMeta(row).color"
+                size="sm"
+                title="Click to change confirmation status"
+                @click="handleOpenMonthlyStatusTransition(row)"
+              >
                 {{ getMonthlyConfirmationMeta(row).label }}
               </BaseBadge>
             </td>
@@ -842,7 +897,13 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenMonthlyStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -863,7 +924,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
           </tr>
 
           <tr v-if="paginatedResults.length === 0">
-            <td :colspan="columns.filter((c) => c.visible).length" class="empty-table-cell">
+            <td :colspan="columns.filter((c) => c.visible).length + 2" class="empty-table-cell">
               No monthly results match the active search or filters.
             </td>
           </tr>
@@ -1197,7 +1258,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1236,7 +1297,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1285,7 +1346,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1332,7 +1393,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 }
 
 .summary-box-val {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1365,14 +1426,14 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-count-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1394,13 +1455,13 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
@@ -1408,7 +1469,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
 
 .kv-paragraph {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }

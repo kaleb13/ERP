@@ -5,6 +5,7 @@ import {
   Monitor, FileText, ShieldCheck, Briefcase
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import CalendarSidebar from '../../components/CalendarSidebar.vue';
 import FormSelect from '../../components/FormSelect.vue';
 
@@ -18,7 +19,7 @@ const breadcrumbItems = [
 type CalendarViewMode = 'week' | 'month' | 'list';
 const currentView = ref<CalendarViewMode>('month');
 
-const viewModes: { id: CalendarViewMode; label: string }[] = [
+const viewModes: BaseTabItem<CalendarViewMode>[] = [
   { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
   { id: 'list', label: 'List' }
@@ -612,19 +613,8 @@ const selectDate = (d: Date) => {
             </button>
           </div>
 
-          <!-- View Mode Capsule Tabs (Figma 6328:119475: 195x40 Week | Month | List) -->
-          <div class="view-capsule-switcher">
-            <button
-              v-for="mode in viewModes"
-              :key="mode.id"
-              type="button"
-              class="capsule-tab-item"
-              :class="{ 'capsule-tab-item--active': currentView === mode.id }"
-              @click="currentView = mode.id"
-            >
-              {{ mode.label }}
-            </button>
-          </div>
+          <!-- View Mode Primary Capsule Tabs (BaseTabs Standard) -->
+          <BaseTabs v-model="currentView" :tabs="viewModes" />
         </div>
       </div>
 
@@ -881,8 +871,8 @@ const selectDate = (d: Date) => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: var(--alias-spacing-3xl, 24px);
+  margin-bottom: var(--alias-spacing-3xl, 24px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -896,7 +886,7 @@ const selectDate = (d: Date) => {
 }
 
 .company-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
@@ -904,7 +894,7 @@ const selectDate = (d: Date) => {
 }
 
 .company-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0 0 6px 0;
@@ -912,7 +902,7 @@ const selectDate = (d: Date) => {
 }
 
 .company-today-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 18px;
@@ -933,7 +923,7 @@ const selectDate = (d: Date) => {
   flex-direction: column;
   width: 343px;
   border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  padding-left: 24px;
+  padding-left: var(--alias-spacing-3xl, 24px);
   box-sizing: border-box;
   justify-content: center;
 }
@@ -943,7 +933,7 @@ const selectDate = (d: Date) => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 16px;
-  padding: 24px 32px 32px 32px;
+  padding: var(--alias-spacing-3xl, 24px);
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
 }
 
@@ -952,7 +942,7 @@ const selectDate = (d: Date) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: var(--alias-spacing-3xl, 24px);
   height: 40px;
 }
 
@@ -963,7 +953,7 @@ const selectDate = (d: Date) => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -986,7 +976,9 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 747px;
+  flex: 1;
+  max-width: 747px;
+  margin-left: 16px;
 }
 
 .month-nav-group {
@@ -1016,43 +1008,10 @@ const selectDate = (d: Date) => {
 }
 
 .nav-month-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 30px;
-}
-
-/* ─── View Mode Capsule Tabs (Figma 6328:119475: 195x40) ─── */
-.view-capsule-switcher {
-  display: inline-flex;
-  background: var(--alias-color-background-hover, #f5f5f5);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 9999px;
-  padding: 4px;
-  gap: 4px;
-}
-
-.capsule-tab-item {
-  border: none;
-  background: transparent;
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 6px 14px;
-  border-radius: 9999px;
-  cursor: pointer;
-  line-height: 20px;
-  transition: all 0.15s ease;
-}
-
-.capsule-tab-item:hover {
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.capsule-tab-item--active {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  box-shadow: 0px 1px 1px rgba(10, 13, 18, 0.05);
 }
 
 /* ════════════════════════════════════════════
@@ -1152,7 +1111,7 @@ const selectDate = (d: Date) => {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   cursor: pointer;
@@ -1209,7 +1168,7 @@ const selectDate = (d: Date) => {
 
 .week-time-label-cell {
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
@@ -1247,7 +1206,7 @@ const selectDate = (d: Date) => {
 /* Event Banners inside Week Grid Slots */
 .week-event-banner {
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   cursor: pointer;
@@ -1315,7 +1274,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1375,13 +1334,13 @@ const selectDate = (d: Date) => {
 }
 
 .day-label-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 .day-hours-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   font-weight: 500;
 }
@@ -1392,7 +1351,7 @@ const selectDate = (d: Date) => {
   border-radius: 50%;
   background: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1405,7 +1364,7 @@ const selectDate = (d: Date) => {
   border-radius: 50%;
   border: 2px solid var(--alias-color-background-brand-blue, #0b529c);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1424,7 +1383,7 @@ const selectDate = (d: Date) => {
 .event-pill {
   padding: 3px 6px;
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -1489,21 +1448,21 @@ const selectDate = (d: Date) => {
 }
 
 .list-header-day-num {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 24px;
 }
 
 .list-header-day-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
 }
 
 .list-header-day-type {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin-left: 8px;
 }
@@ -1568,7 +1527,7 @@ const selectDate = (d: Date) => {
 }
 
 .list-event-title-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 18px;
@@ -1578,7 +1537,7 @@ const selectDate = (d: Date) => {
   padding: 48px 24px;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* ════════════════════════════════════════════
@@ -1603,7 +1562,7 @@ const selectDate = (d: Date) => {
 }
 
 .popover-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1617,7 +1576,7 @@ const selectDate = (d: Date) => {
   color: var(--alias-color-text-brand-primary, #0b529c);
   border-radius: 9999px;
   padding: 3px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1625,7 +1584,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 8px;
 }
@@ -1634,7 +1593,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
   background: var(--alias-color-background-success-surface, #ecfdf5);
   padding: 6px 10px;
@@ -1646,7 +1605,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin-bottom: 6px;
@@ -1656,7 +1615,7 @@ const selectDate = (d: Date) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 4px;
 }

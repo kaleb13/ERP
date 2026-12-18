@@ -10,12 +10,14 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormFileUpload from '../../components/FormFileUpload.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   computeDaysVariance,
@@ -99,7 +101,7 @@ interface ReceiptFormLine {
 }
 
 const form = reactive({
-  entity_name: 'Haleta Hospitality Group — Main Hotel',
+  entity_name: 'Haleta Hospitality Group â€” Main Hotel',
   delivery_notice_id: '',
   purchase_order_id: '',
   location_id: '',
@@ -170,7 +172,7 @@ const createTabs = computed<BaseTabItem<'details' | 'lines'>[]>(() => [
   { id: 'lines', label: 'Receipt Lines', icon: List, count: linesList.value.length }
 ]);
 
-// ─── Linked Options & Live Tolerance Engine ───────────────────────────────────
+// â”€â”€â”€ Linked Options & Live Tolerance Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const isDeliveryNoticeSelected = computed(() => Boolean(form.delivery_notice_id));
 
 const selectedNotice = computed(() =>
@@ -218,7 +220,7 @@ const deliveryScheduleOptions = computed(() => {
     { value: '', label: 'None (Unscheduled)' },
     ...schedules.map((ds) => ({
       value: String(ds.id),
-      label: `Instalment #${ds.instalment_number} — ${ds.scheduled_date}`
+      label: `Instalment #${ds.instalment_number} â€” ${ds.scheduled_date}`
     }))
   ];
 });
@@ -229,7 +231,7 @@ const computedDaysVariance = computed(() =>
 
 const daysVarianceDisplay = computed(() => {
   const d = computedDaysVariance.value;
-  if (!selectedPO.value?.expected_delivery_date) return '—';
+  if (!selectedPO.value?.expected_delivery_date) return 'â€”';
   if (d === 0) return '0 days (On time)';
   return d > 0 ? `+${d} day(s) late` : `${Math.abs(d)} day(s) early`;
 });
@@ -255,8 +257,8 @@ const hasBlockedTolerance = computed(() =>
   outOfToleranceLines.value.some((l) => evaluateDraftLine(l).isBlocked)
 );
 
-// ─── Bi-Directional Hydration (Delivery Notice <-> PO) ────────────────────────
-let isHydrating = false;
+// â”€â”€â”€ Bi-Directional Hydration (Delivery Notice <-> PO) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const isHydrating = ref(false);
 
 const buildLinesFromPO = (poId: number) => {
   const po = getPurchaseOrderById(poId);
@@ -320,7 +322,7 @@ const hydrateFromPO = (poIdStr: string) => {
 const hydrateFromDeliveryNotice = (noticeIdStr: string, silent = false) => {
   const notice = getDeliveryNoticeById(noticeIdStr);
   if (!notice) return;
-  isHydrating = true;
+  isHydrating.value = true;
   try {
     const po = getPurchaseOrderById(notice.purchase_order_id);
     const poShipment = po?.origin === 'foreign' ? findImportShipmentForPo(po.id) : null;
@@ -392,12 +394,12 @@ const hydrateFromDeliveryNotice = (noticeIdStr: string, silent = false) => {
       toast.info(`Loaded ${notice.notice_number} logistics and ${noticeLines.length} line(s).`);
     }
   } finally {
-    isHydrating = false;
+    isHydrating.value = false;
   }
 };
 
 const clearDeliveryNoticeSelection = () => {
-  isHydrating = true;
+  isHydrating.value = true;
   try {
     form.supplier_delivery_note = '';
     form.supplier_delivery_date = '';
@@ -414,13 +416,13 @@ const clearDeliveryNoticeSelection = () => {
       linesList.value = [makeEmptyLineRow()];
     }
   } finally {
-    isHydrating = false;
+    isHydrating.value = false;
   }
 };
 
 // Initial Hydration (Edit Mode or Deep-Link Query)
 if (existingReceipt.value) {
-  isHydrating = true;
+  isHydrating.value = true;
   const r = existingReceipt.value;
   const linkedDn = r.delivery_notice_id ? getDeliveryNoticeById(r.delivery_notice_id) : null;
   const po = getPurchaseOrderById(r.purchase_order_id);
@@ -483,20 +485,20 @@ if (existingReceipt.value) {
       };
     });
   }
-  isHydrating = false;
+  isHydrating.value = false;
 } else if (route.query.deliveryNoticeId || route.query.noticeId) {
   hydrateFromDeliveryNotice(String(route.query.deliveryNoticeId || route.query.noticeId), true);
 } else if (route.query.poId) {
-  isHydrating = true;
+  isHydrating.value = true;
   form.purchase_order_id = String(route.query.poId);
   hydrateFromPO(String(route.query.poId));
-  isHydrating = false;
+  isHydrating.value = false;
 }
 
 watch(
   () => form.delivery_notice_id,
   (val, prev) => {
-    if (isHydrating || val === prev) return;
+    if (isHydrating.value || val === prev) return;
     if (!val) {
       clearDeliveryNoticeSelection();
       return;
@@ -508,7 +510,7 @@ watch(
 watch(
   () => form.purchase_order_id,
   (val, prev) => {
-    if (isHydrating || val === prev) return;
+    if (isHydrating.value || val === prev) return;
     if (form.delivery_notice_id) {
       const linked = getDeliveryNoticeById(form.delivery_notice_id);
       if (linked && String(linked.purchase_order_id) === val) return;
@@ -559,10 +561,31 @@ watch(
 );
 
 watch([form, linesList, uploadedFiles], () => {
-  if (!isHydrating) isSaved.value = false;
+  if (!isHydrating.value) isSaved.value = false;
 }, { deep: true });
 
-// ─── 5 Scanning Columns in DynamicSubTable (+ #expand-modal for Secondary Fields) ───
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    linesList: linesList.value,
+    uploadedFiles: uploadedFiles.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    linesList.value = snap.linesList;
+    uploadedFiles.value = snap.uploadedFiles;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
+// â”€â”€â”€ 5 Scanning Columns in DynamicSubTable (+ #expand-modal for Secondary Fields) â”€â”€â”€
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'purchase_order_line_id',
@@ -613,7 +636,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
-// ─── Top Bar Actions, Validation & Save ───────────────────────────────────────
+// â”€â”€â”€ Top Bar Actions, Validation & Save â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const topMenuItems = computed<DropdownMenuItem[]>(() => [
   {
     key: 'save-draft',
@@ -626,7 +649,7 @@ const topMenuItems = computed<DropdownMenuItem[]>(() => [
 
 const handleClearForm = () => {
   if (isLockedReceipt.value) return;
-  isHydrating = true;
+  isHydrating.value = true;
   form.delivery_notice_id = '';
   form.purchase_order_id = '';
   form.location_id = '';
@@ -644,7 +667,7 @@ const handleClearForm = () => {
   linesList.value = [makeEmptyLineRow()];
   uploadedFiles.value = [];
   isSaved.value = false;
-  isHydrating = false;
+  isHydrating.value = false;
   toast.info('Goods receipt form cleared.');
 };
 
@@ -866,7 +889,7 @@ const handleSave = (requestedStatus: 'draft' | 'received') => {
     isDraftState.value = finalStatus === 'draft';
     isSaved.value = true;
     toast.success(`Updated ${r.receipt_number}.`);
-    router.push(`/procurement/receipts/${r.id}`);
+    router.push('/procurement/receipts');
     return;
   }
 
@@ -934,7 +957,7 @@ const handleSave = (requestedStatus: 'draft' | 'received') => {
       ? `Saved ${receiptNumber} as Draft.`
       : `Created Goods Receipt ${receiptNumber}.`
   );
-  router.push(`/procurement/receipts/${created.id}`);
+  router.push('/procurement/receipts');
 };
 
 const getExpandedStockQty = (row: ReceiptFormLine): string => {
@@ -967,14 +990,13 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton
-          variant="secondary-gray"
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
           :disabled="isLockedReceipt"
-          @click="handleClearForm"
-        >
-          Clear Form
-        </AppButton>
+          @clear="handleClearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton
           variant="primary"
@@ -1147,7 +1169,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         v-else-if="form.tolerance_exception_note"
         title="Tolerance Exception Note"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.tolerance_exception_note"
@@ -1164,7 +1186,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         v-model="docsOpen"
         title="Supporting Documents"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <template v-if="uploadedFiles.length > 0" #header-right>
           <span class="collapsible-note">
@@ -1182,7 +1204,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         v-model="notesOpen"
         title="Receiver Notes"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.notes"
@@ -1387,7 +1409,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1410,14 +1432,14 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1433,13 +1455,13 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1451,7 +1473,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 }
 
 .collapsible-note {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

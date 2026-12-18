@@ -29,7 +29,7 @@ const breadcrumbItems = [
 // ─── Document State ───
 const { toast } = useToast();
 const isSaved = ref(false);
-const isRequirementsOpen = ref(true);
+const isRequirementsOpen = ref(false);
 
 // ─── Active Tab (BaseTabs Capsule Standard) ───
 type TabId = 'position' | 'requirements';
@@ -1071,7 +1071,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .bc-home-icon {
@@ -1121,7 +1121,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1140,7 +1140,7 @@ onMounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1183,7 +1183,7 @@ onMounted(() => {
 }
 
 .section-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1202,13 +1202,13 @@ onMounted(() => {
 }
 
 .field-helper-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 6px 0 0 0;
 }
 
 .gc-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1234,7 +1234,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   padding: 4px 8px;
@@ -1268,7 +1268,7 @@ onMounted(() => {
   border: none;
   border-radius: 4px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
 }
 
@@ -1291,7 +1291,7 @@ onMounted(() => {
   border: none;
   outline: none;
   padding: 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   box-sizing: border-box;
   font-family: inherit;
@@ -1308,12 +1308,12 @@ onMounted(() => {
 }
 
 .char-count-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .editor-resize-handle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #cbd5e1;
   cursor: se-resize;
   user-select: none;
@@ -1335,7 +1335,7 @@ onMounted(() => {
 }
 
 .accordion-title-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1343,7 +1343,7 @@ onMounted(() => {
 .badge-count {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -1352,7 +1352,7 @@ onMounted(() => {
 .badge-weight {
   background: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -1384,7 +1384,7 @@ onMounted(() => {
 .child-th {
   height: 34px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1415,12 +1415,12 @@ onMounted(() => {
 }
 
 .child-row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .child-td {
   padding: 6px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1433,7 +1433,7 @@ onMounted(() => {
   padding: 0 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -1487,7 +1487,7 @@ onMounted(() => {
   text-align: center;
   padding: 24px 0;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .add-row-action-bar {
@@ -1504,7 +1504,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1548,7 +1548,7 @@ onMounted(() => {
 
 .row-modal-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1581,7 +1581,7 @@ onMounted(() => {
 }
 
 .modal-field-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1594,24 +1594,28 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .btn-modal-delete {
-  background-color: #ef4444;
+  height: var(--qmt-button-sm-height, 32px);
+  background-color: var(--qmt-button-error-bg, #e7000b);
   color: #ffffff;
-  border: none;
+  border: 1px solid var(--qmt-button-error-border, #e7000b);
   border-radius: 8px;
-  padding: 8px 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background-color 0.15s ease;
 }
 .btn-modal-delete:hover {
-  background-color: #dc2626;
+  background-color: var(--qmt-button-error-bg-hover, #c10007);
 }
 
 .row-modal-actions-right {
@@ -1621,15 +1625,15 @@ onMounted(() => {
 }
 
 .btn-modal-ctrl-icon {
-  width: 34px;
-  height: 34px;
+  width: var(--qmt-button-sm-height, 32px);
+  height: var(--qmt-button-sm-height, 32px);
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1643,16 +1647,16 @@ onMounted(() => {
 }
 
 .btn-modal-ctrl-action {
-  height: 34px;
-  padding: 0 12px;
+  height: var(--qmt-button-sm-height, 32px);
+  padding: 0 var(--qmt-button-sm-padding-x, 12px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
-  font-weight: 500;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1664,7 +1668,7 @@ onMounted(() => {
 }
 
 .field-helper-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 3px;
 }

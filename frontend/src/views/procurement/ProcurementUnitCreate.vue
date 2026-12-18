@@ -1,6 +1,6 @@
 <!--
-  ══════════════════════════════════════════════════════════════════════════════
-  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
   1. SCHEMA RELATIONAL INTEGRITY: ProcurementUnit is an aggregate root with 1:N
      ProcurementUnitMember lines. Both are unified here via <BaseTabs />:
      - Tab 1: Master Parameters (ProcurementUnit)
@@ -9,22 +9,24 @@
      provide 24px padding (padding: 24px).
   3. CONTROLS: All boolean flags must use <FormCheckbox /> with Title + Description.
   4. TOP BAR: Breadcrumb sits directly on canvas; Save button has ZERO icons.
-  ══════════════════════════════════════════════════════════════════════════════
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, Users, Building2
+  Users, Building2
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   procurementUnitsStore,
@@ -50,7 +52,9 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(false);
+const isHydrating = ref(false);
 const fieldErrors = ref<{
   name?: string;
   mode?: string;
@@ -59,7 +63,7 @@ const fieldErrors = ref<{
   status?: string;
 }>({});
 
-// ─── Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) ───
+// â”€â”€â”€ Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) â”€â”€â”€
 type TabId = 'details' | 'members';
 const activeTab = ref<TabId>('details');
 
@@ -91,7 +95,7 @@ const newMemberFactory = () => {
   };
 };
 
-// ─── Unit Members Sub-Table List (ProcurementUnitMember [LINE]) ───
+// â”€â”€â”€ Unit Members Sub-Table List (ProcurementUnitMember [LINE]) â”€â”€â”€
 // Rule: Dynamic tables must never start with an empty state; initialize with at least 1 default row
 const membersList = ref<Array<{
   id: number;
@@ -102,8 +106,8 @@ const membersList = ref<Array<{
   valid_to: string;
 }>>([newMemberFactory()]);
 
-// ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
-// Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (↗)
+// â”€â”€â”€ Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns â”€â”€â”€
+// Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (â†—)
 const memberTableColumns: DynamicTableColumn[] = [
   {
     key: 'member_employee_id',
@@ -133,16 +137,33 @@ const memberTableColumns: DynamicTableColumn[] = [
   }
 ];
 
-// ─── Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) ───
+// â”€â”€â”€ Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) â”€â”€â”€
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Procurement Units', to: '/procurement/units' },
   { label: editingId.value ? 'Edit Procurement Unit' : 'Create Procurement Unit' }
 ]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    membersList: membersList.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    membersList.value = snap.membersList;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   form,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
     if (form.value.name.trim()) fieldErrors.value.name = undefined;
     if (form.value.mode) fieldErrors.value.mode = undefined;
     if (form.value.entity_id) fieldErrors.value.entity_id = undefined;
@@ -162,7 +183,7 @@ watch(
 watch(
   membersList,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
   },
   { deep: true }
 );
@@ -171,6 +192,7 @@ onMounted(() => {
   if (editingId.value) {
     const existing = procurementUnitsStore.value.find((u) => u.id === editingId.value);
     if (existing) {
+      isHydrating.value = true;
       form.value = {
         name: existing.name,
         mode: existing.mode,
@@ -197,6 +219,10 @@ onMounted(() => {
       }));
 
       isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
     }
     return;
   }
@@ -390,7 +416,7 @@ const handleSave = () => {
 <template>
   <div class="unit-create-page">
     
-    <!-- ═══ TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) ═══ -->
+    <!-- â•â•â• TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) â•â•â• -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -399,10 +425,12 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <!-- Rule 27: Save button MUST have zero icons -->
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
@@ -410,7 +438,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- ═══ TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) ═══ -->
+    <!-- â•â•â• TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) â•â•â• -->
     <div class="tabs-header-wrap">
       <BaseTabs
         v-model="activeTab"
@@ -418,9 +446,9 @@ const handleSave = () => {
       />
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 1: MASTER UNIT DETAILS                                     -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'details'" class="tab-pane">
       <div class="clean-card form-card-body">
         
@@ -501,9 +529,9 @@ const handleSave = () => {
 
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 2: UNIT MEMBERS & ROLES SUB-TABLE (ProcurementUnitMember)  -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'members'" class="tab-pane">
       <div class="clean-card subtable-card">
         <div class="subtable-card-header">
@@ -593,7 +621,7 @@ const handleSave = () => {
   box-sizing: border-box;
 }
 
-/* ─── Top Bar ─── */
+/* â”€â”€â”€ Top Bar â”€â”€â”€ */
 .create-top-bar {
   display: flex;
   justify-content: space-between;
@@ -609,7 +637,7 @@ const handleSave = () => {
   gap: 12px;
 }
 
-/* ─── Tabs Header ─── */
+/* â”€â”€â”€ Tabs Header â”€â”€â”€ */
 .tabs-header-wrap {
   display: flex;
   align-items: center;
@@ -622,11 +650,11 @@ const handleSave = () => {
   width: 100%;
 }
 
-/* ─── Master Form Card ─── */
+/* â”€â”€â”€ Master Form Card â”€â”€â”€ */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
 }
@@ -658,7 +686,7 @@ const handleSave = () => {
   padding-top: 4px;
 }
 
-/* ─── Sub-Table Section Card ─── */
+/* â”€â”€â”€ Sub-Table Section Card â”€â”€â”€ */
 .subtable-card {
   padding: 24px;
   display: flex;
@@ -673,7 +701,7 @@ const handleSave = () => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
@@ -681,7 +709,7 @@ const handleSave = () => {
 }
 
 .section-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
   line-height: 18px;
@@ -691,7 +719,7 @@ const handleSave = () => {
   width: 100%;
 }
 
-/* ─── Expand Row Modal Inside DynamicSubTable ─── */
+/* â”€â”€â”€ Expand Row Modal Inside DynamicSubTable â”€â”€â”€ */
 .expand-modal-form {
   display: flex;
   flex-direction: column;
@@ -716,13 +744,13 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;

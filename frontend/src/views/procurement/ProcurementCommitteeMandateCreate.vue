@@ -1,6 +1,6 @@
 <!--
-  ══════════════════════════════════════════════════════════════════════════════
-  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
   1. DESCRIPTION INVARIANT: NEVER place descriptions/notes as a textarea in the master card.
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
@@ -9,18 +9,20 @@
      Save button has ZERO icons.
   4. ZERO SECTION TITLES inside the master form card.
   5. SELECTORS: All placeholder text strictly follows "Select [core noun]".
-  ══════════════════════════════════════════════════════════════════════════════
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   committeeMandatesStore,
@@ -43,8 +45,10 @@ const editingId = computed(() => {
   if (route.query.editId) return Number(route.query.editId);
   return null;
 });
+const isEditMode = computed(() => editingId.value !== null);
 
 const isSaved = ref(false);
+const isHydrating = ref(false);
 const isNotesOpen = ref(false);
 
 const fieldErrors = ref<{
@@ -98,10 +102,23 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: editingId.value ? 'Edit Committee Mandate' : 'Create Committee Mandate' }
 ]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   form,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
     if (form.value.committee_id) fieldErrors.value.committee_id = undefined;
     if (form.value.purpose) fieldErrors.value.purpose = undefined;
     if (form.value.quorum >= 1) fieldErrors.value.quorum = undefined;
@@ -119,6 +136,7 @@ onMounted(() => {
   if (editingId.value) {
     const existing = committeeMandatesStore.value.find((m) => m.id === editingId.value);
     if (existing) {
+      isHydrating.value = true;
       form.value = {
         committee_id: String(existing.committee_id),
         purpose: existing.purpose,
@@ -140,6 +158,10 @@ onMounted(() => {
         isNotesOpen.value = true;
       }
       isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
     }
     return;
   }
@@ -307,7 +329,7 @@ const handleSave = () => {
 
 <template>
   <div class="mandate-create-page">
-    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) ═══ -->
+    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) â•â•â• -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -316,17 +338,19 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
     </div>
 
-    <!-- ═══ MASTER CONFIGURATION CARD (Zero Section Titles) ═══ -->
+    <!-- â•â•â• MASTER CONFIGURATION CARD (Zero Section Titles) â•â•â• -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Owning Entity, Core Committee, Procurement Purpose -->
       <div class="form-grid-3">
@@ -424,7 +448,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- ═══ DEDICATED COLLAPSIBLE CARD: MANDATE GUIDELINES ═══ -->
+    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: MANDATE GUIDELINES â•â•â• -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"
@@ -475,7 +499,7 @@ const handleSave = () => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-card-body {
@@ -513,7 +537,7 @@ const handleSave = () => {
   padding: 16px 24px;
   cursor: pointer;
   user-select: none;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -530,7 +554,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

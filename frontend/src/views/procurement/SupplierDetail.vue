@@ -37,7 +37,6 @@ import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import StarRating from '../../components/StarRating.vue';
 import { BarChart, LineChart } from '../../components/charts';
-import SupplierRatingModal from './SupplierRatingModal.vue';
 import ImprovementActionCreateDrawer from './ImprovementActionCreateDrawer.vue';
 import {
   suppliersStore,
@@ -49,18 +48,20 @@ import {
   getEligibilityBadgeColor,
   getEligibilityLabel,
   getRiskBadgeColor,
-  getRiskLabel,
-  getGradeBadgeColor,
-  getGradeLabel
+  getRiskLabel
 } from './supplierData';
 import {
   supplierScorecardsStore,
   supplierImprovementActionsStore,
   supplierKpiGroupsStore,
+  type ImprovementActionStatus,
   type SupplierImprovementActionRecord,
   getSupplierAssignedKpiGroup,
   getKpiGroupLines,
-  setSupplierKpiGroup
+  setSupplierKpiGroup,
+  getDerivedSupplierRating,
+  getImprovementStatusLabel,
+  getImprovementStatusColor
 } from './supplierPerformanceData';
 
 const route = useRoute();
@@ -133,10 +134,21 @@ const activeCategoriesSummary = computed(() => {
   return activeCategories.value.map((c) => c.category_name).join(', ');
 });
 
-const starRatingValue = computed(() => {
-  const score = supplier.value?.scorecard?.overall_score;
-  if (score === undefined || score === null || score <= 0) return 0;
-  return Math.max(0.5, Math.min(5, Math.round((score / 20) * 2) / 2));
+const derivedRating = computed(() =>
+  supplier.value ? getDerivedSupplierRating(supplier.value.code) : null
+);
+
+const starRatingValue = computed(() => derivedRating.value?.stars ?? 0);
+
+const stripHtml = (val: string | null | undefined) =>
+  (val || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+const linkedScorecardActions = computed(() => {
+  const scId = derivedRating.value?.scorecard.id;
+  if (!scId) return [];
+  return supplierImprovementActionsStore.value.filter(
+    (a) => a.supplier_scorecard_id === scId && a.state === 'active'
+  );
 });
 
 const showBankAccount = ref(false);
@@ -174,15 +186,6 @@ const togglePriceListCollapse = (id: number) => {
   collapsedPriceLists[id] = !isPriceListCollapsed(id);
 };
 
-// ─── Interactive Clickable Hero Star Rating (Opens SupplierRatingModal) ──────
-const showRatingModal = ref(false);
-const ratingInitialStars = ref(4);
-
-const openRatingFor = (stars: number) => {
-  ratingInitialStars.value = stars;
-  showRatingModal.value = true;
-};
-
 const getScoreBarColor = (score: number) => {
   if (score >= 85) return '#009966';
   if (score >= 70) return '#0B529C';
@@ -197,9 +200,9 @@ const kpiShortLabelMap: Record<string, string> = {
   COMMS: 'Response'
 };
 
-// ─── TAB 4: PERFORMANCE CHART SERIES (QMT BarChart & LineChart) ──────────────
+// ─── TAB 4: PERFORMANCE CHART SERIES (Derived from Scorecard & Rating Band) ──
 const rankedScorecardLines = computed(() => {
-  const lines = supplier.value?.scorecard?.lines ?? [];
+  const lines = derivedRating.value?.lines ?? [];
   return [...lines].sort((a, b) => b.score - a.score);
 });
 
@@ -222,18 +225,42 @@ const kpiChartSeries = computed(() => {
   ];
 });
 
+// Derive trend progression chronologically from evaluated SupplierScorecard records
+const evaluatedScorecardHistory = computed(() => {
+  const s = supplier.value;
+  if (!s) return [];
+  return supplierScorecardsStore.value
+    .filter(
+      (sc) =>
+        sc.supplier_id === s.code &&
+        sc.state === 'active' &&
+        sc.scorecard_status_lookup_value_id !== 'draft' &&
+        sc.scorecard_status_lookup_value_id !== 'cancelled'
+    )
+    .slice()
+    .sort((a, b) => {
+      const cmp = a.evaluation_period_end.localeCompare(b.evaluation_period_end);
+      return cmp !== 0 ? cmp : a.id - b.id;
+    })
+    .map((sc) => ({
+      period: formatDisplayDate(sc.evaluation_period_end),
+      overall_score: Number(sc.overall_score || 0),
+      scorecard_number: sc.scorecard_number
+    }));
+});
+
 const trendCategories = computed(
-  () => supplier.value?.score_history.map((pt) => pt.period) ?? []
+  () => evaluatedScorecardHistory.value.map((pt) => pt.period)
 );
 
 const trendSeries = computed(() => {
-  const hist = supplier.value?.score_history ?? [];
+  const hist = evaluatedScorecardHistory.value;
   if (hist.length === 0) return [];
   return [{ name: 'Overall Score', data: hist.map((pt) => pt.overall_score) }];
 });
 
 const scoreTrendDelta = computed(() => {
-  const hist = supplier.value?.score_history ?? [];
+  const hist = evaluatedScorecardHistory.value;
   if (hist.length < 2) return null;
   const diff = Number((hist[hist.length - 1].overall_score - hist[hist.length - 2].overall_score).toFixed(1));
   return {
@@ -731,7 +758,6 @@ const lifecycleLogMoreMenu = computed<DropdownMenuItem[]>(() => [
     icon: RotateCcw,
     onClick: () => {
       lifecycleLogFilter.value = 'all';
-      toast.info('Activity filter reset.');
     }
   }
 ]);
@@ -914,6 +940,38 @@ const openCreateImprovementAction = () => {
   showImprovementDrawer.value = true;
 };
 
+const displayedImprovementActions = computed(() => {
+  const s = supplier.value;
+  if (!s) return [];
+  const storeRows = supplierImprovementActionsStore.value.filter(
+    (a) => a.supplier_id === s.code && a.state === 'active'
+  );
+  const byCode = new Map<string, { id: number; code: string; title: string; action_type: string; target_date: string; status: ImprovementActionStatus }>();
+  for (const r of storeRows) {
+    byCode.set(r.code, {
+      id: r.id,
+      code: r.code,
+      title: r.title,
+      action_type: r.action_type_lookup_value_id,
+      target_date: r.target_date,
+      status: r.improvement_action_status_lookup_value_id
+    });
+  }
+  for (const legacy of s.improvement_actions) {
+    if (!byCode.has(legacy.code)) {
+      byCode.set(legacy.code, {
+        id: legacy.id,
+        code: legacy.code,
+        title: legacy.title,
+        action_type: legacy.action_type,
+        target_date: legacy.target_date,
+        status: legacy.status as ImprovementActionStatus
+      });
+    }
+  }
+  return Array.from(byCode.values());
+});
+
 const handleImprovementActionCreated = (record: SupplierImprovementActionRecord) => {
   if (!supplier.value) return;
   const mappedType: SupplierImprovementActionItem['action_type'] =
@@ -921,25 +979,28 @@ const handleImprovementActionCreated = (record: SupplierImprovementActionRecord)
     record.action_type_lookup_value_id === 'warning'
       ? record.action_type_lookup_value_id
       : 'corrective';
-  supplier.value.improvement_actions.unshift({
-    id: record.id,
-    code: record.code,
-    title: record.title,
-    action_type: mappedType,
-    target_date: record.target_date,
-    status: 'open'
-  });
+  if (!supplier.value.improvement_actions.some((a) => a.code === record.code)) {
+    supplier.value.improvement_actions.unshift({
+      id: record.id,
+      code: record.code,
+      title: record.title,
+      action_type: mappedType,
+      target_date: record.target_date,
+      status: 'open'
+    });
+  }
 };
 
-const findStoredImprovementActionId = (act: SupplierImprovementActionItem): number | null => {
+const findStoredImprovementActionId = (act: { id: number; code: string }): number | null => {
   const match = supplierImprovementActionsStore.value.find(
     (r) => r.id === act.id || r.code === act.code
   );
   return match ? match.id : null;
 };
 
-const getImprovementActionsMenu = (act: SupplierImprovementActionItem): DropdownMenuItem[] => {
+const getImprovementActionsMenu = (act: { id: number; code: string; status: ImprovementActionStatus }): DropdownMenuItem[] => {
   const storedId = findStoredImprovementActionId(act);
+  const storedRecord = supplierImprovementActionsStore.value.find((r) => r.code === act.code);
   return [
     ...(storedId !== null
       ? [
@@ -953,21 +1014,24 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
       : []),
     {
       key: 'in_progress',
-      label: 'In Progress',
+      label: 'Mark In Progress',
       icon: Check,
-      disabled: act.status === 'in_progress' || act.status === 'verified',
+      disabled: act.status === 'in_progress' || act.status === 'verified' || act.status === 'cancelled',
       onClick: () => {
-        act.status = 'in_progress';
+        if (storedRecord) storedRecord.improvement_action_status_lookup_value_id = 'in_progress';
         toast.info(`${act.code} marked in progress.`);
       }
     },
     {
       key: 'verified',
-      label: 'Verify',
+      label: 'Verify Completion',
       icon: CheckCircle2,
-      disabled: act.status === 'verified',
+      disabled: act.status === 'verified' || act.status === 'cancelled',
       onClick: () => {
-        act.status = 'verified';
+        if (storedRecord) {
+          storedRecord.improvement_action_status_lookup_value_id = 'verified';
+          storedRecord.verified_at = new Date().toISOString().split('T')[0];
+        }
         toast.success(`${act.code} verified.`);
       }
     }
@@ -1015,20 +1079,19 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
               </span>
               <div class="hero-rating-inline">
                 <div
-                  :title="supplier.scorecard ? `${supplier.scorecard.overall_score.toFixed(1)} / 100 — click a star to rate` : 'Click a star to rate'"
+                  :title="derivedRating ? `${derivedRating.overall_score.toFixed(1)} / 100 (${derivedRating.gradeLabel}) — derived from ${derivedRating.scorecard_number}` : 'Derived from evaluated Supplier Scorecards'"
                 >
                   <StarRating
                     :model-value="starRatingValue"
                     :size="18"
-                    :interactive="true"
+                    :interactive="false"
                     :allow-half="true"
-                    :aria-label="`Rate ${supplier.legal_name}`"
-                    @select="openRatingFor"
+                    :aria-label="derivedRating ? `${supplier.legal_name} rating ${derivedRating.overall_score.toFixed(1)} out of 100` : `${supplier.legal_name} not rated yet`"
                   />
                 </div>
-                <template v-if="supplier.scorecard">
-                  <span class="hero-score-val">{{ Math.round(supplier.scorecard.overall_score) }}</span>
-                  <span class="hero-score-rest">/ 100 • {{ getGradeLabel(supplier.scorecard.grade) }}</span>
+                <template v-if="derivedRating">
+                  <span class="hero-score-val">{{ Math.round(derivedRating.overall_score) }}</span>
+                  <span class="hero-score-rest">/ 100 • {{ derivedRating.gradeLabel }}</span>
                 </template>
                 <span v-else class="hero-score-rest">Not rated yet</span>
               </div>
@@ -1757,7 +1820,45 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
       <!-- ═════════ TAB 4: PERFORMANCE (2 Clean QMT Charts + Improvement Actions) ═════════ -->
       <div v-else-if="activeTab === 'performance'" class="tab-stack">
-        <div v-if="!supplier.scorecard && trendCategories.length === 0" class="detail-card empty-card">
+        <BaseAlert
+          v-if="derivedRating && (derivedRating.band.requires_improvement_action || linkedScorecardActions.length > 0)"
+          type="subtle"
+          :status="linkedScorecardActions.length > 0 ? 'info' : 'warning'"
+          :title="linkedScorecardActions.length > 0 ? 'Improvement Action Linked' : 'Mandatory Improvement Action Required'"
+          :description="
+            linkedScorecardActions.length > 0
+              ? `${linkedScorecardActions.map((a) => a.code).join(', ')} tracked for ${derivedRating.scorecard_number} (${derivedRating.gradeLabel}).`
+              : `${derivedRating.scorecard_number} scored ${derivedRating.overall_score.toFixed(1)} / 100 (${derivedRating.gradeLabel}) — ${derivedRating.band.consequence || 'Corrective improvement action is required.'}`
+          "
+        >
+          <template #title-badge>
+            <BaseBadge :color="linkedScorecardActions.length > 0 ? 'blue' : 'warning'" size="sm">
+              {{ linkedScorecardActions.length > 0 ? linkedScorecardActions[0].code : derivedRating.gradeLabel }}
+            </BaseBadge>
+          </template>
+          <template #button>
+            <AppButton
+              v-if="linkedScorecardActions.length > 0"
+              variant="secondary-gray"
+              size="sm"
+              @click="router.push(`/procurement/improvement-actions/${linkedScorecardActions[0].id}`)"
+            >
+              Open {{ linkedScorecardActions[0].code }}
+              <template #icon-right><ExternalLink :size="14" /></template>
+            </AppButton>
+            <AppButton
+              v-else
+              variant="secondary-gray"
+              size="sm"
+              @click="openCreateImprovementAction"
+            >
+              <template #icon-left><Plus :size="14" /></template>
+              Raise Improvement Action
+            </AppButton>
+          </template>
+        </BaseAlert>
+
+        <div v-if="!derivedRating && trendCategories.length === 0" class="detail-card empty-card">
           <p class="empty-title">No KPI performance recorded yet</p>
           <p class="empty-sub">Assign a KPI Group during Supplier Registration or record a periodic scorecard to track performance.</p>
           <div style="margin-top: 12px;">
@@ -1771,9 +1872,9 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
           <BarChart
             title="Scorecard Breakdown"
             :subtitle="
-              supplier.scorecard
-                ? `${supplier.scorecard.scorecard_number} • ${supplier.scorecard.overall_score.toFixed(1)} / 100 (${getGradeLabel(supplier.scorecard.grade)})`
-                : 'No scorecard evaluated yet'
+              derivedRating
+                ? `${derivedRating.scorecard_number} • ${derivedRating.overall_score.toFixed(1)} / 100 (${derivedRating.gradeLabel})`
+                : 'No evaluated scorecard yet'
             "
             :categories="kpiChartCategories"
             :category-subtitles="kpiChartWeights"
@@ -1833,7 +1934,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
               <ChevronRight v-else :size="16" class="header-chevron" />
             </div>
             <BaseBadge size="sm" color="blue">
-              {{ supplier.improvement_actions.length }} {{ supplier.improvement_actions.length === 1 ? 'Action' : 'Actions' }}
+              {{ displayedImprovementActions.length }} {{ displayedImprovementActions.length === 1 ? 'Action' : 'Actions' }}
             </BaseBadge>
           </div>
 
@@ -1860,10 +1961,10 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-if="supplier.improvement_actions.length === 0">
+                  <tr v-if="displayedImprovementActions.length === 0">
                     <td colspan="5" class="empty-cell">No improvement actions assigned.</td>
                   </tr>
-                  <tr v-for="act in supplier.improvement_actions" :key="act.id" class="erp-row">
+                  <tr v-for="act in displayedImprovementActions" :key="act.id" class="erp-row">
                     <td class="td-lead">
                       <div class="cell-stack">
                         <span class="cell-primary">{{ act.title }}</span>
@@ -1875,9 +1976,9 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
                     <td>
                       <BaseBadge
                         size="sm"
-                        :color="act.status === 'verified' ? 'success' : act.status === 'in_progress' ? 'indigo' : 'warning'"
+                        :color="getImprovementStatusColor(act.status)"
                       >
-                        {{ formatAppType(act.status) }}
+                        {{ getImprovementStatusLabel(act.status) }}
                       </BaseBadge>
                     </td>
                     <td class="td-actions">
@@ -1944,13 +2045,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
         </div>
       </Teleport>
 
-      <!-- ═════════ INTERACTIVE RATING MODAL & OPERATIONAL QUICK CREATE MODALS ═════════ -->
-
-      <SupplierRatingModal
-        v-model="showRatingModal"
-        :supplier="supplier"
-        :initial-stars="ratingInitialStars"
-      />
+      <!-- ═════════ OPERATIONAL QUICK CREATE MODALS ═════════ -->
 
       <!-- Risk Event Full Detail & Review Decision Modal (#7) -->
       <QuickCreateModal
@@ -2190,7 +2285,11 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
         :supplier-id="supplier.code"
         :supplier-name="supplier.legal_name"
         :supplier-avatar="supplier.logo_url || ''"
-        :scorecard-score="supplier.scorecard?.overall_score ?? null"
+        :scorecard-id="derivedRating?.scorecard.id ?? null"
+        :scorecard-number="derivedRating?.scorecard_number ?? ''"
+        :scorecard-score="derivedRating?.overall_score ?? null"
+        :is-mandatory="Boolean(derivedRating?.band.requires_improvement_action)"
+        :default-finding="derivedRating ? stripHtml(derivedRating.scorecard.review_note) : ''"
         @close="showImprovementDrawer = false"
         @created="handleImprovementActionCreated"
       />
@@ -2219,14 +2318,14 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .empty-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-sub {
   margin: 6px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2266,13 +2365,13 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .hero-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-meta {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2285,41 +2384,14 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   margin-top: 2px;
 }
 
-.hero-star-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.hero-star-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.hero-star-btn:hover {
-  transform: scale(1.12);
-}
-
-.hero-star-img {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-
 .hero-score-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-score-rest {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2334,7 +2406,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   text-decoration: none;
@@ -2370,7 +2442,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .rating-preview-text {
   margin-left: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2384,7 +2456,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   background: none;
   border: none;
   padding: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: underline;
@@ -2428,14 +2500,14 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 4px 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -2474,13 +2546,13 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .field-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .field-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
   word-break: break-word;
@@ -2526,13 +2598,13 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .bank-pill-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .bank-pill-mask {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
@@ -2574,7 +2646,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   cursor: pointer;
   user-select: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -2695,7 +2767,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -2745,19 +2817,19 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2765,7 +2837,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 .empty-cell {
   padding: 32px 24px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2845,7 +2917,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .comparison-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -2861,7 +2933,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .comp-key {
@@ -2879,7 +2951,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .cr-reason {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2904,7 +2976,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2916,7 +2988,7 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 }
 
 .activity-empty-state {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2972,9 +3044,9 @@ const getImprovementActionsMenu = (act: SupplierImprovementActionItem): Dropdown
 
 .activity-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 26px;
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 

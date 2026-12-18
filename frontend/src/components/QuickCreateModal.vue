@@ -17,7 +17,7 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onDeactivated, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { X, Maximize2 } from 'lucide-vue-next';
 import BaseButton from './BaseButton.vue';
@@ -138,7 +138,25 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown);
+  document.body.style.overflow = '';
 });
+
+onDeactivated(() => {
+  document.body.style.overflow = '';
+  if (isModalVisible.value) {
+    handleClose();
+  }
+});
+
+watch(
+  () => router.currentRoute.value.path,
+  (nextPath, prevPath) => {
+    if (nextPath !== prevPath && isModalVisible.value) {
+      document.body.style.overflow = '';
+      handleClose();
+    }
+  }
+);
 
 // Lock body scroll when modal is open
 watch(
@@ -285,7 +303,7 @@ watch(
 }
 
 .quick-modal-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0;
@@ -323,13 +341,13 @@ watch(
 
 /* FOOTER */
 .quick-modal-footer {
-  padding: var(--alias-spacing-xl, 16px) var(--alias-spacing-3xl, 24px);
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--alias-spacing-xl, 16px);
+  gap: var(--alias-spacing-lg, 12px);
   flex-shrink: 0;
 }
 

@@ -14,6 +14,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 import {
@@ -36,6 +37,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Scorecards' }];
@@ -232,10 +234,10 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
 
     <!-- Standalone Operational KPI Cards (Directly on #FAFAFA Canvas) -->
     <div class="kpi-grid-4">
-      <MetricCard label="Total Scorecards" :value="kpiTotal" subtext="Periodic supplier evaluations" :icon="Award" :show-menu="false" />
-      <MetricCard label="Pending Review" :value="kpiPending" subtext="Draft, calculated or reviewed" :icon="Clock" :show-menu="false" />
-      <MetricCard label="Approved & Published" :value="kpiApproved" subtext="Finalized supplier ratings" :icon="CheckCircle2" :show-menu="false" />
-      <MetricCard label="Needs Action" :value="kpiActionNeeded" subtext="Below satisfactory band floor" :icon="AlertTriangle" :show-menu="false" />
+      <MetricCard label="Total Scorecards" :value="kpiTotal" subtext="Periodic evaluations" :icon="Award" :trailing-icon="true" :show-menu="false" />
+      <MetricCard label="Pending Review" :value="kpiPending" subtext="Draft or calculated" :icon="Clock" :trailing-icon="true" :show-menu="false" />
+      <MetricCard label="Approved & Published" :value="kpiApproved" subtext="Finalized ratings" :icon="CheckCircle2" :trailing-icon="true" :show-menu="false" />
+      <MetricCard label="Needs Action" :value="kpiActionNeeded" subtext="Below threshold band" :icon="AlertTriangle" :trailing-icon="true" :show-menu="false" />
     </div>
 
     <AppDataTable
@@ -269,10 +271,10 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect v-model="filterPeriod" label="Period Type" placeholder="All Periods" :options="[{ value: '', label: 'All Periods' }, ...scorecardPeriodTypeOptions]" />
-          <FormSelect v-model="filterGrade" label="Rating Grade" placeholder="All Grades" :options="[{ value: '', label: 'All Grades' }, ...scorecardGradeOptions]" />
-          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...scorecardStatusOptions]" />
-          <FormSelect v-model="filterCategory" label="Category" placeholder="All Categories" :options="performanceCategoryOptions" />
+          <FormSelect v-model="filterPeriod" label="Period Type" placeholder="All Periods" :options="[{ value: '', label: 'All Periods' }, ...scorecardPeriodTypeOptions]" clearable />
+          <FormSelect v-model="filterGrade" label="Rating Grade" placeholder="All Grades" :options="[{ value: '', label: 'All Grades' }, ...scorecardGradeOptions]" clearable />
+          <FormSelect v-model="filterStatus" label="Status" placeholder="All Statuses" :options="[{ value: '', label: 'All Statuses' }, ...scorecardStatusOptions]" clearable />
+          <FormSelect v-model="filterCategory" label="Category" placeholder="All Categories" :options="performanceCategoryOptions" clearable />
           <FormSelect
             v-model="filterState"
             label="State"
@@ -282,6 +284,7 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -292,11 +295,15 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th>
-              <div class="th-name-content">
-                <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="md" @update:model-value="toggleAll">
+            <th class="th-checkbox">
+              <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="sm" @update:model-value="toggleAll">
                   <span class="sr-only">Select all scorecards</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th>
+              <div class="th-name-content">
+
                 <span>Supplier</span>
               </div>
             </th>
@@ -312,19 +319,23 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td colspan="9" class="empty-cell">No supplier scorecards match your search or filters.</td>
+            <td colspan="11" class="empty-cell">No supplier scorecards match your search or filters.</td>
           </tr>
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             @click="router.push(`/procurement/scorecards/${row.id}`)"
           >
-            <td>
-              <div class="name-cell-content">
-                <FormCheckbox :model-value="selectedIds.includes(row.id)" size="md" @click.stop @update:model-value="(v) => toggleRow(row.id, v)">
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :model-value="selectedIds.includes(row.id)" size="sm" @update:model-value="(v) => toggleRow(row.id, v)">
                   <span class="sr-only">Select {{ row.scorecard_number }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td>
+              <div class="name-cell-content">
+
                 <div class="cell-stack">
                   <span class="cell-primary">{{ getPerformanceSupplierLabel(row.supplier_id) }}</span>
                   <span class="cell-sub">{{ row.scorecard_number }}</span>
@@ -354,12 +365,41 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
               </BaseBadge>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getScorecardStatusColor(row.scorecard_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                :color="getScorecardStatusColor(row.scorecard_status_lookup_value_id)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  entityType: 'Supplier Scorecard',
+                  entityName: row.scorecard_number,
+                  current: row.scorecard_status_lookup_value_id,
+                  currentLabel: getScorecardStatusLabel(row.scorecard_status_lookup_value_id),
+                  currentColor: getScorecardStatusColor(row.scorecard_status_lookup_value_id),
+                  options: [
+                    { value: 'draft', label: 'Draft', color: 'gray', description: 'KPI scoring in progress' },
+                    { value: 'calculated', label: 'Calculated', color: 'blue', description: 'Weights & metrics computed' },
+                    { value: 'reviewed', label: 'Reviewed', color: 'indigo', description: 'Committee review complete' },
+                    { value: 'approved', label: 'Approved & Published', color: 'success', description: 'Publish final supplier rating' },
+                    { value: 'returned', label: 'Returned', color: 'warning', description: 'Return for recalculation', requiresReason: true, reasonLabel: 'Return Reason' }
+                  ],
+                  onApply: (next) => { row.scorecard_status_lookup_value_id = next as any; }
+                })"
+              >
                 {{ getScorecardStatusLabel(row.scorecard_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Supplier Scorecard',
+                  entityName: row.scorecard_number,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -398,8 +438,8 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
 .filter-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .filter-panel-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
 .erp-table { width: 100%; border-collapse: collapse; }
-.erp-table th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
-.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
+.erp-table th { padding: 12px 16px; text-align: left; font-size: var(--qmt-font-size-xs, 11px); font-weight: 600; color: var(--alias-color-text-tertiary, #737373); background-color: var(--alias-color-background-primary, #fafafa); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); white-space: nowrap; }
+.erp-table td { padding: 14px 16px; font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-secondary, #404040); border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); vertical-align: middle; }
 .erp-row { cursor: pointer; }
 .erp-row:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .erp-row:last-child td { border-bottom: none; }
@@ -408,11 +448,11 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
 .th-right, .td-right { text-align: left; }
 .th-actions, .td-actions { width: 64px; text-align: center; }
 .cell-stack { display: flex; flex-direction: column; gap: 2px; }
-.cell-primary { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.cell-sub { font-size: 12px; color: var(--alias-color-text-tertiary, #737373); }
+.cell-primary { font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.cell-sub { font-size: var(--qmt-font-size-xs, 11px); color: var(--alias-color-text-tertiary, #737373); }
 .cell-muted { color: var(--alias-color-text-secondary, #404040); white-space: nowrap; }
 .numeric-cell { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--alias-color-text-secondary, #404040); white-space: nowrap; }
-.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: var(--qmt-font-size-sm, 14px); }
+.empty-cell { padding: 36px 24px; text-align: center; color: var(--alias-color-text-tertiary, #737373); font-size: var(--qmt-font-size-sm, 13px); }
 .btn-action-dots { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--alias-color-text-tertiary, #737373); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .btn-action-dots:hover { background-color: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 @media (max-width: 1024px) { .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1125,7 +1125,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .detail-layout--split {
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
 }
 
 .detail-layout--collapsed {
@@ -1165,14 +1165,14 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-count-note,
 .collapsible-note {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1198,7 +1198,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1208,7 +1208,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1252,13 +1252,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1268,7 +1268,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1290,7 +1290,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .prose-block {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1308,7 +1308,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table thead th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 12px 16px;
@@ -1321,7 +1321,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 13px 16px;
   vertical-align: middle;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table tbody tr:last-child td {
@@ -1361,18 +1361,18 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1387,7 +1387,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 .empty-table-cell {
   padding: 28px 24px !important;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1409,7 +1409,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-section-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1421,7 +1421,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-empty-state {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   padding: 8px 0;
 }
@@ -1477,7 +1477,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-row-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }

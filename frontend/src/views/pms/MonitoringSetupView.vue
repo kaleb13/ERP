@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Plus,
@@ -98,14 +98,33 @@ function parseTabQuery(val: unknown): SetupTabKey {
 
 const activeTab = ref<SetupTabKey>(parseTabQuery(route.query.tab));
 
+const isViewActive = ref(true);
+
+onActivated(() => {
+  isViewActive.value = true;
+  if (route.path === '/pms/monitoring-setup') {
+    activeTab.value = parseTabQuery(route.query.tab);
+  }
+});
+
+onDeactivated(() => {
+  isViewActive.value = false;
+  inspectedCadenceId.value = null;
+  inspectedTemplateId.value = null;
+  bandModal.open = false;
+  scopeModal.open = false;
+});
+
 watch(
   () => route.query.tab,
   (val) => {
+    if (!isViewActive.value || route.path !== '/pms/monitoring-setup') return;
     activeTab.value = parseTabQuery(val);
   }
 );
 
 watch(activeTab, (tab) => {
+  if (!isViewActive.value || route.path !== '/pms/monitoring-setup') return;
   if (route.query.tab !== tab) {
     router.replace({ query: { ...route.query, tab } });
   }
@@ -1264,15 +1283,18 @@ async function handleActiveBulkDelete() {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible(bandColumns, 'band')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isPageAllSelected(paginatedBands, selectedBandIds)"
                     :indeterminate="isPagePartial(paginatedBands, selectedBandIds)"
                     aria-label="Select all status bands on page"
-                    @click.stop
                     @update:modelValue="(v) => setPageSelected(paginatedBands, selectedBandIds, Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible(bandColumns, 'band')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button type="button" class="th-sort-btn" @click="toggleSort(bandSort, bandSortOrder, 'name')">
                     <span>Band</span>
                     <ArrowUp v-if="bandSort === 'name' && bandSortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -1291,18 +1313,22 @@ async function handleActiveBulkDelete() {
           </thead>
           <tbody>
             <tr v-if="paginatedBands.length === 0">
-              <td :colspan="bandColumns.filter((c) => c.visible !== false).length" class="empty-cell">
+              <td :colspan="bandColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
                 No status bands match the active filters.
               </td>
             </tr>
-            <tr v-for="row in paginatedBands" :key="row.id">
-              <td v-if="isColVisible(bandColumns, 'band')" class="td-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+            <tr v-for="(row, _rowIdx) in paginatedBands" :key="row.id">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedBandIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => setRowSelected(selectedBandIds, row.id, Boolean(v))"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((bandPage - 1) * bandPerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible(bandColumns, 'band')" class="td-lead">
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack">
                     <span class="cell-primary">{{ row.name }}</span>
                     <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -1427,15 +1453,18 @@ async function handleActiveBulkDelete() {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible(cadenceColumns, 'rule')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isPageAllSelected(paginatedCadenceRules, selectedCadenceIds)"
                     :indeterminate="isPagePartial(paginatedCadenceRules, selectedCadenceIds)"
                     aria-label="Select all cadence rules on page"
-                    @click.stop
                     @update:modelValue="(v) => setPageSelected(paginatedCadenceRules, selectedCadenceIds, Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible(cadenceColumns, 'rule')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <span>Rule</span>
                 </div>
               </th>
@@ -1452,23 +1481,27 @@ async function handleActiveBulkDelete() {
           </thead>
           <tbody>
             <tr v-if="paginatedCadenceRules.length === 0">
-              <td :colspan="cadenceColumns.filter((c) => c.visible !== false).length" class="empty-cell">
+              <td :colspan="cadenceColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
                 No cadence rules match the active filters.
               </td>
             </tr>
             <tr
-              v-for="row in paginatedCadenceRules"
+              v-for="(row, _rowIdx) in paginatedCadenceRules"
               :key="row.id"
               class="clickable-row"
               @click="inspectedCadenceId = row.id"
             >
-              <td v-if="isColVisible(cadenceColumns, 'rule')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedCadenceIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => setRowSelected(selectedCadenceIds, row.id, Boolean(v))"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((cadencePage - 1) * cadencePerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible(cadenceColumns, 'rule')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack" @click="inspectedCadenceId = row.id">
                     <span class="cell-primary">{{ row.name }}</span>
                     <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -1605,15 +1638,18 @@ async function handleActiveBulkDelete() {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible(tplColumns, 'template')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isPageAllSelected(paginatedTemplates, selectedTplIds)"
                     :indeterminate="isPagePartial(paginatedTemplates, selectedTplIds)"
                     aria-label="Select all form templates on page"
-                    @click.stop
                     @update:modelValue="(v) => setPageSelected(paginatedTemplates, selectedTplIds, Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible(tplColumns, 'template')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <span>Template</span>
                 </div>
               </th>
@@ -1629,23 +1665,27 @@ async function handleActiveBulkDelete() {
           </thead>
           <tbody>
             <tr v-if="paginatedTemplates.length === 0">
-              <td :colspan="tplColumns.filter((c) => c.visible !== false).length" class="empty-cell">
+              <td :colspan="tplColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
                 No form templates match the active filters.
               </td>
             </tr>
             <tr
-              v-for="row in paginatedTemplates"
+              v-for="(row, _rowIdx) in paginatedTemplates"
               :key="row.id"
               class="clickable-row"
               @click="inspectedTemplateId = row.id"
             >
-              <td v-if="isColVisible(tplColumns, 'template')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedTplIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => setRowSelected(selectedTplIds, row.id, Boolean(v))"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((tplPage - 1) * tplPerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible(tplColumns, 'template')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack" @click="inspectedTemplateId = row.id">
                     <span class="cell-primary">{{ row.name }}</span>
                     <span class="cell-subtext tabular-nums">{{ row.code }} · v{{ row.version }}</span>
@@ -1776,15 +1816,18 @@ async function handleActiveBulkDelete() {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible(scopeColumns, 'scheme')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isPageAllSelected(paginatedScopes, selectedScopeIds)"
                     :indeterminate="isPagePartial(paginatedScopes, selectedScopeIds)"
                     aria-label="Select all scheme scopes on page"
-                    @click.stop
                     @update:modelValue="(v) => setPageSelected(paginatedScopes, selectedScopeIds, Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible(scopeColumns, 'scheme')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <span>Scheme</span>
                 </div>
               </th>
@@ -1800,18 +1843,22 @@ async function handleActiveBulkDelete() {
           </thead>
           <tbody>
             <tr v-if="paginatedScopes.length === 0">
-              <td :colspan="scopeColumns.filter((c) => c.visible !== false).length" class="empty-cell">
+              <td :colspan="scopeColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
                 No evaluation scheme scopes match the active filters.
               </td>
             </tr>
-            <tr v-for="row in paginatedScopes" :key="row.id">
-              <td v-if="isColVisible(scopeColumns, 'scheme')" class="td-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+            <tr v-for="(row, _rowIdx) in paginatedScopes" :key="row.id">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedScopeIds.includes(row.id)"
                     :aria-label="`Select scope ${row.id}`"
                     @update:modelValue="(v) => setRowSelected(selectedScopeIds, row.id, Boolean(v))"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((scopePage - 1) * scopePerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible(scopeColumns, 'scheme')" class="td-lead">
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack">
                     <span class="cell-primary">
                       {{ getEvaluationSchemeById(row.evaluation_scheme_id)?.name ?? `Scheme #${row.evaluation_scheme_id}` }}
@@ -2349,7 +2396,7 @@ async function handleActiveBulkDelete() {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -2361,7 +2408,7 @@ async function handleActiveBulkDelete() {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -2428,14 +2475,14 @@ async function handleActiveBulkDelete() {
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -2459,7 +2506,7 @@ async function handleActiveBulkDelete() {
   text-align: left;
   padding: 32px 24px;
   color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {
@@ -2504,7 +2551,7 @@ async function handleActiveBulkDelete() {
 
 .section-heading {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -2529,14 +2576,14 @@ async function handleActiveBulkDelete() {
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }

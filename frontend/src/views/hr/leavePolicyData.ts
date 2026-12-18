@@ -8,9 +8,11 @@ export interface LeaveTypeRecord {
   name: string;
   description: string;
   entity_id?: number | null;
+  entity_name?: string;
   is_paid: boolean;
   requires_attachment: boolean;
   affects_attendance: boolean;
+  requires_allocation?: boolean;
   icon_name?: string;
   state: 'active' | 'inactive';
   created_at: string;
@@ -24,6 +26,8 @@ export interface LeavePolicyRuleRecord {
   leave_type_id: number;
   leave_type_name: string;
   leave_type_code: string;
+  entity_id?: number | null;
+  entity_name?: string;
   pay_percent: number; // 100, 50, 0
   accrual_method: 'annual_grant' | 'monthly_accrual' | 'per_service_year' | 'fixed';
   days_per_year: number; // 16.0 statutory minimum for annual
@@ -40,6 +44,7 @@ export interface LeavePolicyRuleRecord {
   gender?: 'male' | 'female' | null;
   notice_days: number;
   max_splits_per_year?: number | null;
+  min_days_between_requests?: number | null;
   state: 'active' | 'inactive';
 }
 
@@ -169,7 +174,7 @@ export const leavePoliciesData = ref<LeavePolicyRecord[]>([
     entity_id: 3,
     entity_name: 'Haleta Corporate Headquarters',
     work_calendar_id: 1,
-    work_calendar_name: 'CAL-OFFICE (40h Week • 26d Divisor)',
+    work_calendar_name: 'Office Calendar',
     calendar_weekly_hours: 40.0,
     effective_from: '2026-07-08',
     effective_to: null,
@@ -313,7 +318,7 @@ export const leavePoliciesData = ref<LeavePolicyRecord[]>([
     entity_id: 7,
     entity_name: 'Bole Commercial Branch',
     work_calendar_id: 2,
-    work_calendar_name: 'CAL-RETAIL (48h Week • 26d Divisor)',
+    work_calendar_name: 'Office Calendar',
     calendar_weekly_hours: 48.0,
     effective_from: '2026-07-08',
     effective_to: null,
@@ -432,7 +437,7 @@ export const leavePoliciesData = ref<LeavePolicyRecord[]>([
     entity_id: 9,
     entity_name: 'Bahir Dar Regional Hub',
     work_calendar_id: 3,
-    work_calendar_name: 'CAL-RETAIL2 (48h Week)',
+    work_calendar_name: 'Regional Hub Calendar',
     calendar_weekly_hours: 48.0,
     effective_from: '2026-07-08',
     effective_to: null,
@@ -478,9 +483,13 @@ export const createLeaveType = (payload: {
   code: string;
   name: string;
   description?: string;
+  entity_id?: number | null;
+  entity_name?: string;
   is_paid: boolean;
   requires_attachment: boolean;
   affects_attendance: boolean;
+  requires_allocation?: boolean;
+  icon_name?: string;
 }): LeaveTypeRecord => {
   const newId = Date.now();
   const record: LeaveTypeRecord = {
@@ -489,10 +498,13 @@ export const createLeaveType = (payload: {
     code: payload.code.toUpperCase().trim(),
     name: payload.name.trim(),
     description: payload.description || 'Custom organizational leave category.',
+    entity_id: payload.entity_id ?? null,
+    entity_name: payload.entity_name,
     is_paid: payload.is_paid,
     requires_attachment: payload.requires_attachment,
     affects_attendance: payload.affects_attendance,
-    icon_name: 'Calendar',
+    requires_allocation: payload.requires_allocation ?? true,
+    icon_name: payload.icon_name || 'Calendar',
     state: 'active',
     created_at: new Date().toISOString().slice(0, 10)
   };
@@ -510,6 +522,7 @@ export const createLeavePolicy = (payload: {
   work_calendar_name: string;
   calendar_weekly_hours?: number;
   effective_from: string;
+  effective_to?: string | null;
   rules: LeavePolicyRuleRecord[];
 }): LeavePolicyRecord => {
   const newId = Date.now();
@@ -525,7 +538,7 @@ export const createLeavePolicy = (payload: {
     work_calendar_name: payload.work_calendar_name,
     calendar_weekly_hours: payload.calendar_weekly_hours || 40.0,
     effective_from: payload.effective_from,
-    effective_to: null,
+    effective_to: payload.effective_to || null,
     state: 'active',
     created_at: new Date().toISOString().slice(0, 10),
     rules_count: payload.rules.length,
@@ -533,4 +546,37 @@ export const createLeavePolicy = (payload: {
   };
   leavePoliciesData.value.unshift(record);
   return record;
+};
+
+export const updateLeavePolicy = (
+  id: number,
+  payload: {
+    code: string;
+    name: string;
+    description?: string;
+    entity_id: number;
+    entity_name: string;
+    work_calendar_id: number;
+    work_calendar_name: string;
+    calendar_weekly_hours?: number;
+    effective_from: string;
+    effective_to?: string | null;
+    rules: LeavePolicyRuleRecord[];
+  }
+): LeavePolicyRecord | null => {
+  const existing = leavePoliciesData.value.find(p => p.id === id);
+  if (!existing) return null;
+  existing.code = payload.code.toUpperCase().trim();
+  existing.name = payload.name.trim();
+  existing.description = payload.description || existing.description;
+  existing.entity_id = payload.entity_id;
+  existing.entity_name = payload.entity_name;
+  existing.work_calendar_id = payload.work_calendar_id;
+  existing.work_calendar_name = payload.work_calendar_name;
+  existing.calendar_weekly_hours = payload.calendar_weekly_hours || existing.calendar_weekly_hours;
+  existing.effective_from = payload.effective_from;
+  existing.effective_to = payload.effective_to || null;
+  existing.rules_count = payload.rules.length;
+  existing.rules = payload.rules;
+  return existing;
 };

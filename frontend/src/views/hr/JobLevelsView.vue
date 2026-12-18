@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical,
@@ -349,6 +349,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', handleGlobalClick);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredLevels.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedLevels = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredLevels.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -358,10 +368,17 @@ onUnmounted(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /> (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
+      :totalEntries="filteredLevels.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+    > (Rule 10.1 & Rule 9) ═══ -->
     <AppDataTable
       title="Job Levels"
       subtitle="Standardized seniority tiers, career advancement ladder, and autonomy definitions across enterprise positions."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search job levels..."
       :columns="tableColumns"
       @toggleColumn="handleToggleColumn"
     >
@@ -373,7 +390,7 @@ onUnmounted(() => {
           <input 
             type="text" 
             v-model="searchQuery" 
-            placeholder="Search level or code..." 
+            placeholder="Search job levels..." 
             class="filter-search-input"
           />
           <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn">
@@ -393,6 +410,8 @@ onUnmounted(() => {
               { value: 'pending', label: 'Pending Approval' }
             ]"
             placeholder="Select Status"
+            clearable
+            clear-value="All"
           />
         </div>
 
@@ -407,6 +426,8 @@ onUnmounted(() => {
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
+            clear-value="All"
           />
         </div>
       </template>
@@ -433,6 +454,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <!-- Name & Code Header (Secondary text column: Rule 9.4 & 9.5) -->
               <th v-if="isColumnVisible('name')" class="col-name">Level Name</th>
@@ -447,7 +469,7 @@ onUnmounted(() => {
           <tbody>
             <!-- Empty State -->
             <tr v-if="filteredLevels.length === 0">
-              <td colspan="7" class="table-empty-row">
+              <td colspan="8" class="table-empty-row">
                 <div class="empty-state-content">
                   <Award :size="32" class="empty-icon" />
                   <p class="empty-title">No Job Levels Found</p>
@@ -462,7 +484,7 @@ onUnmounted(() => {
 
             <!-- Table Rows -->
             <tr 
-              v-for="item in filteredLevels" 
+              v-for="(item, _rowIdx) in paginatedLevels" 
               :key="item.id" 
               class="table-row" 
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -476,6 +498,7 @@ onUnmounted(() => {
                   class="table-checkbox" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Level Name (Secondary Color #404040) + Code Subtext (Rule 9.4 & 9.5) -->
               <td v-if="isColumnVisible('name')" class="col-name">
@@ -665,11 +688,11 @@ onUnmounted(() => {
 }
 
 .filter-search-input {
-  height: 38px;
+  height: 36px;
   padding: 0 30px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
@@ -698,7 +721,7 @@ onUnmounted(() => {
 }
 
 .filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
@@ -708,7 +731,7 @@ onUnmounted(() => {
   padding: 0 28px 0 10px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -730,7 +753,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(11, 82, 156, 0.2);
@@ -749,7 +772,7 @@ onUnmounted(() => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table th {
@@ -757,7 +780,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -776,7 +799,7 @@ onUnmounted(() => {
 }
 
 .table-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .col-checkbox {
@@ -799,20 +822,20 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040); /* Rule 7 & 9.5: Secondary dark color */
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373); /* Rule 9.4: Tertiary subtext */
 }
 
 /* All Right Columns Strictly Tertiary Color (Rule 9.5) */
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .truncate-desc {
@@ -873,7 +896,7 @@ onUnmounted(() => {
   gap: 8px;
   width: 100%;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -917,14 +940,14 @@ onUnmounted(() => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -940,7 +963,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }

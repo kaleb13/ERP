@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, CheckCircle2, Clock,
@@ -14,9 +14,12 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { formatDisplayDateRange } from '../../utils/dateFormat';
 
 const router = useRouter();
 
@@ -49,6 +52,40 @@ const searchQuery = ref('');
 const selectedRowIds = ref<number[]>([]);
 const activeActionMenuId = ref<number | null>(null);
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const allocationStateOptions: Array<{
+  value: LeaveAllocationRecord['allocation_state'];
+  label: string;
+  color: 'warning' | 'blue' | 'success' | 'error' | 'gray';
+  requiresReason?: boolean;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
+}> = [
+  { value: 'draft', label: 'Draft', color: 'warning' },
+  { value: 'submitted', label: 'Submitted', color: 'blue' },
+  { value: 'approved', label: 'Approved', color: 'success' },
+  { value: 'consumed', label: 'Consumed', color: 'gray' },
+  { value: 'rejected', label: 'Rejected', color: 'error', requiresReason: true, reasonLabel: 'Rejection Reason', reasonPlaceholder: 'Explain why this allocation is rejected...' }
+];
+
+const handleOpenAllocationStatusTransition = (item: LeaveAllocationRecord) => {
+  const currentColor = item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'rejected' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning';
+  openStatusModal({
+    entityType: 'Leave Allocation',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.allocation_state,
+    currentLabel: item.allocation_state.charAt(0).toUpperCase() + item.allocation_state.slice(1),
+    currentColor,
+    options: allocationStateOptions,
+    onApply: (nextStatus, reason) => {
+      item.allocation_state = nextStatus as LeaveAllocationRecord['allocation_state'];
+      toast.success(
+        `${item.code} status updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -124,15 +161,22 @@ const isColVisible = (key: string) => {
   return col ? col.visible !== false : true;
 };
 
-// ─── Quick Create Modal State & Handlers ───
+// ─── Quick Create Modal State & Handlers (Figma 7009:113927) ───
 const isCreateModalOpen = ref(false);
-const createForm = ref({
-  employee_id: 14,
-  leave_type_id: 1,
-  period_start: '2026-07-08',
-  period_end: '2027-07-07',
-  allocated_days: 18.0,
-  carried_forward_days: 0.0
+const createForm = ref<{
+  employee_id: number | '';
+  leave_type_id: number | '';
+  period_start: string;
+  period_end: string;
+  allocated_days: number | '';
+  carried_forward_days: number | '';
+}>({
+  employee_id: '',
+  leave_type_id: '',
+  period_start: '',
+  period_end: '',
+  allocated_days: '',
+  carried_forward_days: 0
 });
 
 const employeeOptions: SelectOption[] = [
@@ -144,7 +188,8 @@ const employeeOptions: SelectOption[] = [
 ];
 
 const leaveTypeOptions: SelectOption[] = [
-  { value: 1, label: 'Annual Leave' }
+  { value: 1, label: 'Annual Leave' },
+  { value: 2, label: 'Sick Leave' }
 ];
 
 const computedTotalEntitled = computed(() => {
@@ -157,16 +202,28 @@ const openCreateModal = () => {
 
 const closeCreateModal = () => {
   isCreateModalOpen.value = false;
+  createForm.value = {
+    employee_id: '',
+    leave_type_id: '',
+    period_start: '',
+    period_end: '',
+    allocated_days: '',
+    carried_forward_days: 0
+  };
 };
 
 const handleSubmitQuickCreate = () => {
+  if (!createForm.value.employee_id || !createForm.value.leave_type_id || !createForm.value.period_start || !createForm.value.allocated_days) {
+    toast.warning('Please fill in Employee, Leave Type, Fiscal Period Start, and Base Allocated Days.');
+    return;
+  }
   const newRow = createAllocation({
-    employee_id: createForm.value.employee_id,
-    leave_type_id: createForm.value.leave_type_id,
+    employee_id: Number(createForm.value.employee_id),
+    leave_type_id: Number(createForm.value.leave_type_id),
     period_start: createForm.value.period_start,
-    period_end: createForm.value.period_end,
-    allocated_days: createForm.value.allocated_days,
-    carried_forward_days: createForm.value.carried_forward_days,
+    period_end: createForm.value.period_end || createForm.value.period_start,
+    allocated_days: Number(createForm.value.allocated_days),
+    carried_forward_days: Number(createForm.value.carried_forward_days || 0),
     notes: 'Manual annual quota grant from quick create modal.',
     isDraft: false
   });
@@ -180,22 +237,29 @@ const handleExpandToFull = () => {
   router.push({
     path: '/hr/leave-allocations/create',
     query: {
-      employee_id: createForm.value.employee_id,
-      leave_type_id: createForm.value.leave_type_id,
-      period_start: createForm.value.period_start,
-      period_end: createForm.value.period_end,
-      allocated_days: createForm.value.allocated_days,
-      carried_forward_days: createForm.value.carried_forward_days
+      employee_id: createForm.value.employee_id ? String(createForm.value.employee_id) : undefined,
+      leave_type_id: createForm.value.leave_type_id ? String(createForm.value.leave_type_id) : undefined,
+      period_start: createForm.value.period_start || undefined,
+      period_end: createForm.value.period_end || undefined,
+      allocated_days: createForm.value.allocated_days !== '' ? String(createForm.value.allocated_days) : undefined,
+      carried_forward_days: String(createForm.value.carried_forward_days || 0)
     }
   });
 };
 
 const formatDateRange = (start: string, end: string) => {
-  const dStart = new Date(start);
-  const dEnd = new Date(end);
-  const opt: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-  return `${dStart.toLocaleDateString('en-US', opt)} – ${dEnd.toLocaleDateString('en-US', opt)}`;
+  return formatDisplayDateRange(start, end);
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredAllocations.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedAllocations = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredAllocations.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -214,9 +278,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Base quota granted across 64 staff"
         :icon="Award"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'all' }"
-        @click="activeTab = 'all'"
       />
 
       <!-- Card 2: Carried Forward Days -->
@@ -235,9 +296,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Awaiting annual review batch"
         :icon="Clock"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'pending' }"
-        @click="activeTab = 'pending'"
       />
 
       <!-- Card 4: Consumed Rate -->
@@ -247,9 +305,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="307.5 days utilized or scheduled"
         :icon="TrendingUp"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'consumed' }"
-        @click="activeTab = 'consumed'"
       />
     </div>
 
@@ -257,9 +312,15 @@ const formatDateRange = (start: string, end: string) => {
     <AppDataTable
       title="Leave Allocations"
       subtitle="Manage statutory annual leave grants per Ethiopian fiscal year, compute service-year additions, rollover prior year balances, and track consumption."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search leave allocation..."
       :columns="tableColumns"
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredAllocations.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Filters Slot (Table Top Filter Section Standard) -->
       <template #filters>
@@ -270,6 +331,8 @@ const formatDateRange = (start: string, end: string) => {
               :options="statusFilterOptions"
               placeholder="Select Status"
               class="filter-select"
+              clearable
+              clear-value="all"
             />
           </div>
         </div>
@@ -289,13 +352,14 @@ const formatDateRange = (start: string, end: string) => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="isAllSelected"
-                  @change="handleToggleSelectAll(($event.target as HTMLInputElement).checked)"
+                <FormCheckbox
+                  :model-value="isAllSelected"
+                  :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
+                  @update:model-value="handleToggleSelectAll(Boolean($event))"
+                  aria-label="Select all leave allocations"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th>Name</th>
               <th>Leave Type</th>
               <th>Fiscal Period</th>
@@ -309,20 +373,20 @@ const formatDateRange = (start: string, end: string) => {
           </thead>
           <tbody>
             <tr
-              v-for="item in filteredAllocations"
+              v-for="(item, _rowIdx) in paginatedAllocations"
               :key="item.id"
               class="table-row-hover clickable-row"
               @click="router.push(`/hr/leave-allocations/${item.id}`)"
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="selectedRowIds.includes(item.id)"
-                  @change="handleToggleRow(item.id)"
+                <FormCheckbox
+                  :model-value="selectedRowIds.includes(item.id)"
+                  @update:model-value="handleToggleRow(item.id)"
+                  aria-label="Select allocation row"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name Column: Avatar + Full Name in bold + Code/Position underneath -->
               <td class="td-name-cell">
@@ -368,8 +432,11 @@ const formatDateRange = (start: string, end: string) => {
               <!-- Status Badge (BaseBadge Standard) -->
               <td>
                 <BaseBadge
+                  clickable
                   :color="item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'rejected' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning'"
                   size="sm"
+                  title="Click to change allocation status"
+                  @click="handleOpenAllocationStatusTransition(item)"
                 >
                   {{ item.allocation_state.charAt(0).toUpperCase() + item.allocation_state.slice(1) }}
                 </BaseBadge>
@@ -416,7 +483,7 @@ const formatDateRange = (start: string, end: string) => {
 
             <!-- Empty State -->
             <tr v-if="filteredAllocations.length === 0">
-              <td colspan="10" class="empty-state-cell">
+              <td colspan="11" class="empty-state-cell">
                 <span class="empty-text">No leave allocations found for this filter.</span>
               </td>
             </tr>
@@ -425,17 +492,24 @@ const formatDateRange = (start: string, end: string) => {
       </template>
     </AppDataTable>
 
-    <!-- Floating Batch Bar (Rule 11) -->
+    <!-- Floating Batch Bar -->
     <TableFloatingBar
-      v-if="selectedRowIds.length > 0"
+      :show="selectedRowIds.length > 0"
       :count="selectedRowIds.length"
+      :show-change-status="false"
+      :show-activate="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      :show-more="false"
       @delete="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     />
 
-    <!-- ─── Quick Create Modal (Rule 4: <=5 required fields) ─── -->
+    <!-- ─── Quick Create Modal (Figma 7009:113927) ─── -->
     <QuickCreateModal
       :show="isCreateModalOpen"
-      title="Allocate Leave Quota"
+      title="Allocate Leave"
       save-label="Save"
       width="lg"
       :show-expand-button="true"
@@ -445,25 +519,22 @@ const formatDateRange = (start: string, end: string) => {
       @cancel="closeCreateModal"
     >
       <div class="modal-form-content">
-        <!-- Employee Select -->
-        <div class="form-row-single">
+        <div class="form-grid-2col">
           <FormSelect
             v-model="createForm.employee_id"
             label="Select Employee"
             :options="employeeOptions"
             placeholder="Select Employee"
             :required="true"
+            :teleport="true"
           />
-        </div>
-
-        <!-- Leave Type Select -->
-        <div class="form-row-single">
           <FormSelect
             v-model="createForm.leave_type_id"
             label="Leave Type"
             :options="leaveTypeOptions"
             placeholder="Select Type"
             :required="true"
+            :teleport="true"
           />
         </div>
 
@@ -479,36 +550,27 @@ const formatDateRange = (start: string, end: string) => {
             v-model="createForm.period_end"
             type="date"
             label="Fiscal Period End"
-            :required="true"
           />
         </div>
 
         <!-- Days Inputs -->
         <div class="form-grid-2col">
           <FormInput
-            v-model="createForm.allocated_days"
+            v-model.number="createForm.allocated_days"
             type="number"
             label="Base Allocated Days"
+            :min="0"
+            :step="0.5"
             :required="true"
-            hint="Statutory base (16d) plus completed service-year additions (+1d/year)."
           />
           <FormInput
-            v-model="createForm.carried_forward_days"
+            v-model.number="createForm.carried_forward_days"
             type="number"
             label="Carried Forward Days"
+            :min="0"
+            :step="0.5"
             hint="Unused quota brought forward from prior fiscal period."
           />
-        </div>
-
-        <!-- Dynamic Entitlement Projection Card -->
-        <div class="entitlement-calc-card">
-          <div class="ecc-top">
-            <span class="ecc-label">Projected Total Entitlement (LeaveBalance)</span>
-            <span class="ecc-val">{{ computedTotalEntitled.toFixed(1) }} Working Days</span>
-          </div>
-          <p class="ecc-sub">
-            Combines {{ Number(createForm.allocated_days || 0).toFixed(1) }} base days + {{ Number(createForm.carried_forward_days || 0).toFixed(1) }} rolled-over days for FY 2026/27.
-          </p>
         </div>
       </div>
     </QuickCreateModal>
@@ -521,7 +583,7 @@ const formatDateRange = (start: string, end: string) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -550,21 +612,6 @@ const formatDateRange = (start: string, end: string) => {
   }
 }
 
-.metric-interactive {
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-2px);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-}
-
-.metric-active {
-  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
-  box-shadow: 0 4px 14px rgba(11, 82, 156, 0.12) !important;
-}
-
 .tabs-subview-wrapper {
   margin-top: 4px;
 }
@@ -576,7 +623,7 @@ const formatDateRange = (start: string, end: string) => {
   gap: 6px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   padding: 0 16px;
   height: 36px;
@@ -599,7 +646,7 @@ const formatDateRange = (start: string, end: string) => {
 .erp-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   height: 34px;
   padding: 8px 16px;
@@ -610,7 +657,7 @@ const formatDateRange = (start: string, end: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -664,13 +711,13 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -679,13 +726,13 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .td-entitled-bold {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .td-available-blue {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -742,7 +789,7 @@ const formatDateRange = (start: string, end: string) => {
   padding: 7px 10px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 5px;
@@ -763,7 +810,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .empty-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -803,20 +850,20 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .ecc-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ecc-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .ecc-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

@@ -24,7 +24,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 
-// ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) ───
+// â”€â”€â”€ Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Overtime Requests', to: '/hr/overtime-requests' },
   { label: 'Create Overtime Request' }
@@ -38,7 +38,7 @@ const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// ─── Master Form State conforming to Schema Lines 1953–1982 ───
+// â”€â”€â”€ Master Form State conforming to Schema Lines 1953â€“1982 â”€â”€â”€
 const form = ref({
   employee_id: 14,
   date: '2026-07-29',
@@ -65,13 +65,13 @@ onMounted(() => {
 
 // Employee catalogue options
 const employeeOptions = [
-  { value: 14, label: 'Abebe Kebede (EMP-014) — Senior Accountant • Bole Commercial' },
-  { value: 18, label: 'Dawit Yohannes (EMP-018) — Sales Representative • Bole Commercial' },
-  { value: 22, label: 'Bethlehem Haile (EMP-022) — Inventory Controller • Bole Commercial' },
-  { value: 7,  label: 'Tewodros Kassahun (EMP-007) — Security Guard • Hawassa Plant' },
-  { value: 8,  label: 'Mulugeta Belete (EMP-008) — Night Guard Lead • Hawassa Plant' },
-  { value: 9,  label: 'Almaz Mengistu (EMP-009) — HR Operations Lead • Addis HQ' },
-  { value: 31, label: 'Ephrem Tadesse (EMP-031) — Operations Analyst • Bahir Dar Hub' }
+  { value: 14, label: 'Abebe Kebede (EMP-014) â€” Senior Accountant â€¢ Bole Commercial' },
+  { value: 18, label: 'Dawit Yohannes (EMP-018) â€” Sales Representative â€¢ Bole Commercial' },
+  { value: 22, label: 'Bethlehem Haile (EMP-022) â€” Inventory Controller â€¢ Bole Commercial' },
+  { value: 7,  label: 'Tewodros Kassahun (EMP-007) â€” Security Guard â€¢ Hawassa Plant' },
+  { value: 8,  label: 'Mulugeta Belete (EMP-008) â€” Night Guard Lead â€¢ Hawassa Plant' },
+  { value: 9,  label: 'Almaz Mengistu (EMP-009) â€” HR Operations Lead â€¢ Addis HQ' },
+  { value: 31, label: 'Ephrem Tadesse (EMP-031) â€” Operations Analyst â€¢ Bahir Dar Hub' }
 ];
 
 // Submit on Behalf toggle (Figma 8949:92097)
@@ -86,29 +86,29 @@ watch(submitOnBehalf, (enabled) => {
 
 const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => {
   const chosen = employeeOptions.find(e => e.value === form.value.employee_id) || employeeOptions[0];
-  const [namePart = 'Abebe Kebede (EMP-014)', rolePart = 'Staff'] = chosen.label.split('—');
+  const [namePart = 'Abebe Kebede (EMP-014)', rolePart = 'Staff'] = chosen.label.split('â€”');
   const name = namePart.split('(')[0].trim();
   const code = namePart.includes('(') ? namePart.split('(')[1].replace(')', '').trim() : 'EMP-014';
-  const role = rolePart.split('•')[0].trim();
+  const role = rolePart.split('â€¢')[0].trim();
   return { id: chosen.value, name, code, role };
 });
 
 // Evidence Attendance Day options (FK AttendanceDay nullable)
 const attendanceDayOptions = [
   { value: null, label: 'None (Advance Approval / No Punch Linked)' },
-  { value: 810221, label: 'Attendance Day #810221 — 2026-07-29 (Rostered: 08:30 – 17:30)' },
-  { value: 810223, label: 'Attendance Day #810223 — 2026-07-27 (Rostered: Night 22:00 – 06:00)' },
-  { value: 810225, label: 'Attendance Day #810225 — 2026-07-26 (Weekend Roster)' },
-  { value: 810202, label: 'Attendance Day #810202 — 2026-07-20 (Rostered: 08:30 – 17:30)' },
-  { value: 810190, label: 'Attendance Day #810190 — 2026-07-13 (Weekend Roster)' }
+  { value: 810221, label: 'Attendance Day #810221 â€” 2026-07-29 (Rostered: 08:30 â€“ 17:30)' },
+  { value: 810223, label: 'Attendance Day #810223 â€” 2026-07-27 (Rostered: Night 22:00 â€“ 06:00)' },
+  { value: 810225, label: 'Attendance Day #810225 â€” 2026-07-26 (Weekend Roster)' },
+  { value: 810202, label: 'Attendance Day #810202 â€” 2026-07-20 (Rostered: 08:30 â€“ 17:30)' },
+  { value: 810190, label: 'Attendance Day #810190 â€” 2026-07-13 (Weekend Roster)' }
 ];
 
 // Overtime type options
 const overtimeTypeOptions = [
-  { value: 'normal_day', label: 'Normal Working Day (1.25× Base Hourly Rate)' },
-  { value: 'night', label: 'Night Shift Work (1.50× Base Hourly Rate)' },
-  { value: 'weekend', label: 'Weekly Rest / Weekend Day (2.00× Base Hourly Rate)' },
-  { value: 'public_holiday', label: 'Statutory Public Holiday (2.50× Base Hourly Rate)' }
+  { value: 'normal_day', label: 'Normal Working Day (1.25Ã— Base Hourly Rate)' },
+  { value: 'night', label: 'Night Shift Work (1.50Ã— Base Hourly Rate)' },
+  { value: 'weekend', label: 'Weekly Rest / Weekend Day (2.00Ã— Base Hourly Rate)' },
+  { value: 'public_holiday', label: 'Statutory Public Holiday (2.50Ã— Base Hourly Rate)' }
 ];
 
 // Compensation mode options
@@ -117,7 +117,7 @@ const compensationOptions = [
   { value: 'compensatory_leave', label: 'Compensatory Leave (Credited to Leave Balance)' }
 ];
 
-// ─── Reactive Calculation of Hours & Minutes ───
+// â”€â”€â”€ Reactive Calculation of Hours & Minutes â”€â”€â”€
 const calculateDuration = () => {
   if (!form.value.start_time || !form.value.end_time) return;
   const [sh, sm] = form.value.start_time.split(':').map(Number);
@@ -142,7 +142,7 @@ const currentRateInfo = computed(() => {
   return OVERTIME_TYPE_MAP[form.value.overtime_type];
 });
 
-// ─── Clear Form Action ───
+// â”€â”€â”€ Clear Form Action â”€â”€â”€
 const handleClearForm = () => {
   if (confirm('Are you sure you want to clear this overtime request form?')) {
     form.value = {
@@ -159,7 +159,7 @@ const handleClearForm = () => {
   }
 };
 
-// ─── Save Action (Rule 4 Standard) ───
+// â”€â”€â”€ Save Action (Rule 4 Standard) â”€â”€â”€
 const executeSave = (state: OvertimeRequestState = 'pending') => {
   if (!form.value.employee_id) {
     alert('Please select an employee.');
@@ -175,7 +175,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   }
 
   const chosenEmp = employeeOptions.find(e => e.value === form.value.employee_id);
-  const empParts = chosenEmp?.label.split('—') || [];
+  const empParts = chosenEmp?.label.split('â€”') || [];
   const nameWithCode = empParts[0]?.trim() || 'Abebe Kebede';
   const roleWithBranch = empParts[1]?.trim() || 'Staff';
 
@@ -183,9 +183,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
     employee_id: form.value.employee_id,
     employee_name: nameWithCode.split('(')[0].trim(),
     employee_code: nameWithCode.includes('(') ? nameWithCode.split('(')[1].replace(')', '').trim() : 'EMP-001',
-    employee_role: roleWithBranch.split('•')[0].trim(),
+    employee_role: roleWithBranch.split('â€¢')[0].trim(),
     entity_id: 7,
-    entity_name: roleWithBranch.split('•')[1]?.trim() || 'Haleta Corporate',
+    entity_name: roleWithBranch.split('â€¢')[1]?.trim() || 'Haleta Corporate',
     date: form.value.date,
     attendance_day_id: form.value.attendance_day_id,
     overtime_type: form.value.overtime_type,
@@ -209,7 +209,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 
 <template>
   <div class="overtime-create-page">
-    <!-- ═══ TOP BAR NAVIGATION (AGENTS.md Rule 4 & Breadcrumb Standard) ═══ -->
+    <!-- â•â•â• TOP BAR NAVIGATION (AGENTS.md Rule 4 & Breadcrumb Standard) â•â•â• -->
     <div class="top-nav-bar">
       <AppBreadcrumb :items="breadcrumbItems">
         <template #badge>
@@ -218,7 +218,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </AppBreadcrumb>
 
       <div class="top-actions-cluster">
-        <!-- Dynamic 3-Dots More Menu [ ⋮ ] (Draft Support AGENTS.md Rule 4) -->
+        <!-- Dynamic 3-Dots More Menu [ â‹® ] (Draft Support AGENTS.md Rule 4) -->
         <div class="dropdown-wrap">
           <AppButton
             variant="outline"
@@ -258,7 +258,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </div>
     </div>
 
-    <!-- ═══ SUBMIT ON BEHALF CARD (Figma 8949:92097) ═══ -->
+    <!-- â•â•â• SUBMIT ON BEHALF CARD (Figma 8949:92097) â•â•â• -->
     <SubmitOnBehalfCard
       v-model:enabled="submitOnBehalf"
       :employee-id="form.employee_id"
@@ -267,7 +267,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       @update:employee-id="form.employee_id = Number($event)"
     />
 
-    <!-- ═══ MASTER CREATION CARD ═══ -->
+    <!-- â•â•â• MASTER CREATION CARD â•â•â• -->
     <div class="clean-card">
       <div class="card-header-bar">
         <div class="header-titles">
@@ -281,7 +281,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       <!-- Statutory Multiplier Information Banner -->
       <div class="statutory-rate-banner">
         <div class="rate-badge">
-          <span class="rate-val">{{ currentRateInfo.multiplier }}×</span>
+          <span class="rate-val">{{ currentRateInfo.multiplier }}Ã—</span>
           <span class="rate-unit">Multiplier</span>
         </div>
         <div class="rate-details">
@@ -391,7 +391,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   min-height: 100vh;
 }
 
-/* ─── Top Bar Navigation (Rule 4 Standard) ─── */
+/* â”€â”€â”€ Top Bar Navigation (Rule 4 Standard) â”€â”€â”€ */
 .top-nav-bar {
   display: flex;
   align-items: center;
@@ -459,7 +459,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -482,7 +482,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   padding: 0 14px;
   height: 38px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -500,7 +500,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   padding: 0 16px;
   height: 38px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -510,11 +510,11 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* ─── Card Architecture ─── */
+/* â”€â”€â”€ Card Architecture â”€â”€â”€ */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
 }
 
@@ -523,14 +523,14 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 4px 0 0 0;
 }
@@ -560,13 +560,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .rate-val {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 700;
   line-height: 1;
 }
 
 .rate-unit {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   text-transform: uppercase;
   letter-spacing: 0;
 }
@@ -578,14 +578,14 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .rate-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-info, #0069a8);
   margin: 0;
 }
 
 .rate-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #0c4a6e;
   margin: 0;
 }
@@ -620,7 +620,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin-bottom: 4px;
@@ -647,13 +647,13 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 }
 
 .duration-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .duration-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

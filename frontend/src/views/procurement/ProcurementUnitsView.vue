@@ -190,6 +190,7 @@ const getActiveMemberAvatars = (unitId: number) => {
     .map((m) => ({
       id: m.id,
       name: m.employee_name,
+      role: getUnitRoleLabel(m.role),
       src: m.avatar || getEmployeeAvatar(m.member_employee_id)
     }));
 };
@@ -647,8 +648,14 @@ const handleSaveMember = () => {
   showAddMemberModal.value = false;
 };
 
-const handleToggleMemberState = (member: ProcurementUnitMemberRecord) => {
-  member.state = member.state === 'active' ? 'inactive' : 'active';
+const handleToggleMemberState = async (member: ProcurementUnitMemberRecord) => {
+  const nextState = member.state === 'active' ? 'inactive' : 'active';
+  const ok = await (nextState === 'inactive' ? confirmDeactivate : confirmActivate)({
+    entityType: 'Unit Member',
+    entityName: `${member.employee_name} — ${inspectingUnit.value?.name ?? 'Procurement Unit'}`
+  });
+  if (!ok) return;
+  member.state = nextState;
   showLocalToast(`Marked member "${member.employee_name}" as ${member.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
@@ -741,8 +748,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Unit Members Sub-Table Card -->
-      <div class="detail-card">
+      <!-- Unit Members Sub-Table Card (Flush Edge-to-Edge Table) -->
+      <div class="detail-card detail-card--flush-table">
         <div class="detail-header-row">
           <div class="title-with-badge">
             <h3 class="section-title">Unit Members & Assigned Roles</h3>
@@ -752,9 +759,8 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="detail-divider"></div>
-
-        <table class="erp-table members-subtable">
+        <div class="table-scroll-flush">
+          <table class="erp-table members-subtable">
           <thead>
             <tr>
               <th>Employee / Buyer</th>
@@ -836,7 +842,8 @@ onUnmounted(() => {
               </td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
     </div>
@@ -885,12 +892,14 @@ onUnmounted(() => {
               v-model="filterMode"
               :options="[{ value: '', label: 'All Modes' }, ...unitModeOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Owning Entity"
               v-model="filterEntity"
               :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Descendant Scope"
@@ -901,12 +910,14 @@ onUnmounted(() => {
                 { value: 'unit_only', label: 'Unit Only (Self)' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Governance Status"
               v-model="filterStatus"
               :options="[{ value: '', label: 'All Statuses' }, ...governanceStatusOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Lifecycle State"
@@ -917,6 +928,7 @@ onUnmounted(() => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -930,21 +942,23 @@ onUnmounted(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all units on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('name')"
                 class="sortable"
                 @click="handleSortColumn('name')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all units on this page</span>
-                  </FormCheckbox>
+
                   <span>Unit Name</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -1027,7 +1041,7 @@ onUnmounted(() => {
 
           <tbody>
             <tr v-if="paginatedUnits.length === 0">
-              <td :colspan="visibleColumnCount" class="empty-state-cell">
+              <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <Building2 :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No procurement units found</p>
@@ -1037,23 +1051,25 @@ onUnmounted(() => {
             </tr>
 
             <tr
-              v-for="item in paginatedUnits"
+              v-for="(item, _rowIdx) in paginatedUnits"
               :key="item.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openDetailView(item)"
             >
               <!-- Name & Code with Lead Checkbox -->
-              <td v-if="isColumnVisible('name')" class="td-name">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(item.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(item.id)" size="sm"
                     @update:model-value="() => toggleSelectRow(item.id)"
                   >
                     <span class="sr-only">Select {{ item.name }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('name')" class="td-name">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ item.name }}</span>
                     <span class="table-code-subtext">{{ item.code }}</span>
@@ -1096,12 +1112,14 @@ onUnmounted(() => {
               </td>
 
               <!-- Active Members Roster (QMT Table cell / Avatar group 3345:77322) -->
-              <td v-if="isColumnVisible('members_count')" @click.stop="openDetailView(item)">
+              <td v-if="isColumnVisible('members_count')">
                 <AvatarGroup
                   v-if="getActiveMemberAvatars(item.id).length > 0"
                   :items="getActiveMemberAvatars(item.id)"
                   size="xs"
                   :max="5"
+                  :show-roster-menu="true"
+                  :roster-title="item.name"
                 />
                 <span v-else class="tertiary-plain-text">—</span>
               </td>
@@ -1261,7 +1279,7 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1306,7 +1324,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1321,7 +1339,7 @@ onUnmounted(() => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .member-identity-cell {
@@ -1339,18 +1357,18 @@ onUnmounted(() => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action Dropdown */
@@ -1402,7 +1420,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1456,14 +1474,14 @@ onUnmounted(() => {
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1505,6 +1523,22 @@ onUnmounted(() => {
   gap: 18px;
 }
 
+.detail-card--flush-table {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.detail-card--flush-table .detail-header-row {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.table-scroll-flush {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .detail-header-row {
   display: flex;
   align-items: flex-start;
@@ -1520,14 +1554,14 @@ onUnmounted(() => {
 
 .detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1535,7 +1569,7 @@ onUnmounted(() => {
 .detail-code {
   display: inline-block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
@@ -1564,20 +1598,34 @@ onUnmounted(() => {
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Sub-table in detail view */
 .members-subtable {
-  margin-top: 4px;
+  margin-top: 0;
+}
+
+.members-subtable th:first-child,
+.members-subtable td:first-child {
+  padding-left: 24px;
+}
+
+.members-subtable th:last-child,
+.members-subtable td:last-child {
+  padding-right: 24px;
+}
+
+.members-subtable tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .subtable-row:hover {

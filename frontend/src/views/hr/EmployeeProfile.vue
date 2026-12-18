@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Users, User, Plus, Search,
@@ -9,7 +9,7 @@ import {
   EyeOff, Copy, Check, Phone,
   Mail, ShieldCheck, FileText, CheckCircle2,
   Info, Landmark, Shield, Clock,
-  AlertTriangle, LayoutDashboard, CalendarDays, Clock4
+  AlertTriangle, LayoutDashboard, CalendarDays, Clock4, TrendingUp
 } from 'lucide-vue-next';;
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -23,6 +23,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 // ─── Lookups & Types ───
 export type EmploymentStatus = 'draft' | 'probation' | 'active' | 'suspended' | 'on_leave' | 'separated' | 'deactivated';
@@ -740,6 +741,13 @@ const filteredEmployees = computed(() => {
 const currentPage = ref(1);
 const pageSize = ref(10);
 
+watch(
+  () => filteredEmployees.value.length,
+  () => {
+    currentPage.value = 1;
+  }
+);
+
 const paginatedEmployees = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
   return filteredEmployees.value.slice(start, start + pageSize.value);
@@ -1029,6 +1037,7 @@ const calculateTenure = (hireDateStr?: string) => {
 
 // ─── Quick Actions Feedback Toast ───
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const handleQuickAction = (action: string) => {
   if (action === 'edit') {
     router.push({ path: '/hr/employees/create', query: { editId: selectedEmployee.value?.id } });
@@ -1203,31 +1212,44 @@ onUnmounted(() => {
         <MetricCard
           label="Total Workforce"
           :value="totalWorkforceCount"
-          subtext="Registered Master Profiles"
+          :subtext="`${inServiceCount} active · ${probationCount} probation`"
           :icon="Users"
+          :trailing-icon="true"
           :showMenu="false"
         />
         <MetricCard
           label="In-Service Staff"
           :value="inServiceCount"
-          subtext="Active Operational Capacity"
           :trend="inServiceRate"
           trendType="up"
           :icon="TrendingUp"
+          :trailing-icon="true"
           :showMenu="false"
         />
         <MetricCard
           label="On Probation"
           :value="probationCount"
-          subtext="Pending Confirmation Review"
+          :show-change="true"
+          :change="`${Math.round((probationCount / Math.max(1, totalWorkforceCount)) * 100)}%`"
+          direction="None"
+          sentiment="Warning"
+          change-style="Text"
+          comparison="of workforce"
           :icon="Clock"
+          :trailing-icon="true"
           :showMenu="false"
         />
         <MetricCard
           label="Separated / Inactive"
           :value="inactiveOrSeparatedCount"
-          subtext="Completed Clearances & Offboarding"
+          :show-change="true"
+          :change="`${Math.round((inactiveOrSeparatedCount / Math.max(1, totalWorkforceCount)) * 100)}%`"
+          direction="None"
+          sentiment="Negative"
+          change-style="Text"
+          comparison="historical exits"
           :icon="AlertTriangle"
+          :trailing-icon="true"
           :showMenu="false"
         />
       </div>
@@ -1236,7 +1258,7 @@ onUnmounted(() => {
         title="Employee Directory"
         subtitle="Manage organizational staff master records, employment lifecycle events, statutory POESSA pension & tax filings, compensation bank accounts, and surety guarantees."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search Name, Code, TIN, Pension, Email..."
+        searchPlaceholder="Search employees..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="activeFilterCount"
@@ -1245,6 +1267,10 @@ onUnmounted(() => {
         v-model:sortOrder="sortOrder"
         :showColumns="true"
         :columns="tableColumns"
+        :totalEntries="filteredEmployees.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="pageSize"
+        :showPagination="true"
         @toggleColumn="handleToggleColumn"
       >
         <template #actions>
@@ -1260,21 +1286,29 @@ onUnmounted(() => {
               label="Status"
               v-model="filterStatus"
               :options="['All', 'In Service', 'Probation', 'Suspended', 'On Leave', 'Separated', 'Draft']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="System State"
               v-model="filterState"
               :options="['All', 'Active', 'Inactive']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Contract Type"
               v-model="filterType"
               :options="['All', 'Permanent', 'Contract', 'Temporary', 'Probation', 'Part_Time', 'Intern']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Department"
               v-model="filterDepartment"
               :options="departmentOptions"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -1291,6 +1325,7 @@ onUnmounted(() => {
                   aria-label="Select All" 
                 />
               </th>
+              <th class="th-row-num">#</th>
               
               <th v-if="isColumnVisible('identity')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
@@ -1341,7 +1376,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr 
-              v-for="item in paginatedEmployees" 
+              v-for="(item, _rowIdx) in paginatedEmployees" 
               :key="item.id" 
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="selectEmployeeForDetail(item.employee_id)"
@@ -1355,6 +1390,7 @@ onUnmounted(() => {
                   @change="toggleRowSelection(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * pageSize) + _rowIdx + 1 }}</td>
 
               <td v-if="isColumnVisible('identity')" class="col-name">
                 <div class="employee-identity-cell">
@@ -1410,6 +1446,25 @@ onUnmounted(() => {
                 <BaseBadge 
                   :color="getStatusBadgeColor(item.employment_status)"
                   size="sm"
+                  clickable
+                  @click="openStatusModal({
+                    entityType: 'Employee',
+                    entityName: item.full_name,
+                    current: item.employment_status,
+                    currentLabel: formatStatus(item.employment_status),
+                    currentColor: getStatusBadgeColor(item.employment_status),
+                    options: [
+                      { value: 'active', label: 'Active', color: 'success', description: 'In-service active employment' },
+                      { value: 'probation', label: 'Probation', color: 'warning', description: 'Probationary review period' },
+                      { value: 'suspended', label: 'Suspended', color: 'warning', description: 'Temporary suspension', requiresReason: true, reasonLabel: 'Suspension Reason' },
+                      { value: 'separated', label: 'Separated', color: 'error', description: 'Offboarded / separated', requiresReason: true, reasonLabel: 'Separation Reason' },
+                      { value: 'deactivated', label: 'Deactivated', color: 'gray', description: 'Deactivate profile', requiresReason: true, reasonLabel: 'Deactivation Reason' }
+                    ],
+                    onApply: (next, reason) => {
+                      item.employment_status = next as any;
+                      if (reason) item.notes = reason;
+                    }
+                  })"
                 >
                   {{ formatStatus(item.employment_status) }}
                 </BaseBadge>
@@ -1419,6 +1474,13 @@ onUnmounted(() => {
                 <BaseBadge 
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  clickable
+                  @click="openStateModal({
+                    entityType: 'Employee',
+                    entityName: item.full_name,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
@@ -1453,7 +1515,7 @@ onUnmounted(() => {
             </tr>
 
             <tr v-if="paginatedEmployees.length === 0">
-              <td :colspan="visibleColumnsCount + 2" class="empty-state-cell">
+              <td :colspan="visibleColumnsCount + 3" class="empty-state-cell">
                 <Info :size="24" class="empty-icon" />
                 <p>No employee records matched your search or filters.</p>
               </td>
@@ -1525,20 +1587,15 @@ onUnmounted(() => {
               subtext="Annual leave balance"
               :icon="CalendarDays"
               :showMenu="false"
-              class="cursor-pointer"
-              @click="activeTab = 'employment'"
             />
 
             <MetricCard
               label="ATTENDANCE (THIS MONTH)"
               value="14 Days"
-              subtext="Present on all days"
               trend="100%"
               trendType="up"
               :icon="Clock4"
               :showMenu="false"
-              class="cursor-pointer"
-              @click="activeTab = 'employment'"
             />
 
             <MetricCard
@@ -1547,20 +1604,15 @@ onUnmounted(() => {
               subtext="Dec 2024 Evaluation"
               :icon="Sparkles"
               :showMenu="false"
-              class="cursor-pointer"
-              @click="activeTab = 'employment'"
             />
 
             <MetricCard
-              label="CURRENT GROSS PACKEDGE"
+              label="CURRENT GROSS PACKAGE"
               value="88,740 ETB"
-              subtext="Monthly base & allowances"
               trend="+12.3%"
               trendType="up"
               :icon="Landmark"
               :showMenu="false"
-              class="cursor-pointer"
-              @click="activeTab = 'compensation'"
             />
           </div>
 
@@ -2648,18 +2700,18 @@ onUnmounted(() => {
 }
 
 .employee-name-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .employee-sub-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-val {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2669,7 +2721,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -2683,7 +2735,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -2734,7 +2786,7 @@ onUnmounted(() => {
   padding: 6px 8px;
   border: none;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 4px;
   cursor: pointer;
@@ -2774,7 +2826,7 @@ onUnmounted(() => {
 .profile-container {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 
@@ -2799,11 +2851,11 @@ onUnmounted(() => {
 
 .hero-avatar-wrapper {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 62px;
+  height: 62px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 3px solid #f59e0b;
+  border: 2px solid var(--alias-color-border-subtle, #e5e5e5);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -2831,10 +2883,10 @@ onUnmounted(() => {
 }
 
 .hero-employee-name {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--qmt-font-size-lg, 17px);
+  font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  line-height: 1.2;
+  line-height: 1.25;
   margin: 0;
 }
 
@@ -2846,13 +2898,13 @@ onUnmounted(() => {
 }
 
 .hero-code-id {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .hero-job-pill {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -2861,7 +2913,7 @@ onUnmounted(() => {
 }
 
 .hero-work-location {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
@@ -2878,7 +2930,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2896,7 +2948,7 @@ onUnmounted(() => {
 .contact-link {
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
 }
 .contact-link:hover {
@@ -2904,12 +2956,12 @@ onUnmounted(() => {
 }
 
 .contact-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .reports-to-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 .manager-label { color: var(--alias-color-text-tertiary, #737373); }
 .manager-name { font-weight: 500; color: var(--alias-color-text-secondary, #404040); }
@@ -2919,7 +2971,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
-  padding: 20px 24px 0 24px;
+  padding: 20px 24px 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2938,7 +2990,7 @@ onUnmounted(() => {
 }
 
 .profile-desc-paragraph {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.55;
   margin: 0;
@@ -2949,7 +3001,7 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -2960,11 +3012,17 @@ onUnmounted(() => {
 }
 
 .profile-tabs-wrapper-inline {
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   margin-top: 2px;
 }
 
 .tab-content-area {
+  width: 100%;
+}
+
+.domain-tab-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   width: 100%;
 }
 
@@ -2989,7 +3047,7 @@ onUnmounted(() => {
 }
 
 .overview-card-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 20px 0;
@@ -3018,13 +3076,13 @@ onUnmounted(() => {
 }
 
 .overview-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
 }
 
 .overview-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -3043,13 +3101,13 @@ onUnmounted(() => {
 }
 
 .bank-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .bank-acc {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
   color: var(--alias-color-text-tertiary, #737373);
@@ -3064,13 +3122,13 @@ onUnmounted(() => {
 }
 
 .emergency-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .emergency-phone {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: none;
@@ -3082,8 +3140,8 @@ onUnmounted(() => {
 .content-section-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  padding: 14px 16px;
+  border-radius: 12px;
+  padding: 20px 24px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
@@ -3091,13 +3149,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .section-card-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0;
@@ -3106,7 +3164,7 @@ onUnmounted(() => {
 }
 
 .section-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -3125,7 +3183,7 @@ onUnmounted(() => {
   background: none;
   border: none;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -3148,13 +3206,13 @@ onUnmounted(() => {
 }
 
 .detail-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-field-value {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -3164,7 +3222,7 @@ onUnmounted(() => {
   gap: 3px;
   padding: 1.5px 6px;
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-success-subtle, #d0fae5);
   color: var(--alias-color-text-success, #007a55);
@@ -3174,13 +3232,13 @@ onUnmounted(() => {
 .nested-mini-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .nested-mini-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-align: left;
   padding: 7px 10px;
@@ -3198,7 +3256,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 5px;
   border-radius: 3px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 .tax-exempt { background: var(--alias-color-background-brand-blue-surface, #f1f7fe); color: var(--alias-color-text-info, #0069a8); }
@@ -3208,7 +3266,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 1.5px 6px;
   border-radius: 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -3244,18 +3302,18 @@ onUnmounted(() => {
 }
 
 .bank-name-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .branch-name-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .primary-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
@@ -3264,7 +3322,7 @@ onUnmounted(() => {
 }
 
 .secondary-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 4px;
@@ -3279,7 +3337,7 @@ onUnmounted(() => {
 }
 
 .acc-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3290,7 +3348,7 @@ onUnmounted(() => {
 }
 
 .acc-val-masked {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   letter-spacing: 0;
 }
@@ -3318,7 +3376,7 @@ onUnmounted(() => {
   justify-content: space-between;
   padding-top: 6px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 /* ─── Guarantor Profile Card ─── */
@@ -3327,6 +3385,9 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 16px;
+}
+.guarantor-profile-card + .guarantor-profile-card {
+  margin-top: 12px;
 }
 
 .guarantor-header-row {
@@ -3354,13 +3415,13 @@ onUnmounted(() => {
 }
 
 .guarantor-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .guarantor-relation-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -3377,7 +3438,7 @@ onUnmounted(() => {
 
 .dot-sep {
   color: var(--alias-color-text-tertiary, #a1a1a1);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .guarantor-bond-badge {
@@ -3391,7 +3452,7 @@ onUnmounted(() => {
 }
 
 .bond-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -3399,7 +3460,7 @@ onUnmounted(() => {
 }
 
 .bond-amount {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   color: var(--alias-color-text-success, #007a55);
 }
@@ -3412,7 +3473,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-decoration: none;
 }

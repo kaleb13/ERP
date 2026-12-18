@@ -27,7 +27,7 @@ const props = withDefaults(
     employee: null,
     title: 'Submit on Behalf of Another Employee?',
     description: 'Enable this option to submit the form for another employee, then select the employee.',
-    showPreviewWhenDisabled: true
+    showPreviewWhenDisabled: false
   }
 );
 
@@ -37,7 +37,7 @@ const emit = defineEmits<{
 }>();
 
 const showPreviewCard = computed(
-  () => Boolean(props.employee) && (props.enabled || props.showPreviewWhenDisabled)
+  () => Boolean(props.employee) && (props.showPreviewWhenDisabled || (props.enabled && Boolean(props.employeeId)))
 );
 </script>
 
@@ -48,11 +48,14 @@ const showPreviewCard = computed(
         <h3 class="behalf-title">{{ title }}</h3>
         <p class="behalf-desc">{{ description }}</p>
       </div>
-      <FormToggle
-        :model-value="enabled"
-        size="md"
-        @update:model-value="emit('update:enabled', Boolean($event))"
-      />
+      <div class="behalf-toggle-wrap">
+        <FormToggle
+          :model-value="enabled"
+          :label="enabled ? 'Yes' : 'No'"
+          size="md"
+          @update:model-value="emit('update:enabled', Boolean($event))"
+        />
+      </div>
     </div>
 
     <!-- Conditional Employee Selector Box (Figma 8949:92097) -->
@@ -101,7 +104,7 @@ const showPreviewCard = computed(
 .behalf-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -110,9 +113,25 @@ const showPreviewCard = computed(
 
 .behalf-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.behalf-toggle-wrap {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.behalf-toggle-wrap :deep(.qmt-toggle-wrapper) {
+  align-items: center;
+}
+
+.behalf-toggle-wrap :deep(.qmt-toggle-label) {
+  min-width: 24px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .behalf-heading {

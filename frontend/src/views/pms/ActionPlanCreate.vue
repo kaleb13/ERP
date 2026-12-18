@@ -8,11 +8,13 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { pmsEntitiesCatalog } from './performancePeriodData';
 import {
@@ -117,6 +119,26 @@ interface TargetDraftRow {
 
 const assignmentRows = ref<AssignmentDraftRow[]>([]);
 const targetRows = ref<TargetDraftRow[]>([]);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    assignmentRows: assignmentRows.value,
+    targetRows: targetRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    assignmentRows.value = snap.assignmentRows;
+    targetRows.value = snap.targetRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(errors).forEach((k) => delete errors[k]);
+  }
+});
 
 const tabs = computed<TabItem[]>(() => [
   { id: 'details', label: 'Details', icon: ClipboardList },
@@ -498,6 +520,7 @@ function hydrateForm() {
 
     isDraft.value = false;
     isSaved.value = true;
+    captureBaseline();
   } else {
     form.name = '';
     form.entity_id = '';
@@ -820,7 +843,7 @@ function saveActivity() {
   });
 
   toast.success(isEditMode.value ? 'Activity updated.' : 'Activity created.');
-  router.push(`/pms/action-plans/${actId}`);
+  router.push('/pms/action-plans');
 }
 </script>
 
@@ -835,9 +858,12 @@ function saveActivity() {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="saveActivity">
           Save
@@ -1041,7 +1067,7 @@ function saveActivity() {
       <BaseCollapsible
         title="Verification"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.means_of_verification"
@@ -1053,7 +1079,7 @@ function saveActivity() {
       <BaseCollapsible
         title="Note"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.remark"
@@ -1239,7 +1265,7 @@ function saveActivity() {
 .subtable-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1275,7 +1301,7 @@ function saveActivity() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1283,7 +1309,7 @@ function saveActivity() {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1299,13 +1325,13 @@ function saveActivity() {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

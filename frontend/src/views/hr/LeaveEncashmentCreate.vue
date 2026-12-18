@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  MoreVertical, X, Info, ChevronDown,
-  ChevronUp, CheckCircle2, FileText, Check,
-  Bold, Italic, Underline, List,
-  RotateCcw
-} from 'lucide-vue-next';;
+import { MoreVertical, FileText } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
+import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import MoneyValue from '../../components/MoneyValue.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
@@ -47,7 +45,7 @@ const leaveTypeOptions: SelectOption[] = [
 // - currency_id (ETB)
 // - reason (jsonb)
 const form = ref({
-  employee_id: 124, // Almaz Kebede (EMP-00124) from mockup
+  employee_id: 124 as number | '', // Almaz Kebede (EMP-00124) from mockup
   leave_type_id: 1, // Annual Leave
   requested_days: 5.0,
   reason: ''
@@ -56,10 +54,12 @@ const form = ref({
 const CURRENT_USER_STAFF_ID = 124;
 const submitOnBehalf = ref(false);
 const isEmployeePickerOpen = ref(false);
-const isReasonOpen = ref(true);
+const isReasonOpen = ref(false);
 
 watch(submitOnBehalf, (enabled) => {
-  if (!enabled) {
+  if (enabled) {
+    form.value.employee_id = '';
+  } else {
     form.value.employee_id = CURRENT_USER_STAFF_ID;
   }
 });
@@ -72,16 +72,21 @@ const staffSelectOptions = computed<SelectOption[]>(() =>
 );
 
 const selectedStaff = computed<StaffQuotaContext>(() => {
-  return staffList.find(s => s.id === form.value.employee_id) || staffList[0];
+  return staffList.find(s => s.id === Number(form.value.employee_id)) || staffList[0];
 });
 
-const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => ({
-  id: selectedStaff.value.id,
-  name: selectedStaff.value.name,
-  code: selectedStaff.value.code,
-  role: selectedStaff.value.position,
-  avatar: selectedStaff.value.avatar
-}));
+const behalfEmployeePreview = computed<BehalfEmployeePreview | null>(() => {
+  if (!form.value.employee_id) return null;
+  const staff = staffList.find(s => s.id === Number(form.value.employee_id));
+  if (!staff) return null;
+  return {
+    id: staff.id,
+    name: staff.name,
+    code: staff.code,
+    role: staff.position,
+    avatar: staff.avatar
+  };
+});
 
 // ─── Schema Rate & Payout Calculations (lines 1797–1798) ───
 // daily_rate = basic_salary / WorkCalendar.payroll_days_per_month
@@ -139,31 +144,33 @@ const handleClearForm = () => {
 const handleSaveDraft = () => {
   showMoreDropdown.value = false;
   const newRecord = createEncashment({
-    employee_id: form.value.employee_id,
+    employee_id: Number(form.value.employee_id || CURRENT_USER_STAFF_ID),
     requested_days: Number(form.value.requested_days) || 1,
     reason: form.value.reason,
     isDraft: true
   });
   isSaved.value = true;
   isDraft.value = true;
-  showToast(`Encashment request ${newRecord.code} saved as draft.`);
-  setTimeout(() => {
-    router.push(`/hr/leave-encashments/${newRecord.id}`);
-  }, 850);
+  toast.success(`Encashment request ${newRecord.code} saved as draft.`);
+  router.push('/hr/leave-encashments');
 };
 
 const handleSave = () => {
+  if (!form.value.leave_type_id) {
+    toast.warning('Please select a leave type.');
+    return;
+  }
   if (!form.value.requested_days || form.value.requested_days <= 0) {
-    alert('Please enter a valid number of days to encash.');
+    toast.warning('Please enter a valid number of days to encash.');
     return;
   }
   if (isExceedingQuota.value) {
-    alert(`Requested days (${form.value.requested_days}) exceed available quota (${selectedStaff.value.available_days} days).`);
+    toast.warning(`Requested days (${form.value.requested_days}) exceed available quota (${selectedStaff.value.available_days} days).`);
     return;
   }
 
   const newRecord = createEncashment({
-    employee_id: form.value.employee_id,
+    employee_id: Number(form.value.employee_id || CURRENT_USER_STAFF_ID),
     requested_days: Number(form.value.requested_days),
     reason: form.value.reason,
     isDraft: false
@@ -171,10 +178,8 @@ const handleSave = () => {
 
   isSaved.value = true;
   isDraft.value = false;
-  showToast(`Leave encashment request ${newRecord.code} submitted successfully.`);
-  setTimeout(() => {
-    router.push(`/hr/leave-encashments/${newRecord.id}`);
-  }, 850);
+  toast.success(`Leave encashment request ${newRecord.code} submitted.`);
+  router.push('/hr/leave-encashments');
 };
 
 const formatCurrency = (val: number) => {
@@ -217,17 +222,8 @@ const formatCurrency = (val: number) => {
           </Transition>
         </div>
 
-        <!-- Clear Form Secondary Button (Rule 31: 38px height, 16px padding, 8px radius) -->
-        <AppButton
-          variant="outline"
-          size="sm"
-          @click="handleClearForm"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton size="sm" @clear="handleClearForm" />
 
-        <!-- Save Primary Button (Rule 27: Plain text "Save", ZERO icons, 8px radius) -->
         <AppButton
           variant="primary"
           size="sm"
@@ -279,107 +275,64 @@ const formatCurrency = (val: number) => {
       <!-- Section 1: Encashment Details (Leave Type, Days, Rate, Gross Payout) -->
       <div class="form-card">
         <div class="form-grid-3">
-          <!-- Col 1: Leave Type (Schema: leave_type_id FK) -->
-          <div class="form-group">
-            <label class="form-label required-mark">Leave Type</label>
-            <FormSelect
-              v-model="form.leave_type_id"
-              :options="leaveTypeOptions"
-              placeholder="Select Type"
-            />
-          </div>
+          <FormSelect
+            v-model="form.leave_type_id"
+            label="Leave Type"
+            placeholder="Select Type"
+            :options="leaveTypeOptions"
+            required
+            :teleport="true"
+          />
 
-          <!-- Col 2: Days to Encash (Schema: requested_days numeric) -->
-          <div class="form-group">
-            <div class="label-with-action">
-              <label class="form-label required-mark">Days to Encash</label>
-              <button 
-                type="button" 
-                class="btn-quick-max" 
-                @click="setMaxDays"
-                title="Fill with all remaining available quota"
-              >
-                Max: {{ selectedStaff.available_days }}d
-              </button>
-            </div>
-            <FormInput
-              v-model="form.requested_days"
-              type="number"
-              min="0.5"
-              :max="selectedStaff.available_days"
-              step="0.5"
-              :class="{ 'input-field-error': isExceedingQuota }"
-            />
-          </div>
+          <FormInput
+            v-model.number="form.requested_days"
+            label="Days to Encash"
+            type="number"
+            :min="0.5"
+            :max="selectedStaff.available_days"
+            :step="0.5"
+            required
+            :class="{ 'input-field-error': isExceedingQuota }"
+          />
 
-          <!-- Col 3: Daily Rate Basis (Schema: daily_rate numeric frozen) -->
-          <div class="form-group">
-            <label class="form-label">Daily Rate</label>
-            <FormInput
-              :model-value="`ETB ${formatCurrency(computedDailyRate)} / Day`"
-              readonly
-              disabled
-            />
-          </div>
+          <FormInput
+            model-value="Basic salary / Payroll Days per Month"
+            label="Daily Rate"
+            readonly
+            disabled
+          />
         </div>
 
-        <!-- Dynamic Calculation Strip: Resulting Gross Amount & Projected Balance -->
-        <div class="calculation-result-bar">
-          <div class="calc-output-item">
-            <span class="calc-lbl">Calculated Gross Encashment Payout</span>
-            <span class="calc-val-hero font-bold text-green">ETB {{ formatCurrency(computedGrossAmount) }}</span>
-            <span class="calc-sub">{{ form.requested_days || 0 }} Days &times; ETB {{ formatCurrency(computedDailyRate) }} (Frozen rate)</span>
-          </div>
-
-          <div class="calc-output-divider"></div>
-
-          <div class="calc-output-item">
-            <span class="calc-lbl">Remaining Available Quota After Request</span>
-            <span class="calc-val-remaining font-semibold" :class="{ 'text-red': isExceedingQuota, 'text-brand': !isExceedingQuota }">
-              {{ remainingAvailableDays }} Days
+        <!-- Inline Equation Card (Figma 7009:114735) -->
+        <div class="equation-pill-box">
+          <div class="eq-term">
+            <span class="eq-label">Estimated Daily Rate</span>
+            <span class="eq-value tabular-nums">
+              <MoneyValue :amount="computedDailyRate" currency="ETB" /> <span class="eq-unit">/ day</span>
             </span>
-            <span v-if="!isExceedingQuota" class="calc-sub">Debited from bucket {{ selectedStaff.allocation_code }} upon sign-off</span>
-            <span v-else class="calc-sub text-red font-medium">Exceeds available balance ({{ selectedStaff.available_days }}d)</span>
           </div>
-        </div>
-
-        <!-- Informational Note regarding Payroll Integration (Schema line 1806) -->
-        <div class="payroll-feeder-hint">
-          <Info :size="13" class="text-slate-500" />
-          <span>
-            Upon approval, this encashment generates a signed <code>LeaveTransaction</code> and reaches the payslip automatically through a <code>PayrollInput</code> row disbursed to the employee's verified salary account.
-          </span>
+          <span class="eq-operator">&times;</span>
+          <div class="eq-term">
+            <span class="eq-label">Days to Encash</span>
+            <span class="eq-value tabular-nums">{{ Number(form.requested_days || 0) }} Days</span>
+          </div>
+          <span class="eq-operator">=</span>
+          <div class="eq-term">
+            <span class="eq-label">Estimated Gross Payout</span>
+            <span class="eq-value tabular-nums">
+              <MoneyValue :amount="computedGrossAmount" currency="ETB" />
+            </span>
+          </div>
         </div>
       </div>
 
-      <!-- Section 2: Encashment Justification / Reason (Schema: reason jsonb) -->
-      <div class="form-card accordion-card">
-        <div 
-          class="accordion-header" 
-          @click="isReasonOpen = !isReasonOpen"
-          title="Click to toggle justification section"
-        >
-          <div class="acc-header-left">
-            <h3 class="card-title">Encashment Description / Reason</h3>
-          </div>
-          <button type="button" class="btn-acc-toggle">
-            <ChevronUp v-if="isReasonOpen" :size="18" />
-            <ChevronDown v-else :size="18" />
-          </button>
-        </div>
-
-        <Transition name="accordion-slide">
-          <div v-if="isReasonOpen" class="accordion-body">
-            <!-- Preset Quick Reason Chips -->
-            <!-- Standard FormRichText Component (Figma 3345:21147 & Node 7009:114735) -->
-            <FormRichText
-              v-model="form.reason"
-              placeholder="State the employee's rationale or business justification for liquidating unutilized annual leave..."
-              :max-length="5000"
-            />
-          </div>
-        </Transition>
-      </div>
+      <!-- Section 2: Collapsible Encashment Description / Reason (Figma 7009:114735) -->
+      <BaseCollapsible title="Encashment Description / Reason" :default-open="false" radius="lg">
+        <FormRichText
+          v-model="form.reason"
+          :max-length="5000"
+        />
+      </BaseCollapsible>
     </div>
   </div>
 </template>
@@ -447,7 +400,7 @@ const formatCurrency = (val: number) => {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -466,7 +419,7 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   display: flex;
@@ -483,7 +436,7 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   display: flex;
@@ -530,13 +483,13 @@ const formatCurrency = (val: number) => {
   gap: 8px;
 }
 .requester-name {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .requester-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -548,7 +501,7 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   gap: 2px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: transparent;
   border: none;
@@ -572,7 +525,7 @@ const formatCurrency = (val: number) => {
 }
 .picker-header {
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -608,12 +561,12 @@ const formatCurrency = (val: number) => {
   flex-direction: column;
 }
 .picker-item-name {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .picker-item-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -629,12 +582,12 @@ const formatCurrency = (val: number) => {
   gap: 1px;
 }
 .kpi-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 .kpi-available-val {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -656,11 +609,11 @@ const formatCurrency = (val: number) => {
   gap: 1px;
 }
 .kpi-column-lbl {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .kpi-column-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -675,7 +628,7 @@ const formatCurrency = (val: number) => {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -683,7 +636,7 @@ const formatCurrency = (val: number) => {
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -701,7 +654,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -716,7 +669,7 @@ const formatCurrency = (val: number) => {
   justify-content: space-between;
 }
 .btn-quick-max {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -733,7 +686,40 @@ const formatCurrency = (val: number) => {
   background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
 }
 
-/* Dynamic Calculation Result Bar */
+.equation-pill-box {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  align-self: flex-start;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: var(--alias-radius-xl, 12px);
+  padding: 12px 18px;
+}
+.eq-term {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.eq-label {
+  font-size: var(--qmt-font-size-xs, 11px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+.eq-value {
+  font-size: var(--qmt-font-size-md, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+.eq-unit {
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+.eq-operator {
+  font-size: var(--qmt-font-size-lg, 16px);
+  font-weight: 500;
+  color: var(--alias-color-text-tertiary, #737373);
+}
 .calculation-result-bar {
   display: flex;
   align-items: center;
@@ -749,19 +735,19 @@ const formatCurrency = (val: number) => {
   gap: 2px;
 }
 .calc-lbl {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 .calc-val-hero {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   color: var(--alias-color-text-success, #007a55);
 }
 .calc-val-remaining {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
 }
 .calc-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 .calc-output-divider {
@@ -774,7 +760,7 @@ const formatCurrency = (val: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -843,7 +829,7 @@ const formatCurrency = (val: number) => {
   gap: 4px;
 }
 .toolbar-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   padding: 0 4px;
@@ -873,7 +859,7 @@ const formatCurrency = (val: number) => {
   padding: 10px 12px;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-family: inherit;
   resize: vertical;
@@ -889,11 +875,11 @@ const formatCurrency = (val: number) => {
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .counter-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 .autosave-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, CopyPlus } from 'lucide-vue-next';
+import { CopyPlus } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -55,6 +57,21 @@ const newVersionSource = computed(() =>
 
 const categoryOptions = computed(() => getLiveProcurementCategoryOptions());
 const isSaved = ref(Boolean(existingClause.value));
+const isHydrating = ref(false);
+
+const createEmptyForm = () => ({
+  code: '',
+  title: '',
+  body: '',
+  is_mandatory: false,
+  version_number: 1,
+  effective_from: todayIso(),
+  effective_to: '',
+  display_order: String(procurementClausesStore.value.length + 1),
+  clause_type: '' as ClauseType | '',
+  contract_type: '' as ContractType | '',
+  procurement_category_id: ''
+});
 
 const computeNextVersion = (code: string, baseVersion: number): number => {
   const normalized = code.trim().toUpperCase();
@@ -116,6 +133,20 @@ const createDefaultForm = () => {
 const form = ref(createDefaultForm());
 const fieldErrors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
 };
@@ -123,9 +154,12 @@ const clearError = (key: string) => {
 watch(
   () => route.fullPath,
   () => {
+    isHydrating.value = true;
     form.value = createDefaultForm();
     fieldErrors.value = {};
     isSaved.value = Boolean(existingClause.value);
+    captureBaseline();
+    isHydrating.value = false;
   }
 );
 
@@ -150,17 +184,17 @@ const insertPlaceholderToken = (token: string) => {
 watch(
   form,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
   },
   { deep: true }
 );
 
 const clearForm = () => {
   if (isUsedVersionLocked.value) return;
-  form.value = createDefaultForm();
+  form.value = createEmptyForm();
   fieldErrors.value = {};
   isSaved.value = false;
-  toast.info('Clause form reset to defaults.');
+  toast.info('Form cleared.');
 };
 
 const validateForm = (): boolean => {
@@ -285,10 +319,12 @@ const handleSave = () => {
           </AppButton>
         </template>
         <template v-else>
-          <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-            <template #icon-left><X :size="14" /></template>
-            Clear Form
-          </AppButton>
+          <FormClearUndoButton
+            :is-undo="canUndo"
+            size="sm"
+            @clear="clearForm"
+            @undo="undoChanges"
+          />
           <AppButton variant="primary" size="sm" @click="handleSave">
             {{ isEditMode ? 'Save Changes' : 'Save' }}
           </AppButton>
@@ -464,7 +500,7 @@ const handleSave = () => {
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-grid-3 {
@@ -505,7 +541,7 @@ const handleSave = () => {
 }
 
 .placeholder-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -516,7 +552,7 @@ const handleSave = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-primary, #fafafa);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

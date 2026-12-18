@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { Search, ChevronDown, Plus, AlertCircle } from 'lucide-vue-next';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 export interface ComboboxOption {
   id: number | string;
@@ -47,7 +48,7 @@ const props = withDefaults(defineProps<Props>(), {
   label: '',
   required: false,
   placeholder: 'Select',
-  searchPlaceholder: 'Search by Name, Phone....',
+  searchPlaceholder: 'Search by name or phone...',
   options: () => [],
   createLabel: 'Create and Continue',
   createLabelPrefix: '',
@@ -142,10 +143,24 @@ const closeDropdown = (commitTypedText = true) => {
   isOpen.value = false;
 };
 
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'combobox',
+  getLabel: () => props.label || props.placeholder || 'combobox',
+  getValue: () => ({ modelValue: props.modelValue, selectedId: props.selectedId }),
+  setValue: (val) => {
+    if (val && typeof val === 'object') {
+      emit('update:modelValue', val.modelValue ?? '');
+      emit('update:selectedId', val.selectedId ?? null);
+    }
+  },
+  getElement: () => comboboxRef.value
+});
+
 const selectOption = (opt: ComboboxOption) => {
   emit('update:modelValue', opt.title);
   emit('update:selectedId', opt.id);
   emit('select', opt);
+  notifyUserEdit(opt.title);
   isOpen.value = false;
 };
 
@@ -155,6 +170,7 @@ const commitCustomValue = (val: string) => {
   emit('update:modelValue', trimmed);
   emit('update:selectedId', null);
   emit('create', trimmed);
+  notifyUserEdit(trimmed);
   isOpen.value = false;
 };
 
@@ -349,7 +365,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-display-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -421,7 +437,7 @@ onBeforeUnmount(() => {
   padding: 0 12px 0 32px;
   border: 1px solid var(--qmt-input-border, #d4d4d4);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   background: var(--qmt-input-bg, #ffffff);
@@ -484,13 +500,13 @@ onBeforeUnmount(() => {
 }
 
 .combobox-item-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .combobox-item-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -501,7 +517,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-item-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   padding: 1px 6px;
   border-radius: 4px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -524,7 +540,7 @@ onBeforeUnmount(() => {
   padding: 9px 12px;
   margin-top: 6px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   border-radius: 8px;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   FolderTree, Plus, Search, Filter,
@@ -700,6 +700,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeMenus);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredUnits.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedUnits = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredUnits.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -715,7 +725,7 @@ onUnmounted(() => {
         title="Organization Units"
         subtitle="Manage daily operational departments, divisions, branches, regional offices, and section hierarchies with current unit managers."
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search Name..."
+        searchPlaceholder="Search org unit..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="activeFilterCount"
@@ -725,6 +735,10 @@ onUnmounted(() => {
         :showColumns="true"
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredUnits.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <template #actions>
           <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
@@ -739,16 +753,22 @@ onUnmounted(() => {
               label="Org Blueprint"
               v-model="filterStructure"
               :options="['All', 'CORP-2026', 'REGIONAL-2026']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Unit Type"
               v-model="filterType"
               :options="['All', 'Department', 'Division', 'Section', 'Region', 'Team']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Record State"
               v-model="filterState"
               :options="['All', 'Active', 'Inactive']"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -765,6 +785,7 @@ onUnmounted(() => {
                   aria-label="Select All" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
@@ -806,7 +827,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr 
-              v-for="item in filteredUnits" 
+              v-for="(item, _rowIdx) in paginatedUnits" 
               :key="item.id"
               class="erp-row cursor-pointer"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -820,6 +841,7 @@ onUnmounted(() => {
                   @change="toggleRowSelection(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="name-cell-stack">
@@ -900,7 +922,7 @@ onUnmounted(() => {
             </tr>
 
             <tr v-if="filteredUnits.length === 0">
-              <td colspan="10" class="empty-state-cell">
+              <td colspan="11" class="empty-state-cell">
                 <FolderTree :size="24" class="empty-icon" />
                 <p>No organization units found for the selected filters.</p>
               </td>
@@ -1320,7 +1342,7 @@ onUnmounted(() => {
   height: 34px;
   padding: 6px 14px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1331,7 +1353,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 6px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040); /* Tertiary color for all subsequent columns */
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -1342,7 +1364,7 @@ onUnmounted(() => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .col-checkbox {
@@ -1361,14 +1383,14 @@ onUnmounted(() => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Secondary color for the primary identity */
   line-height: 1.25;
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color for metadata */
   line-height: 1.2;
 }
@@ -1398,7 +1420,7 @@ onUnmounted(() => {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-info, #0069a8);
@@ -1406,7 +1428,7 @@ onUnmounted(() => {
 }
 
 .struct-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   padding: 1.5px 6px;
   border-radius: 4px;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1430,13 +1452,13 @@ onUnmounted(() => {
   flex-direction: column;
 }
 .head-name {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373); /* Tertiary color */
 }
 
 .text-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .unassigned-pill {
@@ -1471,7 +1493,7 @@ onUnmounted(() => {
   padding: 0 12px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: none;
   border-radius: 8px;
@@ -1523,7 +1545,7 @@ onUnmounted(() => {
   padding: 6px 8px;
   border: none;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 4px;
   cursor: pointer;
@@ -1573,7 +1595,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1591,7 +1613,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1625,7 +1647,7 @@ onUnmounted(() => {
 }
 
 .unit-code-tag {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -1635,14 +1657,14 @@ onUnmounted(() => {
 }
 
 .unit-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .unit-desc {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   max-width: 650px;
   margin: 0;
@@ -1653,7 +1675,7 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   margin-top: 4px;
 }
 
@@ -1668,7 +1690,7 @@ onUnmounted(() => {
   gap: 6px;
 }
 .incumbent-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--alias-color-text-tertiary, #737373);
@@ -1689,12 +1711,12 @@ onUnmounted(() => {
   flex-direction: column;
 }
 .incumbent-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 .incumbent-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1706,7 +1728,7 @@ onUnmounted(() => {
   background: transparent;
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 3px 8px;
   border-radius: 4px;
@@ -1733,13 +1755,13 @@ onUnmounted(() => {
   margin-bottom: 12px;
 }
 .subtable-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 .subtable-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0;
 }
@@ -1752,7 +1774,7 @@ onUnmounted(() => {
 
 .child-erp-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .child-th-check { width: 36px; text-align: center; }
@@ -1765,7 +1787,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-text-success, #007a55);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 

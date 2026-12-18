@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Eye, CheckCircle2, DollarSign, Calendar,
@@ -17,6 +17,7 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   finalSettlementsData,
   separationsData,
@@ -48,6 +49,45 @@ const activeTab = ref<SettlementTabKey>('all');
 const searchQuery = ref('');
 const { toast } = useToast();
 const { confirmDelete } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const settlementStatusOptions = (Object.keys(SETTLEMENT_STATE_MAP) as SettlementState[]).map((st) => ({
+  value: st,
+  label: SETTLEMENT_STATE_MAP[st].label,
+  color: getSettlementStatusColor(st),
+  requiresReason: false
+}));
+
+const handleOpenSettlementStatusTransition = (item: FinalSettlementRecord) => {
+  openStatusModal({
+    entityType: 'Final Settlement',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.settlement_state,
+    currentLabel: SETTLEMENT_STATE_MAP[item.settlement_state].label,
+    currentColor: getSettlementStatusColor(item.settlement_state),
+    options: settlementStatusOptions,
+    onApply: (nextStatus) => {
+      updateSettlementStatus(item.id, nextStatus as SettlementState);
+      toast.success(
+        `${item.code} settlement status updated to ${SETTLEMENT_STATE_MAP[nextStatus as SettlementState].label}.`
+      );
+    }
+  });
+};
+
+const handleOpenSettlementStateTransition = (item: FinalSettlementRecord) => {
+  openStateModal({
+    entityType: 'Final Settlement',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `${item.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const selectedSettlementIds = ref<Array<string | number>>([]);
 const isAllSettlementsSelected = computed(
@@ -377,6 +417,16 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
     activeTab.value = tabKey;
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredSettlements.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedSettlements = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredSettlements.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -386,56 +436,32 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- Admin KPI Metrics Grid (AGENTS.md Rule 2 & Rule 21 Type B) -->
+    <!-- Admin KPI Metrics Grid -->
     <div class="metrics-grid">
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'all' }"
-        @click="handleMetricClick('all')"
-      >
-        <MetricCard
-          label="Total Settlements"
-          :value="metrics.total"
-          subtext="Terminal severance & payout computations"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'calculated' }"
-        @click="handleMetricClick('calculated')"
-      >
-        <MetricCard
-          label="Total Gross Amount"
-          :value="metrics.grossSum"
-          subtext="Gross earnings, severance & leave payout sums"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'approved' }"
-        @click="handleMetricClick('approved')"
-      >
-        <MetricCard
-          label="Pending Payout"
-          :value="metrics.pendingPayment"
-          subtext="Approved by HR, pending payroll disbursement"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'paid' }"
-        @click="handleMetricClick('paid')"
-      >
-        <MetricCard
-          label="Recovered Deductions"
-          :value="metrics.dedSum"
-          subtext="Total clearance deductions & loan offsets"
-          :showMenu="false"
-        />
-      </div>
+      <MetricCard
+        label="Total Settlements"
+        :value="metrics.total"
+        subtext="Terminal severance & payout computations"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Total Gross Amount"
+        :value="metrics.grossSum"
+        subtext="Gross earnings, severance & leave payout sums"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Pending Payout"
+        :value="metrics.pendingPayment"
+        subtext="Approved by HR, pending payroll disbursement"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Recovered Deductions"
+        :value="metrics.dedSum"
+        subtext="Total clearance deductions & loan offsets"
+        :showMenu="false"
+      />
     </div>
 
     <!-- Primary Tab Group (AGENTS.md Single Tab Rule) -->
@@ -452,9 +478,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
       title="Final Settlements"
       subtitle="Terminal compensation calculation, severance computations, leave balance encashments, and clearance recovery deductions."
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search settlement..."
       :columns="tableColumns"
-      :totalEntries="filteredSettlements.length"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredSettlements.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Primary Action in Toolbar #actions Slot (AGENTS.md Rule 10) -->
       <template #actions>
@@ -481,6 +511,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
                   @update:model-value="(v) => toggleSelectAllSettlements(Boolean(v))"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th>Employee</th>
               <th v-if="tableColumns.find(c => c.key === 'separation_code')?.visible">Separation Case</th>
               <th v-if="tableColumns.find(c => c.key === 'service_years')?.visible">Service Tenure</th>
@@ -495,10 +526,10 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
           </thead>
           <tbody>
             <tr v-if="filteredSettlements.length === 0">
-              <td colspan="9" class="td-empty">No settlement records found matching criteria.</td>
+              <td colspan="10" class="td-empty">No settlement records found matching criteria.</td>
             </tr>
             <tr 
-              v-for="item in filteredSettlements" 
+              v-for="(item, _rowIdx) in paginatedSettlements" 
               :key="item.id"
               class="clickable-row"
               @click="openSettlementSheet(item)"
@@ -509,6 +540,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
                   @update:model-value="(v) => toggleSelectSettlement(item.id, Boolean(v))"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name in Secondary #404040, Settlement Code in Tertiary #737373 (Rule 4 & 5) -->
               <td class="td-identity">
@@ -561,14 +593,24 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
               <!-- Status Pills strictly for Lifecycle State (Rule 6 & 9) -->
               <td v-if="tableColumns.find(c => c.key === 'settlement_state')?.visible" class="td-state">
-                <BaseBadge :color="getSettlementStatusColor(item.settlement_state)">
+                <BaseBadge
+                  clickable
+                  :color="getSettlementStatusColor(item.settlement_state)"
+                  title="Click to change settlement status"
+                  @click="handleOpenSettlementStatusTransition(item)"
+                >
                   {{ SETTLEMENT_STATE_MAP[item.settlement_state].label }}
                 </BaseBadge>
               </td>
 
               <!-- State (Rule 9: Active / Inactive reserved for State) -->
               <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  title="Click to change record state"
+                  @click="handleOpenSettlementStateTransition(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -852,7 +894,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .role-switcher-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -863,7 +905,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   height: 28px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -901,7 +943,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -916,7 +958,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table th {
@@ -924,7 +966,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -970,13 +1012,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -997,23 +1039,9 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .td-net {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-}
-
-.metric-clickable-wrapper {
-  cursor: pointer;
-  border-radius: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-clickable-wrapper:hover {
-  transform: translateY(-2px);
-}
-
-.metric-clickable-wrapper.is-active-filter {
-  box-shadow: 0 0 0 2px #0b529c;
 }
 
 .action-dropdown-wrapper {
@@ -1065,7 +1093,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -1114,7 +1142,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .compact-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1139,7 +1167,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 0 42px 0 34px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1166,7 +1194,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 6px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   pointer-events: none;
@@ -1297,7 +1325,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
@@ -1309,7 +1337,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
@@ -1321,7 +1349,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 7px;
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: #7e22ce;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-radius: 4px;
 }
@@ -1332,7 +1360,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 2px 6px;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: var(--alias-color-text-warning, #bb4d00);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   text-transform: capitalize;
@@ -1346,7 +1374,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .drawer-employee-name {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1355,11 +1383,11 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
 .drawer-separator {
   color: #cbd5e1;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .drawer-statement-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1368,7 +1396,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
 }
@@ -1449,20 +1477,20 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .strip-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .strip-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .text-net {
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
 }
 
 .subtable-accordion-header {
@@ -1472,7 +1500,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 }
 
 .subtable-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   text-transform: uppercase;
@@ -1483,7 +1511,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 .sub-erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .sub-erp-table th {
@@ -1491,7 +1519,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1537,7 +1565,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
 .sub-td-source {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .sub-tfoot-row td {
@@ -1554,13 +1582,13 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
 
 .tfoot-net {
   text-align: left;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .drawer-footer {
-  padding: 14px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-primary, #fafafa);
   display: flex;
   align-items: center;
@@ -1589,7 +1617,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1610,7 +1638,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background-color: transparent;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1628,7 +1656,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1658,7 +1686,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-success, #007a55);
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
@@ -1676,7 +1704,7 @@ const handleMetricClick = (tabKey: SettlementTabKey) => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.18s ease;

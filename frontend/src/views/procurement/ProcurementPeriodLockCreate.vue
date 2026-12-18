@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -9,9 +8,11 @@ import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   procurementPeriodLocksStore,
@@ -71,7 +72,7 @@ const form = reactive({
 
 const accountingPeriodOptions = accountingPeriodCatalog.map((p) => ({
   value: String(p.id),
-  label: `${p.label} — GL ${p.gl_status === 'closed' ? 'Closed' : 'Open'}`
+  label: `${p.label} â€” GL ${p.gl_status === 'closed' ? 'Closed' : 'Open'}`
 }));
 
 const selectedAccountingPeriod = computed(
@@ -150,12 +151,20 @@ function submitForm() {
 
   isSaved.value = true;
   toast.success(res.message);
-  if (res.record) {
-    router.push(`/procurement/period-locks/${res.record.id}`);
-  } else {
-    router.push('/procurement/period-locks');
-  }
+  router.push('/procurement/period-locks');
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: { ...form } }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 watch(
   editId,
@@ -172,6 +181,7 @@ watch(
       form.allows_backdated_receipt = r.allows_backdated_receipt;
       form.notes = r.notes || '';
       isSaved.value = true;
+      captureBaseline();
     } else {
       form.accounting_period_id = '';
       form.fiscal_year_id = '2026';
@@ -219,10 +229,13 @@ watch(
       </AppBreadcrumb>
 
       <div class="header-actions">
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedPermanent"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="md" :disabled="isLockedPermanent" @click="submitForm">
           Save
         </AppButton>
@@ -345,7 +358,7 @@ watch(
     </section>
 
     <!-- Collapsed-by-Default Narrative Accordion (Standard BaseCollapsible + FormRichText) -->
-    <BaseCollapsible title="User-Facing Lock Notice" :default-open="false" radius="md">
+    <BaseCollapsible title="User-Facing Lock Notice" :default-open="false" radius="lg">
       <FormRichText
         v-model="form.notes"
         placeholder=""
@@ -380,7 +393,7 @@ watch(
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;

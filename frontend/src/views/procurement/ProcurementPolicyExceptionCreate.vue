@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { MoreVertical, X, ChevronDown, ChevronRight, Save } from 'lucide-vue-next';
+import { MoreVertical, ChevronDown, ChevronRight, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
   policyExceptionsStore,
@@ -42,7 +44,7 @@ const existing = computed(() =>
 );
 
 const isSaved = ref(isEditMode.value);
-const isJustificationOpen = ref(true);
+const isJustificationOpen = ref(false);
 
 const stripHtml = (val: string) =>
   (val || '')
@@ -127,17 +129,30 @@ watch(
 
 const fieldErrors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 const requisitionOptions = computed(() =>
   purchaseRequisitionsStore.value.map((pr) => ({
     value: String(pr.id),
-    label: `${pr.requisition_number} — ${pr.title}`
+    label: `${pr.requisition_number} â€” ${pr.title}`
   }))
 );
 
 const rfqOptions = computed(() =>
   rfqsStore.value.map((r) => ({
     value: String(r.id),
-    label: `${r.rfq_number} — ${r.title}`
+    label: `${r.rfq_number} â€” ${r.title}`
   }))
 );
 
@@ -230,7 +245,7 @@ const handleSave = (isDraft = false) => {
     });
     isSaved.value = true;
     toast.success(`${existing.value.exception_number} updated.`);
-    router.push(`/procurement/policy-exceptions/${existing.value.id}`);
+    router.push('/procurement/policy-exceptions');
     return;
   }
 
@@ -267,7 +282,7 @@ const handleSave = (isDraft = false) => {
 
   isSaved.value = true;
   toast.success(isDraft ? `${num} saved as draft.` : `${num} submitted for approval.`);
-  router.push(`/procurement/policy-exceptions/${newId}`);
+  router.push('/procurement/policy-exceptions');
 };
 </script>
 
@@ -290,10 +305,12 @@ const handleSave = (isDraft = false) => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           Request
@@ -455,7 +472,7 @@ const handleSave = (isDraft = false) => {
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   overflow: hidden;
 }
 
@@ -512,7 +529,7 @@ const handleSave = (isDraft = false) => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

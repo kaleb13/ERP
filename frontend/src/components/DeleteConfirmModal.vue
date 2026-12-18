@@ -300,10 +300,10 @@ onUnmounted(() => {
 
           <!-- Footer: subtle #FAFAFA surface, top divider, right-aligned buttons -->
           <div class="qmt-confirm-footer">
-            <AppButton variant="secondary-gray" size="md" @click="handleCancel">
+            <AppButton variant="secondary-gray" size="sm" @click="handleCancel">
               {{ resolvedCancelLabel }}
             </AppButton>
-            <AppButton :variant="confirmButtonVariant" size="md" @click="handleConfirm">
+            <AppButton :variant="confirmButtonVariant" size="sm" @click="handleConfirm">
               {{ resolvedConfirmLabel }}
             </AppButton>
           </div>
@@ -387,9 +387,9 @@ onUnmounted(() => {
 .qmt-confirm-title {
   margin: 0;
   font-family: var(--qmt-font-family-sans);
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
-  line-height: 30px;
+  line-height: var(--qmt-line-height-xl, 26px);
   letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
@@ -408,9 +408,9 @@ onUnmounted(() => {
 .qmt-confirm-message {
   margin: 0;
   font-family: var(--qmt-font-family-sans);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
 }
@@ -482,18 +482,18 @@ onUnmounted(() => {
 
 .qmt-confirm-target-type {
   font-family: var(--qmt-font-family-sans);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
 }
 
 .qmt-confirm-target-name {
   font-family: var(--qmt-font-family-sans);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-tertiary, #737373);
   word-break: break-word;
   background: transparent;
@@ -515,8 +515,7 @@ onUnmounted(() => {
 
 /* Footer */
 .qmt-confirm-footer {
-  padding: var(--alias-spacing-xl, 16px) var(--alias-spacing-3xl, 24px);
-  min-height: 74px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   box-sizing: border-box;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);

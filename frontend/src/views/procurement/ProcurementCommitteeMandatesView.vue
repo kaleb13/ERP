@@ -641,12 +641,14 @@ onUnmounted(() => {
               v-model="filterPurpose"
               :options="[{ value: '', label: 'All Purposes' }, ...committeePurposeOptions]"
               placeholder="Select Purpose"
+              clearable
             />
             <FormSelect
               label="Core Committee"
               v-model="filterCommittee"
               :options="[{ value: '', label: 'All Committees' }, ...coreCommitteeOptions]"
               placeholder="Select Committee"
+              clearable
             />
             <FormSelect
               label="Category Scope"
@@ -657,6 +659,7 @@ onUnmounted(() => {
                 ...categoryScopeOptions
               ]"
               placeholder="Select Category"
+              clearable
             />
             <FormSelect
               label="Unit Scope"
@@ -667,6 +670,7 @@ onUnmounted(() => {
                 ...unitScopeOptions
               ]"
               placeholder="Select Unit"
+              clearable
             />
             <FormSelect
               label="Lifecycle State"
@@ -677,6 +681,7 @@ onUnmounted(() => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select State"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -690,21 +695,23 @@ onUnmounted(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all committee mandates on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('committee')"
                 class="sortable"
                 @click="handleSortColumn('committee_name')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all committee mandates on this page</span>
-                  </FormCheckbox>
+
                   <span>Committee</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'committee_name'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -781,7 +788,7 @@ onUnmounted(() => {
 
           <tbody>
             <tr v-if="paginatedMandates.length === 0">
-              <td :colspan="visibleColumnCount" class="empty-table-cell">
+              <td :colspan="visibleColumnCount + 2" class="empty-table-cell">
                 <div class="empty-state">
                   <Users :size="28" class="empty-icon" />
                   <p class="empty-title">No committee mandates found</p>
@@ -793,23 +800,25 @@ onUnmounted(() => {
             </tr>
 
             <tr
-              v-for="item in paginatedMandates"
+              v-for="(item, _rowIdx) in paginatedMandates"
               :key="item.id"
               class="table-row table-row-clickable"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openInspectMandate(item)"
             >
               <!-- Lead Identity Column with Integrated Checkbox -->
-              <td v-if="isColumnVisible('committee')" class="identity-cell">
-                <div class="lead-identity-wrapper">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(item.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(item.id)" size="sm"
                     @update:model-value="(val) => toggleSelectRow(item.id, Boolean(val))"
                   >
                     <span class="sr-only">Select {{ item.committee_name }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('committee')" class="identity-cell">
+                <div class="lead-identity-wrapper">
+
                   <button
                     type="button"
                     class="identity-text-btn"
@@ -1035,7 +1044,7 @@ onUnmounted(() => {
 
 .detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1043,7 +1052,7 @@ onUnmounted(() => {
 .detail-code {
   display: inline-block;
   margin-top: 4px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1072,13 +1081,13 @@ onUnmounted(() => {
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1091,7 +1100,7 @@ onUnmounted(() => {
 
 .detail-notes-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1124,7 +1133,7 @@ onUnmounted(() => {
   height: 44px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -1176,7 +1185,7 @@ onUnmounted(() => {
 }
 
 .erp-table tbody tr.table-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
@@ -1204,7 +1213,7 @@ onUnmounted(() => {
 }
 
 .identity-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1214,19 +1223,19 @@ onUnmounted(() => {
 }
 
 .identity-secondary {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .secondary-text-cell {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1287,7 +1296,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 6px;
   background: transparent;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1332,14 +1341,14 @@ onUnmounted(() => {
 
 .empty-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

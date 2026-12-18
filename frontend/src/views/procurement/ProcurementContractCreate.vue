@@ -2,7 +2,6 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  X,
   MoreVertical,
   Save,
   FileText,
@@ -12,6 +11,7 @@ import {
   PenTool,
   RotateCcw
 } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -21,6 +21,7 @@ import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -105,7 +106,7 @@ const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
 };
 
-// ─── Form State (100% SQL ProcurementContract Columns — Zero Phantom Booleans) ──
+// â”€â”€â”€ Form State (100% SQL ProcurementContract Columns â€” Zero Phantom Booleans) â”€â”€
 const createDefaultForm = () => ({
   title: '',
   contract_type: 'supply' as ContractType,
@@ -132,7 +133,7 @@ const createDefaultForm = () => ({
 
 const form = ref(createDefaultForm());
 
-// ─── Child Draft Interfaces & Default Row Factories ─────────────────────────
+// â”€â”€â”€ Child Draft Interfaces & Default Row Factories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface ContractLineDraft {
   id: number;
   line_number: number;
@@ -273,7 +274,7 @@ const signatories = ref<SignatoryDraft[]>([makeDefaultSignatory(1)]);
 
 let hadPricedLines = false;
 let syncingMilestones = false;
-let isHydratingEdit = false;
+const isHydratingEdit = ref(false);
 const lastAutoTitle = ref('');
 const lastAutoSignerName = ref('');
 const lastProductIdByRowId = new Map<number, string>();
@@ -289,10 +290,39 @@ const seedLineProductTrackers = (rows: ContractLineDraft[]) => {
   });
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  isHydrating: isHydratingEdit,
+  captureState: () => ({
+    form: form.value,
+    lines: lines.value,
+    milestones: milestones.value,
+    clauses: clauses.value,
+    signatories: signatories.value,
+    lastAutoTitle: lastAutoTitle.value,
+    lastAutoSignerName: lastAutoSignerName.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lines.value = snap.lines;
+    milestones.value = snap.milestones;
+    clauses.value = snap.clauses;
+    signatories.value = snap.signatories;
+    lastAutoTitle.value = snap.lastAutoTitle;
+    lastAutoSignerName.value = snap.lastAutoSignerName;
+    seedLineProductTrackers(lines.value);
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   [form, lines, milestones, clauses, signatories],
   () => {
-    if (!isHydratingEdit) isSaved.value = false;
+    if (!isHydratingEdit.value) isSaved.value = false;
   },
   { deep: true }
 );
@@ -305,7 +335,7 @@ const tabOptions = computed<BaseTabItem<ContractCreateTab>[]>(() => [
   { id: 'signatories', label: 'Signatories', icon: PenTool, count: signatories.value.length }
 ]);
 
-// ─── Live Select Options ────────────────────────────────────────────────────
+// â”€â”€â”€ Live Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const unitOptions = computed(() => getLiveProcurementUnitOptions());
 const categoryOptions = computed(() => getLiveProcurementCategoryOptions());
 const supplierOptions = computed(() => getLiveSupplierOptions());
@@ -320,7 +350,7 @@ const parentContractOptions = computed(() =>
     .filter((c) => c.id !== editingId.value && c.state === 'active')
     .map((c) => ({
       value: String(c.id),
-      label: `${c.contract_number} — ${c.title} (${c.supplier_name})`
+      label: `${c.contract_number} â€” ${c.title} (${c.supplier_name})`
     }))
 );
 
@@ -330,7 +360,7 @@ const clauseLibraryOptions = computed(() => [
     .filter((c) => c.state === 'active')
     .map((c) => ({
       value: String(c.id),
-      label: `${c.code} v${c.version_number} — ${c.title}${c.is_mandatory ? ' (Mandatory)' : ''}`
+      label: `${c.code} v${c.version_number} â€” ${c.title}${c.is_mandatory ? ' (Mandatory)' : ''}`
     }))
 ]);
 
@@ -456,7 +486,7 @@ const contractLineSelectOptions = computed(() => [
   { value: '', label: 'None (Contract-Wide Milestone)' },
   ...lines.value.map((l) => ({
     value: String(l.id),
-    label: `Line #${l.line_number} — ${l.description || 'Untitled Line'}`
+    label: `Line #${l.line_number} â€” ${l.description || 'Untitled Line'}`
   }))
 ]);
 
@@ -494,7 +524,7 @@ const computedDefectLiabilityEnd = computed(() => {
   return addDaysIso(form.value.effective_to, Number(form.value.defect_liability_days));
 });
 
-// ─── Reactive Rollups & Watchers ────────────────────────────────────────────
+// â”€â”€â”€ Reactive Rollups & Watchers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 watch(
   lines,
   (rows) => {
@@ -506,7 +536,7 @@ watch(
       const currProdId = String(r.product_id || '');
       const prevProdId = lastProductIdByRowId.get(r.id);
       if (
-        !isHydratingEdit &&
+        !isHydratingEdit.value &&
         !isAwardLinesLocked.value &&
         prevProdId !== undefined &&
         currProdId !== prevProdId
@@ -550,7 +580,7 @@ watch(
       }
     });
 
-    if (isLockedNonDraft.value || isHydratingEdit) return;
+    if (isLockedNonDraft.value || isHydratingEdit.value) return;
     if (linesTotalValue.value > 0) {
       hadPricedLines = true;
       form.value.contract_value = linesTotalValue.value;
@@ -629,7 +659,7 @@ watch(
     () => form.value.termination_notice_days
   ],
   () => {
-    if (isLockedNonDraft.value || isHydratingEdit) return;
+    if (isLockedNonDraft.value || isHydratingEdit.value) return;
     const ctx = getCurrentPlaceholderContext();
     clauses.value.forEach((cl) => {
       if (!cl.procurement_clause_id || cl.is_modified) return;
@@ -650,7 +680,7 @@ watch(
     if (form.value.advance_percent > 0) {
       form.value.advance_amount = Number(((numVal * form.value.advance_percent) / 100).toFixed(2));
     }
-    if (isHydratingEdit) return;
+    if (isHydratingEdit.value) return;
     syncingMilestones = true;
     milestones.value.forEach((m) => {
       if (m.milestone_percent > 0 && numVal > 0) {
@@ -669,7 +699,7 @@ watch(
 watch(
   [() => form.value.contract_type, () => form.value.procurement_category_id],
   ([newType, newCat]) => {
-    if (isLockedNonDraft.value || isHydratingEdit) return;
+    if (isLockedNonDraft.value || isHydratingEdit.value) return;
     const required = getMatchingMandatoryClauses(newType, newCat);
     const requiredIds = new Set(required.map((c) => String(c.id)));
 
@@ -711,7 +741,7 @@ watch(
 );
 
 const syncPrimarySupplierSignatory = () => {
-  if (isLockedNonDraft.value || isHydratingEdit || !form.value.supplier_id) return;
+  if (isLockedNonDraft.value || isHydratingEdit.value || !form.value.supplier_id) return;
   const selectedContact = supplierContactPartyOptions.find(
     (c) =>
       c.value === form.value.supplier_contact_party_id &&
@@ -747,7 +777,7 @@ const syncPrimarySupplierSignatory = () => {
 watch(
   () => form.value.supplier_id,
   (newSupId) => {
-    if (isLockedNonDraft.value || isHydratingEdit) return;
+    if (isLockedNonDraft.value || isHydratingEdit.value) return;
     if (!newSupId) {
       form.value.supplier_contact_party_id = '';
       const existing = signatories.value.find(
@@ -778,7 +808,7 @@ watch(
   }
 );
 
-// ─── Upstream Prefill Handlers (Award & Renewal) ────────────────────────────
+// â”€â”€â”€ Upstream Prefill Handlers (Award & Renewal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const resetUpstreamInheritedFields = () => {
   if (form.value.title === lastAutoTitle.value) form.value.title = '';
   lastAutoTitle.value = '';
@@ -896,7 +926,7 @@ const handleParentContractChange = (val: string | number | (string | number)[]) 
   }
 };
 
-// ─── DynamicSubTable Column Definitions (3–5 Scanning Columns Each) ─────────
+// â”€â”€â”€ DynamicSubTable Column Definitions (3â€“5 Scanning Columns Each) â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'product_id',
@@ -980,7 +1010,7 @@ const signatoryColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'is_required', label: 'Required', type: 'checkbox', width: '115px', disabled: isLockedNonDraft.value }
 ]);
 
-// ─── Inline & Expand-Modal Sync Helpers ─────────────────────────────────────
+// â”€â”€â”€ Inline & Expand-Modal Sync Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const handleInlineClauseSelect = (row: ClauseDraft, clauseIdStr: string) => {
   if (isLockedNonDraft.value || isClauseRowMandatory(row as unknown as Record<string, unknown>))
     return;
@@ -1100,11 +1130,11 @@ const handleModalClauseBodyChange = (
   onChange('is_modified', nextBody.trim() !== baseline);
 };
 
-// ─── Edit & Renewal Hydration (Preserving ≥1 Row on Every DynamicSubTable) ──
+// â”€â”€â”€ Edit & Renewal Hydration (Preserving â‰¥1 Row on Every DynamicSubTable) â”€â”€
 const hydrateFromExisting = () => {
   const c = existingContract.value;
   if (!c) return;
-  isHydratingEdit = true;
+  isHydratingEdit.value = true;
   form.value = {
     title: c.title,
     contract_type: c.contract_type,
@@ -1199,7 +1229,8 @@ const hydrateFromExisting = () => {
       : [makeDefaultSignatory(1)];
 
   isSaved.value = true;
-  isHydratingEdit = false;
+  captureBaseline();
+  isHydratingEdit.value = false;
 };
 
 onMounted(() => {
@@ -1210,16 +1241,10 @@ onMounted(() => {
   }
 });
 
-// ─── Clear Form & Save Persistence ──────────────────────────────────────────
+// â”€â”€â”€ Clear Form & Save Persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const clearForm = () => {
   if (isLockedNonDraft.value) return;
-  if (existingContract.value) {
-    hydrateFromExisting();
-    fieldErrors.value = {};
-    toast.info('Reverted unsaved changes.');
-    return;
-  }
-  isHydratingEdit = true;
+  isHydratingEdit.value = true;
   form.value = createDefaultForm();
   lines.value = [makeDefaultLine(1)];
   seedLineProductTrackers(lines.value);
@@ -1231,7 +1256,7 @@ const clearForm = () => {
   lastAutoSignerName.value = '';
   fieldErrors.value = {};
   isSaved.value = false;
-  isHydratingEdit = false;
+  isHydratingEdit.value = false;
   toast.info('Form reset to default values.');
 };
 
@@ -1407,7 +1432,7 @@ const persistContract = (saveAsDraft: boolean) => {
     rec.award_recommendation_id = form.value.award_recommendation_id
       ? Number(form.value.award_recommendation_id)
       : null;
-    rec.award_recommendation_number = awardOpt ? awardOpt.label.split(' — ')[0].trim() : null;
+    rec.award_recommendation_number = awardOpt ? awardOpt.label.split(' â€” ')[0].trim() : null;
     rec.parent_contract_id = parentObj ? parentObj.id : null;
     rec.parent_contract_number = parentObj ? parentObj.contract_number : null;
     rec.procurement_unit_id = Number(form.value.procurement_unit_id);
@@ -1446,7 +1471,7 @@ const persistContract = (saveAsDraft: boolean) => {
     isDraftState.value = saveAsDraft;
     isSaved.value = true;
     toast.success(`Saved changes to ${rec.contract_number}.`);
-    router.push(`/procurement/contracts/${rec.id}`);
+    router.push('/procurement/contracts');
     return;
   }
 
@@ -1483,7 +1508,7 @@ const persistContract = (saveAsDraft: boolean) => {
     award_recommendation_id: form.value.award_recommendation_id
       ? Number(form.value.award_recommendation_id)
       : null,
-    award_recommendation_number: awardOpt ? awardOpt.label.split(' — ')[0].trim() : null,
+    award_recommendation_number: awardOpt ? awardOpt.label.split(' â€” ')[0].trim() : null,
     parent_contract_id: parentObj ? parentObj.id : null,
     parent_contract_number: parentObj ? parentObj.contract_number : null,
     entity_id: 2,
@@ -1531,7 +1556,7 @@ const persistContract = (saveAsDraft: boolean) => {
       ? `Saved ${newContract.contract_number} as Draft.`
       : `Created ${newContract.contract_number} and queued for legal review.`
   );
-  router.push(`/procurement/contracts/${newContract.id}`);
+  router.push('/procurement/contracts');
 };
 
 const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
@@ -1571,15 +1596,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton
-          variant="secondary-gray"
+        <FormClearUndoButton
+          :is-undo="canUndo"
           size="sm"
           :disabled="isLockedNonDraft"
-          @click="clearForm"
-        >
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton
           variant="primary"
@@ -1808,7 +1831,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <!-- Collapsed by Default: Optional Advance, Retention & Defect Liability -->
-      <BaseCollapsible title="Advance Payment, Retention & Defect Liability" :default-open="false" radius="md">
+      <BaseCollapsible title="Advance Payment, Retention & Defect Liability" :default-open="false" radius="lg">
         <div class="form-grid-3">
           <FormInput
             :model-value="form.advance_percent"
@@ -1850,7 +1873,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
           <FormInput
             :model-value="
-              computedDefectLiabilityEnd ? formatDisplayDate(computedDefectLiabilityEnd) : '—'
+              computedDefectLiabilityEnd ? formatDisplayDate(computedDefectLiabilityEnd) : 'â€”'
             "
             label="Defect Liability Ends"
             :disabled="true"
@@ -1859,7 +1882,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </BaseCollapsible>
     </div>
 
-    <!-- TAB 2: CONTRACT LINES (Always ≥1 Default Row) -->
+    <!-- TAB 2: CONTRACT LINES (Always â‰¥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -1985,7 +2008,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 3: MILESTONES (Always ≥1 Default Row) -->
+    <!-- TAB 3: MILESTONES (Always â‰¥1 Default Row) -->
     <div v-show="activeTab === 'milestones'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2086,7 +2109,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 4: CLAUSES (Always ≥1 Default / Mandatory Row) -->
+    <!-- TAB 4: CLAUSES (Always â‰¥1 Default / Mandatory Row) -->
     <div v-show="activeTab === 'clauses'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2198,7 +2221,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 5: SIGNATORIES (Always ≥1 Default Row) -->
+    <!-- TAB 5: SIGNATORIES (Always â‰¥1 Default Row) -->
     <div v-show="activeTab === 'signatories'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2306,7 +2329,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-grid-3 {
@@ -2334,7 +2357,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   padding: 24px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .subtable-summary-bar {
@@ -2353,14 +2376,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2376,13 +2399,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2390,7 +2413,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 .cell-readonly-amount {
   display: inline-block;
   padding: 0 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

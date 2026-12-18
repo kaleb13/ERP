@@ -16,6 +16,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -51,6 +52,7 @@ import { getOpenPlanningNeedLineCountForPr } from './planningNeedBridge';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Purchase Requisitions' }];
@@ -132,6 +134,12 @@ const policyAlertCount = computed(
     purchaseRequisitionsStore.value.filter(
       (r) => isRequisitionOverBudget(r.id) || isRequisitionUnplanned(r.id)
     ).length
+);
+const overBudgetOnlyCount = computed(
+  () => purchaseRequisitionsStore.value.filter((r) => isRequisitionOverBudget(r.id)).length
+);
+const activeReqCount = computed(
+  () => purchaseRequisitionsStore.value.filter((r) => r.state === 'active').length
 );
 
 // ─── Filtering & Sorting ─────────────────────────────────────────────────────
@@ -362,29 +370,52 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
       <MetricCard
         label="Total Requisitions"
         :value="totalCount"
-        subtext="FY 2026/27 demand register"
+        :show-change="true"
+        :change="String(activeReqCount)"
+        direction="None"
+        sentiment="Positive"
+        comparison="active · FY 2026/27"
         :icon="FileText"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Pending Review"
         :value="pendingCount"
-        subtext="Submitted, under review or on hold"
+        :show-change="true"
+        :change="`${Math.round((pendingCount / Math.max(1, totalCount)) * 100)}%`"
+        direction="None"
+        sentiment="Warning"
+        change-style="Text"
+        comparison="awaiting decision"
         :icon="Clock"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Ready for Sourcing"
         :value="readyToSourceCount"
-        subtext="Approved open purchase requests"
+        :show-change="true"
+        :change="`${Math.round((readyToSourceCount / Math.max(1, totalCount)) * 100)}%`"
+        direction="Up"
+        sentiment="Positive"
+        change-style="Text"
+        comparison="cleared for RFQ"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Policy Exceptions Flagged"
         :value="policyAlertCount"
-        subtext="Over-budget or unplanned demand"
+        :show-change="true"
+        :change="String(overBudgetOnlyCount)"
+        direction="None"
+        sentiment="Negative"
+        change-style="Text"
+        :comparison="`over-budget · ${policyAlertCount - overBudgetOnlyCount} unplanned`"
         :icon="AlertTriangle"
+        :trailing-icon="true"
         :show-menu="false"
       />
     </div>
@@ -425,24 +456,28 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
             label="Requisition Type"
             placeholder="All Types"
             :options="[{ value: '', label: 'All Types' }, ...requisitionTypeOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Requisition Status"
             placeholder="All Statuses"
             :options="[{ value: '', label: 'All Statuses' }, ...requisitionStatusOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterUrgency"
             label="Urgency"
             placeholder="All Urgencies"
             :options="[{ value: '', label: 'All Urgencies' }, ...requisitionUrgencyOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterDepartment"
             label="Department"
             placeholder="All Departments"
             :options="[{ value: '', label: 'All Departments' }, ...departmentOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -453,6 +488,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -463,12 +499,16 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('title')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('title')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Requisition</span>
               </div>
             </th>
@@ -493,7 +533,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-row-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <FileText :size="32" class="empty-state-icon" />
                 <p class="empty-state-title">No purchase requisitions found</p>
@@ -505,18 +545,22 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
           </tr>
 
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="goToDetail(row)"
           >
-            <td v-if="isColVisible('title')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
                   @update:modelValue="(v: boolean) => toggleSelectRow(row.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('title')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="goToDetail(row)">
                   <span class="cell-primary-title">{{ row.title }}</span>
                   <span class="cell-subtext">{{ row.requisition_number }}</span>
@@ -587,12 +631,38 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getRequisitionStatusColor(row.requisition_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                :color="getRequisitionStatusColor(row.requisition_status_lookup_value_id)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  preset: 'approval',
+                  entityType: 'Purchase Requisition',
+                  entityName: row.requisition_number,
+                  current: row.requisition_status_lookup_value_id,
+                  currentLabel: getRequisitionStatusLabel(row.requisition_status_lookup_value_id),
+                  currentColor: getRequisitionStatusColor(row.requisition_status_lookup_value_id),
+                  onApply: (next, reason) => {
+                    row.requisition_status_lookup_value_id = next as any;
+                    if (reason) row.notes = reason;
+                  }
+                })"
+              >
                 {{ getRequisitionStatusLabel(row.requisition_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge size="sm" :color="row.state === 'active' ? 'success' : 'gray'">
+              <BaseBadge
+                size="sm"
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Purchase Requisition',
+                  entityName: row.requisition_number,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -673,7 +743,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -706,7 +776,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -741,13 +811,13 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -758,13 +828,13 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -812,14 +882,14 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

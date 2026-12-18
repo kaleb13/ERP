@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, Check, X, AlertTriangle,
@@ -17,6 +17,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   clearanceItemsData,
   separationsData,
@@ -49,6 +50,21 @@ const selectedDeptFilter = ref<string>('all');
 const selectedSeparationFilter = ref<number | 'all'>('all');
 const selectedRowIds = ref<number[]>([]);
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
+
+const handleOpenClearanceRecordStateTransition = (item: ClearanceItemRecord) => {
+  openStateModal({
+    entityType: 'Exit Clearance Item',
+    entityName: `${item.employee_name} (${item.department_name})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `Clearance item for ${item.employee_name} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const getClearanceStatusColor = (state: string): 'warning' | 'success' | 'error' | 'blue' | 'indigo' => {
   switch (state) {
@@ -332,6 +348,16 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
     activeTab.value = tabKey;
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredItems.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedItems = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredItems.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -341,57 +367,32 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- Admin KPI Metrics Grid (AGENTS.md Rule 2 & Rule 21 Type B) -->
-    <!-- Clickable Filter Behavior: Clicking a card filters the table by that status! -->
+    <!-- Admin KPI Metrics Grid -->
     <div class="metrics-grid">
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'pending' }"
-        @click="handleMetricClick('pending')"
-      >
-        <MetricCard
-          label="Pending Clearance Items"
-          :value="metrics.pending"
-          subtext="Awaiting department handover sign-off"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'flagged' }"
-        @click="handleMetricClick('flagged')"
-      >
-        <MetricCard
-          label="Flagged for Deduction"
-          :value="metrics.flagged"
-          subtext="Unreturned assets & financial liabilities"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'all' }"
-        @click="handleMetricClick('all')"
-      >
-        <MetricCard
-          label="Total Flagged Value"
-          :value="metrics.totalFlaggedValue"
-          subtext="Total recoverable liabilities for settlement"
-          :showMenu="false"
-        />
-      </div>
-      <div 
-        class="metric-clickable-wrapper" 
-        :class="{ 'is-active-filter': activeTab === 'cleared' }"
-        @click="handleMetricClick('cleared')"
-      >
-        <MetricCard
-          label="Cleared Handover Items"
-          :value="metrics.cleared"
-          subtext="Successfully verified & signed off"
-          :showMenu="false"
-        />
-      </div>
+      <MetricCard
+        label="Pending Clearance Items"
+        :value="metrics.pending"
+        subtext="Awaiting department handover sign-off"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Flagged for Deduction"
+        :value="metrics.flagged"
+        subtext="Unreturned assets & financial liabilities"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Total Flagged Value"
+        :value="metrics.totalFlaggedValue"
+        subtext="Total recoverable liabilities for settlement"
+        :showMenu="false"
+      />
+      <MetricCard
+        label="Cleared Handover Items"
+        :value="metrics.cleared"
+        subtext="Successfully verified & signed off"
+        :showMenu="false"
+      />
     </div>
 
     <!-- Primary Tab Group (AGENTS.md Single Tab Rule) -->
@@ -408,6 +409,8 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
           label="Filter Department:"
           :options="departmentFilterOptions"
           placeholder="Select Department"
+          clearable
+          clear-value="all"
         />
       </div>
     </div>
@@ -431,9 +434,13 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
       title="Exit Clearance"
       subtitle="Cross-departmental sign-off registry verifying property surrender, software access revocation, and financial settlement deductions."
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search clearance item..."
       :columns="tableColumns"
-      :totalEntries="filteredItems.length"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredItems.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Action button inside AppDataTable header per Rule 10 -->
       <template #actions>
@@ -455,6 +462,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
                   @change="toggleSelectAll" 
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th>Clearance Item &amp; Case</th>
               <th v-if="tableColumns.find(c => c.key === 'department')?.visible">Clearing Unit</th>
               <th v-if="tableColumns.find(c => c.key === 'employee')?.visible">Departing Employee</th>
@@ -468,10 +476,10 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
           </thead>
           <tbody>
             <tr v-if="filteredItems.length === 0">
-              <td colspan="9" class="td-empty">No clearance items matching criteria.</td>
+              <td colspan="10" class="td-empty">No clearance items matching criteria.</td>
             </tr>
             <tr 
-              v-for="item in filteredItems" 
+              v-for="(item, _rowIdx) in paginatedItems" 
               :key="item.id"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
@@ -482,6 +490,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
                   @change="toggleSelectRow(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- First Column: Item Name in Secondary #404040, Case Code in Tertiary #737373 -->
               <td class="td-primary-info">
@@ -524,7 +533,12 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 
               <!-- State (Rule 9: Active / Inactive reserved for State) -->
               <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  title="Click to change record state"
+                  @click="handleOpenClearanceRecordStateTransition(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -699,7 +713,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .role-switcher-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -710,7 +724,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   height: 28px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -749,7 +763,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .dept-filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -758,7 +772,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   outline: none;
@@ -772,7 +786,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table th {
@@ -780,7 +794,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   text-align: left;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -794,7 +808,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-success-surface, #ecfdf5) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox, .td-checkbox {
@@ -808,13 +822,13 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -829,20 +843,6 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 .text-danger {
   color: var(--alias-color-text-error, #c10007);
   font-weight: 600;
-}
-
-.metric-clickable-wrapper {
-  cursor: pointer;
-  border-radius: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-clickable-wrapper:hover {
-  transform: translateY(-2px);
-}
-
-.metric-clickable-wrapper.is-active-filter {
-  box-shadow: 0 0 0 2px #0b529c;
 }
 
 .action-dropdown-wrapper {
@@ -894,7 +894,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   padding: 7px 10px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
   border-radius: 6px;
@@ -932,7 +932,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   border-radius: 6px;
   background-color: #059669;
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -952,20 +952,20 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .summary-code {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .summary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 4px 0 2px;
 }
 
 .summary-emp {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -983,7 +983,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -1012,7 +1012,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: #1e3a8a;
 }
 
@@ -1022,7 +1022,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .sep-filter-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
   color: var(--alias-color-text-brand-primary, #0b529c);
@@ -1037,14 +1037,14 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 
 .sep-filter-dept {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .btn-clear-filter {
   background: transparent;
   border: 1px solid var(--alias-color-border-brand, #83bff6);
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 4px 10px;
   border-radius: 6px;
@@ -1071,7 +1071,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
 }
 
 .form-compact-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1080,7 +1080,7 @@ const handleMetricClick = (tabKey: ClearanceTabKey) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   font-family: inherit;

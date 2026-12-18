@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   ShieldCheck, Fingerprint, Plus, Search,
@@ -493,6 +493,26 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   enr.revoked_at = new Date().toISOString().slice(0, 10);
   showToast(`Revoked credential ${enr.credential_ref} for ${enr.employee_name}. Deleted from hardware.`);
 };
+
+const devicePage = ref(1);
+const devicePerPage = ref(10);
+watch(() => filteredDevices.value.length, () => {
+  devicePage.value = 1;
+});
+const paginatedDevices = computed(() => {
+  const start = (devicePage.value - 1) * devicePerPage.value;
+  return filteredDevices.value.slice(start, start + devicePerPage.value);
+});
+
+const enrollmentPage = ref(1);
+const enrollmentPerPage = ref(10);
+watch(() => filteredEnrollments.value.length, () => {
+  enrollmentPage.value = 1;
+});
+const paginatedEnrollments = computed(() => {
+  const start = (enrollmentPage.value - 1) * enrollmentPerPage.value;
+  return filteredEnrollments.value.slice(start, start + enrollmentPerPage.value);
+});
 </script>
 
 <template>
@@ -507,36 +527,40 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
       <MetricCard
         label="Registered Terminals"
         :value="`${metrics.totalDevices}`"
-        :subtext="`${metrics.onlineDevices} Online &amp; Broadcasting`"
+        :subtext="`${metrics.onlineDevices} online now`"
         :icon="ShieldCheck"
-        size="md"
+        :trailing-icon="true"
+        size="Small"
         :show-menu="false"
       />
 
       <MetricCard
         label="Heartbeat Status"
         :value="metrics.onlineDevices === metrics.totalDevices ? '100% Online' : `${metrics.onlineDevices}/${metrics.totalDevices} Active`"
-        subtext="Direct TCP / Cloud Push Gateway"
+        subtext="TCP / Cloud gateway"
         :icon="Radio"
-        size="md"
+        :trailing-icon="true"
+        size="Small"
         :show-menu="false"
       />
 
       <MetricCard
         label="Staff Credentials Enrolled"
         :value="`${metrics.totalEnrollments}`"
-        subtext="RFID cards &amp; biometric template slots"
+        subtext="RFID &amp; biometric slots"
         :icon="Fingerprint"
-        size="md"
+        :trailing-icon="true"
+        size="Small"
         :show-menu="false"
       />
 
       <MetricCard
         label="Roaming RFID Badges"
         :value="`${metrics.roamingCards}`"
-        subtext="Authorized across all facility gates"
+        subtext="All facility gates"
         :icon="Wifi"
-        size="md"
+        :trailing-icon="true"
+        size="Small"
         :show-menu="false"
       />
     </div>
@@ -558,9 +582,15 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
         <AppDataTable
           title="Attendance Devices"
           subtitle="Physical biometric timeclocks, card readers, and mobile gateways registered across organization facilities."
+          v-model:searchQuery="searchQuery"
+          searchPlaceholder="Search biometric device..."
           :columns="terminalColumns"
           :show-view-action="false"
           @toggleColumn="handleToggleTerminalCol"
+          :totalEntries="filteredDevices.length"
+          v-model:currentPage="devicePage"
+          v-model:perPage="devicePerPage"
+          :showPagination="true"
         >
           <!-- Table Toolbar Primary Action (AGENTS.md Rule 6: 8-10px radius) -->
           <template #actions>
@@ -579,7 +609,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                   type="text"
                   v-model="searchQuery"
                   class="search-input"
-                  placeholder=""
+                  placeholder="Search biometric device..."
                 />
               </div>
 
@@ -589,6 +619,8 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                   v-model="selectedEntityFilter"
                   :options="entityOptions"
                   placeholder="Select Facility"
+                  clearable
+                  clear-value="all"
                 />
               </div>
 
@@ -598,6 +630,8 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                   v-model="selectedTypeFilter"
                   :options="deviceTypeOptions"
                   placeholder="Select Hardware Type"
+                  clearable
+                  clear-value="all"
                 />
               </div>
             </div>
@@ -620,7 +654,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="dev in filteredDevices" :key="dev.id">
+                <tr v-for="dev in paginatedDevices" :key="dev.id">
                   <!-- Name & Code (Rule 4: Name first, Code subtext) -->
                   <td v-if="terminalColumns.find(c => c.key === 'terminal')?.visible">
                     <div class="identity-info">
@@ -692,9 +726,15 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
         <AppDataTable
           title="Device Enrollments"
           subtitle="Employee card serial numbers and biometric template slot mappings. Raw biometric templates remain securely on the device."
+          v-model:searchQuery="searchQuery"
+          searchPlaceholder="Search enrollment..."
           :columns="enrollmentColumns"
           :show-view-action="false"
           @toggleColumn="handleToggleEnrollmentCol"
+          :totalEntries="filteredEnrollments.length"
+          v-model:currentPage="enrollmentPage"
+          v-model:perPage="enrollmentPerPage"
+          :showPagination="true"
         >
           <!-- Table Toolbar Primary Action -->
           <template #actions>
@@ -717,7 +757,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                   type="text"
                   v-model="searchQuery"
                   class="search-input"
-                  placeholder=""
+                  placeholder="Search enrollment..."
                 />
               </div>
 
@@ -733,6 +773,8 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                     { value: 'pin', label: 'Security PIN' }
                   ]"
                   placeholder="Select Credential"
+                  clearable
+                  clear-value="all"
                 />
               </div>
             </div>
@@ -751,6 +793,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                       @change="handleToggleSelectAllEnrollments(($event.target as HTMLInputElement).checked)"
                     />
                   </th>
+                  <th class="th-row-num">#</th>
                   <th v-if="enrollmentColumns.find(c => c.key === 'employee')?.visible">Employee</th>
                   <th v-if="enrollmentColumns.find(c => c.key === 'scope')?.visible">Attendance Device</th>
                   <th v-if="enrollmentColumns.find(c => c.key === 'credential_type')?.visible">Credential Type</th>
@@ -762,7 +805,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
               </thead>
               <tbody>
                 <tr
-                  v-for="enr in filteredEnrollments"
+                  v-for="(enr, _rowIdx) in paginatedEnrollments"
                   :key="enr.id"
                   :class="{ 'row-selected': selectedEnrollmentIds.includes(enr.id) }"
                 >
@@ -775,6 +818,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
                       @change="handleToggleEnrollmentRow(enr.id)"
                     />
                   </td>
+                  <td class="td-row-num tabular-nums">{{ ((enrollmentPage - 1) * enrollmentPerPage) + _rowIdx + 1 }}</td>
 
                   <!-- Employee (Squircle avatar + Name primary + Code/Role subtext) -->
                   <td v-if="enrollmentColumns.find(c => c.key === 'employee')?.visible">
@@ -1031,7 +1075,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   padding: 0 12px 0 32px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   width: 220px;
@@ -1048,7 +1092,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   padding: 0 28px 0 10px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -1067,7 +1111,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-primary, #fafafa);
@@ -1079,7 +1123,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040); /* Rule 5: Tertiary color for all standard cells */
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -1089,7 +1133,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox, .td-checkbox {
@@ -1118,7 +1162,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   border-radius: 8px;
   background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1132,13 +1176,13 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040); /* Rule 5: Secondary color for Name column */
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1168,7 +1212,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 }
 
 .heartbeat-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
   font-weight: 500;
 }
@@ -1189,7 +1233,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1220,7 +1264,7 @@ const handleRevokeSingleEnrollment = (enr: EmployeeDeviceEnrollmentRecord) => {
 
 .btn-revoke {
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-radius: 6px;
   background-color: var(--alias-color-background-error-surface, #fef2f2);

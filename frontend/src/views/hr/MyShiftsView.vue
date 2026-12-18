@@ -501,7 +501,7 @@ const navigateToSwaps = () => {
   padding: 3px 10px;
   border-radius: 9999px;
   background-color: rgba(255, 255, 255, 0.15);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: #ffffff;
 }
@@ -515,7 +515,7 @@ const navigateToSwaps = () => {
 }
 
 .shift-category-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 9999px;
@@ -532,7 +532,7 @@ const navigateToSwaps = () => {
 }
 
 .hero-time-heading {
-  font-size: var(--qmt-font-size-3xl, 32px);
+  font-size: var(--qmt-font-size-3xl, 26px);
   font-weight: 700;
   color: #ffffff;
   margin: 0;
@@ -543,7 +543,7 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: rgba(255, 255, 255, 0.85);
   flex-wrap: wrap;
 }
@@ -562,7 +562,7 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #93c5fd;
   margin-top: 4px;
 }
@@ -587,18 +587,18 @@ const navigateToSwaps = () => {
 }
 
 .cs-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: rgba(255, 255, 255, 0.7);
 }
 
 .cs-time {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: #ffffff;
 }
 
 .cs-state {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #4ade80;
   font-weight: 500;
 }
@@ -613,7 +613,7 @@ const navigateToSwaps = () => {
   color: var(--alias-color-text-brand-primary, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s, background-color 0.15s;
@@ -647,14 +647,14 @@ const navigateToSwaps = () => {
 }
 
 .rest-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .rest-sub {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -677,19 +677,19 @@ const navigateToSwaps = () => {
 }
 
 .pm-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .pm-value {
-  font-size: var(--qmt-font-size-xl, 20px);
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .pm-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -720,13 +720,13 @@ const navigateToSwaps = () => {
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -760,7 +760,7 @@ const navigateToSwaps = () => {
 }
 
 .week-range-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -770,7 +770,7 @@ const navigateToSwaps = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
@@ -838,18 +838,18 @@ const navigateToSwaps = () => {
 }
 
 .day-name-bold {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .today-chip {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   text-transform: uppercase;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
@@ -891,12 +891,12 @@ const navigateToSwaps = () => {
 }
 
 .sp-name {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
 }
 
 .sp-hours {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -905,12 +905,12 @@ const navigateToSwaps = () => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .sp-status {
   margin-top: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
@@ -958,19 +958,19 @@ const navigateToSwaps = () => {
 }
 
 .rest-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
 .rest-sub-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
 .unassigned-slot {
   padding: 16px 8px;
   text-align: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #cbd5e1;
 }
 
@@ -991,7 +991,7 @@ const navigateToSwaps = () => {
   background: transparent;
   border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: all 0.15s;

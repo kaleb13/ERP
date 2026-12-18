@@ -15,6 +15,7 @@
 import type { Component } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import { AlertCircle, Check, ChevronDown, Loader2, Search, X } from 'lucide-vue-next';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 export interface SelectOption {
   value: string | number | boolean;
@@ -41,6 +42,7 @@ interface Props {
   multiple?: boolean;
   loading?: boolean;
   clearable?: boolean;
+  clearValue?: string | number | boolean | null;
   emptyText?: string;
   icon?: Component;
   id?: string;
@@ -63,6 +65,7 @@ const props = withDefaults(defineProps<Props>(), {
   multiple: false,
   loading: false,
   clearable: false,
+  clearValue: undefined,
   emptyText: 'No results found',
   icon: undefined,
   id: undefined,
@@ -84,6 +87,13 @@ const isOpen = ref(false);
 const searchQuery = ref('');
 const highlightedIndex = ref(-1);
 const wrapperRef = ref<HTMLElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'select',
+  getLabel: () => props.label || props.placeholder || props.id || 'select',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', val),
+  getElement: () => wrapperRef.value
+});
 const triggerRef = ref<HTMLButtonElement | null>(null);
 const searchInputRef = ref<HTMLInputElement | null>(null);
 const popoverRef = ref<HTMLElement | null>(null);
@@ -200,7 +210,13 @@ const hasValue = computed(() => {
   if (props.multiple) {
     return Array.isArray(props.modelValue) && props.modelValue.length > 0;
   }
-  return props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined;
+  if (props.modelValue === '' || props.modelValue === null || props.modelValue === undefined) {
+    return false;
+  }
+  if (props.clearValue !== undefined && valuesEqual(props.modelValue, props.clearValue)) {
+    return false;
+  }
+  return true;
 });
 
 const displayText = computed(() => {
@@ -213,7 +229,13 @@ const displayText = computed(() => {
     });
     return labels.join(', ');
   }
-  if (!hasValue.value) return props.placeholder;
+  if (!hasValue.value) {
+    if (props.clearValue !== undefined) {
+      const clearOpt = normalizedOptions.value.find((opt) => valuesEqual(opt.value, props.modelValue));
+      if (clearOpt) return clearOpt.label;
+    }
+    return props.placeholder;
+  }
   const matched = normalizedOptions.value.find((opt) => valuesEqual(opt.value, props.modelValue));
   return matched ? matched.label : String(props.modelValue);
 });
@@ -260,9 +282,11 @@ const selectOption = (opt: SelectOption) => {
     }
     emit('update:modelValue', current);
     emitSyntheticChange(current);
+    notifyUserEdit(current);
   } else {
     emit('update:modelValue', opt.value);
     emitSyntheticChange(opt.value);
+    notifyUserEdit(opt.value);
     closeMenu();
     triggerRef.value?.focus();
   }
@@ -270,9 +294,10 @@ const selectOption = (opt: SelectOption) => {
 
 const clearSelection = () => {
   if (props.disabled) return;
-  const emptyVal = props.multiple ? [] : '';
+  const emptyVal = props.multiple ? [] : (props.clearValue !== undefined ? props.clearValue : '');
   emit('update:modelValue', emptyVal);
   emitSyntheticChange(emptyVal);
+  notifyUserEdit(emptyVal);
 };
 
 const handleSearchInput = () => {
@@ -328,6 +353,7 @@ const handleNativeChange = (e: Event) => {
   const target = e.target as HTMLSelectElement;
   emit('update:modelValue', target.value);
   emit('change', e);
+  notifyUserEdit(target.value);
 };
 
 const handleClickOutside = (e: MouseEvent) => {
@@ -537,12 +563,12 @@ onBeforeUnmount(() => {
 /* Native fallback styling */
 .form-select {
   width: 100%;
-  height: var(--qmt-input-sm-height, 38px);
+  height: var(--qmt-input-sm-height, 36px);
   padding: 0 34px 0 var(--qmt-input-sm-padding-x, 12px);
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   appearance: none;
@@ -566,12 +592,12 @@ onBeforeUnmount(() => {
 /* Custom QMT Select Trigger (38px compact ERP height) */
 .qmt-select-trigger {
   width: 100%;
-  height: var(--qmt-input-sm-height, 38px);
+  height: var(--qmt-input-sm-height, 36px);
   padding: 0 var(--qmt-input-sm-padding-x, 12px);
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   display: flex;
   align-items: center;
@@ -702,7 +728,7 @@ onBeforeUnmount(() => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: 1px solid var(--qmt-input-border, #d4d4d4);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   font-family: inherit;
@@ -738,7 +764,7 @@ onBeforeUnmount(() => {
   border-radius: var(--qmt-input-option-radius, 6px);
   background: transparent;
   color: var(--qmt-input-option-fg, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -781,7 +807,7 @@ onBeforeUnmount(() => {
 }
 
 .qmt-select-option__desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--qmt-input-hint, #737373);
   line-height: 1.3;
@@ -885,7 +911,7 @@ onBeforeUnmount(() => {
   border-radius: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }

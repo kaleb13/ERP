@@ -28,6 +28,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   agreementStatusOptions,
@@ -48,6 +49,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmDeactivate, confirmActivate, confirmAction } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Framework Agreements' }];
@@ -431,14 +433,24 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
       <MetricCard
         label="Consumed Spend"
         :value="formatCompactCurrency(totalConsumedEtb, 'ETB')"
-        :subtext="`${consumptionPct}% of capped ceiling drawn`"
+        :show-change="true"
+        :change="`${consumptionPct}%`"
+        :direction="consumptionPct >= 100 ? 'Down' : 'Up'"
+        :sentiment="consumptionPct >= 100 ? 'Negative' : consumptionPct >= 80 ? 'Warning' : 'Positive'"
+        change-style="Text"
+        comparison="of capped ceiling"
         :icon="BarChart3"
         :show-menu="false"
       />
       <MetricCard
         label="Renewal & Cap Watch"
         :value="renewalOrCapAttentionCount"
-        subtext="Auto-renewing or exhausted agreements"
+        :show-change="true"
+        :change="`${frameworkAgreementsStore.length ? Math.round((renewalOrCapAttentionCount / frameworkAgreementsStore.length) * 100) : 0}%`"
+        direction="None"
+        :sentiment="renewalOrCapAttentionCount > 0 ? 'Warning' : 'Positive'"
+        change-style="Text"
+        comparison="auto-renew or capped"
         :icon="Clock"
         :show-menu="false"
       />
@@ -489,6 +501,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             :options="[{ value: '', label: 'All Types' }, ...agreementTypeOptions]"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterSupplier"
@@ -498,6 +511,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             searchable
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterUnit"
@@ -506,6 +520,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             :options="[{ value: '', label: 'All Units' }, ...procurementUnitOptions]"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -514,6 +529,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             :options="[{ value: '', label: 'All Statuses' }, ...agreementStatusOptions]"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -522,6 +538,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             :options="[{ value: '', label: 'All States' }, ...stateFilterOptions]"
             :teleport="true"
             @update:model-value="currentPage = 1"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -532,14 +549,18 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
                   :indeterminate="isSomeSelected"
                   aria-label="Select all agreements on page"
                   @update:model-value="(val) => handleSelectAll(Boolean(val))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -597,26 +618,28 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
         </thead>
         <tbody>
           <tr v-if="paginatedAgreements.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-table-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-table-cell">
               No framework agreements match your current search or filters.
             </td>
           </tr>
           <tr
-            v-for="fa in paginatedAgreements"
+            v-for="(fa, _rowIdx) in paginatedAgreements"
             :key="fa.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(fa.id) }"
             @click="router.push(`/procurement/agreements/${fa.id}`)"
           >
-            <td class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     :model-value="selectedRowIds.includes(fa.id)"
                     :aria-label="`Select ${fa.agreement_number}`"
                     @update:model-value="(val) => handleSelectRow(fa.id, Boolean(val))"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="cell-stack">
                   <span class="cell-primary">{{ fa.title }}</span>
                   <span class="cell-sub tabular-nums">{{ fa.agreement_number }}</span>
@@ -653,12 +676,41 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
               <span class="cell-muted">{{ fa.auto_renew ? 'Yes' : 'No' }}</span>
             </td>
             <td v-if="isColVisible('status')" class="cell-nowrap">
-              <BaseBadge :color="getAgreementStatusBadgeColor(fa.status)" size="sm">
+              <BaseBadge
+                :color="getAgreementStatusBadgeColor(fa.status)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  entityType: 'Framework Agreement',
+                  entityName: fa.agreement_number,
+                  current: fa.status,
+                  currentLabel: getAgreementStatusLabel(fa.status),
+                  currentColor: getAgreementStatusBadgeColor(fa.status),
+                  options: [
+                    { value: 'draft', label: 'Draft', color: 'gray', description: 'Agreement setup' },
+                    { value: 'active', label: 'Active', color: 'success', description: 'Open for call-off orders' },
+                    { value: 'suspended', label: 'Suspended', color: 'warning', description: 'Pause call-offs temporarily', requiresReason: true, reasonLabel: 'Suspension Reason' },
+                    { value: 'expired', label: 'Expired', color: 'warning', description: 'Contract term ended' },
+                    { value: 'closed', label: 'Closed', color: 'gray', description: 'Close & settle contract', requiresReason: true, reasonLabel: 'Closing Note' }
+                  ],
+                  onApply: (next) => { fa.status = next as any; }
+                })"
+              >
                 {{ getAgreementStatusLabel(fa.status) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')" class="cell-nowrap">
-              <BaseBadge :color="fa.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="fa.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Framework Agreement',
+                  entityName: fa.agreement_number,
+                  current: fa.state,
+                  onApply: (next) => { fa.state = next; }
+                })"
+              >
                 {{ fa.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -721,7 +773,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -736,7 +788,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -810,7 +862,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 }
 
 .clickable-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-subtle-2, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .cell-stack {
@@ -820,13 +872,13 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -867,7 +919,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

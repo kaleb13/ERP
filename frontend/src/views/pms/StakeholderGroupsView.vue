@@ -26,6 +26,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import { performanceReviewsStore } from './performanceReviewData';
 import {
@@ -49,6 +50,22 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStateModal } = useStatusTransitionModal();
+
+const handleOpenGroupStateTransition = (row: StakeholderGroupRecord) => {
+  openStateModal({
+    entityType: 'Stakeholder Group',
+    entityName: `${row.name} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      syncStakeholderReviewCatalogs();
+      toast.success(
+        `Stakeholder group "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const searchQuery = ref('');
 const entityFilter = ref<string>('');
@@ -501,15 +518,18 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible('group')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isAllSelected"
                     :indeterminate="isPartiallySelected"
                     aria-label="Select all stakeholder groups on page"
-                    @click.stop
                     @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible('group')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                     <span>Group</span>
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -553,23 +573,27 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
           </thead>
           <tbody>
             <tr v-if="paginatedRows.length === 0">
-              <td :colspan="visibleColCount" class="empty-cell">
+              <td :colspan="visibleColCount + 2" class="empty-cell">
                 No stakeholder groups match the active filters.
               </td>
             </tr>
             <tr
-              v-for="row in paginatedRows"
+              v-for="(row, _rowIdx) in paginatedRows"
               :key="row.id"
               class="clickable-row"
               @click="router.push(`/pms/stakeholder-groups/${row.id}`)"
             >
-              <td v-if="isColVisible('group')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedRowIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible('group')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div
                     class="lead-text-stack"
                     @click="router.push(`/pms/stakeholder-groups/${row.id}`)"
@@ -600,7 +624,14 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
                 {{ getEntityById(row.entity_id)?.name ?? '—' }}
               </td>
               <td v-if="isColVisible('state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm" rounded="pill">
+                <BaseBadge
+                  clickable
+                  :color="row.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  rounded="pill"
+                  title="Click to change record state"
+                  @click="handleOpenGroupStateTransition(row)"
+                >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -698,7 +729,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -710,7 +741,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
 
 .erp-table td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -777,14 +808,14 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
@@ -802,7 +833,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
   text-align: left;
   padding: 32px 24px;
   color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {

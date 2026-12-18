@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Table, Network, Plus, Search,
@@ -21,9 +21,45 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenStructureStatusTransition = (item: OrgStructureRecord) => {
+  openStatusModal({
+    entityType: 'Org Structure',
+    entityName: `${item.name} (${item.code})`,
+    current: item.structure_state_lookup_value_id,
+    currentLabel: item.structure_state_lookup_value_id === 'active' ? 'Published' : item.structure_state_lookup_value_id === 'draft' ? 'Draft' : 'Superseded',
+    currentColor: getStructureStateColor(item.structure_state_lookup_value_id),
+    options: [
+      { value: 'draft', label: 'Draft', color: 'warning' },
+      { value: 'active', label: 'Published', color: 'success' },
+      { value: 'superseded', label: 'Superseded', color: 'gray', requiresReason: true, reasonLabel: 'Supersede Note', reasonPlaceholder: 'Explain why this org structure is superseded...' }
+    ],
+    onApply: (nextStatus, reason) => {
+      item.structure_state_lookup_value_id = nextStatus as OrgStructureState;
+      const lbl = nextStatus === 'active' ? 'Published' : nextStatus === 'draft' ? 'Draft' : 'Superseded';
+      toast.success(`Org Structure ${item.code} updated to ${lbl}${reason ? ` (${reason})` : ''}.`);
+    }
+  });
+};
+
+const handleOpenStructureStateTransition = (item: OrgStructureRecord) => {
+  openStateModal({
+    entityType: 'Org Structure',
+    entityName: `${item.name} (${item.code})`,
+    current: item.state,
+    onApply: (nextState, reason) => {
+      item.state = nextState;
+      toast.success(
+        `Org Structure "${item.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 // ─── Lookups & Types (HR_Schema_final-v4.sql lines 968–1043) ───
 export type OrgStructureState = 'draft' | 'active' | 'superseded';
@@ -838,6 +874,16 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeAllMenus);
 });
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredTableStructures.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedTableStructures = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredTableStructures.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -887,7 +933,7 @@ onUnmounted(() => {
       <AppDataTable
         title=""
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search Name..."
+        searchPlaceholder="Search structure..."
         :showSearch="true"
         :showFilter="true"
         :filterCount="0"
@@ -897,6 +943,10 @@ onUnmounted(() => {
         :showColumns="true"
         :columns="tableColumns"
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredTableStructures.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <template #filter-panel>
           <div class="filter-grid">
@@ -904,16 +954,22 @@ onUnmounted(() => {
               label="Status"
               v-model="filterStatus"
               :options="['All', 'Published', 'Draft', 'Superseded']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="Owning Entity"
               v-model="filterEntity"
               :options="['All', 'QMT Bole Branch', 'QMT Hawassa Branch', 'QMT Newyork Branch']"
+              clearable
+              clear-value="All"
             />
             <FormSelect
               label="State"
               v-model="filterLifecycle"
               :options="['All', 'Active', 'Inactive']"
+              clearable
+              clear-value="All"
             />
           </div>
         </template>
@@ -930,6 +986,7 @@ onUnmounted(() => {
                   aria-label="Select All" 
                 />
               </th>
+              <th class="th-row-num">#</th>
 
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
@@ -973,7 +1030,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr 
-              v-for="item in filteredTableStructures" 
+              v-for="(item, _rowIdx) in paginatedTableStructures" 
               :key="item.id"
               class="erp-row cursor-pointer"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
@@ -987,6 +1044,7 @@ onUnmounted(() => {
                   @change="toggleRowSelection(item.id)" 
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="name-cell-stack">
@@ -1008,13 +1066,23 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('status')" class="col-status">
-                <BaseBadge :color="getStructureStateColor(item.structure_state_lookup_value_id)">
+                <BaseBadge
+                  clickable
+                  :color="getStructureStateColor(item.structure_state_lookup_value_id)"
+                  title="Click to change structure status"
+                  @click="handleOpenStructureStatusTransition(item)"
+                >
                   {{ item.structure_state_lookup_value_id === 'active' ? 'Published' : (item.structure_state_lookup_value_id === 'draft' ? 'Draft' : 'Superseded') }}
                 </BaseBadge>
               </td>
 
               <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  title="Click to change record state"
+                  @click="handleOpenStructureStateTransition(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1081,7 +1149,7 @@ onUnmounted(() => {
             <input 
               type="text" 
               v-model="treeSearchQuery" 
-              placeholder="Search Name..." 
+              placeholder="Search structure..." 
               class="search-text-input"
             />
           </div>
@@ -1725,7 +1793,7 @@ onUnmounted(() => {
 }
 
 .header-main-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1733,7 +1801,7 @@ onUnmounted(() => {
 }
 
 .header-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
   margin: 0;
@@ -1748,7 +1816,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -1791,7 +1859,7 @@ onUnmounted(() => {
 .erp-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 8px 16px;
   text-align: left;
@@ -1801,7 +1869,7 @@ onUnmounted(() => {
 
 .erp-table td {
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   height: 38px;
@@ -1822,7 +1890,7 @@ onUnmounted(() => {
 }
 
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1894,11 +1962,11 @@ onUnmounted(() => {
 
 .search-text-input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-primary, #fafafa);
   outline: none;
@@ -1918,7 +1986,7 @@ onUnmounted(() => {
   border-radius: 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1976,13 +2044,13 @@ onUnmounted(() => {
 }
 
 .structure-card-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .structure-card-branch-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2035,7 +2103,7 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -2096,13 +2164,13 @@ onUnmounted(() => {
 }
 
 .active-struct-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .active-struct-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -2123,7 +2191,7 @@ onUnmounted(() => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -2144,7 +2212,7 @@ onUnmounted(() => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -2190,7 +2258,7 @@ onUnmounted(() => {
 }
 
 .zoom-level-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   min-width: 40px;
@@ -2263,13 +2331,13 @@ onUnmounted(() => {
 }
 
 .node-unit-name {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .node-unit-type-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 2px;
 }
@@ -2302,13 +2370,13 @@ onUnmounted(() => {
 }
 
 .node-profile-name {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .node-profile-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2381,7 +2449,7 @@ onUnmounted(() => {
 }
 
 .gc-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2409,7 +2477,7 @@ onUnmounted(() => {
   padding: 0 42px 0 32px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -2424,7 +2492,7 @@ onUnmounted(() => {
   right: 8px;
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;

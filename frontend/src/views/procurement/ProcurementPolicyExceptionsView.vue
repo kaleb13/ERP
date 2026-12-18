@@ -15,6 +15,7 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -31,6 +32,7 @@ import { formatMoney } from './purchaseRequisitionData';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Policy Exceptions' }];
@@ -267,29 +269,33 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
       <MetricCard
         label="Total Exceptions"
         :value="totalCount"
-        subtext="Registered policy waivers"
+        subtext="Policy waivers logged"
         :icon="ShieldCheck"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Pending Approval"
         :value="pendingCount"
-        subtext="Awaiting governance sign-off"
+        subtext="Awaiting governance"
         :icon="Clock"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Approved Waivers"
         :value="approvedCount"
-        subtext="Authorized for commitment"
+        subtext="Authorized commitments"
         :icon="CheckCircle2"
+        :trailing-icon="true"
         :show-menu="false"
       />
       <MetricCard
         label="Over-Budget Waivers"
         :value="overBudgetCount"
-        subtext="Budget ceiling exceptions"
+        subtext="Budget limit overrides"
         :icon="AlertTriangle"
+        :trailing-icon="true"
         :show-menu="false"
       />
     </div>
@@ -330,12 +336,14 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
             label="Rule Waived"
             placeholder="All Exception Types"
             :options="[{ value: '', label: 'All Exception Types' }, ...policyExceptionTypeOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Status"
             placeholder="All Statuses"
             :options="[{ value: '', label: 'All Statuses' }, ...policyExceptionStatusOptions]"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -346,6 +354,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' }
             ]"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -356,12 +365,16 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('exception_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('exception_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Exception</span>
               </div>
             </th>
@@ -378,7 +391,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
         </thead>
         <tbody>
           <tr v-if="paginatedItems.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-row-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ShieldCheck :size="32" class="empty-state-icon" />
                 <p class="empty-state-title">No policy exceptions found</p>
@@ -390,18 +403,22 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
           </tr>
 
           <tr
-            v-for="row in paginatedItems"
+            v-for="(row, _rowIdx) in paginatedItems"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="goToDetail(row)"
           >
-            <td v-if="isColVisible('exception_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
                   @update:modelValue="(v: boolean) => toggleRow(row.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('exception_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="goToDetail(row)">
                   <span class="cell-primary-title">{{ row.source_document_title }}</span>
                   <span class="cell-subtext">{{ row.exception_number }}</span>
@@ -443,12 +460,38 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getExceptionStatusColor(row.policy_exception_status_lookup_value_id)" size="sm">
+              <BaseBadge
+                :color="getExceptionStatusColor(row.policy_exception_status_lookup_value_id)"
+                size="sm"
+                clickable
+                @click="openStatusModal({
+                  preset: 'approval',
+                  entityType: 'Policy Exception',
+                  entityName: row.exception_number,
+                  current: row.policy_exception_status_lookup_value_id,
+                  currentLabel: getExceptionStatusLabel(row.policy_exception_status_lookup_value_id),
+                  currentColor: getExceptionStatusColor(row.policy_exception_status_lookup_value_id),
+                  onApply: (next, reason) => {
+                    row.policy_exception_status_lookup_value_id = next as any;
+                    if (reason) (row as any).decision_note = reason;
+                  }
+                })"
+              >
                 {{ getExceptionStatusLabel(row.policy_exception_status_lookup_value_id) }}
               </BaseBadge>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge size="sm" :color="row.state === 'active' ? 'success' : 'gray'">
+              <BaseBadge
+                size="sm"
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Policy Exception',
+                  entityName: row.exception_number,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -530,7 +573,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -563,7 +606,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -598,13 +641,13 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -615,13 +658,13 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -669,14 +712,14 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

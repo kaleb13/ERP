@@ -20,17 +20,17 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 
-// ─── Breadcrumb Navigation ───
+// â”€â”€â”€ Breadcrumb Navigation â”€â”€â”€
 const breadcrumbItems = [
   { label: 'Organization Structures', to: '/hr/org-structures' },
   { label: 'Create Org Structure' }
 ];
 
-// ─── Document State ───
+// â”€â”€â”€ Document State â”€â”€â”€
 const isSaved = ref(false);
-const isUnitPlacementOpen = ref(true);
+const isUnitPlacementOpen = ref(false);
 
-// ─── Active Tab (BaseTabs Standard Matching Critic Screenshot) ───
+// â”€â”€â”€ Active Tab (BaseTabs Standard Matching Critic Screenshot) â”€â”€â”€
 type TabId = 'structures' | 'units';
 const activeTab = ref<TabId>('structures');
 
@@ -39,7 +39,7 @@ const tabs = computed<TabItem[]>(() => [
   { id: 'units', label: 'Organization Units', icon: FolderTree }
 ]);
 
-// ─── Master Form State (Schema Lines 968–990 - Zero Manual Code Input) ───
+// â”€â”€â”€ Master Form State (Schema Lines 968â€“990 - Zero Manual Code Input) â”€â”€â”€
 const form = ref({
   name: '',
   entity_id: '',
@@ -49,7 +49,7 @@ const form = ref({
   description: ''
 });
 
-// ─── Master Catalog of Existing Organization Units ───
+// â”€â”€â”€ Master Catalog of Existing Organization Units â”€â”€â”€
 export interface MasterOrgUnit {
   id: number;
   code: string;
@@ -70,7 +70,7 @@ const masterOrgUnits: MasterOrgUnit[] = [
   { id: 110, code: 'OU - EAST', name: 'East Region Operations', type: 'Region' }
 ];
 
-// ─── Dynamic Child Organization Units (Dynamic Table Rows) ───
+// â”€â”€â”€ Dynamic Child Organization Units (Dynamic Table Rows) â”€â”€â”€
 export interface StructureUnitRow {
   id: number;
   unit_id: number | null;
@@ -99,7 +99,7 @@ const orgUnitSelectOptions = computed(() => {
   }));
 });
 
-// ─── Dynamic Sub-Table Specification (Figma Node 5104:71791) ───
+// â”€â”€â”€ Dynamic Sub-Table Specification (Figma Node 5104:71791) â”€â”€â”€
 const unitTableColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'unit_id',
@@ -144,7 +144,7 @@ const handleAddMultipleUnits = (chosenCatalogItems: CatalogItem[]) => {
   showToast(`Added ${chosenCatalogItems.length} organization units.`);
 };
 
-// ─── Selection Management for Sub-table ───
+// â”€â”€â”€ Selection Management for Sub-table â”€â”€â”€
 const isAllUnitsSelected = computed(() => {
   return unitsList.value.length > 0 && unitsList.value.every(u => selectedUnitIds.value.includes(u.id));
 });
@@ -166,7 +166,7 @@ const toggleUnitSelection = (id: number) => {
   }
 };
 
-// ─── Dynamic Table Inline Actions (Select on the go) ───
+// â”€â”€â”€ Dynamic Table Inline Actions (Select on the go) â”€â”€â”€
 const handleSelectUnit = (row: StructureUnitRow) => {
   if (!row.unit_id) {
     row.code = '';
@@ -205,7 +205,7 @@ const handleBatchDeleteUnits = () => {
   showToast('Selected rows removed.');
 };
 
-// ─── Global Save & Clear ───
+// â”€â”€â”€ Global Save & Clear â”€â”€â”€
 const handleSave = () => {
   if (!form.value.name.trim()) {
     showToast('Please enter Structure Name.');
@@ -234,7 +234,7 @@ const clearForm = () => {
   showToast('Form cleared.');
 };
 
-// ─── Toast (Strict useToast Standard) ───
+// â”€â”€â”€ Toast (Strict useToast Standard) â”€â”€â”€
 const showToast = (msg: string) => {
   toast.success('Organization Structure', msg);
 };
@@ -258,7 +258,7 @@ const onDocumentClick = (e: MouseEvent) => {
   }
 };
 
-// ─── Mounted: Hydrate from Route Query if expanded ───
+// â”€â”€â”€ Mounted: Hydrate from Route Query if expanded â”€â”€â”€
 onMounted(() => {
   document.addEventListener('click', onDocumentClick);
   if (route.query.name) form.value.name = String(route.query.name);
@@ -333,9 +333,9 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 1: ORGANIZATION STRUCTURES (Information Card)             -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'structures'" class="tab-content-container">
       <div class="clean-card">
         <div class="section-title-box">
@@ -405,12 +405,12 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- TAB 2: ORGANIZATION UNITS (Unit Placement Card)               -->
-    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <div v-show="activeTab === 'units'" class="tab-content-container">
       <div class="clean-card">
-        <!-- Accordion Title: Unit Placement ⌵ (Image 1 Critic) -->
+        <!-- Accordion Title: Unit Placement âŒµ (Image 1 Critic) -->
         <div 
           class="section-accordion-header" 
           @click="isUnitPlacementOpen = !isUnitPlacementOpen"
@@ -451,7 +451,7 @@ onUnmounted(() => {
             <!-- Custom Inline Cell for type -->
             <template #type="{ row }">
               <span v-if="row.type" class="type-pill capitalize">{{ row.type }}</span>
-              <span v-else class="text-slate-400 text-xs">—</span>
+              <span v-else class="text-slate-400 text-xs">â€”</span>
             </template>
 
             <!-- Expand Modal Slot (Figma 5104:71792 specification) -->
@@ -472,7 +472,7 @@ onUnmounted(() => {
                 <div class="modal-form-group">
                   <FormInput 
                     label="Unit Type (Derived)"
-                    :model-value="row.type || '—'" 
+                    :model-value="row.type || 'â€”'" 
                     readonly 
                     disabled 
                   />
@@ -510,7 +510,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .bc-home-icon {
@@ -594,7 +594,7 @@ onUnmounted(() => {
   padding: 8px 14px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -623,7 +623,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -642,7 +642,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -663,7 +663,7 @@ onUnmounted(() => {
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 20px 22px;
 }
 
@@ -671,7 +671,7 @@ onUnmounted(() => {
   margin-bottom: 16px;
 }
 .section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -691,7 +691,7 @@ onUnmounted(() => {
 }
 
 .gc-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -726,14 +726,14 @@ onUnmounted(() => {
   flex: 1;
   border: none;
   height: 100%;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background: transparent;
 }
 
 .gc-pill-tag {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -770,7 +770,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
@@ -797,7 +797,7 @@ onUnmounted(() => {
   padding: 4px 6px;
   border-radius: 4px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -821,7 +821,7 @@ onUnmounted(() => {
   padding: 12px 14px;
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
   resize: vertical;
@@ -838,7 +838,7 @@ onUnmounted(() => {
 }
 
 .char-count-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -847,7 +847,7 @@ onUnmounted(() => {
 }
 
 .editor-resize-handle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #cbd5e1;
   cursor: se-resize;
   user-select: none;
@@ -864,7 +864,7 @@ onUnmounted(() => {
 }
 
 .accordion-title-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -895,7 +895,7 @@ onUnmounted(() => {
 
 .child-th {
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -939,7 +939,7 @@ onUnmounted(() => {
 
 .child-td {
   padding: 4px 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -951,7 +951,7 @@ onUnmounted(() => {
 .child-td-empty {
   padding: 36px 16px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #a1a1a1);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -965,7 +965,7 @@ onUnmounted(() => {
 .child-td-no {
   width: 44px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -981,7 +981,7 @@ onUnmounted(() => {
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   outline: none;
@@ -1043,7 +1043,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1056,14 +1056,14 @@ onUnmounted(() => {
 }
 
 .row-selected td {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .type-pill {
   display: inline-block;
   padding: 1.5px 7px;
   border-radius: 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   color: var(--alias-color-text-info, #0069a8);

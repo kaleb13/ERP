@@ -372,7 +372,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
       title="Headcount Planning"
       subtitle="Annual workforce quota planning, compensation ceilings, and governance approvals per fiscal period."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search Name..."
+      searchPlaceholder="Search headcount plan..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -410,6 +410,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
               label="Fiscal Year:"
               :options="uniqueFiscalYears.map(fy => ({ value: fy, label: String(fy) }))"
               placeholder="Select Year"
+              clearable
+              clear-value="All"
             />
           </div>
 
@@ -419,6 +421,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
               label="Owning Entity:"
               :options="uniqueEntities.map(ent => ({ value: ent, label: ent }))"
               placeholder="Select Entity"
+              clearable
+              clear-value="All"
             />
           </div>
 
@@ -428,6 +432,8 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
               label="Budget Status:"
               :options="statusOptions.map(st => ({ value: st, label: st }))"
               placeholder="Select Status"
+              clearable
+              clear-value="All"
             />
           </div>
         </div>
@@ -446,6 +452,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
                 aria-label="Select All" 
               />
             </th>
+            <th class="th-row-num">#</th>
 
             <!-- Organization Units Column (Secondary color #404040 500) -->
             <th v-if="isColumnVisible('unit_name')" class="col-unit sortable" @click="currentSort = 'unit_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
@@ -472,7 +479,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
         </thead>
         <tbody>
           <tr 
-            v-for="row in paginatedPlans" 
+            v-for="(row, _rowIdx) in paginatedPlans" 
             :key="row.id"
             class="erp-row cursor-pointer"
             :class="{ 'row-selected': selectedRows.includes(row.id) }"
@@ -487,6 +494,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
                 aria-label="Select Row" 
               />
             </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
             <!-- Organization Units: Primary Secondary Color (#404040, Medium 500) -->
             <td v-if="isColumnVisible('unit_name')" class="col-unit">
@@ -567,7 +575,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 
           <!-- Empty State -->
           <tr v-if="filteredPlans.length === 0">
-            <td colspan="8" class="table-empty-row">
+            <td colspan="9" class="table-empty-row">
               <div class="empty-state-box">
                 <p class="empty-title">No Headcount Budget Plans Found</p>
                 <p class="empty-subtitle">Adjust your filter options or create a new headcount budget plan.</p>
@@ -660,7 +668,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .role-switcher-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -679,7 +687,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   gap: 5px;
   padding: 4px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
@@ -725,7 +733,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -754,7 +762,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -762,7 +770,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .filter-select {
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -780,7 +788,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -809,7 +817,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -820,7 +828,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 /* Col Widths */
@@ -871,7 +879,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .table-name-primary {
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .text-tertiary {
@@ -885,12 +893,12 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .period-fy {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .period-dates {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -900,7 +908,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   align-items: center;
   padding: 2px 10px;
   border-radius: 100px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -972,7 +980,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   gap: 8px;
   width: 100%;
   padding: 6px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1000,7 +1008,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   justify-content: space-between;
   padding: 12px 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   gap: 12px;
@@ -1021,7 +1029,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   padding: 0 6px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1036,7 +1044,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .btn-page-nav {
   height: 28px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1053,7 +1061,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1087,14 +1095,14 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1132,7 +1140,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .modal-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1151,7 +1159,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 }
 
 .modal-guidance-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0 0 16px 0;
   line-height: 1.5;
@@ -1171,7 +1179,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .line-label {
@@ -1198,7 +1206,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1213,7 +1221,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   Plus, Search, MoreVertical, Trash2, Eye, CheckCircle2, X 
@@ -323,6 +323,16 @@ const shiftSelectOptions = [
   { value: '4', label: 'Night Guard (22:00 – 06:00 • 7.25h)' },
   { value: 'rest', label: 'Rest Day (0.0h)' }
 ];
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredAssignments.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedAssignments = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredAssignments.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -336,9 +346,15 @@ const shiftSelectOptions = [
     <AppDataTable
       title="Shift Assignments"
       subtitle="Manage employee shift roster assignments, planned cycles, shift patterns, and published scheduling slots across facilities."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search shift assignment..."
       :columns="tableColumns"
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredAssignments.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Top Right Toolbar Actions (One Create Button Standard) -->
       <template #actions>
@@ -357,7 +373,7 @@ const shiftSelectOptions = [
               type="text"
               v-model="searchQuery"
               class="search-input"
-              placeholder=""
+              placeholder="Search shift assignment..."
             />
           </div>
 
@@ -367,6 +383,8 @@ const shiftSelectOptions = [
               v-model="shiftTypeFilter"
               :options="shiftTypeOptions"
               placeholder="Select Shift Window"
+              clearable
+              clear-value="all"
             />
           </div>
 
@@ -376,6 +394,8 @@ const shiftSelectOptions = [
               v-model="entityFilter"
               :options="entityOptions"
               placeholder="Select Facility"
+              clearable
+              clear-value="all"
             />
           </div>
 
@@ -385,6 +405,8 @@ const shiftSelectOptions = [
               v-model="stateFilter"
               :options="stateOptions"
               placeholder="Select State"
+              clearable
+              clear-value="all"
             />
           </div>
         </div>
@@ -404,6 +426,7 @@ const shiftSelectOptions = [
                   aria-label="Select all rows"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th v-if="tableColumns.find(c => c.key === 'employee')?.visible">Employee</th>
               <th v-if="tableColumns.find(c => c.key === 'date')?.visible">Rostered Date</th>
               <th v-if="tableColumns.find(c => c.key === 'shift')?.visible">Shift Window</th>
@@ -417,7 +440,7 @@ const shiftSelectOptions = [
           </thead>
           <tbody>
             <tr
-              v-for="item in filteredAssignments"
+              v-for="(item, _rowIdx) in paginatedAssignments"
               :key="item.id"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
@@ -430,6 +453,7 @@ const shiftSelectOptions = [
                   aria-label="Select row"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Employee: Squircle Avatar + Secondary Color Name + Code Subtext -->
               <td v-if="tableColumns.find(c => c.key === 'employee')?.visible">
@@ -547,7 +571,7 @@ const shiftSelectOptions = [
 
             <!-- Empty State -->
             <tr v-if="filteredAssignments.length === 0">
-              <td colspan="10" class="empty-state-cell">
+              <td colspan="11" class="empty-state-cell">
                 <div class="empty-box">
                   <p class="empty-title">No shift assignments found</p>
                   <p class="empty-sub">Adjust your search query or apply filters to view records.</p>
@@ -722,7 +746,7 @@ const shiftSelectOptions = [
   color: #ffffff;
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s, box-shadow 0.15s;
@@ -761,7 +785,7 @@ const shiftSelectOptions = [
   width: 100%;
   height: 36px;
   padding: 0 10px 0 32px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -777,7 +801,7 @@ const shiftSelectOptions = [
 .filter-select {
   height: 36px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -796,7 +820,7 @@ const shiftSelectOptions = [
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -807,7 +831,7 @@ const shiftSelectOptions = [
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid #f8fafc;
 }
 
@@ -816,7 +840,7 @@ const shiftSelectOptions = [
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 .th-checkbox,
@@ -846,7 +870,7 @@ const shiftSelectOptions = [
   border-radius: 9px;
   background: linear-gradient(135deg, #e0f2fe, #bae6fd);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -861,19 +885,19 @@ const shiftSelectOptions = [
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-tertiary {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .shift-desc-cell {
@@ -883,13 +907,13 @@ const shiftSelectOptions = [
 }
 
 .shift-title {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .shift-hours-sub {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -951,7 +975,7 @@ const shiftSelectOptions = [
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -989,14 +1013,14 @@ const shiftSelectOptions = [
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-sub {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1020,7 +1044,7 @@ const shiftSelectOptions = [
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
 }
 
@@ -1058,7 +1082,7 @@ const shiftSelectOptions = [
 }
 
 .modal-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1098,23 +1122,23 @@ const shiftSelectOptions = [
 }
 
 .info-label {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .info-val {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-val-bold {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .info-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1132,7 +1156,7 @@ const shiftSelectOptions = [
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

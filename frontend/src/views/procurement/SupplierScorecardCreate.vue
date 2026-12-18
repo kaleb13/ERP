@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Award, ListChecks, MoreVertical, X, FileText, ChevronDown, ChevronRight, RefreshCw } from 'lucide-vue-next';
+import { Award, ListChecks, MoreVertical, FileText, ChevronDown, ChevronRight, RefreshCw } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions } from './purchaseRequisitionData';
@@ -32,6 +34,10 @@ import {
   getKpiGroupById,
   getKpiGroupLines,
   getKpiGroupLineById,
+  getCriterionSourceMeta,
+  formatKpiThresholdValue,
+  computeKpiScoreFromMeasured,
+  describeKpiRule,
   getDefaultKpiGroup,
   getSupplierAssignedKpiGroup,
   resolveRatingBandForScore,
@@ -54,7 +60,7 @@ const isDraftState = ref(
   Boolean(existing.value && existing.value.scorecard_status_lookup_value_id === 'draft')
 );
 const activeTab = ref<'details' | 'lines'>('details');
-const isReviewNoteOpen = ref(true);
+const isReviewNoteOpen = ref(false);
 const isRecommendationOpen = ref(false);
 
 const initialSupplierId = existing.value?.supplier_id ?? (route.query.supplierId ? String(route.query.supplierId) : '');
@@ -96,7 +102,26 @@ interface ScorecardLineDraft {
 const formatTargetDisplay = (lineId: number): string => {
   const crit = getKpiGroupLineById(lineId);
   if (!crit || crit.target_value === null) return '—';
-  return crit.floor_value !== null ? `${crit.target_value} (Floor ${crit.floor_value})` : String(crit.target_value);
+  const targetStr = formatKpiThresholdValue(crit.target_value, crit.source_lookup_value_id);
+  const floorStr = crit.floor_value !== null ? formatKpiThresholdValue(crit.floor_value, crit.source_lookup_value_id) : null;
+  return floorStr !== null ? `${targetStr} (Floor ${floorStr})` : targetStr;
+};
+
+const getScorecardLineHint = (lineId: string | number): string => {
+  const crit = getKpiGroupLineById(Number(lineId));
+  if (!crit) return 'Select a KPI Criterion to see target/floor scoring rules.';
+  return describeKpiRule(crit.source_lookup_value_id, crit.target_value, crit.floor_value);
+};
+
+const syncScoreFromMeasuredValue = (row: ScorecardLineDraft) => {
+  const crit = getKpiGroupLineById(Number(row.supplier_kpi_group_line_id));
+  if (!crit) return;
+  const trimmed = String(row.measured_value ?? '').trim();
+  if (!trimmed || Number.isNaN(Number(trimmed))) return;
+  const nextScore = computeKpiScoreFromMeasured(Number(trimmed), crit.target_value, crit.floor_value);
+  if (nextScore !== null) {
+    row.score = nextScore;
+  }
 };
 
 const isBelowFloor = (row: ScorecardLineDraft): boolean => {
@@ -113,15 +138,22 @@ const isBelowFloor = (row: ScorecardLineDraft): boolean => {
 };
 
 const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] =>
-  getKpiGroupLines(groupId).map((l, idx) => ({
-    id: Date.now() + idx,
-    supplier_kpi_group_line_id: String(l.id),
-    target_display: formatTargetDisplay(l.id),
-    measured_value: l.source_lookup_value_id === 'manual' ? '' : String(l.target_value ?? 85),
-    score: 80,
-    evaluator_employee_id: l.source_lookup_value_id === 'manual' ? 'EMP-91' : '',
-    comment: ''
-  }));
+  getKpiGroupLines(groupId).map((l, idx) => {
+    const initialMeasured = l.source_lookup_value_id === 'manual' ? '' : String(l.target_value ?? 85);
+    const derived =
+      initialMeasured !== '' && !Number.isNaN(Number(initialMeasured))
+        ? computeKpiScoreFromMeasured(Number(initialMeasured), l.target_value, l.floor_value)
+        : null;
+    return {
+      id: Date.now() + idx,
+      supplier_kpi_group_line_id: String(l.id),
+      target_display: formatTargetDisplay(l.id),
+      measured_value: initialMeasured,
+      score: derived ?? 80,
+      evaluator_employee_id: l.source_lookup_value_id === 'manual' ? 'EMP-91' : '',
+      comment: ''
+    };
+  });
 
 const seedDefaultLines = (): ScorecardLineDraft[] => {
   if (editId.value) {
@@ -209,26 +241,27 @@ const handleAutoCalculateKpis = () => {
     activeTab.value = 'details';
     return;
   }
-  const derivedSnapshots: Record<string, { measured: number; score: number }> = {
-    delivery_on_time: { measured: 88.0, score: 80.0 },
-    delivery_in_full: { measured: 94.0, score: 86.0 },
-    otif: { measured: 86.5, score: 78.5 },
-    quality_acceptance: { measured: 97.5, score: 92.1 },
-    price_variance: { measured: 2.1, score: 58.0 },
-    invoice_accuracy: { measured: 98.0, score: 94.0 },
-    lead_time: { measured: 91.0, score: 84.0 },
-    responsiveness: { measured: 85.0, score: 82.0 },
-    claims: { measured: 1.0, score: 88.0 }
+  const derivedSnapshots: Record<string, number> = {
+    delivery_on_time: 88.0,
+    delivery_in_full: 94.0,
+    otif: 86.5,
+    quality_acceptance: 97.5,
+    price_variance: 2.1,
+    invoice_accuracy: 98.0,
+    lead_time: 91.0,
+    responsiveness: 85.0,
+    claims: 1.0
   };
 
   let updatedCount = 0;
   for (const row of lineRows.value) {
     const crit = getKpiGroupLineById(Number(row.supplier_kpi_group_line_id));
     if (!crit || crit.source_lookup_value_id === 'manual') continue;
-    const snap = derivedSnapshots[crit.source_lookup_value_id];
-    if (snap) {
-      row.measured_value = String(snap.measured);
-      row.score = snap.score;
+    const snapMeasured = derivedSnapshots[crit.source_lookup_value_id];
+    if (snapMeasured !== undefined) {
+      row.measured_value = String(snapMeasured);
+      const computedScore = computeKpiScoreFromMeasured(snapMeasured, crit.target_value, crit.floor_value);
+      row.score = computedScore ?? Math.min(100, Math.max(0, Number(snapMeasured)));
       row.evaluator_employee_id = '';
       updatedCount += 1;
     }
@@ -303,12 +336,47 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 const errors = ref<Record<string, string>>({});
 
+const previousMeasuredByRow = new Map<number, string>();
+const syncMeasuredTracker = (rows: ScorecardLineDraft[]) => {
+  previousMeasuredByRow.clear();
+  for (const r of rows) {
+    previousMeasuredByRow.set(r.id, String(r.measured_value ?? ''));
+  }
+};
+syncMeasuredTracker(lineRows.value);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: form.value,
+    lineRows: lineRows.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    syncMeasuredTracker(snap.lineRows);
+    lineRows.value = snap.lineRows;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   lineRows,
   (rows) => {
     for (const row of rows) {
       const nextTarget = formatTargetDisplay(Number(row.supplier_kpi_group_line_id));
       if (row.target_display !== nextTarget) row.target_display = nextTarget;
+
+      const curMeasured = String(row.measured_value ?? '');
+      const prevMeasured = previousMeasuredByRow.get(row.id);
+      if (prevMeasured !== undefined && prevMeasured !== curMeasured) {
+        syncScoreFromMeasuredValue(row);
+      }
+      previousMeasuredByRow.set(row.id, curMeasured);
     }
   },
   { deep: true }
@@ -408,7 +476,7 @@ const persistScorecard = (targetStatus: ScorecardStatus) => {
   isDraftState.value = targetStatus === 'draft';
   isSaved.value = true;
   toast.success(targetStatus === 'draft' ? `${scNo} saved as draft.` : `${scNo} submitted for review.`);
-  router.push(`/procurement/scorecards/${scId}`);
+  router.push('/procurement/scorecards');
 };
 
 const clearForm = () => {
@@ -442,7 +510,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 <template>
   <div class="create-page">
-    <!-- Transparent Canvas Top Bar WITH [⋮] Save as Draft (SCORECARD_STATUS includes draft) -->
+    <!-- Transparent Canvas Top Bar WITH [â‹®] Save as Draft (SCORECARD_STATUS includes draft) -->
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -457,10 +525,12 @@ const topMoreMenu: DropdownMenuItem[] = [
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="persistScorecard('reviewed')">
           Submit
         </AppButton>
@@ -512,27 +582,6 @@ const topMoreMenu: DropdownMenuItem[] = [
             required
           />
         </div>
-
-        <BaseAlert
-          v-if="activeKpiGroup"
-          type="subtle"
-          status="info"
-          :title="`Assigned KPI Group: ${activeKpiGroup.name} (${activeKpiGroup.code})`"
-          :description="
-            form.supplier_id
-              ? `Automatically loaded from this supplier’s assigned KPI group (${activeGroupLines.length} KPIs totaling 100%). KPI lines are locked to this group so weights cannot exceed 100%.`
-              : `Default entity KPI group (${activeGroupLines.length} KPIs totaling 100%). Select a supplier above to load their assigned KPI group automatically.`
-          "
-        >
-          <template #title-badge>
-            <BaseBadge size="sm" color="blue">{{ activeGroupLines.length }} KPIs · 100%</BaseBadge>
-          </template>
-          <template #button>
-            <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/performance-setup')">
-              Manage KPI Groups
-            </AppButton>
-          </template>
-        </BaseAlert>
 
         <BaseAlert
           v-if="resolvedBand.requires_improvement_action"
@@ -608,6 +657,11 @@ const topMoreMenu: DropdownMenuItem[] = [
             {{ totalCriteriaWeight === 100 ? `${activeKpiGroup?.code ?? '100%'} · 100%` : `${totalCriteriaWeight}%` }}
           </BaseBadge>
         </template>
+        <template v-if="activeKpiGroup" #button>
+          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/performance-setup')">
+            Manage KPI Groups
+          </AppButton>
+        </template>
       </BaseAlert>
 
       <DynamicSubTable
@@ -619,14 +673,19 @@ const topMoreMenu: DropdownMenuItem[] = [
         :newRowFactory="createDefaultLine"
       >
         <template #cell-measured_value="{ row }">
-          <input
-            v-model="row.measured_value"
-            type="text"
-            class="cell-measured-input"
-            :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }"
-            :title="isBelowFloor(row as ScorecardLineDraft) ? 'Below KPI floor threshold' : 'Measured value'"
-            placeholder="—"
-          />
+          <div class="cell-measured-wrap">
+            <input
+              v-model="row.measured_value"
+              type="text"
+              class="cell-measured-input"
+              :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }"
+              :title="isBelowFloor(row as ScorecardLineDraft) ? 'Below KPI floor threshold' : getScorecardLineHint(row.supplier_kpi_group_line_id)"
+              placeholder="—"
+            />
+            <span v-if="row.supplier_kpi_group_line_id" class="cell-measured-unit">
+              {{ getCriterionSourceMeta(getKpiGroupLineById(Number(row.supplier_kpi_group_line_id))?.source_lookup_value_id).unit }}
+            </span>
+          </div>
         </template>
         <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
@@ -638,7 +697,12 @@ const topMoreMenu: DropdownMenuItem[] = [
               searchable
               required
             />
-            <FormInput v-model="row.measured_value" label="Measured Value (Derived or Manual)" />
+            <FormInput
+              :modelValue="row.measured_value"
+              label="Measured Value (Derived or Manual)"
+              :hint="getScorecardLineHint(row.supplier_kpi_group_line_id)"
+              @update:modelValue="(val) => { row.measured_value = String(val ?? ''); syncScoreFromMeasuredValue(row as ScorecardLineDraft); }"
+            />
             <FormInput v-model.number="row.score" type="number" label="Score (0 – 100)" :min="0" :max="100" required />
             <FormSelect
               v-model="row.evaluator_employee_id"
@@ -662,27 +726,29 @@ const topMoreMenu: DropdownMenuItem[] = [
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .tabs-row { display: flex; align-items: center; }
 .form-stack { display: flex; flex-direction: column; gap: 20px; }
-.form-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-.subtable-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.form-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: var(--alias-radius-2xl, 16px); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.subtable-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: var(--alias-radius-2xl, 16px); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .subtable-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .subtable-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
 .subtable-stat-outline { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 8px; }
-.subtable-stat-label { font-size: var(--qmt-font-size-xs, 12px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); }
-.subtable-stat-value { font-size: var(--qmt-font-size-sm, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
+.subtable-stat-label { font-size: var(--qmt-font-size-xs, 11px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); }
+.subtable-stat-value { font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); font-variant-numeric: tabular-nums; }
 .subtable-heading { display: flex; flex-direction: column; gap: 4px; }
-.subtable-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
-.subtable-subtitle { margin: 0; font-size: var(--qmt-font-size-sm, 14px); color: var(--alias-color-text-tertiary, #737373); }
+.subtable-title { margin: 0; font-size: var(--qmt-font-size-md, 14px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.subtable-subtitle { margin: 0; font-size: var(--qmt-font-size-sm, 13px); color: var(--alias-color-text-tertiary, #737373); }
 .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
 .accordion-card { background-color: var(--alias-color-background-surface-elevated, #ffffff); border: 1px solid var(--alias-color-border-subtle, #e5e5e5); border-radius: 12px; overflow: hidden; }
 .card-accordion-header { padding: 16px 24px; display: flex; align-items: center; justify-content: flex-start; gap: 4px; cursor: pointer; user-select: none; border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5); transition: background-color 0.15s ease; }
 .card-accordion-header:hover { background-color: var(--alias-color-background-primary, #fafafa); }
 .card-accordion-header.is-collapsed { border-bottom: none; }
-.card-accordion-title { font-size: 14px; font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
+.card-accordion-title { font-size: var(--qmt-font-size-sm, 13px); font-weight: 600; color: var(--alias-color-text-secondary, #404040); }
 .header-chevron { color: var(--alias-color-text-tertiary, #737373); }
 .card-accordion-body { padding: 20px 24px; }
 .modal-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .modal-extra-stack { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
-.cell-measured-input { width: 100%; border: none; background: transparent; font-size: 14px; font-weight: 500; color: var(--alias-color-text-secondary, #404040); padding: 4px 2px; outline: none; }
+.cell-measured-wrap { display: flex; align-items: center; gap: 6px; width: 100%; }
+.cell-measured-input { flex: 1; min-width: 0; border: none; background: transparent; font-size: var(--qmt-font-size-sm, 13px); font-weight: 500; color: var(--alias-color-text-secondary, #404040); padding: 4px 2px; outline: none; font-variant-numeric: tabular-nums; }
+.cell-measured-unit { font-size: var(--qmt-font-size-xs, 11px); font-weight: 500; color: var(--alias-color-text-tertiary, #737373); flex-shrink: 0; user-select: none; }
 .cell-measured-input.is-below-floor { color: var(--alias-color-text-error, #e7000b); font-weight: 600; }
 @media (max-width: 820px) { .form-grid-3, .modal-grid-2 { grid-template-columns: 1fr; } }
 </style>

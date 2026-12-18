@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, CalendarDays, Award, Clock,
@@ -15,6 +15,7 @@ import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import { formatDisplayDateRange } from '../../utils/dateFormat';
 
 const router = useRouter();
 
@@ -496,10 +497,7 @@ const handleNavigateToRequest = () => {
 };
 
 const formatDateRange = (start: string, end: string) => {
-  const dStart = new Date(start);
-  const dEnd = new Date(end);
-  const opt: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-  return `${dStart.toLocaleDateString('en-US', opt)} – ${dEnd.toLocaleDateString('en-US', opt)}`;
+  return formatDisplayDateRange(start, end);
 };
 
 const formatTransactionType = (t: string) => {
@@ -514,6 +512,16 @@ const formatTransactionType = (t: string) => {
     default: return t;
   }
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredBalances.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedBalances = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredBalances.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -635,7 +643,7 @@ const formatTransactionType = (t: string) => {
               <span class="stat-num">{{ b.entitled_days.toFixed(1) }} d</span>
             </div>
             <div class="qc-stat-item">
-              <span class="stat-lbl">Consumed</span>
+              <span class="stat-lbl">Taken</span>
               <span class="stat-num">{{ b.taken_days.toFixed(1) }} d</span>
             </div>
             <div class="qc-stat-item">
@@ -655,8 +663,12 @@ const formatTransactionType = (t: string) => {
         :columns="tableColumns"
         :data="filteredBalances"
         v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search balances by leave type or code..."
+        searchPlaceholder="Search leave balances..."
         @toggleColumn="handleToggleColumn"
+        :totalEntries="filteredBalances.length"
+        v-model:currentPage="currentPage"
+        v-model:perPage="perPage"
+        :showPagination="true"
       >
         <!-- Table Body -->
         <template #default>
@@ -672,6 +684,7 @@ const formatTransactionType = (t: string) => {
                       aria-label="Select all balances"
                     />
                   </th>
+                  <th class="th-row-num">#</th>
                   <th 
                     v-for="col in tableColumns.filter(c => c.visible !== false)" 
                     :key="col.key"
@@ -683,7 +696,7 @@ const formatTransactionType = (t: string) => {
               </thead>
               <tbody>
                 <tr 
-                  v-for="item in filteredBalances" 
+                  v-for="(item, _rowIdx) in paginatedBalances" 
                   :key="item.id"
                   class="erp-row"
                 >
@@ -695,6 +708,7 @@ const formatTransactionType = (t: string) => {
                       aria-label="Select row"
                     />
                   </td>
+                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name Column: Bold #404040 with code subtext (LV 0012) -->
                   <td v-if="tableColumns.find(c => c.key === 'name')?.visible !== false">
@@ -706,7 +720,7 @@ const formatTransactionType = (t: string) => {
 
                   <!-- Fiscal Period -->
                   <td v-if="tableColumns.find(c => c.key === 'period')?.visible !== false">
-                    <span class="table-text-tertiary">
+                    <span class="table-text-secondary">
                       {{ formatDateRange(item.period_start, item.period_end) }}
                     </span>
                   </td>
@@ -734,15 +748,15 @@ const formatTransactionType = (t: string) => {
 
                   <!-- Encashed -->
                   <td v-if="tableColumns.find(c => c.key === 'encashed')?.visible !== false">
-                    <span class="table-text-tertiary">
-                      {{ item.encashed_days > 0 ? `${item.encashed_days.toFixed(1)} Days` : '—' }}
+                    <span class="table-text-secondary">
+                      {{ item.encashed_days > 0 ? `${item.encashed_days.toFixed(1)} Days` : '-' }}
                     </span>
                   </td>
 
                   <!-- Expired -->
                   <td v-if="tableColumns.find(c => c.key === 'expired')?.visible !== false">
-                    <span class="table-text-tertiary">
-                      {{ item.expired_days > 0 ? `${item.expired_days.toFixed(1)} Days` : (item.id === 1 ? '0 Days' : '—') }}
+                    <span class="table-text-secondary">
+                      {{ item.expired_days > 0 ? `${item.expired_days.toFixed(1)} Days` : (item.id === 1 ? '0 Days' : '-') }}
                     </span>
                   </td>
 
@@ -791,7 +805,7 @@ const formatTransactionType = (t: string) => {
                 </tr>
 
                 <tr v-if="filteredBalances.length === 0">
-                  <td colspan="10" class="empty-table-row">
+                  <td colspan="11" class="empty-table-row">
                     No leave balances match the search criteria.
                   </td>
                 </tr>
@@ -869,19 +883,19 @@ const formatTransactionType = (t: string) => {
 }
 
 .hero-name {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .hero-code-badge {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .hero-pos-badge {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -890,7 +904,7 @@ const formatTransactionType = (t: string) => {
 }
 
 .hero-meta {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -912,7 +926,7 @@ const formatTransactionType = (t: string) => {
 }
 
 .switcher-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
   text-transform: uppercase;
@@ -947,14 +961,14 @@ const formatTransactionType = (t: string) => {
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .section-sub {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1041,13 +1055,13 @@ const formatTransactionType = (t: string) => {
 }
 
 .qc-type-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .qc-period {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1080,13 +1094,13 @@ const formatTransactionType = (t: string) => {
 }
 
 .stat-lbl {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
 }
 
 .stat-num {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1104,13 +1118,13 @@ const formatTransactionType = (t: string) => {
 .erp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
 }
 
 .erp-table thead th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1153,24 +1167,24 @@ const formatTransactionType = (t: string) => {
 }
 
 .table-name-primary {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .table-text-tertiary {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-text-secondary {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .text-positive {
@@ -1253,7 +1267,7 @@ const formatTransactionType = (t: string) => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background: none;
   border: none;
@@ -1272,6 +1286,6 @@ const formatTransactionType = (t: string) => {
   text-align: center;
   padding: 40px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 </style>

@@ -290,7 +290,7 @@ const simProgressionRows = computed(() => {
           </p>
         </div>
 
-        <!-- Row 3: Secondary Underline Tabs (Flush directly at bottom of card, ZERO extra box, ZERO gap) -->
+        <!-- Row 3: Secondary Underline Tabs -->
         <div class="workspace-tabs-container">
           <UnderlineTabs
             :tabs="tabs"
@@ -307,7 +307,7 @@ const simProgressionRows = computed(() => {
           title="Configured Leave Entitlements"
           subtitle="Active formulas, statutory increments, carry-forward caps, and encashment rights configured for this policy."
           v-model:searchQuery="ruleSearchQuery"
-          searchPlaceholder="Search rule by leave type, code, or accrual method..."
+          searchPlaceholder="Search leave rules..."
           :showSearch="true"
           :showFilter="false"
           :showSort="false"
@@ -317,7 +317,7 @@ const simProgressionRows = computed(() => {
           v-model:currentPage="ruleCurrentPage"
           v-model:perPage="rulePerPage"
           :perPageOptions="[5, 10, 20]"
-          :showPagination="filteredRules.length > 5"
+          :showPagination="true"
           @toggleColumn="handleToggleColumn"
         >
           <template #default>
@@ -882,7 +882,7 @@ const simProgressionRows = computed(() => {
 }
 
 .policy-headline {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -890,7 +890,7 @@ const simProgressionRows = computed(() => {
 }
 
 .policy-description {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 20px;
@@ -909,7 +909,7 @@ const simProgressionRows = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
 }
 
@@ -919,20 +919,20 @@ const simProgressionRows = computed(() => {
 }
 
 .meta-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
 }
 
 .meta-value {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
 
 /* Card 2: Master Workspace Card (Archetype 2 Standard) */
 .master-workspace-card {
-  padding: 24px 24px 0 24px;
+  padding: 24px 24px 16px 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -968,7 +968,7 @@ const simProgressionRows = computed(() => {
 }
 
 .metric-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -976,14 +976,14 @@ const simProgressionRows = computed(() => {
 }
 
 .metric-value {
-  font-size: 24px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 32px;
 }
 
 .metric-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -993,7 +993,7 @@ const simProgressionRows = computed(() => {
 }
 
 .workspace-narrative-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
@@ -1037,7 +1037,7 @@ const simProgressionRows = computed(() => {
 .child-table th {
   height: 40px;
   padding: 0 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--color-background-primary, #fafafa);
@@ -1049,7 +1049,7 @@ const simProgressionRows = computed(() => {
 .child-table td {
   height: 48px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
   vertical-align: middle;
 }
@@ -1067,7 +1067,7 @@ const simProgressionRows = computed(() => {
   min-width: 68px;
   max-width: 68px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1081,7 +1081,7 @@ const simProgressionRows = computed(() => {
   color: var(--alias-color-text-secondary, #404040);
 }
 .table-code-subtext {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
@@ -1150,7 +1150,7 @@ const simProgressionRows = computed(() => {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   text-align: left;
@@ -1192,14 +1192,14 @@ const simProgressionRows = computed(() => {
 }
 
 .bp-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .bp-desc {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 19px;
@@ -1220,13 +1220,13 @@ const simProgressionRows = computed(() => {
 }
 
 .bp-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .bp-val {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
@@ -1258,7 +1258,7 @@ const simProgressionRows = computed(() => {
 }
 
 .sim-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1270,7 +1270,7 @@ const simProgressionRows = computed(() => {
 }
 
 .slider-val-badge {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--color-brand-blue-primary, #0B529C);
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
@@ -1288,7 +1288,7 @@ const simProgressionRows = computed(() => {
 .slider-ticks-row {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1310,13 +1310,13 @@ const simProgressionRows = computed(() => {
 }
 
 .sim-res-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
   font-weight: 500;
 }
 
 .sim-res-number {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 26px);
   font-weight: 700;
   color: var(--color-brand-blue-primary, #0B529C);
   line-height: 1.1;
@@ -1327,7 +1327,7 @@ const simProgressionRows = computed(() => {
 }
 
 .sim-res-unit {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-info, #0069a8);
 }
@@ -1343,13 +1343,13 @@ const simProgressionRows = computed(() => {
 }
 
 .formula-label {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .formula-math {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
@@ -1378,14 +1378,14 @@ const simProgressionRows = computed(() => {
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .card-subtitle {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 3px 0 0;
 }
@@ -1404,7 +1404,7 @@ const simProgressionRows = computed(() => {
 .progression-table th {
   height: 38px;
   padding: 0 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--color-background-primary, #fafafa);
@@ -1418,7 +1418,7 @@ const simProgressionRows = computed(() => {
 .progression-table td {
   height: 40px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
 }
@@ -1472,14 +1472,14 @@ const simProgressionRows = computed(() => {
 }
 
 .modal-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .modal-subtitle {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-mono, 'JetBrains Mono', monospace);
 }
@@ -1523,13 +1523,13 @@ const simProgressionRows = computed(() => {
 }
 
 .inspect-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .inspect-value {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
 }
@@ -1545,7 +1545,7 @@ const simProgressionRows = computed(() => {
 }
 
 .permissions-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1586,15 +1586,15 @@ const simProgressionRows = computed(() => {
 }
 
 .perm-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  padding: 16px 24px;
-  background-color: var(--color-background-primary, #fafafa);
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 </style>

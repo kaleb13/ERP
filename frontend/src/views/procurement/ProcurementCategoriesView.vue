@@ -733,12 +733,14 @@ onUnmounted(() => {
               v-model="filterClass"
               :options="[{ value: '', label: 'All Spend Classes' }, ...spendClassOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Receipt Mode"
               v-model="filterReceiptMode"
               :options="[{ value: '', label: 'All Receipt Modes' }, ...receiptModeOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Hierarchy Level"
@@ -749,6 +751,7 @@ onUnmounted(() => {
                 { value: 'sub_category', label: 'Sub-Categories Only' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Status"
@@ -761,6 +764,7 @@ onUnmounted(() => {
                 { value: 'reject', label: 'Rejected' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="State"
@@ -771,6 +775,7 @@ onUnmounted(() => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -784,21 +789,23 @@ onUnmounted(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all categories on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('name')"
                 class="sortable"
                 @click="handleSortColumn('name')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all categories on this page</span>
-                  </FormCheckbox>
+
                   <span>Category Name</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -885,7 +892,7 @@ onUnmounted(() => {
 
           <tbody>
             <tr v-if="paginatedCategories.length === 0">
-              <td :colspan="visibleColumnCount" class="empty-state-cell">
+              <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <FolderTree :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No procurement categories found</p>
@@ -895,23 +902,25 @@ onUnmounted(() => {
             </tr>
 
             <tr
-              v-for="item in paginatedCategories"
+              v-for="(item, _rowIdx) in paginatedCategories"
               :key="item.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openDetailView(item)"
             >
               <!-- Rule 9.4 & 9.5: Name (#404040) + Code subtext (#737373), Zero decorative icons -->
-              <td v-if="isColumnVisible('name')" class="td-name">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(item.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(item.id)" size="sm"
                     @update:model-value="() => toggleSelectRow(item.id)"
                   >
                     <span class="sr-only">Select {{ item.name }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('name')" class="td-name">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ item.name }}</span>
                     <span class="table-code-subtext">{{ item.code }}</span>
@@ -1155,7 +1164,7 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1204,7 +1213,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1219,7 +1228,7 @@ onUnmounted(() => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .name-cell-stack {
@@ -1231,18 +1240,18 @@ onUnmounted(() => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action 3-dots & Dropdown (Rule 8) */
@@ -1294,7 +1303,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1348,14 +1357,14 @@ onUnmounted(() => {
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1373,7 +1382,7 @@ onUnmounted(() => {
   background: var(--alias-color-background-error-surface, #fef2f2);
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   color: var(--alias-color-text-error, #c10007);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .modal-grid-2 {
@@ -1415,7 +1424,7 @@ onUnmounted(() => {
 
 .detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1423,7 +1432,7 @@ onUnmounted(() => {
 .detail-code {
   display: inline-block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
@@ -1452,7 +1461,7 @@ onUnmounted(() => {
   justify-content: flex-start;
   gap: 4px;
   padding: 16px 24px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1493,19 +1502,19 @@ onUnmounted(() => {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .detail-description {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
 }
@@ -1521,7 +1530,7 @@ onUnmounted(() => {
 .nested-mini-table th {
   height: 34px;
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: var(--alias-color-background-primary, #fafafa);
@@ -1532,7 +1541,7 @@ onUnmounted(() => {
 .nested-mini-table td {
   height: 38px;
   padding: 8px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 

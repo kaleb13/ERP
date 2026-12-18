@@ -180,7 +180,7 @@ onUnmounted(() => {
             @click="togglePerPageMenu"
           >
             <span class="qmt-pagination-select-value">{{ perPage }}</span>
-            <ChevronDown :size="16" class="qmt-pagination-select-chevron" :class="{ 'is-open': isPerPageOpen }" />
+            <ChevronDown :size="14" class="qmt-pagination-select-chevron" :class="{ 'is-open': isPerPageOpen }" />
           </button>
 
           <Teleport to="body">
@@ -221,7 +221,7 @@ onUnmounted(() => {
         title="Previous Page"
         @click="handlePrevious"
       >
-        <ArrowLeft :size="16" class="qmt-pagination-segment-icon" />
+        <ArrowLeft :size="14" class="qmt-pagination-segment-icon" />
         <span class="qmt-pagination-segment-label">Previous</span>
       </button>
 
@@ -261,7 +261,7 @@ onUnmounted(() => {
         @click="handleNext"
       >
         <span class="qmt-pagination-segment-label">Next</span>
-        <ArrowRight :size="16" class="qmt-pagination-segment-icon" />
+        <ArrowRight :size="14" class="qmt-pagination-segment-icon" />
       </button>
     </div>
   </div>
@@ -276,9 +276,10 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--qmt-pagination-gap, 12px);
-  min-height: 60px;
-  padding: var(--qmt-pagination-card-padding-top, 12px) var(--qmt-pagination-card-padding-x, 24px) var(--qmt-pagination-card-padding-bottom, 16px) var(--qmt-pagination-card-padding-x, 24px);
+  flex-wrap: wrap;
+  gap: var(--qmt-pagination-gap, 10px);
+  min-height: 48px;
+  padding: var(--qmt-pagination-card-padding-top, 9px) var(--qmt-pagination-card-padding-x, 24px) var(--qmt-pagination-card-padding-bottom, 9px) var(--qmt-pagination-card-padding-x, 24px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top: 1px solid var(--qmt-pagination-border, #e5e5e5);
   font-family: var(--qmt-font-family-sans);
@@ -290,14 +291,15 @@ onUnmounted(() => {
 .qmt-pagination-summary-group {
   display: flex;
   align-items: center;
-  gap: var(--qmt-pagination-gap, 12px);
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--qmt-pagination-gap, 10px);
+  min-width: 0;
 }
 
 .qmt-pagination-summary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--qmt-pagination-summary-fg, #737373);
   white-space: nowrap;
   margin: 0;
@@ -306,14 +308,14 @@ onUnmounted(() => {
 .qmt-pagination-page-size {
   display: flex;
   align-items: center;
-  gap: var(--qmt-pagination-gap, 12px);
+  gap: var(--qmt-pagination-gap, 10px);
   flex-shrink: 0;
 }
 
 .qmt-pagination-page-size-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--qmt-pagination-summary-fg, #737373);
   white-space: nowrap;
 }
@@ -329,20 +331,21 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--qmt-pagination-button-border, #d9d9d9);
   border-radius: var(--qmt-button-radius, 8px);
-  height: 36px;
-  padding: 0 var(--qmt-button-sm-padding-x, 14px);
+  height: var(--qmt-pagination-item-height, 30px);
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
-  gap: var(--qmt-button-gap, 8px);
+  gap: 6px;
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
   cursor: pointer;
   transition: all 0.15s ease;
+  box-sizing: border-box;
 }
 
 .qmt-pagination-select-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -389,7 +392,7 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -416,7 +419,10 @@ onUnmounted(() => {
 /* ─── RIGHT: Segmented Button Group (Figma Node 5626:1105) ─── */
 .qmt-pagination-button-group {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  width: fit-content;
+  max-width: 100%;
   background-color: var(--qmt-pagination-group-bg, #ffffff);
   border: 1px solid var(--qmt-pagination-group-border, #d4d4d4);
   border-radius: var(--qmt-pagination-group-radius, 8px);
@@ -427,17 +433,20 @@ onUnmounted(() => {
 
 /* Each Segment Cell (PaginationItemBase: 5624:678) */
 .qmt-pagination-segment {
-  height: var(--qmt-pagination-item-height, 40px);
-  min-width: var(--qmt-pagination-item-min-width, 40px);
-  padding: 0 var(--qmt-pagination-item-padding-x, 12px);
+  flex: 0 0 auto;
+  width: auto;
+  height: var(--qmt-pagination-item-height, 30px);
+  min-width: var(--qmt-pagination-item-min-width, 30px);
+  padding: 0 var(--qmt-pagination-item-padding-x, 10px);
+  margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--qmt-pagination-item-gap, 8px);
+  gap: var(--qmt-pagination-item-gap, 6px);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 20px;
+  line-height: 1;
   border-top: none;
   border-bottom: none;
   border-right: none;
@@ -449,7 +458,25 @@ onUnmounted(() => {
   transition: background-color 0.15s ease, color 0.15s ease;
   box-sizing: border-box;
   white-space: nowrap;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
   outline: none;
+}
+
+.qmt-pagination-segment--prev,
+.qmt-pagination-segment--next {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  padding: 0 12px;
+}
+
+.qmt-pagination-segment--page,
+.qmt-pagination-segment--ellipsis {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: var(--qmt-pagination-item-min-width, 30px);
+  padding: 0 8px;
 }
 
 /* First segment in button group has no left border */
@@ -458,13 +485,16 @@ onUnmounted(() => {
 }
 
 .qmt-pagination-segment-icon {
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  display: block;
   color: inherit;
 }
 
 .qmt-pagination-segment-label {
+  flex: 0 0 auto;
   font-family: inherit;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 /* Inactive Hover */
@@ -477,8 +507,13 @@ onUnmounted(() => {
 .qmt-pagination-segment.is-current {
   background-color: var(--qmt-pagination-brand-bg-current, #0b529c) !important;
   color: var(--qmt-pagination-brand-fg-current, #ffffff) !important;
+  border-left-color: transparent;
   font-weight: 500;
   cursor: default;
+}
+
+.qmt-pagination-segment.is-current + .qmt-pagination-segment {
+  border-left-color: transparent;
 }
 
 /* Disabled Cell (Figma 5624:648) */
@@ -508,8 +543,8 @@ onUnmounted(() => {
     flex-direction: column;
     align-items: stretch;
     height: auto;
-    padding: 16px;
-    gap: 16px;
+    padding: 10px 16px;
+    gap: 10px;
   }
 
   .qmt-pagination-summary-group {

@@ -112,12 +112,18 @@ const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void;
 }>();
 
-// Compute the rendered element tag
+// Compute the rendered element tag and link attrs (never override RouterLink's href with undefined)
 const resolvedTag = computed(() => {
   if (props.tag) return props.tag;
   if (props.to) return RouterLink;
   if (props.href) return 'a';
   return 'div';
+});
+
+const linkAttrs = computed(() => {
+  if (props.to) return { to: props.to };
+  if (props.href) return { href: props.href };
+  return {};
 });
 
 // ─── Collapsed Tooltip Teleport State ───
@@ -126,7 +132,7 @@ const tooltipPos = ref({ top: 0, left: 0 });
 
 const updateTooltipPos = (target: HTMLElement) => {
   const rect = target.getBoundingClientRect();
-  const sidebar = target.closest('.app-sidebar');
+  const sidebar = target.closest('.sidebar-rail') || target.closest('.app-sidebar');
   const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
   
   // Align left edge to the right of the sidebar boundary (or item boundary) with 10px spacing
@@ -192,8 +198,7 @@ const handleClick = (event: MouseEvent) => {
 <template>
   <component
     :is="resolvedTag"
-    :to="to"
-    :href="href"
+    v-bind="linkAttrs"
     :class="[
       'qmt-nav-item',
       `qmt-nav-item--${type}`,
@@ -218,6 +223,7 @@ const handleClick = (event: MouseEvent) => {
     <!-- MEGA VARIANT (Figma Node 3345:24551 Type=Mega: 64px, tile box 40px, title + subtitle) -->
     <template v-if="type === 'mega'">
       <div 
+        v-if="showIcon"
         class="qmt-nav-item__tile" 
         :style="{ backgroundColor: tileBg || 'var(--qmt-nav-item-mega-tile-bg, #f1f7fe)' }"
       >
@@ -428,14 +434,14 @@ const handleClick = (event: MouseEvent) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   transition: color 0.15s ease;
 }
 
 .qmt-nav-item--sub-item .qmt-nav-item__label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Mega Tile Box */
@@ -471,9 +477,9 @@ const handleClick = (event: MouseEvent) => {
 }
 
 .qmt-nav-item__title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--qmt-nav-item-mega-title-fg, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -482,9 +488,9 @@ const handleClick = (event: MouseEvent) => {
 
 .qmt-nav-item__supporting-text {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--qmt-nav-item-mega-desc-fg, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -517,9 +523,9 @@ const handleClick = (event: MouseEvent) => {
   justify-content: center;
   padding: var(--qmt-badge-sm-padding-y, 2px) var(--qmt-badge-sm-padding-x, 8px);
   border-radius: var(--qmt-badge-radius-pill, 9999px);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-xs, 16px);
   white-space: nowrap;
 }
 
@@ -660,9 +666,9 @@ const handleClick = (event: MouseEvent) => {
   transform: translateY(-50%);
   background-color: var(--qmt-tooltip-bg-dark, #171717);
   color: var(--qmt-tooltip-fg-dark, #f5f5f5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   white-space: nowrap;
   padding: 6px 10px;
   border-radius: var(--qmt-tooltip-radius, 8px);

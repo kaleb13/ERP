@@ -1,25 +1,27 @@
 <!--
-  ══════════════════════════════════════════════════════════════════════════════
-  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
   1. DESCRIPTION INVARIANT: NEVER place descriptions as a textarea in the master card.
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
   2. CONTROLS: All boolean flags must use <FormCheckbox /> with Title + Description.
   3. TOP BAR: Breadcrumb sits directly on canvas; Save button has ZERO icons.
   4. SELECTORS: All placeholder text strictly follows "Select [core noun]".
-  ══════════════════════════════════════════════════════════════════════════════
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, ChevronDown, ChevronRight, MoreVertical, FileText } from 'lucide-vue-next';
+import { ChevronDown, ChevronRight, MoreVertical, FileText } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -38,9 +40,11 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : (route.params.id ? Number(route.params.id) : null)));
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(false);
 const isDraft = ref(false);
-const isNotesOpen = ref(true);
+const isHydrating = ref(false);
+const isNotesOpen = ref(false);
 
 const toDateTimeLocal = (value: string, fallbackTime = '08:00'): string => {
   if (!value) return '';
@@ -86,10 +90,24 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: editingId.value ? 'Edit Approval Delegation' : 'Create Approval Delegation' }
 ]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   form,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
     if (form.value.delegator_user_id) fieldErrors.value.delegator_user_id = undefined;
     if (form.value.delegate_user_id) fieldErrors.value.delegate_user_id = undefined;
     if (form.value.valid_from) fieldErrors.value.valid_from = undefined;
@@ -104,6 +122,7 @@ onMounted(() => {
   if (editingId.value) {
     const existing = approvalDelegationsStore.value.find((r) => r.id === editingId.value);
     if (existing) {
+      isHydrating.value = true;
       form.value = {
         delegator_user_id: String(existing.delegator_user_id),
         delegate_user_id: String(existing.delegate_user_id),
@@ -121,6 +140,10 @@ onMounted(() => {
       }
       isDraft.value = existing.delegation_status_lookup_value_id === 'draft';
       isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
     }
     return;
   }
@@ -233,11 +256,11 @@ const handleSave = (asDraft = false) => {
       approvalDelegationsStore.value[idx] = {
         ...approvalDelegationsStore.value[idx],
         delegator_user_id: Number(form.value.delegator_user_id),
-        delegator_name: delegator ? delegator.label.split(' — ')[0] : 'Approver',
+        delegator_name: delegator ? delegator.label.split(' â€” ')[0] : 'Approver',
         delegator_role: delegator ? delegator.role : 'Approver',
         delegator_avatar: delegator?.avatar,
         delegate_user_id: Number(form.value.delegate_user_id),
-        delegate_name: delegate ? delegate.label.split(' — ')[0] : 'Delegate',
+        delegate_name: delegate ? delegate.label.split(' â€” ')[0] : 'Delegate',
         delegate_role: delegate ? delegate.role : 'Delegate',
         delegate_avatar: delegate?.avatar,
         document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
@@ -262,11 +285,11 @@ const handleSave = (asDraft = false) => {
       id: nextId,
       uuid: `del-000${nextId}-created`,
       delegator_user_id: Number(form.value.delegator_user_id),
-      delegator_name: delegator ? delegator.label.split(' — ')[0] : 'Approver',
+      delegator_name: delegator ? delegator.label.split(' â€” ')[0] : 'Approver',
       delegator_role: delegator ? delegator.role : 'Approver',
       delegator_avatar: delegator?.avatar,
       delegate_user_id: Number(form.value.delegate_user_id),
-      delegate_name: delegate ? delegate.label.split(' — ')[0] : 'Delegate',
+      delegate_name: delegate ? delegate.label.split(' â€” ')[0] : 'Delegate',
       delegate_role: delegate ? delegate.role : 'Delegate',
       delegate_avatar: delegate?.avatar,
       document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
@@ -308,7 +331,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 <template>
   <div class="delegation-create-page">
-    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Draft 3-Dot Menu, Zero-Icon Request) ═══ -->
+    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Draft 3-Dot Menu, Zero-Icon Request) â•â•â• -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -325,17 +348,19 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           Request
         </AppButton>
       </div>
     </div>
 
-    <!-- ═══ MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) ═══ -->
+    <!-- â•â•â• MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) â•â•â• -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Absent Approver, Acting Delegate & Delegation Reason -->
       <div class="form-grid-3">
@@ -406,7 +431,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- ═══ DEDICATED COLLAPSIBLE CARD: HANDOVER INSTRUCTIONS & AUDIT MEMO ═══ -->
+    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: HANDOVER INSTRUCTIONS & AUDIT MEMO â•â•â• -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"
@@ -456,7 +481,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 .clean-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
 }
 
 .form-card-body {
@@ -524,7 +549,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

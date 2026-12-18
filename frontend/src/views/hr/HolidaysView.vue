@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Filter, MoreVertical, Edit2,
@@ -262,6 +262,16 @@ const handleBatchDelete = () => {
   holidays.value = holidays.value.filter(h => !selectedRowIds.value.includes(h.id));
   selectedRowIds.value = [];
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredHolidays.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedHolidays = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredHolidays.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -275,9 +285,15 @@ const handleBatchDelete = () => {
     <AppDataTable
       title="Holidays"
       subtitle="Manage national statutory holidays, religious feasts, and regional/company observances that dictate calendar day types and payroll overtime multipliers."
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search holiday..."
       :columns="tableColumns"
       :data="filteredHolidays"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredHolidays.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Toolbar Actions -->
       <template #actions>
@@ -339,6 +355,7 @@ const handleBatchDelete = () => {
                     @change="handleSelectAll(($event.target as HTMLInputElement).checked)"
                   />
                 </th>
+                <th class="th-row-num">#</th>
                 <th v-if="tableColumns.find(c => c.key === 'name')?.visible" class="th-name">Holiday Name</th>
                 <th v-if="tableColumns.find(c => c.key === 'date')?.visible">Gregorian Date</th>
                 <th v-if="tableColumns.find(c => c.key === 'eth_date')?.visible">Ethiopian Date (E.C.)</th>
@@ -352,7 +369,7 @@ const handleBatchDelete = () => {
             </thead>
             <tbody>
               <tr 
-                v-for="hol in filteredHolidays" 
+                v-for="(hol, _rowIdx) in paginatedHolidays" 
                 :key="hol.id"
                 class="erp-table-row"
                 :class="{ 'row-selected': selectedRowIds.includes(hol.id) }"
@@ -366,6 +383,7 @@ const handleBatchDelete = () => {
                     @change="handleToggleRow(hol.id)"
                   />
                 </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Name & Code (Name-First Rule) -->
                 <td v-if="tableColumns.find(c => c.key === 'name')?.visible" class="td-name">
@@ -449,7 +467,7 @@ const handleBatchDelete = () => {
       <template v-else #default>
         <div class="holidays-cards-grid">
           <div 
-            v-for="hol in filteredHolidays" 
+            v-for="hol in paginatedHolidays" 
             :key="hol.id"
             class="holiday-card-item"
           >
@@ -595,7 +613,7 @@ const handleBatchDelete = () => {
   padding: 0 1rem;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border-radius: 8px;
   border: none;
@@ -628,7 +646,7 @@ const handleBatchDelete = () => {
   height: 34px;
   padding: 8px 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -638,7 +656,7 @@ const handleBatchDelete = () => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
@@ -648,7 +666,7 @@ const handleBatchDelete = () => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-checkbox, .td-checkbox {
@@ -671,13 +689,13 @@ const handleBatchDelete = () => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin-top: 1px;
 }
@@ -687,12 +705,12 @@ const handleBatchDelete = () => {
 }
 
 .plain-cell-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ethiopian-calendar-tag {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -701,7 +719,7 @@ const handleBatchDelete = () => {
 }
 
 .paid-indicator {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
@@ -755,7 +773,7 @@ const handleBatchDelete = () => {
   gap: 0.5rem;
   width: 100%;
   padding: 7px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   border: none;
   background: transparent;
@@ -806,21 +824,21 @@ const handleBatchDelete = () => {
 }
 
 .date-month {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .date-day {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 700;
   line-height: 1.1;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .date-year {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -830,7 +848,7 @@ const handleBatchDelete = () => {
 }
 
 .card-en-name {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -840,13 +858,13 @@ const handleBatchDelete = () => {
 }
 
 .card-am-name {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .card-code-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
   margin: 2px 0 0 0;
 }
@@ -860,7 +878,7 @@ const handleBatchDelete = () => {
 }
 
 .tag-type {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -869,7 +887,7 @@ const handleBatchDelete = () => {
 }
 
 .tag-paid {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
@@ -878,7 +896,7 @@ const handleBatchDelete = () => {
 }
 
 .tag-recurring {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   padding: 2px 6px;
   border-radius: 4px;

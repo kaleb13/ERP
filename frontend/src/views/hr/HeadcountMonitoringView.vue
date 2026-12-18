@@ -254,7 +254,11 @@ const paginatedRecords = computed(() => {
       <MetricCard 
         label="ACTIVE FILLED HEADCOUNT" 
         value="30 Occupied" 
-        subtext="80% Seat Occupancy Rate" 
+        :show-change="true"
+        change="80%"
+        direction="Up"
+        sentiment="Positive"
+        comparison="Seat occupancy rate"
       />
       <MetricCard 
         label="IN FLIGHT REQUISITION" 
@@ -264,7 +268,12 @@ const paginatedRecords = computed(() => {
       <MetricCard 
         label="AVAILABLE REMAINING CAPACITY" 
         value="4 Seats Left" 
-        subtext="Hiring Gate Open For Requisitions" 
+        :show-change="true"
+        change="9%"
+        direction="None"
+        sentiment="Warning"
+        change-style="Text"
+        comparison="Hiring capacity open"
       />
     </div>
 
@@ -273,7 +282,7 @@ const paginatedRecords = computed(() => {
       title="Headcount Monitoring"
       subtitle="Real-time seat occupancy, recruitment pipeline consumption, and operational capacity enforcement."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search Name..."
+      searchPlaceholder="Search headcount record..."
       :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
@@ -297,6 +306,8 @@ const paginatedRecords = computed(() => {
               label="Fiscal Year:"
               :options="uniqueFiscalYears.map(fy => ({ value: fy, label: String(fy) }))"
               placeholder="Select Year"
+              clearable
+              clear-value="All"
             />
           </div>
 
@@ -306,6 +317,8 @@ const paginatedRecords = computed(() => {
               label="Owning Entity:"
               :options="uniqueEntities.map(ent => ({ value: ent, label: ent }))"
               placeholder="Select Entity"
+              clearable
+              clear-value="All"
             />
           </div>
 
@@ -315,6 +328,8 @@ const paginatedRecords = computed(() => {
               label="Gate State:"
               :options="gateOptions.map(gt => ({ value: gt, label: gt }))"
               placeholder="Select State"
+              clearable
+              clear-value="All"
             />
           </div>
         </div>
@@ -333,6 +348,7 @@ const paginatedRecords = computed(() => {
                 aria-label="Select All" 
               />
             </th>
+            <th class="th-row-num">#</th>
 
             <th v-if="isColumnVisible('unit_name')" class="col-unit sortable" @click="currentSort = 'unit_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
               <div class="th-content">
@@ -351,7 +367,7 @@ const paginatedRecords = computed(() => {
         </thead>
         <tbody>
           <tr 
-            v-for="row in paginatedRecords" 
+            v-for="(row, _rowIdx) in paginatedRecords" 
             :key="row.id"
             class="erp-row cursor-pointer"
             :class="{ 'row-selected': selectedRows.includes(row.id) }"
@@ -365,6 +381,7 @@ const paginatedRecords = computed(() => {
                 aria-label="Select Row" 
               />
             </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
             <!-- Organization Units: Primary Secondary Color (#404040) -->
             <td v-if="isColumnVisible('unit_name')" class="col-unit">
@@ -447,7 +464,7 @@ const paginatedRecords = computed(() => {
 
           <!-- Empty State -->
           <tr v-if="filteredRecords.length === 0">
-            <td colspan="8" class="table-empty-row">
+            <td colspan="9" class="table-empty-row">
               <div class="empty-state-box">
                 <p class="empty-title">No Headcount Records Found</p>
                 <p class="empty-subtitle">Adjust your filter options or select another fiscal period.</p>
@@ -520,7 +537,7 @@ const paginatedRecords = computed(() => {
 }
 
 .filter-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -528,7 +545,7 @@ const paginatedRecords = computed(() => {
 .filter-select {
   height: 32px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -546,7 +563,7 @@ const paginatedRecords = computed(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -575,7 +592,7 @@ const paginatedRecords = computed(() => {
 .erp-table td {
   height: 48px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
@@ -586,7 +603,7 @@ const paginatedRecords = computed(() => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe) !important;
+  background-color: var(--alias-color-background-primary, #fafafa) !important;
 }
 
 /* Col Widths */
@@ -637,7 +654,7 @@ const paginatedRecords = computed(() => {
 .table-name-primary {
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .text-tertiary {
@@ -657,7 +674,7 @@ const paginatedRecords = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .numbers-ratio {
@@ -667,7 +684,7 @@ const paginatedRecords = computed(() => {
 
 .numbers-pct {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .progress-bar-track {
@@ -740,7 +757,7 @@ const paginatedRecords = computed(() => {
   gap: 8px;
   width: 100%;
   padding: 6px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -760,7 +777,7 @@ const paginatedRecords = computed(() => {
   justify-content: space-between;
   padding: 12px 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   flex-wrap: wrap;
   gap: 12px;
@@ -781,7 +798,7 @@ const paginatedRecords = computed(() => {
   padding: 0 6px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -796,7 +813,7 @@ const paginatedRecords = computed(() => {
 .btn-page-nav {
   height: 28px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -813,7 +830,7 @@ const paginatedRecords = computed(() => {
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -847,14 +864,14 @@ const paginatedRecords = computed(() => {
 }
 
 .empty-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-subtitle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }

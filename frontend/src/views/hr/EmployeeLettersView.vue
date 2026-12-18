@@ -10,6 +10,7 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -19,6 +20,7 @@ import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/h
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import logoUrl from '../../assets/Logo.png';
 import {
   employeeLettersData,
@@ -49,6 +51,47 @@ const activeTab = ref<LetterTabKey>('all');
 
 const { toast } = useToast();
 const { confirmDelete } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const letterStatusOptions = (Object.keys(LETTER_STATE_MAP) as LetterState[]).map((st) => ({
+  value: st,
+  label: LETTER_STATE_MAP[st].label,
+  color: getLetterStateColor(st),
+  requiresReason: st === 'revoked',
+  reasonLabel: 'Revocation Reason',
+  reasonPlaceholder: 'Explain why this letter is being revoked...'
+}));
+
+const handleOpenLetterStatusTransition = (letter: EmployeeLetterRecord) => {
+  openStatusModal({
+    entityType: 'Employee Letter',
+    entityName: `${letter.subject} (${letter.reference_number || letter.employee_name})`,
+    current: letter.letter_state,
+    currentLabel: LETTER_STATE_MAP[letter.letter_state]?.label || letter.letter_state,
+    currentColor: getLetterStateColor(letter.letter_state),
+    options: letterStatusOptions,
+    onApply: (nextStatus, reason) => {
+      updateLetterStatus(letter.id, nextStatus as LetterState);
+      toast.success(
+        `Letter updated to ${LETTER_STATE_MAP[nextStatus as LetterState]?.label || nextStatus}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenLetterStateTransition = (letter: EmployeeLetterRecord) => {
+  openStateModal({
+    entityType: 'Employee Letter',
+    entityName: `${letter.subject} (${letter.reference_number || letter.employee_name})`,
+    current: letter.state,
+    onApply: (nextState, reason) => {
+      letter.state = nextState;
+      toast.success(
+        `Employee Letter is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const selectedLetterIds = ref<Array<string | number>>([]);
 const isAllLettersSelected = computed(
@@ -213,6 +256,11 @@ const handleToggleColumn = (key: string) => {
 // ─── Structured Letter Creation Bottom Drawer State ───
 const isCreateDrawerOpen = ref(false);
 const drawerActiveMode = ref<'split' | 'editor' | 'preview'>('split');
+const drawerModeTabs: BaseTabItem<'split' | 'editor' | 'preview'>[] = [
+  { id: 'split', label: 'Split View' },
+  { id: 'editor', label: 'Editor' },
+  { id: 'preview', label: 'Preview' }
+];
 const selectedLetterDynamicTokens = ref<string[]>([
   '{{employee_name}}',
   '{{job_position}}',
@@ -543,59 +591,35 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
     <!-- Breadcrumb Standard (AGENTS.md Rule 3) -->
     <AppBreadcrumb :items="breadcrumbItems" />
 
-    <!-- Top KPI Metrics (Rule 2 - Interactive Click-to-Filter) -->
+    <!-- Top KPI Metrics -->
     <div class="metrics-grid">
-      <div
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'all' && !onlyExitReviews }"
-        @click="handleFilterTab('all')"
-      >
-        <MetricCard
-          label="TOTAL LETTERS ISSUED"
-          :value="metrics.total"
-          subtext="All letters on corporate file"
-          :show-menu="false"
-        />
-      </div>
+      <MetricCard
+        label="TOTAL LETTERS ISSUED"
+        :value="metrics.total"
+        subtext="All letters on corporate file"
+        :show-menu="false"
+      />
 
-      <div
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'pending_approval' && !onlyExitReviews }"
-        @click="handleFilterTab('pending_approval')"
-      >
-        <MetricCard
-          label="PENDING HR APPROVAL"
-          :value="metrics.pending"
-          subtext="Awaiting executive sign-off"
-          :show-menu="false"
-        />
-      </div>
+      <MetricCard
+        label="PENDING HR APPROVAL"
+        :value="metrics.pending"
+        subtext="Awaiting executive sign-off"
+        :show-menu="false"
+      />
 
-      <div
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'issued' && !onlyExitReviews }"
-        @click="handleFilterTab('issued')"
-      >
-        <MetricCard
-          label="ACTIVE ISSUED LETTERS"
-          :value="metrics.issued"
-          subtext="Official valid documentation"
-          :show-menu="false"
-        />
-      </div>
+      <MetricCard
+        label="ACTIVE ISSUED LETTERS"
+        :value="metrics.issued"
+        subtext="Official valid documentation"
+        :show-menu="false"
+      />
 
-      <div
-        class="metric-interactive"
-        :class="{ 'metric-active': onlyExitReviews }"
-        @click="handleFilterExitReviews"
-      >
-        <MetricCard
-          label="EXIT BOND REVIEWS"
-          :value="metrics.separationReminders"
-          subtext="Tracked on employee exit"
-          :show-menu="false"
-        />
-      </div>
+      <MetricCard
+        label="EXIT BOND REVIEWS"
+        :value="metrics.separationReminders"
+        subtext="Tracked on employee exit"
+        :show-menu="false"
+      />
     </div>
 
     <!-- Main Data Table Container (Matching Figma 7454:138268) -->
@@ -603,6 +627,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
       title="Employee Letters"
       subtitle="Manage official company letters, employment certificates, bank undertakings, and statutory experience letters."
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search employee letter..."
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
       :columns="tableColumns"
@@ -633,6 +658,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
                     @update:model-value="(v) => toggleSelectAllLetters(Boolean(v))"
                   />
                 </th>
+                <th v-if="isColVisible('select')" class="th-row-num">#</th>
                 <th v-if="isColVisible('employee')" class="th-name">Name</th>
                 <th v-if="isColVisible('letter_template')">Letter Template</th>
                 <th v-if="isColVisible('review_on_exit')">Review on Exit</th>
@@ -644,7 +670,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
             </thead>
             <tbody>
               <tr
-                v-for="letter in paginatedLetters"
+                v-for="(letter, _rowIdx) in paginatedLetters"
                 :key="letter.id"
                 class="table-row-hover"
                 @click="handleViewDocument(letter)"
@@ -656,6 +682,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
                     @update:model-value="(v) => toggleSelectLetter(letter.id, Boolean(v))"
                   />
                 </td>
+                <td v-if="isColVisible('select')" class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Primary Identity: Avatar + Name + Subtext (Figma 7454:138268) -->
                 <td v-if="isColVisible('employee')" class="td-employee">
@@ -685,14 +712,24 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
                 <!-- Direction / Lifecycle Status -->
                 <td v-if="isColVisible('letter_state')" class="td-status">
-                  <BaseBadge :color="getLetterStateColor(letter.letter_state)">
+                  <BaseBadge
+                    clickable
+                    :color="getLetterStateColor(letter.letter_state)"
+                    title="Click to change letter status"
+                    @click="handleOpenLetterStatusTransition(letter)"
+                  >
                     {{ letter.letter_state === 'pending_approval' ? 'Pending' : (letter.letter_state === 'issued' ? 'Issued' : (letter.letter_state === 'draft' ? 'Draft' : letter.letter_state)) }}
                   </BaseBadge>
                 </td>
 
                 <!-- Status (Active / Inactive) -->
                 <td v-if="isColVisible('state')" class="td-state">
-                  <BaseBadge :color="letter.state === 'active' ? 'success' : 'gray'">
+                  <BaseBadge
+                    clickable
+                    :color="letter.state === 'active' ? 'success' : 'gray'"
+                    title="Click to change record state"
+                    @click="handleOpenLetterStateTransition(letter)"
+                  >
                     {{ letter.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>
@@ -707,7 +744,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
               <!-- Empty State -->
               <tr v-if="filteredLetters.length === 0">
-                <td colspan="8" class="empty-state-cell">
+                <td colspan="9" class="empty-state-cell">
                   <div class="empty-container">
                     <FileText :size="36" class="empty-icon" />
                     <p class="empty-title">No letters found</p>
@@ -743,30 +780,8 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
               <span>Go to Printing</span>
             </AppButton>
 
-            <!-- Segmented View Mode Switcher -->
-            <div class="drawer-segmented-pills">
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'split' }"
-                @click="drawerActiveMode = 'split'"
-              >
-                Split View
-              </button>
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'editor' }"
-                @click="drawerActiveMode = 'editor'"
-              >
-                Editor
-              </button>
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'preview' }"
-                @click="drawerActiveMode = 'preview'"
-              >
-                Preview
-              </button>
-            </div>
+            <!-- Primary Capsule View Mode Tabs (BaseTabs Standard) -->
+            <BaseTabs v-model="drawerActiveMode" :tabs="drawerModeTabs" />
 
             <!-- Close icon button -->
             <button class="btn-close-header" @click="isCreateDrawerOpen = false">
@@ -1401,21 +1416,6 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   margin-bottom: 24px;
 }
 
-.metric-interactive {
-  cursor: pointer;
-  border-radius: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-2px);
-}
-
-.metric-interactive.metric-active {
-  box-shadow: 0 0 0 2px #0B529C;
-  border-radius: 10px;
-}
-
 @media (max-width: 900px) {
   .metrics-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1441,9 +1441,9 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 .search-input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -1469,7 +1469,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1514,7 +1514,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .erp-table th {
   height: 38px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1525,7 +1525,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .erp-table td {
   height: 52px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1569,17 +1569,17 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .cell-plain-text {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {
@@ -1607,7 +1607,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   align-items: center;
   padding: 14px 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1630,7 +1630,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   outline: none;
 }
 
@@ -1647,7 +1647,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
 }
 
@@ -1663,7 +1663,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1733,14 +1733,14 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .drawer-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .drawer-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -1758,7 +1758,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1769,33 +1769,6 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 .btn-outline-action:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-}
-
-.drawer-segmented-pills {
-  display: flex;
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  padding: 3px;
-  border-radius: 9999px;
-  gap: 2px;
-}
-
-.seg-pill-btn {
-  border: none;
-  background: transparent;
-  padding: 5px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.seg-pill-btn.active {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
 }
 
 .btn-close-header {
@@ -1904,7 +1877,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .emp-preview-name {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1913,7 +1886,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1922,7 +1895,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   color: var(--alias-color-text-secondary, #404040);
   padding: 1px 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1949,7 +1922,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .accordion-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1997,7 +1970,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2014,7 +1987,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   padding: 0 44px 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
 }
@@ -2027,7 +2000,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .gc-badge {
   position: absolute;
   right: 10px;
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -2046,13 +2019,13 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .stat-title {
-  font-size: 11px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-weight: 600;
 }
 
 .stat-number {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2081,7 +2054,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   gap: 6px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 9999px;
@@ -2134,21 +2107,21 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .brand-company-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .brand-company-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .doc-meta-block {
   text-align: right;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
 }
@@ -2173,7 +2146,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .figma-fact-table th {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 10px 14px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -2182,7 +2155,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 
 .figma-fact-table td {
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -2196,7 +2169,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .figma-letter-body-block {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.7;
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 24px;
@@ -2213,14 +2186,14 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .purpose-section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 8px 0;
 }
 
 .purpose-body-text {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.6;
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
@@ -2234,17 +2207,16 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Drawer Footer */
 .drawer-footer {
-  height: 64px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  padding: 0 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2257,7 +2229,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -2277,7 +2249,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -2303,7 +2275,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .toggle-switch-label {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2333,7 +2305,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .sub-label {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2394,7 +2366,7 @@ input:checked + .slider:before {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -2413,7 +2385,7 @@ input:checked + .slider:before {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -2467,12 +2439,12 @@ input:checked + .slider:before {
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
 .doc-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;

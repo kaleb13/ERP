@@ -225,6 +225,7 @@ const normalizedStatus = computed(() => {
 /* Shapes */
 .qmt-avatar--circle {
   border-radius: var(--qmt-avatar-radius, 9999px);
+  aspect-ratio: 1 / 1;
 }
 
 .qmt-avatar--square {
@@ -235,37 +236,37 @@ const normalizedStatus = computed(() => {
 .qmt-avatar--xs {
   width: 24px;
   height: 24px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .qmt-avatar--sm {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .qmt-avatar--md {
   width: 40px;
   height: 40px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-avatar--lg {
   width: 48px;
   height: 48px;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
 }
 
 .qmt-avatar--xl {
   width: 56px;
   height: 56px;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
 }
 
 .qmt-avatar--2xl {
   width: 64px;
   height: 64px;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
 }
 
 /* Avatar Profile Photo Sizes (3345:29188: 96px md & 160px lg with 4px white ring + dual shadow) */
@@ -279,13 +280,13 @@ const normalizedStatus = computed(() => {
 .qmt-avatar--profile-md {
   width: 96px;
   height: 96px;
-  font-size: var(--qmt-font-size-3xl, 32px);
+  font-size: var(--qmt-font-size-3xl, 26px);
 }
 
 .qmt-avatar--profile-lg {
   width: 160px;
   height: 160px;
-  font-size: 48px;
+  font-size: var(--qmt-font-size-5xl, 40px);
 }
 
 /* Image */

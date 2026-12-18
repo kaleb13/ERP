@@ -9,8 +9,9 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { AlertCircle } from 'lucide-vue-next';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: string;
@@ -48,14 +49,24 @@ const emit = defineEmits<{
   (e: 'focus', event: FocusEvent): void;
 }>();
 
+const wrapperRef = ref<HTMLElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'textarea',
+  getLabel: () => props.label || props.id || 'notes',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', val ?? ''),
+  getElement: () => wrapperRef.value
+});
+
 const handleInput = (e: Event) => {
   const target = e.target as HTMLTextAreaElement;
   emit('update:modelValue', target.value);
+  notifyUserEdit(target.value);
 };
 </script>
 
 <template>
-  <div class="form-control-wrapper" :class="{ 'has-error': !!error, 'is-disabled': disabled }">
+  <div ref="wrapperRef" class="form-control-wrapper" :class="{ 'has-error': !!error, 'is-disabled': disabled }">
     <!-- Form Label -->
     <label v-if="label" :for="id" class="form-label">
       {{ label }}
@@ -129,7 +140,7 @@ const handleInput = (e: Event) => {
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   resize: vertical;

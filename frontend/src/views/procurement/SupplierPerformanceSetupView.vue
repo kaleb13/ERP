@@ -640,6 +640,7 @@ const categoryFilterOptions = [
             label="Recommended Category"
             :options="categoryFilterOptions"
             placeholder="Select Category"
+            clearable
           />
           <FormSelect
             v-model="filterCriteriaState"
@@ -650,6 +651,7 @@ const categoryFilterOptions = [
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
           />
         </div>
         <div v-if="activeCriteriaFilterCount > 0" class="filter-panel-footer">
@@ -662,12 +664,16 @@ const categoryFilterOptions = [
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllCriteriaSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAllCriteria(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>KPI Group</span>
               </div>
             </th>
@@ -682,18 +688,22 @@ const categoryFilterOptions = [
         </thead>
         <tbody>
           <tr
-            v-for="item in paginatedCriteria"
+            v-for="(item, _rowIdx) in paginatedCriteria"
             :key="item.id"
             class="erp-row"
             style="cursor: pointer;"
             @click="openEditCriteriaSet(item)"
           >
-            <td class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedCriteriaIds.includes(item.id)"
                   @update:modelValue="(v: boolean) => toggleSelectCriteria(item.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((criteriaPage - 1) * criteriaPerPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="cell-stack" @click="openEditCriteriaSet(item)">
                   <span class="cell-primary">{{ item.name }}</span>
                   <span class="cell-sub">{{ item.code }} • {{ getEntityLabel(item.entity_id) }}</span>
@@ -780,6 +790,7 @@ const categoryFilterOptions = [
             label="Rating Grade"
             :options="[{ value: '', label: 'All Grades' }, ...scorecardGradeOptions]"
             placeholder="Select Grade"
+            clearable
           />
           <FormSelect
             v-model="filterBandImprovement"
@@ -790,6 +801,7 @@ const categoryFilterOptions = [
               { value: 'no', label: 'No Action Required' }
             ]"
             placeholder="Select Rule"
+            clearable
           />
           <FormSelect
             v-model="filterBandState"
@@ -800,6 +812,7 @@ const categoryFilterOptions = [
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
           />
         </div>
         <div v-if="activeBandFilterCount > 0" class="filter-panel-footer">
@@ -812,12 +825,16 @@ const categoryFilterOptions = [
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllBandsSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAllBands(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Rating Grade</span>
               </div>
             </th>
@@ -830,13 +847,17 @@ const categoryFilterOptions = [
           </tr>
         </thead>
         <tbody>
-          <tr v-for="band in paginatedBands" :key="band.id" class="erp-row">
-            <td class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+          <tr v-for="(band, _rowIdx) in paginatedBands" :key="band.id" class="erp-row">
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedBandIds.includes(band.id)"
                   @update:modelValue="(v: boolean) => toggleSelectBand(band.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((bandPage - 1) * bandPerPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <BaseBadge size="sm" :color="getScorecardGradeColor(band.grade_lookup_value_id)">
                   {{ getScorecardGradeLabel(band.grade_lookup_value_id) }}
                 </BaseBadge>
@@ -922,14 +943,14 @@ const categoryFilterOptions = [
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .page-subtitle {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -958,7 +979,7 @@ const categoryFilterOptions = [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1011,18 +1032,18 @@ const categoryFilterOptions = [
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 

@@ -221,10 +221,6 @@ const resolution = ref('');
 const remark = ref('');
 const decisionErrors = reactive({ resolution: '', remark: '' });
 
-watch(isRailCollapsed, (collapsed) => {
-  toast.info(collapsed ? 'Focus mode enabled.' : 'Approval sidebar expanded.');
-});
-
 const activeApprovalStep = computed(() =>
   approvals.value.find((s) => s.decision === 'pending') || null
 );
@@ -1025,7 +1021,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
 .detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 24px;
   align-items: start;
 }
@@ -1067,7 +1063,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .table-count-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1086,7 +1082,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
 .hero-title {
   margin: 0;
-  font-size: var(--qmt-font-size-lg, 18px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   line-height: 28px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1096,7 +1092,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1129,7 +1125,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .summary-box-val {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1137,7 +1133,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1162,14 +1158,14 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1182,7 +1178,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1204,7 +1200,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1240,9 +1236,9 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
 .activity-title {
   margin: 0;
-  font-size: var(--qmt-font-size-xl, 20px);
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
-  line-height: 30px;
+  line-height: 24px;
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1253,7 +1249,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .activity-empty {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1301,8 +1297,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 .activity-text {
   margin: 0;
   padding: 2px 0 18px;
-  font-size: var(--qmt-font-size-md, 16px);
-  line-height: 24px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -14,11 +14,12 @@
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import {
   Search, Filter, ArrowUpDown, ChevronDown,
-  Maximize
+  Maximize, RotateCcw
 } from 'lucide-vue-next';
 import BasePagination from './BasePagination.vue';
 import FormCheckbox from './FormCheckbox.vue';
 import IconColumnSolid from './IconColumnSolid.vue';
+import ParkedDraftBanner from './ParkedDraftBanner.vue';
 
 export interface ColumnDef {
   key: string;
@@ -51,6 +52,7 @@ interface Props {
   sortOrder?: 'asc' | 'desc';
   showColumns?: boolean;
   columns?: ColumnDef[];
+  showRefresh?: boolean;
   showFullscreen?: boolean;
   cellDensity?: TableCellDensity;
   headerColor?: TableHeaderColor;
@@ -75,6 +77,7 @@ const props = withDefaults(defineProps<Props>(), {
   sortOrder: 'asc',
   showColumns: true,
   columns: () => [],
+  showRefresh: true,
   showFullscreen: true,
   cellDensity: 'compact',
   headerColor: 'gray',
@@ -95,7 +98,21 @@ const emit = defineEmits<{
   (e: 'update:sortOrder', val: 'asc' | 'desc'): void;
   (e: 'toggleColumn', colKey: string): void;
   (e: 'resetFilter'): void;
+  (e: 'refresh'): void;
 }>();
+
+const isRefreshing = ref(false);
+let refreshSpinTimer: ReturnType<typeof setTimeout> | null = null;
+
+const handleRefresh = () => {
+  if (refreshSpinTimer) clearTimeout(refreshSpinTimer);
+  isRefreshing.value = true;
+  refreshSpinTimer = setTimeout(() => {
+    isRefreshing.value = false;
+    refreshSpinTimer = null;
+  }, 420);
+  emit('refresh');
+};
 
 // Filter panel reveal state
 const showFilterPanel = ref(false);
@@ -212,6 +229,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (refreshSpinTimer) clearTimeout(refreshSpinTimer);
   window.removeEventListener('click', closeAllPopovers);
   window.removeEventListener('keydown', handleKeydown);
   window.removeEventListener('resize', handleViewportChange);
@@ -220,7 +238,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="['table-section-card', { 'is-fullscreen': isFullscreen }]">
+  <div class="base-table-outer">
+    <ParkedDraftBanner />
+    <div :class="['table-section-card', { 'is-fullscreen': isFullscreen }]">
     <!-- Optional Header Title & Subtitle -->
     <div v-if="props.title || $slots.header || $slots['header-extra']" class="table-header-title-block">
       <div class="table-header-title-text">
@@ -309,6 +329,19 @@ onUnmounted(() => {
       </div>
 
       <div class="toolbar-right">
+        <!-- Refresh Table Button -->
+        <button
+          v-if="props.showRefresh"
+          type="button"
+          class="icon-toggle-btn"
+          :class="{ 'is-refreshing': isRefreshing }"
+          title="Refresh Table"
+          aria-label="Refresh table"
+          @click="handleRefresh"
+        >
+          <RotateCcw :size="16" class="refresh-btn-icon" />
+        </button>
+
         <!-- Columns Visibility Dropdown -->
         <div v-if="props.showColumns && props.columns.length > 0" class="relative-dropdown">
           <button
@@ -395,6 +428,7 @@ onUnmounted(() => {
       @update:currentPage="(val) => emit('update:currentPage', val)"
       @update:perPage="(val) => emit('update:perPage', val)"
     />
+    </div>
   </div>
 </template>
 
@@ -438,14 +472,14 @@ onUnmounted(() => {
   min-width: 0;
 }
 .table-block-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--qmt-font-size-md, 15px);
+  font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 2px 0;
   letter-spacing: 0;
 }
 .table-block-subtitle {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -497,12 +531,12 @@ onUnmounted(() => {
 
 .search-box-input {
   width: 100%;
-  height: 40px;
-  padding: 0 14px 0 40px;
+  height: 36px;
+  padding: 0 12px 0 38px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   transition: all 0.15s ease;
@@ -515,12 +549,12 @@ onUnmounted(() => {
 
 /* Toolbar Buttons */
 .toolbar-btn {
-  height: 40px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-lg, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;
@@ -555,7 +589,7 @@ onUnmounted(() => {
 .filter-count-badge {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   padding: 1px 7px;
   border-radius: var(--alias-radius-full, 9999px);
@@ -563,8 +597,8 @@ onUnmounted(() => {
 }
 
 .icon-toggle-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--alias-radius-lg, 8px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-surface-elevated, #ffffff);
@@ -580,6 +614,19 @@ onUnmounted(() => {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--qmt-icon-secondary, #404040);
   border-color: var(--alias-color-border-primary, #d4d4d4);
+}
+
+.icon-toggle-btn.is-refreshing .refresh-btn-icon {
+  animation: qmtTableSpin 0.42s ease-out;
+}
+
+@keyframes qmtTableSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
 }
 
 /* Dropdown Popovers */
@@ -631,7 +678,7 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0;
@@ -779,36 +826,36 @@ onUnmounted(() => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 :deep(.erp-table th) {
   background-color: var(--alias-color-background-primary, #fafafa);
-  padding: var(--qmt-table-head-compact-padding-y, 8px) 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  padding: var(--qmt-table-head-compact-padding-y, 7px) 14px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: var(--qmt-font-weight-semibold, 600);
-  line-height: var(--qmt-line-height-xs, 18px);
+  line-height: var(--qmt-line-height-xs, 16px);
   letter-spacing: 0;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   white-space: nowrap;
-  height: 36px;
+  height: 34px;
   box-sizing: border-box;
 }
 
 .table-density--small :deep(.erp-table th) {
-  height: 40px;
-  padding: var(--qmt-table-head-small-padding-y, 10px) var(--qmt-table-cell-small-padding-x, 16px);
+  height: 38px;
+  padding: var(--qmt-table-head-small-padding-y, 9px) var(--qmt-table-cell-small-padding-x, 14px);
 }
 
 .table-density--medium :deep(.erp-table th) {
-  height: 44px;
-  padding: var(--qmt-table-head-medium-padding-y, 12px) var(--qmt-table-cell-medium-padding-x, 24px);
+  height: 42px;
+  padding: var(--qmt-table-head-medium-padding-y, 11px) var(--qmt-table-cell-medium-padding-x, 20px);
 }
 
 .table-density--large :deep(.erp-table th) {
-  height: 52px;
-  padding: var(--qmt-table-head-large-padding-y, 16px) var(--qmt-table-cell-large-padding-x, 24px);
+  height: 48px;
+  padding: var(--qmt-table-head-large-padding-y, 14px) var(--qmt-table-cell-large-padding-x, 22px);
 }
 
 .table-header--white :deep(.erp-table th) {
@@ -816,7 +863,7 @@ onUnmounted(() => {
 }
 
 :deep(.erp-table td) {
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
   color: var(--alias-color-text-secondary, #404040);
@@ -827,6 +874,144 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
+:deep(.erp-table th.th-checkbox),
+:deep(.erp-table td.td-checkbox),
+:deep(.erp-table th.col-checkbox),
+:deep(.erp-table td.col-checkbox),
+:deep(.erp-table th.th-check),
+:deep(.erp-table td.td-check),
+:deep(.erp-table th.col-check),
+:deep(.erp-table td.col-check),
+:deep(.erp-table th.child-th-check),
+:deep(.erp-table td.child-th-check) {
+  position: sticky !important;
+  left: 0;
+  width: 46px !important;
+  min-width: 46px !important;
+  max-width: 46px !important;
+  padding: 0 7px 0 15px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+:deep(.erp-table thead th.th-checkbox),
+:deep(.erp-table thead th.col-checkbox),
+:deep(.erp-table thead th.th-check),
+:deep(.erp-table thead th.col-check),
+:deep(.erp-table thead th.child-th-check) {
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody td.td-checkbox),
+:deep(.erp-table tbody td.col-checkbox),
+:deep(.erp-table tbody td.td-check),
+:deep(.erp-table tbody td.col-check),
+:deep(.erp-table tbody td.child-th-check) {
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+:deep(.erp-table th.th-checkbox > *),
+:deep(.erp-table td.td-checkbox > *),
+:deep(.erp-table th.col-checkbox > *),
+:deep(.erp-table td.col-checkbox > *),
+:deep(.erp-table th.th-check > *),
+:deep(.erp-table td.td-check > *),
+:deep(.erp-table th.col-check > *),
+:deep(.erp-table td.col-check > *),
+:deep(.erp-table th.child-th-check > *),
+:deep(.erp-table td.child-th-check > *) {
+  margin: 0 auto !important;
+  vertical-align: middle !important;
+}
+
+:deep(.erp-table th.th-row-num),
+:deep(.erp-table td.td-row-num),
+:deep(.erp-table th.th-seq),
+:deep(.erp-table td.td-seq),
+:deep(.erp-table th.col-no),
+:deep(.erp-table td.col-no) {
+  position: sticky !important;
+  left: 0;
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 60px !important;
+  padding-left: 8px !important;
+  padding-right: 10px !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+  font-variant-numeric: tabular-nums;
+}
+
+:deep(.erp-table :is(th.th-checkbox, th.col-checkbox, th.th-check, th.col-check, th.child-th-check) + :is(th.th-row-num, th.th-seq, th.col-no)),
+:deep(.erp-table :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check) + :is(td.td-row-num, td.td-seq, td.col-no)) {
+  left: 46px !important;
+}
+
+:deep(.erp-table thead :is(th.th-row-num, th.th-seq, th.col-no)) {
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody :is(td.td-row-num, td.td-seq, td.col-no)) {
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+:deep(.erp-table th.th-row-num) {
+  color: var(--alias-color-text-tertiary, #737373);
+  font-weight: var(--qmt-font-weight-semibold, 600);
+}
+
+:deep(.erp-table td.td-row-num) {
+  color: var(--alias-color-text-secondary, #404040);
+  font-weight: 500;
+}
+
+:deep(.erp-table th.th-row-num + th),
+:deep(.erp-table td.td-row-num + td) {
+  padding-left: 12px !important;
+}
+
+:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)),
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+  position: sticky !important;
+  right: 0;
+}
+
+:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)) {
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.table-header--white :deep(.erp-table thead :is(th.th-checkbox, th.col-checkbox, th.th-check, th.col-check, th.child-th-check, th.th-row-num, th.th-seq, th.col-no, th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)) {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+:deep(.erp-table tbody tr:hover > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody tr.row-selected),
+:deep(.erp-table tbody tr.row-selected > td) {
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody tr.row-selected > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+:deep(.erp-table tbody tr:focus-within > :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)),
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td):has(.action-dropdown-popup, .action-menu-dropdown, .action-dropdown-menu, .qmt-menu-panel)) {
+  z-index: 25;
+}
+
 :deep(.col-no) {
   width: 50px;
   color: var(--alias-color-text-secondary, #404040);
@@ -834,13 +1019,13 @@ onUnmounted(() => {
 }
 
 :deep(.col-primary-title) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 :deep(.col-secondary-desc) {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.25;
 }

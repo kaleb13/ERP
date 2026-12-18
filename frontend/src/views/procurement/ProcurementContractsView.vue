@@ -21,6 +21,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -65,6 +66,46 @@ const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenContractStatusTransition = (c: ProcurementContractRecord) => {
+  const reasonRequired = new Set(['suspended', 'terminated', 'expired', 'closed']);
+  openStatusModal({
+    entityType: 'Procurement Contract',
+    entityName: `${c.title} (${c.contract_number})`,
+    current: c.status,
+    currentLabel: formatContractStatusLabel(c.status),
+    currentColor: getContractStatusBadgeColor(c.status),
+    options: contractStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getContractStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why contract ${c.contract_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      c.status = nextStatus as ProcurementContractRecord['status'];
+      toast.success(
+        `${c.contract_number} status updated to ${formatContractStatusLabel(c.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenContractStateTransition = (c: ProcurementContractRecord) => {
+  openStateModal({
+    entityType: 'Procurement Contract',
+    entityName: `${c.title} (${c.contract_number})`,
+    current: c.state,
+    onApply: (nextState, reason) => {
+      c.state = nextState;
+      toast.success(
+        `${c.contract_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Procurement Contracts' }];
 
@@ -824,15 +865,18 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isContractColVisible('contract_number')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isAllContractsSelected"
                     :indeterminate="isContractsIndeterminate"
                     aria-label="Select all contracts"
-                    @click.stop
                     @update:modelValue="(v) => toggleSelectAllContracts(Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isContractColVisible('contract_number')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button
                     type="button"
                     class="th-sort-btn"
@@ -934,7 +978,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           </thead>
           <tbody>
             <tr v-if="paginatedContracts.length === 0">
-              <td :colspan="visibleContractColCount" class="empty-row-cell">
+              <td :colspan="visibleContractColCount + 2" class="empty-row-cell">
                 <div class="empty-state-box">
                   <FileText :size="30" class="empty-state-icon" />
                   <p class="empty-state-title">No procurement contracts found</p>
@@ -946,19 +990,23 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
             </tr>
 
             <tr
-              v-for="c in paginatedContracts"
+              v-for="(c, _rowIdx) in paginatedContracts"
               :key="c.id"
               class="erp-row"
               :class="{ 'row-selected': selectedContractIds.includes(c.id) }"
               @click="router.push(`/procurement/contracts/${c.id}`)"
             >
-              <td v-if="isContractColVisible('contract_number')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedContractIds.includes(c.id)"
                     :aria-label="`Select ${c.contract_number}`"
                     @update:modelValue="toggleContractRowSelect(c.id)"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isContractColVisible('contract_number')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div
                     class="lead-text-stack"
                     @click="router.push(`/procurement/contracts/${c.id}`)"
@@ -982,7 +1030,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
                 </span>
               </td>
               <td v-if="isContractColVisible('status')">
-                <BaseBadge :color="getContractStatusBadgeColor(c.status)" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="getContractStatusBadgeColor(c.status)"
+                  size="sm"
+                  title="Click to change contract status"
+                  @click="handleOpenContractStatusTransition(c)"
+                >
                   {{ formatContractStatusLabel(c.status) }}
                 </BaseBadge>
               </td>
@@ -1005,7 +1059,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
                 </BaseBadge>
               </td>
               <td v-if="isContractColVisible('state')">
-                <BaseBadge :color="c.state === 'active' ? 'success' : 'gray'" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="c.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  title="Click to change record state"
+                  @click="handleOpenContractStateTransition(c)"
+                >
                   {{ c.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1107,15 +1167,18 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isClauseColVisible('title')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isAllClausesSelected"
                     :indeterminate="isClausesIndeterminate"
                     aria-label="Select all clauses"
-                    @click.stop
                     @update:modelValue="(v) => toggleSelectAllClauses(Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isClauseColVisible('title')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button
                     type="button"
                     class="th-sort-btn"
@@ -1166,7 +1229,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           </thead>
           <tbody>
             <tr v-if="paginatedClauses.length === 0">
-              <td :colspan="visibleClauseColCount" class="empty-row-cell">
+              <td :colspan="visibleClauseColCount + 2" class="empty-row-cell">
                 <div class="empty-state-box">
                   <BookOpen :size="30" class="empty-state-icon" />
                   <p class="empty-state-title">No clauses found</p>
@@ -1178,19 +1241,23 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
             </tr>
 
             <tr
-              v-for="cl in paginatedClauses"
+              v-for="(cl, _rowIdx) in paginatedClauses"
               :key="cl.id"
               class="erp-row"
               :class="{ 'row-selected': selectedClauseIds.includes(cl.id) }"
               @click="openClauseDrawer(cl)"
             >
-              <td v-if="isClauseColVisible('title')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedClauseIds.includes(cl.id)"
                     :aria-label="`Select ${cl.code}`"
                     @update:modelValue="toggleClauseRowSelect(cl.id)"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((clausePage - 1) * clausePerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isClauseColVisible('title')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack" @click="openClauseDrawer(cl)">
                     <span class="cell-primary-title cell-truncate">{{ cl.title }}</span>
                     <span class="cell-subtext tabular-nums">{{ cl.code }}</span>
@@ -1525,7 +1592,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1536,7 +1603,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1558,7 +1625,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -1594,25 +1661,25 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1690,14 +1757,14 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1733,13 +1800,13 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1754,7 +1821,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
 
 .prose-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 22px;
   color: var(--alias-color-text-secondary, #404040);
 }

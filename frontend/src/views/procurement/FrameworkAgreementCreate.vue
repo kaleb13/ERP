@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FileText, ListChecks, MoreVertical, X } from 'lucide-vue-next';
+import { FileText, ListChecks, MoreVertical } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
@@ -11,10 +11,12 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { todayIso } from '../../utils/dateFormat';
 import {
@@ -68,7 +70,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Reference Select Options ─────────────────────────────────────────────────
+// â”€â”€â”€ Reference Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const supplierOptions = computed(() => getQualifiedSupplierOptions());
 const unitOptions = computed(() => getProcurementUnitOptions());
 const categoryOptions = computed(() => getProcurementCategoryOptions());
@@ -78,7 +80,7 @@ const uomOptions = measurementCatalogue.map((m) => ({ value: String(m.id), label
 const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label: t.label }));
 const productOptions = productCatalogue.map((p) => ({
   value: String(p.id),
-  label: `${p.code} — ${p.name}`
+  label: `${p.code} â€” ${p.name}`
 }));
 
 type AgreementBasis = 'direct' | 'award_recommendation' | 'procurement_contract';
@@ -88,7 +90,7 @@ const basisOptions = [
   { value: 'procurement_contract', label: 'Signed Procurement Contract' }
 ];
 
-// ─── Form State (1:1 procurement-v4.sql; zero phantom booleans or backend columns) ───
+// â”€â”€â”€ Form State (1:1 procurement-v4.sql; zero phantom booleans or backend columns) â”€â”€â”€
 const activeTab = ref<'details' | 'lines'>('details');
 
 const form = reactive({
@@ -122,7 +124,7 @@ const clearError = (key: string) => {
   delete fieldErrors[key];
 };
 
-// ─── 1:N Price Book Lines (`FrameworkAgreementLine`) ──────────────────────────
+// â”€â”€â”€ 1:N Price Book Lines (`FrameworkAgreementLine`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface EditableAgreementLine {
   id: number;
   product_id: string;
@@ -207,7 +209,7 @@ function applyAwardRecommendation(awardId: string) {
   form.procurement_unit_id = String(aw.procurement_unit_id);
   form.procurement_category_id = String(aw.procurement_category_id);
   if (!form.title.trim()) {
-    form.title = `${aw.category_name} — ${aw.supplier_name}`;
+    form.title = `${aw.category_name} â€” ${aw.supplier_name}`;
   }
   if (aw.lines && aw.lines.length > 0) {
     lines.value = aw.lines.map((al, i) => {
@@ -281,7 +283,7 @@ watch(
   { deep: true }
 );
 
-// ─── Save / Draft / Clear ─────────────────────────────────────────────────────
+// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -423,7 +425,7 @@ function handleSave(asDraft = false) {
     fa.procurement_contract_id = form.procurement_contract_id
       ? Number(form.procurement_contract_id)
       : null;
-    fa.procurement_contract_number = contractOpt ? contractOpt.label.split(' — ')[0] : null;
+    fa.procurement_contract_number = contractOpt ? contractOpt.label.split(' â€” ')[0] : null;
     fa.currency_id = curr.id;
     fa.currency_code = curr.code;
     fa.payment_term_id = form.payment_term_id ? Number(form.payment_term_id) : null;
@@ -452,7 +454,7 @@ function handleSave(asDraft = false) {
     isDraftState.value = asDraft;
     isSaved.value = true;
     toast.success(`Updated ${fa.agreement_number}.`);
-    router.push(`/procurement/agreements/${fa.id}`);
+    router.push('/procurement/agreements');
     return;
   }
 
@@ -499,7 +501,7 @@ function handleSave(asDraft = false) {
     procurement_contract_id: form.procurement_contract_id
       ? Number(form.procurement_contract_id)
       : null,
-    procurement_contract_number: contractOpt ? contractOpt.label.split(' — ')[0] : null,
+    procurement_contract_number: contractOpt ? contractOpt.label.split(' â€” ')[0] : null,
     supplier_id: Number(form.supplier_id),
     supplier_name: supMeta.name,
     currency_id: curr.id,
@@ -531,8 +533,25 @@ function handleSave(asDraft = false) {
       ? `Saved ${agreementNumber} as Draft.`
       : `Created ${agreementNumber} ready for activation.`
   );
-  router.push(`/procurement/agreements/${created.id}`);
+  router.push('/procurement/agreements');
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: { ...form },
+    lines: lines.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    lines.value = snap.lines;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 // Hydrate Edit Mode
 watch(
@@ -589,8 +608,9 @@ watch(
             tax_rate_id: l.tax_rate_id ? String(l.tax_rate_id) : '1'
           }))
         : [createDefaultLine(1)];
-    isDraftState.value = a.status === 'draft';
+    isDraftState.value = fa.status === 'draft';
     isSaved.value = true;
+    captureBaseline();
   },
   { immediate: true }
 );
@@ -623,10 +643,13 @@ watch([form, lines], () => {
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-          <template #icon-left><X :size="15" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="md"
+          :disabled="isLockedNonDraft"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="md" :disabled="isLockedNonDraft" @click="handleSave(false)">
           Save
         </AppButton>
@@ -873,7 +896,7 @@ watch([form, lines], () => {
       </section>
 
       <!-- Collapsed-by-Default Rich Text Terms Accordion (Title-Only Header) -->
-      <BaseCollapsible title="Agreement Terms & Conditions" :default-open="false" radius="md">
+      <BaseCollapsible title="Agreement Terms & Conditions" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.terms"
           placeholder=""
@@ -1009,7 +1032,7 @@ watch([form, lines], () => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1036,13 +1059,13 @@ watch([form, lines], () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1055,14 +1078,14 @@ watch([form, lines], () => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

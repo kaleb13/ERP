@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -43,6 +44,48 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenPeriodLockStatusTransition = (l: ProcurementPeriodLockRecord) => {
+  const reasonRequired = new Set(['temporarily_reopened', 'permanently_closed', 'locked']);
+  openStatusModal({
+    entityType: 'Procurement Period Lock',
+    entityName: `${l.period_name} (${l.lock_number})`,
+    current: l.status,
+    currentLabel: formatPeriodEnum(l.status),
+    currentColor: lockStatusBadgeColor(l.status),
+    options: periodLockStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: lockStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Enter audit justification for ${opt.label.toLowerCase()}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      const ok = transitionPeriodLockStatus(l.id, nextStatus as PeriodLockStatus, reason);
+      if (ok) {
+        toast.success(
+          `${l.lock_number} updated to ${formatPeriodEnum(nextStatus as PeriodLockStatus)}${reason ? ` (${reason})` : ''}.`
+        );
+      }
+    }
+  });
+};
+
+const handleOpenPeriodLockStateTransition = (l: ProcurementPeriodLockRecord) => {
+  openStateModal({
+    entityType: 'Procurement Period Lock',
+    entityName: `${l.period_name} (${l.lock_number})`,
+    current: l.state,
+    onApply: (nextState, reason) => {
+      l.state = nextState;
+      toast.success(
+        `${l.lock_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Procurement Period Locks' }];
 
@@ -632,6 +675,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
             placeholder="Select Fiscal Year"
             :options="[{ value: '', label: 'All Fiscal Years' }, ...fiscalYearOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterDocType"
@@ -643,6 +687,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
               ...procurementDocumentTypeOptions
             ]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterLockType"
@@ -650,6 +695,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
             placeholder="Select Lock Type"
             :options="[{ value: '', label: 'All Lock Types' }, ...periodLockTypeOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
@@ -657,6 +703,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...periodLockStatusOptions]"
             :teleport="true"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -668,6 +715,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
               { value: 'inactive', label: 'Inactive' }
             ]"
             :teleport="true"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -680,15 +728,18 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('scope')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all period locks"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('scope')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('document_type')">
                   <span>Document Scope</span>
                   <ArrowUp v-if="sortKey === 'document_type' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -728,7 +779,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
         </thead>
         <tbody>
           <tr v-if="paginatedLocks.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Lock :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No procurement period locks found</p>
@@ -740,19 +791,23 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
           </tr>
 
           <tr
-            v-for="l in paginatedLocks"
+            v-for="(l, _rowIdx) in paginatedLocks"
             :key="l.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(l.id) }"
             @click="router.push(`/procurement/period-locks/${l.id}`)"
           >
-            <td v-if="isColVisible('scope')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(l.id)"
                   :aria-label="`Select ${l.document_type_label}`"
                   @update:modelValue="toggleSelectRow(l.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('scope')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div class="lead-text-stack" @click="router.push(`/procurement/period-locks/${l.id}`)">
                   <span class="cell-primary-title">{{ l.document_type_label }}</span>
                   <span class="cell-subtext">{{ l.accounting_period_label || l.fiscal_year_label }}</span>
@@ -775,7 +830,13 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="lockStatusBadgeColor(l.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="lockStatusBadgeColor(l.status)"
+                size="sm"
+                title="Click to change lock status"
+                @click="handleOpenPeriodLockStatusTransition(l)"
+              >
                 {{ formatPeriodEnum(l.status) }}
               </BaseBadge>
             </td>
@@ -794,7 +855,13 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
               <span class="tertiary-plain-text">{{ l.locked_by || '—' }}</span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="l.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="l.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenPeriodLockStateTransition(l)"
+              >
                 {{ l.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -1019,7 +1086,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
   padding: 8px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1070,7 +1137,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -1106,25 +1173,25 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-secondary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -1170,14 +1237,14 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

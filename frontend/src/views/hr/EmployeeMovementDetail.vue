@@ -355,10 +355,7 @@ const remarkTextareaRef = ref<HTMLTextAreaElement | null>(null);
 
 const toggleFocusMode = () => {
   isFocusMode.value = !isFocusMode.value;
-  if (isFocusMode.value) {
-    toast.info('Focus Mode Enabled', 'Approval sidebar minimized for full-width dossier review.');
-  } else {
-    toast.info('Approval Sidebar Restored', 'Dossier and approval action panel returned to standard layout.');
+  if (!isFocusMode.value) {
     nextTick(() => {
       remarkTextareaRef.value?.focus();
     });
@@ -1082,7 +1079,7 @@ const handleEffectMovement = () => {
 /* Split Layout (Responsive Split: 1fr Left, 360px Right / Collapsed 68px) */
 .detail-split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 20px;
   align-items: start;
   transition: grid-template-columns 0.25s ease;
@@ -1160,20 +1157,20 @@ const handleEffectMovement = () => {
 }
 
 .hero-code {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .hero-name {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .hero-subtext {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1189,16 +1186,16 @@ const handleEffectMovement = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .meta-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1216,14 +1213,14 @@ const handleEffectMovement = () => {
 
 .card-section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-section-subtitle {
   margin: 2px 0 0 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1250,14 +1247,14 @@ const handleEffectMovement = () => {
 
 .delta-title {
   display: block;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .delta-sub {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   margin-top: 2px;
 }
@@ -1297,7 +1294,7 @@ const handleEffectMovement = () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   padding: 2px 0;
 }
@@ -1355,7 +1352,7 @@ const handleEffectMovement = () => {
 
 .surety-title {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-warning, #bb4d00);
 }
@@ -1366,7 +1363,7 @@ const handleEffectMovement = () => {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
   color: #78350f;
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -1374,7 +1371,7 @@ const handleEffectMovement = () => {
 
 .surety-description {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-warning, #bb4d00);
   line-height: 1.45;
 }
@@ -1389,7 +1386,7 @@ const handleEffectMovement = () => {
 
 .justification-text {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-style: italic;
   line-height: 1.5;
@@ -1399,7 +1396,7 @@ const handleEffectMovement = () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .notes-title {
@@ -1423,13 +1420,15 @@ const handleEffectMovement = () => {
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 360px;
+  max-width: 324px;
   transition: max-width 0.25s ease;
 }
 
 .approval-rail.is-collapsed {
   max-width: 68px;
   width: 68px;
+  align-self: stretch;
+  height: 100%;
 }
 
 @media (max-width: 1100px) {
@@ -1439,6 +1438,13 @@ const handleEffectMovement = () => {
   .approval-rail.is-collapsed {
     max-width: 100%;
     width: 100%;
+    height: auto;
+    align-self: auto;
+  }
+  .rail-card-collapsed {
+    flex: none;
+    height: auto;
+    min-height: auto;
   }
 }
 
@@ -1461,7 +1467,9 @@ const handleEffectMovement = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 800px;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   box-sizing: border-box;
 }
 
@@ -1504,7 +1512,7 @@ const handleEffectMovement = () => {
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
   font-family: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1535,7 +1543,7 @@ const handleEffectMovement = () => {
 }
 
 .section-heading {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 30px;
@@ -1543,7 +1551,7 @@ const handleEffectMovement = () => {
 }
 
 .section-desc {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0;
@@ -1563,7 +1571,7 @@ const handleEffectMovement = () => {
 }
 
 .form-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
@@ -1581,7 +1589,7 @@ const handleEffectMovement = () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   resize: vertical;
@@ -1643,13 +1651,13 @@ const handleEffectMovement = () => {
 }
 
 .seal-heading {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1669,13 +1677,13 @@ const handleEffectMovement = () => {
 }
 
 .signatory-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1687,7 +1695,7 @@ const handleEffectMovement = () => {
 }
 
 .approval-quote-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1843,18 +1851,18 @@ const handleEffectMovement = () => {
 }
 
 .step-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .step-actor {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-time {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1866,7 +1874,7 @@ const handleEffectMovement = () => {
 }
 
 .step-quote-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1887,7 +1895,7 @@ const handleEffectMovement = () => {
 
 .print-setting-toggle-title {
   font-family: var(--qmt-font-family-sans);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1910,12 +1918,12 @@ const handleEffectMovement = () => {
 }
 
 .print-meta-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .print-meta-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1927,7 +1935,7 @@ const handleEffectMovement = () => {
 }
 
 .print-section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1950,19 +1958,19 @@ const handleEffectMovement = () => {
 }
 
 .cell-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
@@ -2031,13 +2039,13 @@ const handleEffectMovement = () => {
 }
 
 .sig-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

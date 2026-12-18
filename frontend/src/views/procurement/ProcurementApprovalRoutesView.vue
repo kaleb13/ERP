@@ -733,24 +733,28 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               v-model="filterDocType"
               :options="[{ value: '', label: 'All Document Types' }, ...documentTypeOptions]"
               placeholder="Select Type"
+              clearable
             />
             <FormSelect
               label="Workflow"
               v-model="filterWorkflow"
               :options="[{ value: '', label: 'All Workflows' }, ...workflowOptions]"
               placeholder="Select Workflow"
+              clearable
             />
             <FormSelect
               label="Priority"
               v-model="filterPriority"
               :options="[{ value: '', label: 'All Priorities' }, ...priorityOptions]"
               placeholder="Select Priority"
+              clearable
             />
             <FormSelect
               label="Category Scope"
               v-model="filterCategory"
               :options="[{ value: '', label: 'All Categories' }, ...categoryScopeOptions]"
               placeholder="Select Scope"
+              clearable
             />
             <FormSelect
               label="State"
@@ -761,6 +765,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select State"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -774,21 +779,23 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all routes on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('document_type')"
                 class="sortable"
                 @click="handleSortColumn('document_type')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all routes on this page</span>
-                  </FormCheckbox>
+
                   <span>Document Type</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'document_type'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -863,7 +870,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
           <tbody>
             <tr v-if="paginatedRoutes.length === 0">
-              <td :colspan="visibleColumnCount" class="empty-state-cell">
+              <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <Route :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No approval routes configured</p>
@@ -873,23 +880,25 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
             </tr>
 
             <tr
-              v-for="item in paginatedRoutes"
+              v-for="(item, _rowIdx) in paginatedRoutes"
               :key="item.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
               @click="openDetailView(item)"
             >
               <!-- Identity Column: Selection Checkbox + Document Type + Code Subtext -->
-              <td v-if="isColumnVisible('document_type')" class="td-name">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(item.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(item.id)" size="sm"
                     @update:model-value="() => toggleSelectRow(item.id)"
                   >
                     <span class="sr-only">Select route #{{ item.id }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('document_type')" class="td-name">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ item.document_type_name }}</span>
                     <span class="table-code-subtext">{{ item.document_type_id }} · #{{ item.id }}</span>
@@ -1162,7 +1171,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table thead tr {
@@ -1172,7 +1181,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
 .erp-table th {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   letter-spacing: 0;
@@ -1216,7 +1225,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table td {
@@ -1244,18 +1253,18 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .table-name-primary {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .table-workflow-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   max-width: 280px;
   display: inline-block;
@@ -1265,13 +1274,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .td-amount-bold {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   white-space: nowrap;
 }
 
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Scope Rule Pill Badges */
@@ -1283,13 +1292,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .scope-text-global {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-style: italic;
 }
 
 .scope-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 6px;
@@ -1350,7 +1359,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border-radius: 6px;
   cursor: pointer;
@@ -1404,12 +1413,12 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 .empty-state-title {
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1458,14 +1467,14 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .detail-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0 0 4px 0;
 }
 
 .detail-code {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
@@ -1495,13 +1504,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .detail-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .detail-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1523,7 +1532,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
   justify-content: flex-start;
   gap: 4px;
   padding: 16px 24px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1552,7 +1561,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 }
 
 .detail-description {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.6;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;

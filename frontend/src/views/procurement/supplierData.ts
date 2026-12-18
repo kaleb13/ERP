@@ -1,4 +1,4 @@
-﻿import { ref } from 'vue';
+import { ref } from 'vue';
 import ethioTelecomLogo from '../../assets/Ethiotelecom.png';
 import shoaLogo from '../../assets/Shoa.png';
 import siemensLogo from '../../assets/Siemens.png';
@@ -1005,7 +1005,9 @@ export const suppliersStore = ref<SupplierRecord[]>([
       }
     ],
     scorecard: null,
-    score_history: [],
+    score_history: [
+      { period: 'Q1 FY2026/27', overall_score: 60.0, scorecard_number: 'SCARD-2026-0004' }
+    ],
     improvement_actions: [],
     linked_counts: { purchase_orders: 3, returns: 1, invoices: 2, contracts: 0 }
   }

@@ -1,26 +1,36 @@
 <!--
-  Authoritative QMT Global Search Menu Popover
-  =============================================
-  - Covers every ERP module & page via `GLOBAL_SEARCH_CATALOG`
+  Authoritative QMT Global Record & Command Palette Popover
+  ==========================================================
+  - Empty-query state: Parked Drafts, Pinned Favorites, Recent Pages, Quick Commands
+  - Search state: Inline calculator, Live Records (PR/PO/RFQ/EMP/SC), Quick Commands, Pages & Modules
   - Built-in safe inline calculator for quick expressions (`1250 * 1.15`, `2400 + 15%`, `15% of 8000`)
-  - Custom QMT thin scrollbar aligned with `AppSidebar.vue`
-  - Figma Search Footer (`12730:59504`): `Enter` action keycap + `?` shortcuts guide toggle
+  - Interactive Pin/Star toggles for quick favorites right inside the palette
+  - Custom QMT thin scrollbar + Figma Search Footer (`12730:59504`)
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Calculator, Copy, CornerDownLeft, HelpCircle, ArrowLeft } from 'lucide-vue-next';
-import BaseBadge from './BaseBadge.vue';
 import {
-  MODULE_BADGE_COLORS,
-  type GlobalSearchItem
-} from '../utils/globalSearchCatalog';
+  ArrowLeft,
+  Bookmark,
+  Calculator,
+  Clock,
+  Copy,
+  CornerDownLeft,
+  FileText,
+  HelpCircle,
+  Zap
+} from 'lucide-vue-next';
+import BaseBadge from './BaseBadge.vue';
+import type { GlobalSearchItem } from '../utils/globalSearchCatalog';
+import type { SearchPaletteSection } from '../composables/useCommandPalette';
 import type { CalculationResult } from '../utils/quickCalculator';
 
 const props = defineProps<{
   query: string;
-  results: GlobalSearchItem[];
+  sections: SearchPaletteSection[];
   calcResult: CalculationResult | null;
   activeIndex: number;
+  isPinnedFavorite?: (path: string) => boolean;
   variant?: 'topbar' | 'hero';
 }>();
 
@@ -28,6 +38,7 @@ const emit = defineEmits<{
   (e: 'update:activeIndex', index: number): void;
   (e: 'select-item', item: GlobalSearchItem): void;
   (e: 'copy-calculation', calc: CalculationResult): void;
+  (e: 'toggle-pin', path: string): void;
 }>();
 
 const showShortcuts = ref(false);
@@ -39,13 +50,47 @@ watch(
   }
 );
 
-const pageStartOffset = computed(() => (props.calcResult ? 1 : 0));
+const indexedSections = computed(() => {
+  let cursor = props.calcResult ? 1 : 0;
+  return props.sections.map((sec) => {
+    const startIndex = cursor;
+    cursor += sec.items.length;
+    return {
+      ...sec,
+      startIndex
+    };
+  });
+});
+
+const flatItems = computed(() => props.sections.flatMap((s) => s.items));
+
+const highlightedItem = computed<GlobalSearchItem | null>(() => {
+  const offset = props.calcResult ? 1 : 0;
+  if (props.calcResult && props.activeIndex === 0) return null;
+  return flatItems.value[props.activeIndex - offset] || null;
+});
 
 const footerHintText = computed(() => {
   if (showShortcuts.value) return 'Back to Search';
   if (props.calcResult && props.activeIndex === 0) return 'Copy Result';
+  const hi = highlightedItem.value;
+  if (hi?.kind === 'draft') return 'Resume Draft';
+  if (hi?.kind === 'command') return 'Run Command';
+  if (hi?.kind === 'record') return 'Open Record';
   return 'Go to Page';
 });
+
+const canPinItem = (item: GlobalSearchItem): boolean =>
+  item.subscribed &&
+  (item.kind === 'page' || item.kind === 'module' || item.kind === 'create') &&
+  Boolean(item.to && item.to !== '/');
+
+const formatItemDescription = (item: GlobalSearchItem): string => {
+  if (!item.module || item.section.toLowerCase() === item.module.toLowerCase()) {
+    return item.section;
+  }
+  return `${item.section} - ${item.module}`;
+};
 
 const toggleShortcuts = () => {
   showShortcuts.value = !showShortcuts.value;
@@ -56,10 +101,10 @@ const closeShortcuts = () => {
 };
 
 const shortcutsList = [
-  { keys: ['⌘', 'K'], label: 'Open global search from any page' },
-  { keys: ['↑', '↓'], label: 'Move between matching pages or results' },
-  { keys: ['↵'], label: 'Open highlighted page or copy calculation' },
-  { keys: ['Esc'], label: 'Close the search menu' }
+  { keys: ['⌘', 'K'], label: 'Open Command & Search Palette from any page' },
+  { keys: ['↑', '↓'], label: 'Move between records, commands, and pages' },
+  { keys: ['↵'], label: 'Run highlighted command, open record, or copy math' },
+  { keys: ['Esc'], label: 'Close palette' }
 ];
 
 const calcExamples = [
@@ -81,7 +126,7 @@ defineExpose({
     role="listbox"
     @mousedown.prevent
   >
-    <!-- BODY: Shortcuts Help OR Scrollable Results + Inline Calculator -->
+    <!-- BODY: Shortcuts Help OR Command/Search Results -->
     <div v-if="showShortcuts" class="qmt-search-scroll qmt-search-help-body">
       <div class="help-section">
         <div class="help-section-title">Keyboard Shortcuts</div>
@@ -98,9 +143,9 @@ defineExpose({
       <div class="help-divider" />
 
       <div class="help-section">
-        <div class="help-section-title">Fast Calculator</div>
+        <div class="help-section-title">Record & Command Tips</div>
         <p class="help-subtitle">
-          Type any math expression directly in the search input, then press Enter or click to copy the result.
+          Jump straight to live documents (`PR-4145`, `PO-2026`, `EMP-00124`), run actions (`Switch Dark Mode`, `Create Purchase Requisition`), or calculate math:
         </p>
         <div class="help-examples">
           <div v-for="(ex, idx) in calcExamples" :key="idx" class="help-example-row">
@@ -140,32 +185,83 @@ defineExpose({
         </div>
       </button>
 
-      <!-- Page & Module Matches -->
-      <button
-        v-for="(item, idx) in results"
-        :key="item.id"
-        type="button"
-        class="search-result-row"
-        :class="{
-          'is-highlighted': idx + pageStartOffset === activeIndex,
-          'is-unsubscribed': !item.subscribed
-        }"
-        role="option"
-        :aria-selected="idx + pageStartOffset === activeIndex"
-        @mousedown.prevent="emit('select-item', item)"
-        @mouseenter="emit('update:activeIndex', idx + pageStartOffset)"
+      <!-- Grouped Palette Sections -->
+      <div
+        v-for="sec in indexedSections"
+        :key="sec.key"
+        class="search-section-group"
       >
-        <div class="search-result-main">
-          <span class="search-result-label">{{ item.label }}</span>
-          <span class="search-result-section">{{ item.section }}</span>
-        </div>
-        <BaseBadge :color="MODULE_BADGE_COLORS[item.moduleId]" size="sm">
-          {{ item.module }}
-        </BaseBadge>
-      </button>
+        <div class="search-section-heading">{{ sec.label }}</div>
 
-      <div v-if="!calcResult && results.length === 0" class="search-result-empty">
-        No matching modules, pages, or calculations found.
+        <div
+          v-for="(item, idx) in sec.items"
+          :key="item.id"
+          class="search-result-row"
+          :class="{
+            'is-highlighted': sec.startIndex + idx === activeIndex,
+            'is-unsubscribed': !item.subscribed
+          }"
+          role="option"
+          tabindex="0"
+          :aria-selected="sec.startIndex + idx === activeIndex"
+          @mousedown.prevent="emit('select-item', item)"
+          @keydown.enter.prevent="emit('select-item', item)"
+          @mouseenter="emit('update:activeIndex', sec.startIndex + idx)"
+        >
+          <div class="search-result-left">
+            <span
+              v-if="item.kind === 'draft'"
+              class="search-kind-icon is-draft"
+              aria-hidden="true"
+            >
+              <Clock :size="14" />
+            </span>
+            <span
+              v-else-if="item.kind === 'command'"
+              class="search-kind-icon is-command"
+              aria-hidden="true"
+            >
+              <Zap :size="14" />
+            </span>
+            <span
+              v-else-if="item.kind === 'record'"
+              class="search-kind-icon is-record"
+              aria-hidden="true"
+            >
+              <FileText :size="14" />
+            </span>
+
+            <div class="search-result-main">
+              <div class="search-result-title-line">
+                <span v-if="item.recordCode" class="search-record-code tabular-nums">
+                  {{ item.recordCode }}
+                </span>
+                <span class="search-result-label">{{ item.label }}</span>
+              </div>
+              <span class="search-result-section">{{ formatItemDescription(item) }}</span>
+            </div>
+          </div>
+
+          <div
+            v-if="canPinItem(item) && isPinnedFavorite"
+            class="search-result-right"
+          >
+            <button
+              type="button"
+              class="search-pin-btn"
+              :class="{ 'is-pinned': isPinnedFavorite(item.to) }"
+              :title="isPinnedFavorite(item.to) ? 'Remove from Pinned Favorites' : 'Bookmark to Favorites'"
+              :aria-label="isPinnedFavorite(item.to) ? 'Remove from Pinned Favorites' : 'Bookmark to Favorites'"
+              @mousedown.prevent.stop="emit('toggle-pin', item.to)"
+            >
+              <Bookmark :size="13" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="!calcResult && flatItems.length === 0" class="search-result-empty">
+        No matching records, commands, pages, or calculations found.
       </div>
     </div>
 
@@ -193,8 +289,8 @@ defineExpose({
         type="button"
         class="sf-help-btn"
         :class="{ 'is-active': showShortcuts }"
-        title="Keyboard shortcuts & calculator tips"
-        aria-label="Toggle keyboard shortcuts and calculator tips"
+        title="Keyboard shortcuts & palette tips"
+        aria-label="Toggle keyboard shortcuts and palette tips"
         :aria-pressed="showShortcuts"
         @mousedown.prevent="toggleShortcuts"
       >
@@ -228,8 +324,8 @@ defineExpose({
   padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: 316px;
+  gap: 6px;
+  max-height: 356px;
   overflow-y: auto;
 }
 
@@ -238,7 +334,7 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 316px;
+  max-height: 356px;
   overflow-y: auto;
 }
 
@@ -267,6 +363,22 @@ defineExpose({
   background-color: var(--alias-color-text-tertiary, #737373);
 }
 
+.search-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.search-section-heading {
+  padding: 4px 10px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
 /* Calculator Row */
 .search-calc-row {
   width: 100%;
@@ -275,7 +387,6 @@ defineExpose({
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  margin-bottom: 4px;
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: var(--alias-radius-lg, 8px);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
@@ -352,8 +463,8 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 10px;
+  padding: 7px 10px;
   border: none;
   border-radius: var(--alias-radius-lg, 8px);
   background: transparent;
@@ -372,6 +483,40 @@ defineExpose({
   background-color: var(--alias-color-background-hover, #f5f5f5);
 }
 
+.search-result-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.search-kind-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.search-kind-icon.is-draft {
+  background-color: var(--qmt-badge-warning-bg, #fef3c6);
+  color: var(--qmt-badge-warning-icon, #e17100);
+}
+
+.search-kind-icon.is-command {
+  background-color: var(--qmt-badge-indigo-bg, #eef2ff);
+  color: var(--qmt-badge-indigo-icon, #4f46e5);
+}
+
+.search-kind-icon.is-record {
+  background-color: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-icon-tertiary, #737373);
+}
+
 .search-result-main {
   display: flex;
   flex-direction: column;
@@ -379,15 +524,76 @@ defineExpose({
   min-width: 0;
 }
 
+.search-result-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.search-record-code {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  flex-shrink: 0;
+}
+
 .search-result-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .search-result-section {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.search-pin-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-icon-tertiary, #737373);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.search-result-row:hover .search-pin-btn,
+.search-result-row.is-highlighted .search-pin-btn,
+.search-pin-btn.is-pinned {
+  opacity: 1;
+}
+
+.search-pin-btn.is-pinned {
+  color: var(--qmt-rating-star-color, #fdb022);
+}
+
+.search-pin-btn:hover {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--qmt-rating-star-color, #fdb022);
+}
+
+.search-pin-btn.is-pinned :deep(svg) {
+  fill: currentColor;
 }
 
 .search-result-empty {
@@ -414,8 +620,8 @@ defineExpose({
 
 .help-subtitle {
   margin: 0;
-  font-size: 12px;
-  line-height: 17px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -483,13 +689,13 @@ defineExpose({
   border-radius: 6px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-brand-blue-primary, #0b529c);
 }
 
 .help-example-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -536,9 +742,9 @@ defineExpose({
 }
 
 .sf-action-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-xs, 16px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

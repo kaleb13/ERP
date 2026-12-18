@@ -739,8 +739,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Child Lines: PurchaseMethodThreshold Sub-Table Card -->
-      <div class="detail-card">
+      <!-- Child Lines: PurchaseMethodThreshold Sub-Table Card (Flush Edge-to-Edge Table) -->
+      <div class="detail-card detail-card--flush-table">
         <div class="detail-header-row">
           <div class="title-with-badge">
             <h3 class="section-title">Threshold Bands</h3>
@@ -750,9 +750,8 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="detail-divider"></div>
-
-        <table class="erp-table members-subtable">
+        <div class="table-scroll-flush">
+          <table class="erp-table members-subtable">
           <thead>
             <tr>
               <th>Order Value Band</th>
@@ -853,7 +852,8 @@ onUnmounted(() => {
               </td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -905,6 +905,7 @@ onUnmounted(() => {
                 { value: 'competitive', label: 'Competitive (3+ Quotes)' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Committee Mandate"
@@ -915,6 +916,7 @@ onUnmounted(() => {
                 { value: 'no', label: 'Buyer Evaluation Only' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Sealed Bids"
@@ -925,6 +927,7 @@ onUnmounted(() => {
                 { value: 'no', label: 'Standard Quotations' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Invitation Scope"
@@ -935,12 +938,14 @@ onUnmounted(() => {
                 { value: 'invited', label: 'Invited Shortlist' }
               ]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Governance Status"
               v-model="filterStatus"
               :options="[{ value: '', label: 'All Statuses' }, ...governanceStatusOptions]"
               placeholder="Select"
+              clearable
             />
             <FormSelect
               label="Lifecycle State"
@@ -951,6 +956,7 @@ onUnmounted(() => {
                 { value: 'inactive', label: 'Inactive' }
               ]"
               placeholder="Select"
+              clearable
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -964,21 +970,23 @@ onUnmounted(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox
+                    :model-value="isAllSelected"
+                    :indeterminate="isPartiallySelected" size="sm"
+                    @update:model-value="toggleSelectAll"
+                  >
+                    <span class="sr-only">Select all methods on this page</span>
+                  </FormCheckbox>
+              </th>
+              <th class="th-row-num">#</th>
               <th
                 v-if="isColumnVisible('name')"
                 class="sortable"
                 @click="handleSortColumn('name')"
               >
                 <div class="th-content name-header-content">
-                  <FormCheckbox
-                    :model-value="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="md"
-                    @click.stop
-                    @update:model-value="toggleSelectAll"
-                  >
-                    <span class="sr-only">Select all methods on this page</span>
-                  </FormCheckbox>
+
                   <span>Purchase Method</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
@@ -1053,7 +1061,7 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-if="paginatedMethods.length === 0">
-              <td :colspan="visibleColumnCount" class="empty-state-cell">
+              <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
                 <div class="empty-state-container">
                   <Scale :size="32" class="empty-state-icon" />
                   <p class="empty-state-title">No purchase methods found</p>
@@ -1062,23 +1070,25 @@ onUnmounted(() => {
               </td>
             </tr>
             <tr
-              v-for="row in paginatedMethods"
+              v-for="(row, _rowIdx) in paginatedMethods"
               :key="row.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
               @click="openDetailView(row)"
             >
               <!-- Identity Column (Lead Checkbox + Primary Name + Code) -->
-              <td v-if="isColumnVisible('name')">
-                <div class="name-cell-content">
-                  <FormCheckbox
-                    :model-value="selectedRowIds.includes(row.id)"
-                    size="md"
-                    @click.stop
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                    :model-value="selectedRowIds.includes(row.id)" size="sm"
                     @update:model-value="(checked: boolean) => toggleSelectRow(row.id, checked)"
                   >
                     <span class="sr-only">Select {{ row.name }}</span>
                   </FormCheckbox>
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColumnVisible('name')">
+                <div class="name-cell-content">
+
                   <div class="name-cell-stack">
                     <span class="table-name-primary">{{ row.name }}</span>
                     <span class="table-code-subtext">{{ row.code }}</span>
@@ -1331,7 +1341,7 @@ onUnmounted(() => {
 .erp-table th {
   height: 34px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -1376,7 +1386,7 @@ onUnmounted(() => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -1391,7 +1401,7 @@ onUnmounted(() => {
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .name-cell-stack {
@@ -1403,18 +1413,18 @@ onUnmounted(() => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
 
 .tertiary-plain-text {
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Action Dropdown */
@@ -1466,7 +1476,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   background: transparent;
   border: none;
@@ -1520,14 +1530,14 @@ onUnmounted(() => {
 }
 
 .empty-state-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .empty-state-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
 }
@@ -1564,7 +1574,7 @@ onUnmounted(() => {
 }
 
 .unlimited-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
@@ -1586,6 +1596,40 @@ onUnmounted(() => {
   gap: 18px;
 }
 
+.detail-card--flush-table {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.detail-card--flush-table .detail-header-row {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.table-scroll-flush {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.detail-card--flush-table .members-subtable {
+  margin-top: 0;
+}
+
+.detail-card--flush-table .members-subtable th:first-child,
+.detail-card--flush-table .members-subtable td:first-child {
+  padding-left: 24px;
+}
+
+.detail-card--flush-table .members-subtable th:last-child,
+.detail-card--flush-table .members-subtable td:last-child {
+  padding-right: 24px;
+}
+
+.detail-card--flush-table .members-subtable tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .detail-header-row {
   display: flex;
   align-items: flex-start;
@@ -1601,14 +1645,14 @@ onUnmounted(() => {
 
 .detail-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1616,7 +1660,7 @@ onUnmounted(() => {
 .detail-code {
   display: inline-block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-family: var(--qmt-font-family-sans); font-variant-numeric: tabular-nums;
 }
@@ -1628,7 +1672,7 @@ onUnmounted(() => {
 }
 
 .detail-desc-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
@@ -1652,13 +1696,13 @@ onUnmounted(() => {
 }
 
 .meta-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .meta-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }

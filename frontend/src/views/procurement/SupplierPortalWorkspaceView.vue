@@ -989,18 +989,56 @@ const openImprovementActions = computed(() =>
   supplierImprovementActions.value.filter((a) => !['verified', 'cancelled', 'completed'].includes(a.improvement_action_status_lookup_value_id))
 );
 
-const updateSupplierActionStatus = (act: SupplierImprovementActionRecord, nextStatus: 'in_progress' | 'completed') => {
-  act.improvement_action_status_lookup_value_id = nextStatus;
-  if (nextStatus === 'completed') act.completed_at = todayIso();
+const showActionCompletionModal = ref(false);
+const activeActionRecord = ref<SupplierImprovementActionRecord | null>(null);
+const actionCompletionNote = ref('');
+const actionCompletionError = ref('');
+
+const openActionCompletionModal = (act: SupplierImprovementActionRecord) => {
+  activeActionRecord.value = act;
+  actionCompletionNote.value = '';
+  actionCompletionError.value = '';
+  showActionCompletionModal.value = true;
+};
+
+const submitSupplierActionCompletion = () => {
+  const act = activeActionRecord.value;
+  if (!act) return;
+  const note = actionCompletionNote.value.trim();
+  if (!note) {
+    actionCompletionError.value = 'Describe the corrective steps you completed for procurement review.';
+    return;
+  }
+  actionCompletionError.value = '';
+  act.improvement_action_status_lookup_value_id = 'completed';
+  act.completed_at = todayIso();
   performanceActivityLogsStore.value.unshift({
     id: Date.now(),
     entityType: 'action',
     entityId: act.id,
     actor: `${activePortalSupplier.value?.legal_name ?? 'Supplier'} (Portal)`,
-    action: nextStatus === 'completed' ? `submitted completion for ${act.code} awaiting buyer verification.` : `started remediation work on ${act.code}.`,
+    action: `submitted completion for ${act.code} awaiting buyer verification — ${note}`,
     timestamp: formatDisplayDate(todayIso())
   });
-  toast.success(nextStatus === 'completed' ? `${act.code} submitted for buyer verification.` : `${act.code} marked in progress.`);
+  showActionCompletionModal.value = false;
+  toast.success(`${act.code} submitted for buyer verification.`);
+};
+
+const updateSupplierActionStatus = (act: SupplierImprovementActionRecord, nextStatus: 'in_progress' | 'completed') => {
+  if (nextStatus === 'completed') {
+    openActionCompletionModal(act);
+    return;
+  }
+  act.improvement_action_status_lookup_value_id = nextStatus;
+  performanceActivityLogsStore.value.unshift({
+    id: Date.now(),
+    entityType: 'action',
+    entityId: act.id,
+    actor: `${activePortalSupplier.value?.legal_name ?? 'Supplier'} (Portal)`,
+    action: `started remediation work on ${act.code}.`,
+    timestamp: formatDisplayDate(todayIso())
+  });
+  toast.success(`${act.code} marked in progress.`);
 };
 
 const frameworkPct = (utilized: number, ceiling: number) => (ceiling > 0 ? Math.min(100, Math.round((utilized / ceiling) * 100)) : 0);
@@ -1477,6 +1515,11 @@ const buildDetailView = (kind: DetailKind, id: number): DetailView | null => {
     if (!act) return null;
     const started = act.improvement_action_status_lookup_value_id === 'in_progress';
     const done = ['completed', 'verified', 'cancelled'].includes(act.improvement_action_status_lookup_value_id);
+    const notes: string[] = [];
+    if (act.finding) notes.push(`Finding: ${act.finding}`);
+    if (act.required_action) notes.push(`Required action: ${act.required_action}`);
+    if (act.verification_note) notes.push(`Buyer verification: ${act.verification_note}`);
+    if (act.effectiveness_note) notes.push(`Effectiveness check: ${act.effectiveness_note}`);
     return {
       surface: 'modal',
       modalWidth: 'md',
@@ -1486,11 +1529,13 @@ const buildDetailView = (kind: DetailKind, id: number): DetailView | null => {
       fields: [
         { label: 'Type', value: getImprovementTypeLabel(act.action_type_lookup_value_id) },
         { label: 'Target Date', value: formatDisplayDate(act.target_date) },
-        ...(act.completed_at ? [{ label: 'Completed On', value: formatDisplayDate(act.completed_at) }] : [])
+        ...(act.completed_at ? [{ label: 'Completed On', value: formatDisplayDate(act.completed_at) }] : []),
+        ...(act.verified_at ? [{ label: 'Verified On', value: formatDisplayDate(act.verified_at) }] : []),
+        ...(act.effectiveness_verified_at ? [{ label: 'Effectiveness Confirmed', value: formatDisplayDate(act.effectiveness_verified_at) }] : [])
       ],
       tables: [],
-      noteLabel: 'Finding & Required Action',
-      note: [act.finding, act.required_action].filter(Boolean).join(' Required action: ') || undefined,
+      noteLabel: 'Remediation Details & Review',
+      note: notes.join(' · ') || undefined,
       actions: done ? [] : [{ label: started ? 'Submit Completion' : 'Start Remediation', variant: 'primary', run: () => updateSupplierActionStatus(act, started ? 'completed' : 'in_progress') }]
     };
   }
@@ -2135,7 +2180,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       </template>
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect v-model="bidCategoryFilter" label="Category" :options="bidCategoryOptions" placeholder="Select Category" />
+          <FormSelect v-model="bidCategoryFilter" label="Category" :options="bidCategoryOptions" placeholder="Select Category" clearable />
         </div>
       </template>
 
@@ -2664,8 +2709,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
       <div v-if="showAlertFilters" class="alert-filter-panel">
         <div class="filter-panel-grid">
-          <FormSelect v-model="alertCategoryFilter" label="Category" :options="alertCategoryOptions" placeholder="Select Category" />
-          <FormSelect v-model="alertStatusFilter" label="Status" :options="alertStatusOptions" placeholder="Select Status" />
+          <FormSelect v-model="alertCategoryFilter" label="Category" :options="alertCategoryOptions" placeholder="Select Category" clearable />
+          <FormSelect v-model="alertStatusFilter" label="Status" :options="alertStatusOptions" placeholder="Select Status" clearable />
         </div>
         <AppButton variant="tertiary-gray" size="sm" @click="resetAlertFilters">Reset</AppButton>
       </div>
@@ -3342,6 +3387,28 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       <FormInput v-model="creditNoteInput" label="Credit Note Reference" required />
     </QuickCreateModal>
 
+    <QuickCreateModal
+      v-model:show="showActionCompletionModal"
+      :title="`Submit Completion — ${activeActionRecord?.code ?? ''}`"
+      width="md"
+      :showExpandButton="false"
+      saveLabel="Submit Completion"
+      @save="submitSupplierActionCompletion"
+    >
+      <div class="modal-stack">
+        <p v-if="activeActionRecord" class="ov-sub">
+          {{ activeActionRecord.required_action }}
+        </p>
+        <FormTextarea
+          v-model="actionCompletionNote"
+          label="Remediation Summary / Evidence Note"
+          :rows="3"
+          required
+          :error="actionCompletionError"
+        />
+      </div>
+    </QuickCreateModal>
+
     <QuickCreateModal v-model:show="showCourierModal" :title="activeImportDoc?.doc_type ?? 'Courier Tracking'" :showExpandButton="false" saveLabel="Save" @save="saveCourierTracking">
       <FormInput v-model="courierInput" label="Courier Tracking Reference" />
     </QuickCreateModal>
@@ -3438,7 +3505,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .hero-name {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -3448,7 +3515,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   display: flex;
   flex-wrap: wrap;
   column-gap: 14px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3537,43 +3604,43 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .section-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .section-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .sub-block-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .header-stat-note {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Compact type used across overview, drawers and modals — Medium (500) weight keeps #404040 balanced */
 .ov-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ov-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .ov-note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -3643,7 +3710,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .group-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -3704,14 +3771,14 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .score-value {
-  font-size: var(--qmt-font-size-3xl, 32px);
+  font-size: var(--qmt-font-size-3xl, 26px);
   font-weight: 600;
   line-height: 1;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .score-denom {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3733,7 +3800,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -3787,18 +3854,18 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .cell-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .td-single {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -3818,7 +3885,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 .td-empty {
   padding: 32px 24px;
   text-align: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3848,7 +3915,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .progress-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
 }
@@ -3910,7 +3977,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .pl-meta-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -3998,7 +4065,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4009,7 +4076,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-message {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -4018,7 +4085,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .alert-card-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   flex-shrink: 0;
@@ -4032,7 +4099,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .alert-modal-message {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4105,7 +4172,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .detail-modal-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4123,7 +4190,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 24px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
@@ -4227,12 +4295,12 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-val {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -4286,7 +4354,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 .empty-panel {
   padding: 32px 24px;
   text-align: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4297,7 +4365,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 }
 
 .empty-inline {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -4342,7 +4410,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 
 .form-error-text {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-error-primary, #e7000b);
 }
 

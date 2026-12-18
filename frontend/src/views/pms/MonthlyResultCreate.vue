@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -68,6 +69,20 @@ const fieldErrors = reactive<Record<string, string>>({});
 function clearFieldError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({ form: { ...form } }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 // ─── Select Options (Strict 2-Word `Select [Noun]` Placeholders) ─────────────
 
@@ -213,6 +228,7 @@ watch(
       form.supervisor_comment = rec.supervisor_comment || '';
       isDraft.value = !isMonthlyResultConfirmed(rec);
       isSaved.value = true;
+      captureBaseline();
     } else {
       const q = route.query;
       if (q.entity_id) form.entity_id = String(q.entity_id);
@@ -384,10 +400,13 @@ function handleSave() {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" :disabled="isLockedConfirmed" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          :disabled="isLockedConfirmed"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" :disabled="isLockedConfirmed" @click="handleSave">
           Save
         </AppButton>
@@ -511,7 +530,7 @@ function handleSave() {
     </section>
 
     <!-- Optional Comment (Collapsed by Default, Zero #header-right text) -->
-    <BaseCollapsible title="Comment" :default-open="false" radius="md">
+    <BaseCollapsible title="Comment" :default-open="false" radius="lg">
       <FormRichText
         v-model="form.supervisor_comment"
         placeholder=""
@@ -525,7 +544,7 @@ function handleSave() {
       v-if="form.employee_id && form.month_start"
       title="Contributing Reviews"
       :default-open="false"
-      radius="md"
+      radius="lg"
       flush
     >
       <template v-if="previewRatedReviews.length > 0" #header-right>
@@ -597,7 +616,7 @@ function handleSave() {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -611,7 +630,7 @@ function handleSave() {
 }
 
 .collapsible-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -623,7 +642,7 @@ function handleSave() {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -639,7 +658,7 @@ function handleSave() {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -667,7 +686,7 @@ function handleSave() {
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }

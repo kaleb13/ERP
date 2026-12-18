@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -58,6 +59,46 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenClaimStatusTransition = (c: SupplierClaimRecord) => {
+  const reasonRequired = new Set(['disputed', 'rejected', 'written_off']);
+  openStatusModal({
+    entityType: 'Supplier Claim',
+    entityName: c.claim_number,
+    current: c.status,
+    currentLabel: formatClaimStatusLabel(c.status),
+    currentColor: getClaimStatusBadgeColor(c.status),
+    options: supplierClaimStatusOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getClaimStatusBadgeColor(opt.value),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why claim ${c.claim_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      c.status = nextStatus as SupplierClaimRecord['status'];
+      toast.success(
+        `${c.claim_number} status updated to ${formatClaimStatusLabel(c.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenClaimStateTransition = (c: SupplierClaimRecord) => {
+  openStateModal({
+    entityType: 'Supplier Claim',
+    entityName: c.claim_number,
+    current: c.state,
+    onApply: (nextState, reason) => {
+      c.state = nextState;
+      toast.success(
+        `${c.claim_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Claims' }];
 
@@ -549,15 +590,18 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('claim_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all claims"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('claim_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button type="button" class="th-sort-btn" @click="toggleSort('claim_number')">
                   <span>Claim</span>
                   <ArrowUp
@@ -635,7 +679,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedClaims.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <Scale :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No supplier claims found</p>
@@ -647,19 +691,23 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
           </tr>
 
           <tr
-            v-for="c in paginatedClaims"
+            v-for="(c, _rowIdx) in paginatedClaims"
             :key="c.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(c.id) }"
             @click="router.push(`/procurement/claims/${c.id}`)"
           >
-            <td v-if="isColVisible('claim_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(c.id)"
                   :aria-label="`Select ${c.claim_number}`"
                   @update:modelValue="toggleSelectRow(c.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('claim_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div
                   class="lead-text-stack"
                   @click="router.push(`/procurement/claims/${c.id}`)"
@@ -686,7 +734,13 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getClaimStatusBadgeColor(c.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getClaimStatusBadgeColor(c.status)"
+                size="sm"
+                title="Click to change claim status"
+                @click="handleOpenClaimStatusTransition(c)"
+              >
                 {{ formatClaimStatusLabel(c.status) }}
               </BaseBadge>
             </td>
@@ -716,7 +770,13 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="c.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="c.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenClaimStateTransition(c)"
+              >
                 {{ c.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -906,7 +966,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -917,7 +977,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -939,7 +999,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -975,23 +1035,23 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1064,14 +1124,14 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

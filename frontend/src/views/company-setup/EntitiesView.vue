@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onActivated, onDeactivated, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ArrowDown,
@@ -32,6 +32,7 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useConfirmModal } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   entitiesStore,
   getCostingRuleLabel,
@@ -52,6 +53,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmModal();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Entities' }];
@@ -106,15 +108,29 @@ const initialTab =
 
 const activeTab = ref<EntityTabKey>(initialTab);
 
+const isViewActive = ref(true);
+
+onActivated(() => {
+  isViewActive.value = true;
+});
+
+onDeactivated(() => {
+  isViewActive.value = false;
+});
+
 watch(activeTab, (tab) => {
+  if (!isViewActive.value || route.path !== '/company-setup/entities') return;
   selectedIds.value = [];
   currentPage.value = 1;
-  router.replace({ query: { ...route.query, tab } });
+  if (route.query.tab !== tab) {
+    router.replace({ query: { ...route.query, tab } });
+  }
 });
 
 watch(
   () => route.query.tab,
   (tab) => {
+    if (!isViewActive.value || route.path !== '/company-setup/entities') return;
     if (typeof tab === 'string' && validTabs.has(tab as EntityTabKey) && tab !== activeTab.value) {
       activeTab.value = tab as EntityTabKey;
     }
@@ -711,6 +727,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             label="POS Type"
             :options="[{ value: '', label: 'All Types' }, ...posTypeOptions]"
             placeholder="All Types"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -721,6 +738,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="All States"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -732,17 +750,19 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
       <table v-if="activeTab === 'outlet'" class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
-              <div class="th-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  size="md"
-                  @click.stop
+                  :indeterminate="isPartiallySelected" size="sm"
                   @update:model-value="toggleSelectAll"
                 >
                   <span class="sr-only">Select all outlets</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
+              <div class="th-content">
+
                 <span>Outlet</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
@@ -791,7 +811,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedOutlets.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-state-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
               <div class="empty-state-container">
                 <Monitor :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No outlets found</p>
@@ -800,20 +820,23 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             </td>
           </tr>
           <tr
-            v-for="outlet in paginatedOutlets"
+            v-for="(outlet, _rowIdx) in paginatedOutlets"
             :key="outlet.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(outlet.id) }"
           >
-            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
-                  :model-value="selectedIds.includes(outlet.id)"
-                  size="md"
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
+                  :model-value="selectedIds.includes(outlet.id)" size="sm"
                   @update:model-value="(v) => toggleRowSelect(outlet.id, Boolean(v))"
                 >
                   <span class="sr-only">Select {{ outlet.name }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <BaseAvatar
                   class="entity-logo-avatar"
                   :src="resolveEntityLogo(outlet.entity_id)"
@@ -839,7 +862,17 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
               <span class="tertiary-plain-text">{{ getPosTypeLabel(outlet.pos_type) }}</span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="outlet.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="outlet.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Outlet',
+                  entityName: outlet.name,
+                  current: outlet.state,
+                  onApply: (next) => { outlet.state = next; }
+                })"
+              >
                 {{ outlet.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -866,17 +899,19 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
       <table v-else class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
-              <div class="th-content">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :model-value="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  size="md"
-                  @click.stop
+                  :indeterminate="isPartiallySelected" size="sm"
                   @update:model-value="toggleSelectAll"
                 >
                   <span class="sr-only">Select all entities</span>
                 </FormCheckbox>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
+              <div class="th-content">
+
                 <span>Entity</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
@@ -930,7 +965,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedEntities.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-state-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-state-cell">
               <div class="empty-state-container">
                 <Building2 :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No {{ activeMeta.label.toLowerCase() }} records</p>
@@ -940,21 +975,24 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
           </tr>
 
           <tr
-            v-for="row in paginatedEntities"
+            v-for="(row, _rowIdx) in paginatedEntities"
             :key="row.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(row.id) }"
             @click="goToDetail(row)"
           >
-            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
-                  :model-value="selectedIds.includes(row.id)"
-                  size="md"
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
+                  :model-value="selectedIds.includes(row.id)" size="sm"
                   @update:model-value="(v) => toggleRowSelect(row.id, Boolean(v))"
                 >
                   <span class="sr-only">Select {{ row.name }}</span>
                 </FormCheckbox>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('name')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <BaseAvatar
                   class="entity-logo-avatar"
                   :src="resolveEntityLogo(row)"
@@ -998,7 +1036,17 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             </td>
 
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                clickable
+                @click="openStateModal({
+                  entityType: 'Entity',
+                  entityName: row.name,
+                  current: row.state,
+                  onApply: (next) => { row.state = next; }
+                })"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -1146,7 +1194,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.3;
@@ -1154,7 +1202,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 
 .page-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
@@ -1199,7 +1247,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1253,7 +1301,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -1291,18 +1339,18 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -1344,14 +1392,14 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-subtext {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

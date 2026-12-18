@@ -406,7 +406,7 @@ const saveRecord = (status: SeparationStatus) => {
   padding: 8px 12px;
   background: none;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   text-align: left;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -425,7 +425,7 @@ const saveRecord = (status: SeparationStatus) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -441,7 +441,7 @@ const saveRecord = (status: SeparationStatus) => {
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -480,7 +480,7 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .riser-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
@@ -512,7 +512,7 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .compact-field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -537,7 +537,7 @@ const saveRecord = (status: SeparationStatus) => {
   padding: 0 42px 0 34px;
   border-radius: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
@@ -564,7 +564,7 @@ const saveRecord = (status: SeparationStatus) => {
   padding: 2px 6px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   border-radius: 4px;
   pointer-events: none;
@@ -588,7 +588,7 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .toolbar-pill {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   padding: 2px 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -621,7 +621,7 @@ const saveRecord = (status: SeparationStatus) => {
 .rich-editor-content {
   min-height: 120px;
   padding: 12px 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   line-height: 1.5;
@@ -642,12 +642,12 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .char-counter {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .resize-handle {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #cbd5e1;
   user-select: none;
 }

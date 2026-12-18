@@ -30,7 +30,7 @@ const {
   prevStep,
   endTour,
   shouldAutoStart,
-  startTourForRoute,
+  startTour,
   routeMatches
 } = useGuidedTour();
 
@@ -448,8 +448,9 @@ watch(
     }
     if (!loading && shouldAutoStart(newPath)) {
       autoStartTimer = window.setTimeout(() => {
-        if (!isActive.value && !isAppLoading.value && shouldAutoStart(route.path)) {
-          startTourForRoute(route.path);
+        const pendingTour = shouldAutoStart(route.path);
+        if (!isActive.value && !isAppLoading.value && pendingTour) {
+          startTour(pendingTour.id, 0);
         }
       }, 280);
     }
@@ -729,7 +730,7 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
 }
 
 .qmt-tour-name {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -763,17 +764,17 @@ html.qmt-tour-allow-select .qmt-select-popover.is-teleported {
 
 .qmt-tour-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
-  line-height: 22px;
+  line-height: var(--qmt-line-height-md, 20px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .qmt-tour-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

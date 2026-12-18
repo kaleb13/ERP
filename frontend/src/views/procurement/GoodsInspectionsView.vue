@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -55,6 +56,47 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const inspectionStatusOptions = (['draft', 'submitted', 'approved', 'rejected', 'cancelled'] as const).map((st) => ({
+  value: st,
+  label: formatStatusLabel(st),
+  color: getInspectionStatusBadgeColor(st),
+  requiresReason: st === 'rejected' || st === 'cancelled',
+  reasonLabel: `${formatStatusLabel(st)} Reason`,
+  reasonPlaceholder: `Explain why inspection is marked ${formatStatusLabel(st)}...`
+}));
+
+const handleOpenInspectionStatusTransition = (insp: GoodsInspectionRecord) => {
+  openStatusModal({
+    entityType: 'Quality Inspection',
+    entityName: insp.inspection_number,
+    current: insp.status,
+    currentLabel: formatStatusLabel(insp.status),
+    currentColor: getInspectionStatusBadgeColor(insp.status),
+    options: inspectionStatusOptions,
+    onApply: (nextStatus, reason) => {
+      insp.status = nextStatus as GoodsInspectionRecord['status'];
+      toast.success(
+        `${insp.inspection_number} updated to ${formatStatusLabel(insp.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenInspectionStateTransition = (insp: GoodsInspectionRecord) => {
+  openStateModal({
+    entityType: 'Quality Inspection',
+    entityName: insp.inspection_number,
+    current: insp.state,
+    onApply: (nextState, reason) => {
+      insp.state = nextState;
+      toast.success(
+        `${insp.inspection_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Quality Inspections' }];
 
@@ -882,15 +924,18 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isColVisible('inspection_number')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isAllSelected"
                     :indeterminate="isPartiallySelected"
                     aria-label="Select all quality inspections"
-                    @click.stop
                     @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible('inspection_number')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button
                     type="button"
                     class="th-sort-btn"
@@ -997,7 +1042,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
           </thead>
           <tbody>
             <tr v-if="paginatedInspections.length === 0">
-              <td :colspan="visibleColCount" class="empty-row-cell">
+              <td :colspan="visibleColCount + 2" class="empty-row-cell">
                 <div class="empty-state-box">
                   <ClipboardCheck :size="30" class="empty-state-icon" />
                   <p class="empty-state-title">No quality inspections found</p>
@@ -1009,19 +1054,23 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
             </tr>
 
             <tr
-              v-for="insp in paginatedInspections"
+              v-for="(insp, _rowIdx) in paginatedInspections"
               :key="insp.id"
               class="erp-row"
               :class="{ 'row-selected': selectedRowIds.includes(insp.id) }"
               @click="router.push(`/procurement/inspections/${insp.id}`)"
             >
-              <td v-if="isColVisible('inspection_number')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedRowIds.includes(insp.id)"
                     :aria-label="`Select ${insp.inspection_number}`"
                     @update:modelValue="toggleSelectRow(insp.id)"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+              <td v-if="isColVisible('inspection_number')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div
                     class="lead-text-stack"
                     @click="router.push(`/procurement/inspections/${insp.id}`)"
@@ -1054,7 +1103,13 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
                 </BaseBadge>
               </td>
               <td v-if="isColVisible('status')">
-                <BaseBadge :color="getInspectionStatusBadgeColor(insp.status)" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="getInspectionStatusBadgeColor(insp.status)"
+                  size="sm"
+                  title="Click to change inspection status"
+                  @click="handleOpenInspectionStatusTransition(insp)"
+                >
                   {{ formatStatusLabel(insp.status) }}
                 </BaseBadge>
               </td>
@@ -1099,7 +1154,13 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
                 </span>
               </td>
               <td v-if="isColVisible('state')">
-                <BaseBadge :color="insp.state === 'active' ? 'success' : 'gray'" size="sm">
+                <BaseBadge
+                  clickable
+                  :color="insp.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  title="Click to change record state"
+                  @click="handleOpenInspectionStateTransition(insp)"
+                >
                   {{ insp.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1215,15 +1276,18 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="isClColVisible('checklist')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <th class="th-checkbox">
+                <FormCheckbox
                     :modelValue="isAllChecklistsSelected"
                     :indeterminate="isPartiallyChecklistsSelected"
                     aria-label="Select all inspection checklists"
-                    @click.stop
                     @update:modelValue="(v) => toggleSelectAllChecklists(Boolean(v))"
                   />
+              </th>
+              <th class="th-row-num">#</th>
+              <th v-if="isClColVisible('checklist')" class="th-lead">
+                <div class="lead-cell-wrap">
+
                   <button
                     type="button"
                     class="th-sort-btn"
@@ -1274,7 +1338,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
           </thead>
           <tbody>
             <tr v-if="paginatedChecklists.length === 0">
-              <td :colspan="visibleClColCount" class="empty-row-cell">
+              <td :colspan="visibleClColCount + 2" class="empty-row-cell">
                 <div class="empty-state-box">
                   <ClipboardList :size="30" class="empty-state-icon" />
                   <p class="empty-state-title">No inspection checklists found</p>
@@ -1286,19 +1350,23 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
             </tr>
 
             <tr
-              v-for="tpl in paginatedChecklists"
+              v-for="(tpl, _rowIdx) in paginatedChecklists"
               :key="tpl.id"
               class="erp-row"
               :class="{ 'row-selected': selectedChecklistIds.includes(tpl.id) }"
               @click="openChecklistDrawer(tpl)"
             >
-              <td v-if="isClColVisible('checklist')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
                     :modelValue="selectedChecklistIds.includes(tpl.id)"
                     :aria-label="`Select ${tpl.name}`"
                     @update:modelValue="toggleSelectChecklist(tpl.id)"
                   />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((clCurrentPage - 1) * clPerPage) + _rowIdx + 1 }}</td>
+              <td v-if="isClColVisible('checklist')" class="td-lead" @click.stop>
+                <div class="lead-cell-wrap">
+
                   <div class="lead-text-stack" @click="openChecklistDrawer(tpl)">
                     <span class="cell-primary-title">{{ tpl.name }}</span>
                     <span class="cell-subtext tabular-nums">{{ tpl.code }}</span>
@@ -1575,7 +1643,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 .erp-table thead th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   padding: 12px 16px;
@@ -1587,7 +1655,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
   padding: 13px 16px;
   vertical-align: middle;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .erp-table tbody tr:last-child td {
@@ -1604,7 +1672,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 }
 
 .row-selected {
-  background-color: var(--alias-color-background-brand-subtle, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -1628,21 +1696,21 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 /* Lead column primary = Secondary (#404040); lead subtitle & standard columns = Tertiary (#737373) */
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.35;
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.35;
 }
 
 .cell-tertiary-text {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1721,14 +1789,14 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1755,13 +1823,13 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 }
 
 .drawer-table-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .drawer-table-count {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1782,13 +1850,13 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 }
 
 .kv-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .kv-value {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1804,7 +1872,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
 
 .drawer-prose {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.5;
   color: var(--alias-color-text-tertiary, #737373);
 }

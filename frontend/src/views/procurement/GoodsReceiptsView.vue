@@ -27,6 +27,7 @@ import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   formatCurrency,
@@ -41,6 +42,47 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmDeactivate, confirmActivate, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenReceiptStatusTransition = (row: GoodsReceiptRecord) => {
+  const validOptions = receiptStatusOptions.filter((o) => Boolean(o.value));
+  const reasonRequired = new Set(['rejected', 'cancelled']);
+  openStatusModal({
+    entityType: 'Goods Receipt',
+    entityName: row.receipt_number,
+    current: row.status,
+    currentLabel: formatStatusLabel(row.status),
+    currentColor: getReceiptStatusBadgeColor(row.status),
+    options: validOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getReceiptStatusBadgeColor(opt.value as GoodsReceiptRecord['status']),
+      requiresReason: reasonRequired.has(opt.value),
+      reasonLabel: `${opt.label} Reason`,
+      reasonPlaceholder: `Explain why goods receipt ${row.receipt_number} is marked ${opt.label}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.status = nextStatus as GoodsReceiptRecord['status'];
+      toast.success(
+        `${row.receipt_number} status updated to ${formatStatusLabel(row.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenReceiptStateTransition = (row: GoodsReceiptRecord) => {
+  openStateModal({
+    entityType: 'Goods Receipt',
+    entityName: row.receipt_number,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `${row.receipt_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Goods Receipts' }];
 
@@ -466,6 +508,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             :options="statusFilterOptions"
             :teleport="true"
             @update:modelValue="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterLocation"
@@ -473,6 +516,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             :options="locationFilterOptions"
             :teleport="true"
             @update:modelValue="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterTolerance"
@@ -480,6 +524,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             :options="toleranceFilterOptions"
             :teleport="true"
             @update:modelValue="currentPage = 1"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -487,6 +532,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             :options="stateFilterOptions"
             :teleport="true"
             @update:modelValue="currentPage = 1"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -510,12 +556,16 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -566,13 +616,13 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 
         <tbody>
           <tr v-if="paginatedReceipts.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-table-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-table-cell">
               No goods receipts match your current search or filter criteria.
             </td>
           </tr>
 
           <tr
-            v-for="row in paginatedReceipts"
+            v-for="(row, _rowIdx) in paginatedReceipts"
             :key="row.id"
             class="clickable-row"
             :class="{
@@ -581,14 +631,16 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             }"
             @click="router.push(`/procurement/receipts/${row.id}`)"
           >
-            <td class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(checked: boolean) => toggleSelectRow(row.id, Boolean(checked))"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="cell-stack">
                   <span class="cell-primary tabular-nums">{{ row.receipt_number }}</span>
                   <span class="cell-sub tabular-nums">
@@ -621,13 +673,25 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             </td>
 
             <td v-if="isColVisible('status')" class="cell-nowrap">
-              <BaseBadge :color="getReceiptStatusBadgeColor(row.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getReceiptStatusBadgeColor(row.status)"
+                size="sm"
+                title="Click to change receipt status"
+                @click="handleOpenReceiptStatusTransition(row)"
+              >
                 {{ formatStatusLabel(row.status) }}
               </BaseBadge>
             </td>
 
             <td v-if="isColVisible('state')" class="cell-nowrap">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenReceiptStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -745,7 +809,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
   padding: 0 16px;
   background: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
@@ -811,7 +875,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 }
 
 .erp-table tbody tr.row-selected {
-  background: var(--alias-color-background-brand-blue-subtle-2, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody tr.row-inactive {
@@ -820,7 +884,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   vertical-align: middle;
 }
@@ -847,28 +911,28 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 }
 
 .cell-primary {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-muted {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .variance-late {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-warning, #e17100);
   font-weight: 500;
 }
@@ -887,7 +951,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
   padding: 0;
   color: var(--alias-color-text-brand-primary, #0b529c);
   font: inherit;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
 }
@@ -921,7 +985,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
 .empty-table-cell {
   text-align: center;
   padding: 40px 24px !important;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

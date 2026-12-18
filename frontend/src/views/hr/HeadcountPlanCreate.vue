@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, Calendar, ShieldCheck, User,
+  Calendar, ShieldCheck, User,
   CheckCircle2, FileText, Clock
 } from 'lucide-vue-next';;
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -27,7 +29,12 @@ const breadcrumbItems = computed(() => [
 // ─── Lifecycle & Save State ───
 const { toast } = useToast();
 const isSaved = ref(false);
-const planId = ref<number | null>(null);
+const isHydrating = ref(true);
+const planId = computed(() => {
+  const raw = route.query.id || route.params.id;
+  return raw ? Number(raw) : null;
+});
+const isEditMode = computed(() => planId.value !== null);
 
 // ─── Master Form State (Direct 1:1 Mapping to hr_headcount_budgets Schema) ───
 const form = ref({
@@ -131,7 +138,28 @@ const handleCancel = () => {
   router.push('/hr/headcount-planning');
 };
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  }
+});
+
+watch(
+  form,
+  () => {
+    if (!isHydrating.value) {
+      isSaved.value = false;
+    }
+  },
+  { deep: true }
+);
+
 onMounted(() => {
+  isHydrating.value = true;
   if (route.query.role === 'approver') {
     userRole.value = 'approver';
   } else if (route.query.role === 'creator') {
@@ -139,6 +167,13 @@ onMounted(() => {
   } else if (route.query.id || route.params.id) {
     userRole.value = 'approver';
   }
+  if (isEditMode.value) {
+    isSaved.value = true;
+    captureBaseline();
+  }
+  nextTick(() => {
+    isHydrating.value = false;
+  });
 });
 </script>
 
@@ -152,7 +187,7 @@ onMounted(() => {
           <template #badge>
             <SaveStateBadge
               :isSaved="isSaved"
-              :state="userRole === 'creator' ? 'unsaved' : form.budget_state"
+              :state="userRole === 'creator' ? (isSaved ? 'saved' : 'unsaved') : form.budget_state"
             />
           </template>
         </AppBreadcrumb>
@@ -186,14 +221,12 @@ onMounted(() => {
 
         <!-- Creator Actions (Image 3: "[ ✕ Clear Form ] [ Save ]") -->
         <template v-if="userRole === 'creator'">
-          <AppButton 
-            variant="outline" 
-            size="sm" 
-            @click="handleClearForm"
-          >
-            <template #icon-left><X :size="14" /></template>
-            Clear Form
-          </AppButton>
+          <FormClearUndoButton
+            :is-undo="canUndo"
+            size="sm"
+            @clear="handleClearForm"
+            @undo="undoChanges"
+          />
 
           <AppButton 
             variant="primary" 
@@ -577,7 +610,7 @@ onMounted(() => {
 }
 
 .breadcrumb-link {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
   transition: color 0.15s ease;
@@ -588,7 +621,7 @@ onMounted(() => {
 }
 
 .breadcrumb-current {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -614,7 +647,7 @@ onMounted(() => {
   gap: 4px;
   padding: 4px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background: transparent;
@@ -637,7 +670,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -658,7 +691,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: #ffffff;
   cursor: pointer;
@@ -712,7 +745,7 @@ onMounted(() => {
 }
 
 .field-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -726,7 +759,7 @@ onMounted(() => {
   padding: 0 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -739,7 +772,7 @@ onMounted(() => {
 }
 
 .field-helper-hint {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
   line-height: 1.4;
@@ -771,14 +804,14 @@ onMounted(() => {
 .date-field-inner {
   border: none;
   outline: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   flex: 1;
   background: transparent;
 }
 
 .gc-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -795,7 +828,7 @@ onMounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -835,7 +868,7 @@ onMounted(() => {
   padding: 0 6px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 5px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -863,7 +896,7 @@ onMounted(() => {
 .wysiwyg-content {
   min-height: 150px;
   padding: 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.55;
   outline: none;
@@ -878,7 +911,7 @@ onMounted(() => {
 }
 
 .char-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #a1a1a1);
 }
 
@@ -947,13 +980,13 @@ onMounted(() => {
 }
 
 .submitter-display-name {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .tag-title-gray {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-hover, #f5f5f5);
   padding: 2px 8px;
@@ -961,7 +994,7 @@ onMounted(() => {
 }
 
 .tag-unit-blue {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-info, #0069a8);
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   padding: 2px 8px;
@@ -970,7 +1003,7 @@ onMounted(() => {
 }
 
 .meta-subtext-line {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   display: flex;
   align-items: center;
@@ -995,7 +1028,7 @@ onMounted(() => {
   color: var(--alias-color-text-warning, #bb4d00);
   padding: 4px 12px;
   border-radius: 100px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1012,7 +1045,7 @@ onMounted(() => {
 }
 
 .stat-capsule-item {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1038,13 +1071,13 @@ onMounted(() => {
 }
 
 .callout-header-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .callout-body-paragraph {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
   margin: 0;
@@ -1063,7 +1096,7 @@ onMounted(() => {
 }
 
 .specifications-card-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1078,7 +1111,7 @@ onMounted(() => {
 }
 
 .audit-section-heading {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1127,11 +1160,11 @@ onMounted(() => {
 }
 
 .timeline-headline {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .timeline-sub-detail {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

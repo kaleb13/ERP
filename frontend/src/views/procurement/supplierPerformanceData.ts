@@ -180,18 +180,156 @@ export interface PerformanceActivityEntry {
 }
 
 // ─── Lookup Option Lists ─────────────────────────────────────────────────────
-export const criterionSourceOptions: { value: CriterionSource; label: string }[] = [
-  { value: 'delivery_on_time', label: 'Delivery' },
-  { value: 'delivery_in_full', label: 'In-Full' },
-  { value: 'otif', label: 'OTIF' },
-  { value: 'quality_acceptance', label: 'Quality' },
-  { value: 'lead_time', label: 'Lead Time' },
-  { value: 'price_variance', label: 'Price' },
-  { value: 'invoice_accuracy', label: 'Invoice' },
-  { value: 'responsiveness', label: 'Response' },
-  { value: 'claims', label: 'Claims' },
-  { value: 'manual', label: 'Manual' }
-];
+export interface CriterionSourceMeta {
+  value: CriterionSource;
+  label: string;
+  unit: string;
+  unitLabel: string;
+  direction: 'higher_better' | 'lower_better';
+  directionLabel: string;
+  defaultTarget: number;
+  defaultFloor: number;
+  step: number;
+  targetHint: string;
+  floorHint: string;
+}
+
+export const criterionSourceMeta: Record<CriterionSource, CriterionSourceMeta> = {
+  delivery_on_time: {
+    value: 'delivery_on_time',
+    label: 'Delivery',
+    unit: '%',
+    unitLabel: 'Percentage (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  delivery_in_full: {
+    value: 'delivery_in_full',
+    label: 'In-Full',
+    unit: '%',
+    unitLabel: 'Percentage (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  otif: {
+    value: 'otif',
+    label: 'OTIF',
+    unit: '%',
+    unitLabel: 'Percentage (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  quality_acceptance: {
+    value: 'quality_acceptance',
+    label: 'Quality',
+    unit: '%',
+    unitLabel: 'Percentage (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  lead_time: {
+    value: 'lead_time',
+    label: 'Lead Time',
+    unit: '%',
+    unitLabel: 'Adherence (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% SLA met — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  price_variance: {
+    value: 'price_variance',
+    label: 'Price',
+    unit: '%',
+    unitLabel: 'Variance (%)',
+    direction: 'lower_better',
+    directionLabel: 'Lower is better',
+    defaultTarget: 0,
+    defaultFloor: 5,
+    step: 0.5,
+    targetHint: 'Full marks (% variance — 0% means no overrun)',
+    floorHint: 'Zero marks (% — max overrun allowed, e.g. 5%)'
+  },
+  invoice_accuracy: {
+    value: 'invoice_accuracy',
+    label: 'Invoice',
+    unit: '%',
+    unitLabel: 'Percentage (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  responsiveness: {
+    value: 'responsiveness',
+    label: 'Response',
+    unit: '%',
+    unitLabel: 'SLA Met (%)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 100,
+    defaultFloor: 0,
+    step: 1,
+    targetHint: 'Full marks (% — e.g. 100%)',
+    floorHint: 'Zero marks (% — minimum allowed, e.g. 0%)'
+  },
+  claims: {
+    value: 'claims',
+    label: 'Claims',
+    unit: 'claims',
+    unitLabel: 'Claim Count',
+    direction: 'lower_better',
+    directionLabel: 'Lower is better',
+    defaultTarget: 0,
+    defaultFloor: 3,
+    step: 1,
+    targetHint: 'Full marks (0 claims is ideal)',
+    floorHint: 'Zero marks (max claims allowed, e.g. 3)'
+  },
+  manual: {
+    value: 'manual',
+    label: 'Manual',
+    unit: 'pts',
+    unitLabel: '1–5 Scale (or blank)',
+    direction: 'higher_better',
+    directionLabel: 'Higher is better',
+    defaultTarget: 5,
+    defaultFloor: 1,
+    step: 0.5,
+    targetHint: 'Full marks (e.g. 5 on a 1–5 scale, or blank for direct 0–100)',
+    floorHint: 'Zero marks (e.g. 1 on a 1–5 scale, or blank)'
+  }
+};
+
+export const criterionSourceOptions: { value: CriterionSource; label: string }[] = (
+  Object.values(criterionSourceMeta) as CriterionSourceMeta[]
+).map((m) => ({ value: m.value, label: m.label }));
 
 export const scorecardGradeOptions: { value: ScorecardGradeKey; label: string; color: BadgeColor }[] = [
   { value: 'excellent', label: 'Excellent', color: 'success' },
@@ -268,6 +406,102 @@ export const performanceCategoryOptions = [
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 export function getCriterionSourceLabel(val: CriterionSource): string {
   return criterionSourceOptions.find((o) => o.value === val)?.label ?? val;
+}
+
+export function getCriterionSourceMeta(val: CriterionSource | '' | null | undefined): CriterionSourceMeta {
+  if (val && val in criterionSourceMeta) {
+    return criterionSourceMeta[val as CriterionSource];
+  }
+  return criterionSourceMeta.manual;
+}
+
+export function formatKpiThresholdValue(
+  value: number | null | undefined,
+  source: CriterionSource | '' | null | undefined
+): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  const meta = getCriterionSourceMeta(source);
+  if (meta.unit === '%') return `${value}%`;
+  if (meta.unit === 'claims') return `${value} ${Number(value) === 1 ? 'claim' : 'claims'}`;
+  return String(value);
+}
+
+/**
+ * Converts a raw measured_value into a 0..100 score using linear interpolation
+ * between floor_value (0 pts) and target_value (100 pts), supporting both
+ * higher-is-better (target > floor) and lower-is-better (target < floor).
+ */
+export function computeKpiScoreFromMeasured(
+  measured: number,
+  target: number | null | undefined,
+  floor: number | null | undefined
+): number | null {
+  if (
+    target === null ||
+    target === undefined ||
+    floor === null ||
+    floor === undefined ||
+    Number.isNaN(Number(measured))
+  ) {
+    return null;
+  }
+  const t = Number(target);
+  const f = Number(floor);
+  if (t === f) return null;
+  const raw = ((Number(measured) - f) / (t - f)) * 100;
+  return Number(Math.min(100, Math.max(0, raw)).toFixed(1));
+}
+
+export function validateKpiBounds(
+  source: CriterionSource | '' | null | undefined,
+  target: number | '' | null | undefined,
+  floor: number | '' | null | undefined
+): { error?: string; warning?: string } {
+  const hasTarget = target !== '' && target !== null && target !== undefined && !Number.isNaN(Number(target));
+  const hasFloor = floor !== '' && floor !== null && floor !== undefined && !Number.isNaN(Number(floor));
+  if (!hasTarget || !hasFloor) return {};
+  const t = Number(target);
+  const f = Number(floor);
+  if (t === f) {
+    return { error: 'Target and Floor cannot be equal.' };
+  }
+  const meta = getCriterionSourceMeta(source);
+  if (meta.direction === 'higher_better' && t < f) {
+    return { warning: 'Higher is better: Target should exceed Floor.' };
+  }
+  if (meta.direction === 'lower_better' && t > f) {
+    return { warning: 'Lower is better: Target should be below Floor.' };
+  }
+  return {};
+}
+
+export function describeKpiRule(
+  source: CriterionSource | '' | null | undefined,
+  target: number | '' | null | undefined,
+  floor: number | '' | null | undefined
+): string {
+  const meta = getCriterionSourceMeta(source);
+  const hasTarget = target !== '' && target !== null && target !== undefined && !Number.isNaN(Number(target));
+  const hasFloor = floor !== '' && floor !== null && floor !== undefined && !Number.isNaN(Number(floor));
+  if (!hasTarget && !hasFloor) {
+    return meta.value === 'manual'
+      ? 'No target/floor set — evaluators enter a direct 0–100 score on the scorecard.'
+      : `Leave both blank for direct 0–100 scoring, or set ${meta.directionLabel.toLowerCase()} bounds (${meta.unitLabel}).`;
+  }
+  if (!hasTarget || !hasFloor) {
+    return 'Set both Target and Floor values so measured metrics convert linearly into a 0–100 score.';
+  }
+  const t = Number(target);
+  const f = Number(floor);
+  if (t === f) {
+    return 'Target and Floor are equal — set different values to define a 0–100 scoring range.';
+  }
+  const tDisp = formatKpiThresholdValue(t, source);
+  const fDisp = formatKpiThresholdValue(f, source);
+  if (t > f) {
+    return `${tDisp} or above = 100 pts · ${fDisp} or below = 0 pts (linear in between · higher is better).`;
+  }
+  return `${tDisp} or below = 100 pts · ${fDisp} or above = 0 pts (linear in between · lower is better).`;
 }
 
 export function getScorecardGradeLabel(val: ScorecardGradeKey): string {
@@ -369,19 +603,19 @@ export const supplierKpiGroupsStore = ref<SupplierKpiGroupRecord[]>([
 
 export const supplierKpiGroupLinesStore = ref<SupplierKpiGroupLineRecord[]>([
   // Group 1: Standard Goods KPIs (35 + 35 + 20 + 10 = 100%)
-  { id: 1, uuid: 'skgl-001', supplier_kpi_group_id: 1, code: 'OTD', name: 'On-Time Delivery', source_lookup_value_id: 'delivery_on_time', weight_percent: 35, target_value: 95, floor_value: 60, display_order: 1, state: 'active' },
-  { id: 2, uuid: 'skgl-002', supplier_kpi_group_id: 1, code: 'QUALITY', name: 'Quality Rate', source_lookup_value_id: 'quality_acceptance', weight_percent: 35, target_value: 99, floor_value: 80, display_order: 2, state: 'active' },
+  { id: 1, uuid: 'skgl-001', supplier_kpi_group_id: 1, code: 'OTD', name: 'On-Time Delivery', source_lookup_value_id: 'delivery_on_time', weight_percent: 35, target_value: 100, floor_value: 0, display_order: 1, state: 'active' },
+  { id: 2, uuid: 'skgl-002', supplier_kpi_group_id: 1, code: 'QUALITY', name: 'Quality Rate', source_lookup_value_id: 'quality_acceptance', weight_percent: 35, target_value: 100, floor_value: 0, display_order: 2, state: 'active' },
   { id: 3, uuid: 'skgl-003', supplier_kpi_group_id: 1, code: 'PRICE', name: 'Price Variance', source_lookup_value_id: 'price_variance', weight_percent: 20, target_value: 0, floor_value: 5, display_order: 3, state: 'active' },
   { id: 4, uuid: 'skgl-004', supplier_kpi_group_id: 1, code: 'COMMS', name: 'Responsiveness', source_lookup_value_id: 'manual', weight_percent: 10, target_value: 5, floor_value: 1, display_order: 4, state: 'active' },
   // Group 2: Strategic Import KPIs (40 + 30 + 20 + 10 = 100%)
-  { id: 5, uuid: 'skgl-005', supplier_kpi_group_id: 2, code: 'IMP-QUAL', name: 'Quality Acceptance', source_lookup_value_id: 'quality_acceptance', weight_percent: 40, target_value: 99, floor_value: 85, display_order: 1, state: 'active' },
-  { id: 6, uuid: 'skgl-006', supplier_kpi_group_id: 2, code: 'IMP-LEAD', name: 'Lead Time', source_lookup_value_id: 'lead_time', weight_percent: 30, target_value: 95, floor_value: 70, display_order: 2, state: 'active' },
+  { id: 5, uuid: 'skgl-005', supplier_kpi_group_id: 2, code: 'IMP-QUAL', name: 'Quality Acceptance', source_lookup_value_id: 'quality_acceptance', weight_percent: 40, target_value: 100, floor_value: 0, display_order: 1, state: 'active' },
+  { id: 6, uuid: 'skgl-006', supplier_kpi_group_id: 2, code: 'IMP-LEAD', name: 'Lead Time', source_lookup_value_id: 'lead_time', weight_percent: 30, target_value: 100, floor_value: 0, display_order: 2, state: 'active' },
   { id: 7, uuid: 'skgl-007', supplier_kpi_group_id: 2, code: 'IMP-PRICE', name: 'Landed Price', source_lookup_value_id: 'price_variance', weight_percent: 20, target_value: 0, floor_value: 4, display_order: 3, state: 'active' },
   { id: 8, uuid: 'skgl-008', supplier_kpi_group_id: 2, code: 'IMP-DOCS', name: 'Export Docs', source_lookup_value_id: 'manual', weight_percent: 10, target_value: 5, floor_value: 1, display_order: 4, state: 'active' },
   // Group 3: Facility Services KPIs (45 + 25 + 15 + 15 = 100%)
-  { id: 9, uuid: 'skgl-009', supplier_kpi_group_id: 3, code: 'SVC-SLA', name: 'SLA Adherence', source_lookup_value_id: 'quality_acceptance', weight_percent: 45, target_value: 98, floor_value: 75, display_order: 1, state: 'active' },
-  { id: 10, uuid: 'skgl-010', supplier_kpi_group_id: 3, code: 'SVC-OTD', name: 'Service Timeliness', source_lookup_value_id: 'delivery_on_time', weight_percent: 25, target_value: 95, floor_value: 70, display_order: 2, state: 'active' },
-  { id: 11, uuid: 'skgl-011', supplier_kpi_group_id: 3, code: 'SVC-INV', name: 'Invoice Accuracy', source_lookup_value_id: 'invoice_accuracy', weight_percent: 15, target_value: 99, floor_value: 85, display_order: 3, state: 'active' },
+  { id: 9, uuid: 'skgl-009', supplier_kpi_group_id: 3, code: 'SVC-SLA', name: 'SLA Adherence', source_lookup_value_id: 'quality_acceptance', weight_percent: 45, target_value: 100, floor_value: 0, display_order: 1, state: 'active' },
+  { id: 10, uuid: 'skgl-010', supplier_kpi_group_id: 3, code: 'SVC-OTD', name: 'Service Timeliness', source_lookup_value_id: 'delivery_on_time', weight_percent: 25, target_value: 100, floor_value: 0, display_order: 2, state: 'active' },
+  { id: 11, uuid: 'skgl-011', supplier_kpi_group_id: 3, code: 'SVC-INV', name: 'Invoice Accuracy', source_lookup_value_id: 'invoice_accuracy', weight_percent: 15, target_value: 100, floor_value: 0, display_order: 3, state: 'active' },
   { id: 12, uuid: 'skgl-012', supplier_kpi_group_id: 3, code: 'SVC-RESP', name: 'Site Response', source_lookup_value_id: 'manual', weight_percent: 15, target_value: 5, floor_value: 1, display_order: 4, state: 'active' }
 ]);
 
@@ -455,7 +689,7 @@ export const supplierScorecardsStore = ref<SupplierScorecardRecord[]>([
     scorecard_number: 'SCARD-2026-0001',
     evaluation_period_start: '2026-07-01',
     evaluation_period_end: '2026-09-30',
-    overall_score: 79.3,
+    overall_score: 84.0,
     review_note: 'Consistent quality acceptance (97.5%) across Q1 produce and dry-goods deliveries; weekend communication response time needs minor tightening.',
     recommendation: 'Retain preferred standing for dry goods; monitor price variance closely on seasonal produce.',
     published_at: '2026-10-06',
@@ -497,7 +731,7 @@ export const supplierScorecardsStore = ref<SupplierScorecardRecord[]>([
     scorecard_number: 'SCARD-2026-0003',
     evaluation_period_start: '2026-07-01',
     evaluation_period_end: '2026-09-30',
-    overall_score: 88.6,
+    overall_score: 88.0,
     review_note: 'Zero inspection defects on commercial pass-through dishwashers and proactive commissioning documentation.',
     recommendation: 'Approve Excellent grade and retain priority status for upcoming hotel kitchen CAPEX.',
     published_at: null,
@@ -518,40 +752,82 @@ export const supplierScorecardsStore = ref<SupplierScorecardRecord[]>([
     scorecard_number: 'SCARD-2026-0004',
     evaluation_period_start: '2026-07-01',
     evaluation_period_end: '2026-09-30',
-    overall_score: 74.0,
-    review_note: 'Consistent retail consumables pricing; minor carton packaging damage reported on one delivery.',
-    recommendation: 'Confirm packaging seal checks before finalising quarterly score.',
+    overall_score: 60.0,
+    review_note: 'Repeated carton packaging damage and missed office-delivery windows in September lowered overall Q1 standing; corrective action required.',
+    recommendation: 'Require packaging inspection remediation and delivery-window recovery plan before expanding office supply awards.',
     published_at: null,
+    period_type_lookup_value_id: 'quarterly',
+    procurement_category_id: 'CAT-FB',
+    supplier_kpi_group_id: 1,
+    supplier_rating_band_id: 3,
+    entity_id: 'ENT-SA',
+    supplier_id: 'SUP-540',
+    evaluated_by: 'Hanna Girma',
+    document_id: 'DOC-SCARD-0004',
+    scorecard_status_lookup_value_id: 'approved',
+    state: 'active'
+  },
+  {
+    id: 5,
+    uuid: 'ssc-005',
+    scorecard_number: 'SCARD-2025-0001',
+    evaluation_period_start: '2026-04-01',
+    evaluation_period_end: '2026-06-30',
+    overall_score: 76.4,
+    review_note: 'Prior-quarter Q4 baseline evaluation; steady delivery and invoice compliance.',
+    recommendation: 'Maintain standard approved vendor status.',
+    published_at: '2026-07-04',
     period_type_lookup_value_id: 'quarterly',
     procurement_category_id: 'CAT-FB',
     supplier_kpi_group_id: 1,
     supplier_rating_band_id: 2,
     entity_id: 'ENT-SA',
-    supplier_id: 'SUP-540',
+    supplier_id: 'SUP-501',
     evaluated_by: 'Hanna Girma',
-    document_id: 'DOC-SCARD-0004',
-    scorecard_status_lookup_value_id: 'draft',
+    document_id: 'DOC-SCARD-2025-0001',
+    scorecard_status_lookup_value_id: 'published',
+    state: 'active'
+  },
+  {
+    id: 6,
+    uuid: 'ssc-006',
+    scorecard_number: 'SCARD-2025-0002',
+    evaluation_period_start: '2026-04-01',
+    evaluation_period_end: '2026-06-30',
+    overall_score: 68.0,
+    review_note: 'Prior-quarter Q4 evaluation; slight OTD drift noted prior to Q1 decline.',
+    recommendation: 'Monitor cold-chain delivery schedule.',
+    published_at: '2026-07-04',
+    period_type_lookup_value_id: 'quarterly',
+    procurement_category_id: 'CAT-FB',
+    supplier_kpi_group_id: 1,
+    supplier_rating_band_id: 3,
+    entity_id: 'ENT-SA',
+    supplier_id: 'SUP-502',
+    evaluated_by: 'Hanna Girma',
+    document_id: 'DOC-SCARD-2025-0002',
+    scorecard_status_lookup_value_id: 'published',
     state: 'active'
   }
 ]);
 
 export const supplierScorecardLinesStore = ref<SupplierScorecardLineRecord[]>([
-  { id: 1, uuid: 'sscl-001', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 1, measured_value: 88.0, score: 80.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 2, uuid: 'sscl-002', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 2, measured_value: 97.5, score: 92.1, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 3, uuid: 'sscl-003', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 4, measured_value: null, score: 75.0, evaluator_employee_id: 'EMP-91', comment: 'Slow to answer on weekends', state: 'active' },
+  { id: 1, uuid: 'sscl-001', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 1, measured_value: 88.0, score: 88.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 2, uuid: 'sscl-002', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 2, measured_value: 97.5, score: 97.5, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 3, uuid: 'sscl-003', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 4, measured_value: 4, score: 75.0, evaluator_employee_id: 'EMP-91', comment: 'Slow to answer on weekends', state: 'active' },
   { id: 4, uuid: 'sscl-004', supplier_scorecard_id: 1, supplier_kpi_group_line_id: 3, measured_value: 2.1, score: 58.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 5, uuid: 'sscl-005', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 1, measured_value: 64.0, score: 42.0, evaluator_employee_id: null, comment: '3 late deliveries in Sep 2026', state: 'active' },
-  { id: 6, uuid: 'sscl-006', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 2, measured_value: 91.0, score: 66.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 7, uuid: 'sscl-007', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 3, measured_value: 1.5, score: 72.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 8, uuid: 'sscl-008', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 4, measured_value: null, score: 60.0, evaluator_employee_id: 'EMP-91', comment: 'Delayed dispatch alerts', state: 'active' },
-  { id: 9, uuid: 'sscl-009', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 5, measured_value: 99.5, score: 100.0, evaluator_employee_id: null, comment: 'Zero defects at commissioning', state: 'active' },
-  { id: 10, uuid: 'sscl-010', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 6, measured_value: 94.0, score: 91.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 11, uuid: 'sscl-011', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 7, measured_value: 1.8, score: 64.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 12, uuid: 'sscl-012', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 8, measured_value: null, score: 90.0, evaluator_employee_id: 'EMP-92', comment: 'Prompt export docs', state: 'active' },
-  { id: 13, uuid: 'sscl-013', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 1, measured_value: 82.0, score: 74.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 14, uuid: 'sscl-014', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 2, measured_value: 92.0, score: 72.0, evaluator_employee_id: null, comment: '8 cartons damaged', state: 'active' },
-  { id: 15, uuid: 'sscl-015', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 3, measured_value: 1.2, score: 78.0, evaluator_employee_id: null, comment: '', state: 'active' },
-  { id: 16, uuid: 'sscl-016', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 4, measured_value: null, score: 74.0, evaluator_employee_id: 'EMP-88', comment: 'Responsive on claims', state: 'active' }
+  { id: 5, uuid: 'sscl-005', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 1, measured_value: 64.0, score: 64.0, evaluator_employee_id: null, comment: '3 late deliveries in Sep 2026', state: 'active' },
+  { id: 6, uuid: 'sscl-006', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 2, measured_value: 58.0, score: 58.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 7, uuid: 'sscl-007', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 3, measured_value: 2.5, score: 50.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 8, uuid: 'sscl-008', supplier_scorecard_id: 2, supplier_kpi_group_line_id: 4, measured_value: 3.2, score: 55.0, evaluator_employee_id: 'EMP-91', comment: 'Delayed dispatch alerts', state: 'active' },
+  { id: 9, uuid: 'sscl-009', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 5, measured_value: 99.5, score: 99.5, evaluator_employee_id: null, comment: 'Zero defects at commissioning', state: 'active' },
+  { id: 10, uuid: 'sscl-010', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 6, measured_value: 94.0, score: 94.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 11, uuid: 'sscl-011', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 7, measured_value: 1.8, score: 55.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 12, uuid: 'sscl-012', supplier_scorecard_id: 3, supplier_kpi_group_line_id: 8, measured_value: 4.6, score: 90.0, evaluator_employee_id: 'EMP-92', comment: 'Prompt export docs', state: 'active' },
+  { id: 13, uuid: 'sscl-013', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 1, measured_value: 60.0, score: 60.0, evaluator_employee_id: null, comment: 'Missed two delivery windows', state: 'active' },
+  { id: 14, uuid: 'sscl-014', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 2, measured_value: 70.0, score: 70.0, evaluator_employee_id: null, comment: 'Damaged cartons on GRN-411', state: 'active' },
+  { id: 15, uuid: 'sscl-015', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 3, measured_value: 3.0, score: 40.0, evaluator_employee_id: null, comment: '', state: 'active' },
+  { id: 16, uuid: 'sscl-016', supplier_scorecard_id: 4, supplier_kpi_group_line_id: 4, measured_value: 3.6, score: 65.0, evaluator_employee_id: 'EMP-88', comment: 'Slow dispatch follow-up', state: 'active' }
 ]);
 
 export const supplierImprovementActionsStore = ref<SupplierImprovementActionRecord[]>([
@@ -703,6 +979,83 @@ export function resolveRatingBandForScore(score: number): RatingBandRecord {
   const activeBands = ratingBandsStore.value.filter((b) => b.state === 'active');
   const match = activeBands.find((b) => score >= b.minimum_score && score <= b.maximum_score);
   return match ?? activeBands[activeBands.length - 1] ?? ratingBandsStore.value[0];
+}
+
+export function getLatestEvaluatedScorecardForSupplier(
+  supplierCode: string
+): SupplierScorecardRecord | null {
+  const list = supplierScorecardsStore.value
+    .filter(
+      (s) =>
+        s.supplier_id === supplierCode &&
+        s.state === 'active' &&
+        s.scorecard_status_lookup_value_id !== 'draft' &&
+        s.scorecard_status_lookup_value_id !== 'cancelled'
+    )
+    .slice()
+    .sort((a, b) => {
+      const dateCmp = b.evaluation_period_end.localeCompare(a.evaluation_period_end);
+      return dateCmp !== 0 ? dateCmp : b.id - a.id;
+    });
+  return list[0] ?? null;
+}
+
+export interface DerivedSupplierRating {
+  scorecard: SupplierScorecardRecord;
+  scorecard_number: string;
+  overall_score: number;
+  stars: number;
+  band: RatingBandRecord;
+  grade: ScorecardGradeKey;
+  gradeLabel: string;
+  lines: {
+    code: string;
+    name: string;
+    weight: number;
+    score: number;
+  }[];
+}
+
+export function getDerivedSupplierRating(
+  supplierCode: string
+): DerivedSupplierRating | null {
+  const sc = getLatestEvaluatedScorecardForSupplier(supplierCode);
+  if (!sc) return null;
+  const band = resolveRatingBandForScore(sc.overall_score);
+  const score = Number(sc.overall_score || 0);
+  const stars = score <= 0 ? 0 : Math.max(0.5, Math.min(5, Math.round((score / 20) * 2) / 2));
+
+  const rawLines = getScorecardLines(sc.id);
+  const grouped = new Map<number, { code: string; name: string; weight: number; scores: number[] }>();
+  for (const row of rawLines) {
+    const kpiLine = getKpiGroupLineById(row.supplier_kpi_group_line_id);
+    if (!kpiLine) continue;
+    const bucket = grouped.get(kpiLine.id) ?? {
+      code: kpiLine.code,
+      name: kpiLine.name,
+      weight: kpiLine.weight_percent,
+      scores: []
+    };
+    bucket.scores.push(Number(row.score || 0));
+    grouped.set(kpiLine.id, bucket);
+  }
+  const lines = Array.from(grouped.values()).map((b) => ({
+    code: b.code,
+    name: b.name,
+    weight: b.weight,
+    score: Number((b.scores.reduce((acc, v) => acc + v, 0) / b.scores.length).toFixed(1))
+  }));
+
+  return {
+    scorecard: sc,
+    scorecard_number: sc.scorecard_number,
+    overall_score: score,
+    stars,
+    band,
+    grade: band.grade_lookup_value_id,
+    gradeLabel: getScorecardGradeLabel(band.grade_lookup_value_id),
+    lines
+  };
 }
 
 export function getImprovementActionById(id: number): SupplierImprovementActionRecord | null {

@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -42,6 +43,47 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmAction } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const returnStatusList = ['draft', 'approved', 'dispatched', 'acknowledged', 'replaced', 'credited', 'closed', 'cancelled'] as const;
+const handleOpenReturnStatusTransition = (rtv: SupplierReturnRecord) => {
+  const reasonRequired = new Set(['closed', 'cancelled']);
+  openStatusModal({
+    entityType: 'Supplier Return',
+    entityName: rtv.return_number,
+    current: rtv.status,
+    currentLabel: formatStatusLabel(rtv.status),
+    currentColor: getReturnStatusBadgeColor(rtv.status),
+    options: returnStatusList.map((st) => ({
+      value: st,
+      label: formatStatusLabel(st),
+      color: getReturnStatusBadgeColor(st),
+      requiresReason: reasonRequired.has(st),
+      reasonLabel: `${formatStatusLabel(st)} Reason`,
+      reasonPlaceholder: `Enter reason for marking return ${rtv.return_number} as ${formatStatusLabel(st)}...`
+    })),
+    onApply: (nextStatus, reason) => {
+      rtv.status = nextStatus as SupplierReturnRecord['status'];
+      toast.success(
+        `${rtv.return_number} status updated to ${formatStatusLabel(rtv.status)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenReturnStateTransition = (rtv: SupplierReturnRecord) => {
+  openStateModal({
+    entityType: 'Supplier Return',
+    entityName: rtv.return_number,
+    current: rtv.state,
+    onApply: (nextState, reason) => {
+      rtv.state = nextState;
+      toast.success(
+        `${rtv.return_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Returns' }];
 
@@ -507,15 +549,18 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('return_number')" class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all supplier returns"
-                  @click.stop
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('return_number')" class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <button
                   type="button"
                   class="th-sort-btn"
@@ -617,7 +662,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedReturns.length === 0">
-            <td :colspan="visibleColCount" class="empty-row-cell">
+            <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <ArrowLeftRight :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No supplier returns found</p>
@@ -629,19 +674,23 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
           </tr>
 
           <tr
-            v-for="rtv in paginatedReturns"
+            v-for="(rtv, _rowIdx) in paginatedReturns"
             :key="rtv.id"
             class="erp-row"
             :class="{ 'row-selected': selectedRowIds.includes(rtv.id) }"
             @click="router.push(`/procurement/returns/${rtv.id}`)"
           >
-            <td v-if="isColVisible('return_number')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedRowIds.includes(rtv.id)"
                   :aria-label="`Select ${rtv.return_number}`"
                   @update:modelValue="toggleSelectRow(rtv.id)"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('return_number')" class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <div
                   class="lead-text-stack"
                   @click="router.push(`/procurement/returns/${rtv.id}`)"
@@ -670,7 +719,13 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getReturnStatusBadgeColor(rtv.status)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getReturnStatusBadgeColor(rtv.status)"
+                size="sm"
+                title="Click to change return status"
+                @click="handleOpenReturnStatusTransition(rtv)"
+              >
                 {{ formatStatusLabel(rtv.status) }}
               </BaseBadge>
             </td>
@@ -736,7 +791,13 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="rtv.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="rtv.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenReturnStateTransition(rtv)"
+              >
                 {{ rtv.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -829,7 +890,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -840,7 +901,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -862,7 +923,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .th-lead,
@@ -899,25 +960,25 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 /* Lead column primary = Secondary (#404040); subtext & standard columns = Tertiary (#737373) */
 .cell-primary-title {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-tertiary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-amount-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -995,14 +1056,14 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

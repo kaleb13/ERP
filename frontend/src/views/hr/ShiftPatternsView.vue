@@ -219,12 +219,12 @@ const handleSaveQuick = () => {
         <!-- Search & Filter Row (Figma Node 6106:153861) -->
         <div class="list-search-filter-row">
           <div class="search-input-box">
-            <Search :size="18" class="search-icon" />
+            <Search :size="16" class="search-icon" />
             <input 
               v-model="searchQuery" 
               type="text" 
               class="search-input"
-              placeholder="Search Name..."
+              placeholder="Search shift pattern..."
               aria-label="Search patterns"
             />
           </div>
@@ -420,7 +420,7 @@ const handleSaveQuick = () => {
 }
 
 .page-title {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -428,7 +428,7 @@ const handleSaveQuick = () => {
 }
 
 .page-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
@@ -444,7 +444,7 @@ const handleSaveQuick = () => {
   border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 8px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -501,29 +501,28 @@ const handleSaveQuick = () => {
 
 .search-icon {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #717680;
+  color: var(--alias-color-icon-tertiary, #737373);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  height: 44px;
-  padding: 10px 14px 10px 42px;
+  height: 36px;
+  padding: 0 12px 0 36px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
-  box-shadow: 0 1px 1px rgba(10, 13, 18, 0.05);
   transition: border-color 0.15s ease;
 }
 
 .search-input::placeholder {
-  color: #717680;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .search-input:focus {
@@ -539,7 +538,7 @@ const handleSaveQuick = () => {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -592,7 +591,7 @@ const handleSaveQuick = () => {
 }
 
 .pattern-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
@@ -615,7 +614,7 @@ const handleSaveQuick = () => {
 }
 
 .pattern-shift-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
@@ -628,7 +627,7 @@ const handleSaveQuick = () => {
   justify-content: center;
   padding: 2px 8px;
   border-radius: 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
 }
@@ -687,7 +686,7 @@ const handleSaveQuick = () => {
 }
 
 .detail-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
@@ -695,7 +694,7 @@ const handleSaveQuick = () => {
 }
 
 .detail-subtitle {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
@@ -711,7 +710,7 @@ const handleSaveQuick = () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   line-height: 20px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
@@ -741,14 +740,14 @@ const handleSaveQuick = () => {
 }
 
 .metric-num {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
 }
 
 .metric-txt {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
@@ -785,21 +784,21 @@ const handleSaveQuick = () => {
 }
 
 .day-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
 }
 
 .day-time {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
 .day-title-rest {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 24px;
@@ -813,7 +812,7 @@ const handleSaveQuick = () => {
   border-radius: 16px;
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 18px;
 }

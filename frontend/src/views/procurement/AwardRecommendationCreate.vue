@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Award, ListChecks, MoreVertical, X, FileText, ChevronDown, ChevronRight } from 'lucide-vue-next';
+import { Award, ListChecks, MoreVertical, FileText, ChevronDown, ChevronRight } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { entityOptions, currencyOptions, formatMoney } from './purchaseRequisitionData';
 import {
@@ -54,7 +56,7 @@ const isDraftState = ref(
   Boolean(existing.value && existing.value.award_status_lookup_value_id === 'draft')
 );
 const activeTab = ref<'details' | 'lines'>('details');
-const isJustificationOpen = ref(true);
+const isJustificationOpen = ref(!!existing.value?.justification);
 const isNegotiationOpen = ref(!!existing.value?.negotiation_note);
 
 const initialRfqId = route.query.rfqId ? String(route.query.rfqId) : '';
@@ -99,14 +101,14 @@ const selectedRfqNum = computed(() => (form.value.rfq_id ? Number(form.value.rfq
 const selectedRfq = computed(() => (selectedRfqNum.value ? getRfqById(selectedRfqNum.value) : null));
 
 const rfqOptions = computed(() =>
-  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} — ${r.title}` }))
+  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} â€” ${r.title}` }))
 );
 
 const evaluationOptions = computed(() => {
   if (!selectedRfqNum.value) return [];
   return getRfqEvaluations(selectedRfqNum.value).map((e) => ({
     value: String(e.id),
-    label: `${e.evaluation_number} (${e.stage_lookup_value_id} · ${e.evaluation_status_lookup_value_id})`
+    label: `${e.evaluation_number} (${e.stage_lookup_value_id} Â· ${e.evaluation_status_lookup_value_id})`
   }));
 });
 
@@ -135,7 +137,7 @@ const eligibleQuotationLines = computed(() => {
 const quotationLineOptions = computed(() =>
   eligibleQuotationLines.value.map(({ ql, quotation, supplier }) => ({
     value: String(ql.id),
-    label: `${quotation.quotation_number} · ${supplier} — ${ql.description} (Qty ${ql.quoted_quantity} @ ${formatMoney(ql.unit_price, quotation.currency_id)})`
+    label: `${quotation.quotation_number} Â· ${supplier} â€” ${ql.description} (Qty ${ql.quoted_quantity} @ ${formatMoney(ql.unit_price, quotation.currency_id)})`
   }))
 );
 
@@ -306,6 +308,24 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 const errors = ref<Record<string, string>>({});
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft: isDraftState,
+  captureState: () => ({
+    form: form.value,
+    lineRows: lineRows.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    lineRows.value = snap.lineRows;
+  },
+  onAfterUndo: () => {
+    errors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   [form, lineRows],
   () => {
@@ -426,7 +446,7 @@ const persistAward = (targetStatus: AwardStatus) => {
       ? `${awNo} saved as draft.`
       : `${awNo} submitted for award approval.`
   );
-  router.push(`/procurement/awards/${awId}`);
+  router.push('/procurement/awards');
 };
 
 const clearForm = () => {
@@ -459,7 +479,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 <template>
   <div class="create-page">
-    <!-- Transparent Canvas Top Bar WITH [⋮] Save as Draft (AWARD_STATUS includes draft) -->
+    <!-- Transparent Canvas Top Bar WITH [â‹®] Save as Draft (AWARD_STATUS includes draft) -->
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -474,10 +494,12 @@ const topMoreMenu: DropdownMenuItem[] = [
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <AppButton variant="primary" size="sm" @click="persistAward('submitted')">
           Submit
         </AppButton>
@@ -525,20 +547,6 @@ const topMoreMenu: DropdownMenuItem[] = [
           <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
           <FormInput v-model="form.negotiated_at" type="date" label="Negotiated Date" />
         </div>
-
-        <BaseAlert
-          v-if="awardEstimateExcess"
-          type="subtle"
-          status="warning"
-          title="Award Value Exceeds RFQ Internal Estimate"
-          :description="`Total recommended award (${formatMoney(totalAwardAmount, form.currency_id)}) exceeds ${selectedRfq?.rfq_number}'s internal estimate (${formatMoney(awardEstimateExcess.estimate, form.currency_id)}) by ${formatMoney(awardEstimateExcess.diff, form.currency_id)} (+${awardEstimateExcess.pct}%). Committee approval may require an Over Budget Policy Exception before PO commitment.`"
-        >
-          <template #title-badge>
-            <BaseBadge color="warning" size="sm">
-              +<MoneyValue :value="formatMoney(awardEstimateExcess.diff, form.currency_id)" /> (+{{ awardEstimateExcess.pct }}%)
-            </BaseBadge>
-          </template>
-        </BaseAlert>
 
         <BaseAlert
           v-if="form.award_basis_lookup_value_id !== 'lowest_evaluated'"
@@ -707,7 +715,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -717,7 +725,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -740,14 +748,14 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 .subtable-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -763,13 +771,13 @@ const topMoreMenu: DropdownMenuItem[] = [
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -789,14 +797,14 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 .card-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .card-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -820,7 +828,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 .rich-sub-label {
   margin: 0 0 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -846,7 +854,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 }
 
 .card-accordion-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

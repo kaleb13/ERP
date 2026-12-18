@@ -1,28 +1,31 @@
 import { computed, reactive, ref } from 'vue';
 import type { TourDefinition, TourStep } from '../tours/tourTypes';
-import { procurementPlanTour } from '../tours/procurementPlanTour';
-import { rfqTour } from '../tours/rfqTour';
-import { homeTour } from '../tours/homeTour';
+import { modulesRailTour } from '../tours/modulesRailTour';
 
 const STORAGE_KEY = 'haleta-guided-tours-v1';
 
 interface TourStore {
   completed: Record<string, boolean>;
   dismissed: Record<string, boolean>;
+  hintSeen: Record<string, boolean>;
 }
 
 const loadStore = (): TourStore => {
-  if (typeof window === 'undefined') return { completed: {}, dismissed: {} };
+  if (typeof window === 'undefined') return { completed: {}, dismissed: {}, hintSeen: {} };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<TourStore>;
-      return { completed: parsed.completed ?? {}, dismissed: parsed.dismissed ?? {} };
+      return {
+        completed: parsed.completed ?? {},
+        dismissed: parsed.dismissed ?? {},
+        hintSeen: parsed.hintSeen ?? {}
+      };
     }
   } catch {
     // Ignore storage/parse errors
   }
-  return { completed: {}, dismissed: {} };
+  return { completed: {}, dismissed: {}, hintSeen: {} };
 };
 
 const store = reactive<TourStore>(loadStore());
@@ -31,15 +34,19 @@ const persist = () => {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ completed: store.completed, dismissed: store.dismissed })
+      JSON.stringify({
+        completed: store.completed,
+        dismissed: store.dismissed,
+        hintSeen: store.hintSeen
+      })
     );
   } catch {
     // Ignore storage write errors
   }
 };
 
-/** Register new tours here as more pages get onboarding journeys. */
-const TOURS: TourDefinition[] = [homeTour, procurementPlanTour, rfqTour];
+/** Register active onboarding guides here. */
+const TOURS: TourDefinition[] = [modulesRailTour];
 
 const activeTourId = ref<string | null>(null);
 const stepIndex = ref(0);
@@ -68,18 +75,39 @@ export const useGuidedTour = () => {
     activeTourId.value = tourId;
     stepIndex.value = Math.max(0, Math.min(initialStepIndex, tour.steps.length - 1));
     delete store.dismissed[tourId];
+    delete store.hintSeen[tourId];
     persist();
   };
 
   const endTour = (reason: 'completed' | 'dismissed') => {
     const id = activeTourId.value;
     if (id) {
-      if (reason === 'completed') store.completed[id] = true;
-      else store.dismissed[id] = true;
+      if (reason === 'completed') {
+        store.completed[id] = true;
+        delete store.dismissed[id];
+        store.hintSeen[id] = true;
+      } else {
+        store.dismissed[id] = true;
+        delete store.hintSeen[id];
+      }
       persist();
     }
     activeTourId.value = null;
     stepIndex.value = 0;
+  };
+
+  const isSkippedHintActive = (tourId: string): boolean =>
+    Boolean(
+      store.dismissed[tourId] &&
+        !store.completed[tourId] &&
+        !store.hintSeen[tourId] &&
+        activeTourId.value !== tourId
+    );
+
+  const markSkippedHintSeen = (tourId: string) => {
+    if (store.hintSeen[tourId]) return;
+    store.hintSeen[tourId] = true;
+    persist();
   };
 
   const goToStep = (index: number) => {
@@ -112,14 +140,16 @@ export const useGuidedTour = () => {
   };
 
   const tourForRoute = (path: string): TourDefinition | undefined =>
-    TOURS.find((t) => t.autoStartRoute === path);
+    TOURS.find((t) => typeof t.autoStartRoute === 'string' && t.autoStartRoute === path) ??
+    TOURS.find((t) => routeMatches(t.autoStartRoute, path));
 
-  const shouldAutoStart = (path: string): TourDefinition | undefined => {
-    const tour = tourForRoute(path);
-    if (!tour) return undefined;
-    if (store.completed[tour.id] || store.dismissed[tour.id]) return undefined;
-    return tour;
-  };
+  const shouldAutoStart = (path: string): TourDefinition | undefined =>
+    TOURS.find(
+      (t) =>
+        routeMatches(t.autoStartRoute, path) &&
+        !store.completed[t.id] &&
+        !store.dismissed[t.id]
+    );
 
   /** Start the tour that belongs to the current page (used by the profile menu "Guided Tour"). */
   const startTourForRoute = (path: string): boolean => {
@@ -138,6 +168,7 @@ export const useGuidedTour = () => {
   const resetAllTours = () => {
     store.completed = {};
     store.dismissed = {};
+    store.hintSeen = {};
     persist();
   };
 
@@ -157,6 +188,8 @@ export const useGuidedTour = () => {
     shouldAutoStart,
     startTourForRoute,
     resetAllTours,
+    isSkippedHintActive,
+    markSkippedHintSeen,
     routeMatches
   };
 };

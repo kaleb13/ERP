@@ -20,6 +20,7 @@ import {
   useCalendarSystem,
   type CalendarSystem
 } from '../utils/dateFormat';
+import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: string | number | null;
@@ -76,9 +77,19 @@ const emit = defineEmits<{
   (e: 'focus', event: FocusEvent): void;
 }>();
 
+const wrapperRef = ref<HTMLElement | null>(null);
+const { notifyUserEdit } = useFormFieldSync({
+  kind: 'input',
+  getLabel: () => props.label || props.id || props.type || 'input',
+  getValue: () => props.modelValue,
+  setValue: (val) => emit('update:modelValue', val ?? ''),
+  getElement: () => wrapperRef.value
+});
+
 const handleInput = (e: Event) => {
   const target = e.target as HTMLInputElement;
   emit('update:modelValue', target.value);
+  notifyUserEdit(target.value);
 };
 
 // ── Date input (per-input GC / EC switch synced with global topbar calendar system, canonical ISO YYYY-MM-DD modelValue) ──
@@ -140,6 +151,7 @@ const handleDateInput = (e: Event) => {
   if (!nextVal.trim()) {
     dateFormatError.value = '';
     emit('update:modelValue', '');
+    notifyUserEdit('');
     return;
   }
 
@@ -147,6 +159,7 @@ const handleDateInput = (e: Event) => {
   if (parsed.valid && parsed.iso) {
     dateFormatError.value = '';
     emit('update:modelValue', parsed.iso);
+    notifyUserEdit(parsed.iso);
   }
 };
 
@@ -215,6 +228,7 @@ const handleNativeDatePick = (e: Event) => {
   dateFormatError.value = '';
   dateDisplay.value = isoToDateInputText(iso, calendarSystem.value);
   emit('update:modelValue', iso);
+  notifyUserEdit(iso);
 };
 
 const numericValue = computed(() => Number(props.modelValue) || 0);
@@ -231,19 +245,24 @@ const rangeWarning = computed(() => {
 
 const increment = () => {
   if (props.disabled || props.readonly) return;
-  const next = numericValue.value + (props.step ?? 1);
-  emit('update:modelValue', props.max !== undefined ? Math.min(next, props.max) : next);
+  const rawNext = numericValue.value + (props.step ?? 1);
+  const clamped = props.max !== undefined ? Math.min(rawNext, props.max) : rawNext;
+  emit('update:modelValue', clamped);
+  notifyUserEdit(clamped);
 };
 
 const decrement = () => {
   if (props.disabled || props.readonly) return;
-  const next = numericValue.value - (props.step ?? 1);
-  emit('update:modelValue', props.min !== undefined ? Math.max(next, props.min) : next);
+  const rawNext = numericValue.value - (props.step ?? 1);
+  const clamped = props.min !== undefined ? Math.max(rawNext, props.min) : rawNext;
+  emit('update:modelValue', clamped);
+  notifyUserEdit(clamped);
 };
 </script>
 
 <template>
   <div
+    ref="wrapperRef"
     class="form-control-wrapper"
     :class="{
       'has-error': hasError,
@@ -457,14 +476,14 @@ const decrement = () => {
 .leading-addon {
   display: inline-flex;
   align-items: center;
-  height: var(--qmt-input-sm-height, 38px);
+  height: var(--qmt-input-sm-height, 36px);
   padding: 0 12px;
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-right: none;
   border-radius: var(--qmt-input-radius, 8px) 0 0 var(--qmt-input-radius, 8px);
   color: var(--qmt-input-placeholder, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint);
@@ -492,12 +511,12 @@ const decrement = () => {
 
 .form-input {
   width: 100%;
-  height: var(--qmt-input-sm-height, 38px);
+  height: var(--qmt-input-sm-height, 36px);
   padding: 0 var(--qmt-input-sm-padding-x, 12px);
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint);

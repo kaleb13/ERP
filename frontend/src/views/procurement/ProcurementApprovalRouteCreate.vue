@@ -10,14 +10,15 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -37,7 +38,9 @@ const route = useRoute();
 const { toast } = useToast();
 
 const editingId = computed(() => (route.query.editId ? Number(route.query.editId) : null));
+const isEditMode = computed(() => editingId.value !== null);
 const isSaved = ref(false);
+const isHydrating = ref(false);
 
 const fieldErrors = ref<{
   document_type_id?: string;
@@ -94,10 +97,23 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: editingId.value ? 'Edit Approval Route' : 'Create Approval Route' }
 ]);
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({ form: form.value }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+
 watch(
   form,
   () => {
-    isSaved.value = false;
+    if (!isHydrating.value) isSaved.value = false;
     if (form.value.document_type_id) fieldErrors.value.document_type_id = undefined;
     if (form.value.workflow_id) fieldErrors.value.workflow_id = undefined;
     if (form.value.minimum_amount >= 0) fieldErrors.value.minimum_amount = undefined;
@@ -111,6 +127,7 @@ onMounted(() => {
   if (editingId.value) {
     const existing = approvalRoutesStore.value.find((r) => r.id === editingId.value);
     if (existing) {
+      isHydrating.value = true;
       form.value = {
         document_type_id: existing.document_type_id,
         workflow_id: String(existing.workflow_id),
@@ -125,6 +142,10 @@ onMounted(() => {
         entity_id: String(existing.entity_id)
       };
       isSaved.value = true;
+      captureBaseline();
+      nextTick(() => {
+        isHydrating.value = false;
+      });
     }
     return;
   }
@@ -280,10 +301,12 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
         <!-- Rule 27: Save button MUST have plain text and zero icons -->
         <AppButton variant="primary" size="sm" @click="handleSave">
           Save
@@ -461,7 +484,7 @@ const handleSave = () => {
   justify-content: flex-start;
   gap: 4px;
   padding: 16px 24px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -480,7 +503,7 @@ const handleSave = () => {
 }
 
 .card-accordion-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }

@@ -770,7 +770,7 @@ const handlePublishRoster = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -791,7 +791,7 @@ const handlePublishRoster = () => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -827,7 +827,7 @@ const handlePublishRoster = () => {
 }
 
 .scope-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -835,7 +835,7 @@ const handlePublishRoster = () => {
 .scope-select {
   height: 36px;
   padding: 0 10px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -880,7 +880,7 @@ const handlePublishRoster = () => {
 }
 
 .week-primary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -890,7 +890,7 @@ const handlePublishRoster = () => {
   background: transparent;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
 }
@@ -909,7 +909,7 @@ const handlePublishRoster = () => {
   border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 8px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s;
@@ -937,19 +937,19 @@ const handlePublishRoster = () => {
 }
 
 .m-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 500;
 }
 
 .m-value {
-  font-size: var(--qmt-font-size-xl, 20px);
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .m-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -991,7 +991,7 @@ const handlePublishRoster = () => {
 
 .th-staff {
   width: 220px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1008,13 +1008,13 @@ const handlePublishRoster = () => {
 }
 
 .day-name {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .day-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1025,7 +1025,7 @@ const handlePublishRoster = () => {
 .th-weekly-hrs {
   width: 110px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1053,7 +1053,7 @@ const handlePublishRoster = () => {
   border-radius: 8px;
   background: linear-gradient(135deg, #e0f2fe, #bae6fd);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1067,13 +1067,13 @@ const handlePublishRoster = () => {
 }
 
 .staff-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .staff-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1112,13 +1112,13 @@ const handlePublishRoster = () => {
 }
 
 .chip-code {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .chip-hours {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   opacity: 0.85;
 }
 
@@ -1129,12 +1129,12 @@ const handlePublishRoster = () => {
 }
 
 .chip-times {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   opacity: 0.85;
 }
 
 .state-indicator {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .state-pub { color: var(--alias-color-text-success, #007a55); }
@@ -1175,7 +1175,7 @@ const handlePublishRoster = () => {
 }
 
 .chip-rest-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
 }
 
@@ -1187,7 +1187,7 @@ const handlePublishRoster = () => {
   align-items: center;
   justify-content: center;
   color: #cbd5e1;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   transition: border-color 0.15s, color 0.15s;
 }
 
@@ -1209,13 +1209,13 @@ const handlePublishRoster = () => {
 }
 
 .hrs-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .ot-warning-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   background-color: var(--alias-color-background-error-surface, #fef2f2);
   color: var(--alias-color-text-error, #c10007);
@@ -1227,7 +1227,7 @@ const handlePublishRoster = () => {
   text-align: center;
   padding: 36px 12px;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 /* Modals */
@@ -1263,7 +1263,7 @@ const handlePublishRoster = () => {
 }
 
 .modal-title {
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1290,7 +1290,7 @@ const handlePublishRoster = () => {
 }
 
 .modal-explainer {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
@@ -1308,7 +1308,7 @@ const handlePublishRoster = () => {
 .sti-row {
   display: flex;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .sti-label {
@@ -1335,7 +1335,7 @@ const handlePublishRoster = () => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
 }
@@ -1351,7 +1351,7 @@ const handlePublishRoster = () => {
   border: none;
   border-radius: 8px;
   color: #ffffff;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   cursor: pointer;
 }

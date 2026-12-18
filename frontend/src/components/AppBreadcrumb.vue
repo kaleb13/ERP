@@ -109,8 +109,8 @@ withDefaults(
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
   margin-top: 0;
   margin-bottom: 0;
   user-select: none;
@@ -158,8 +158,8 @@ withDefaults(
   padding: 2px 4px;
   border-radius: var(--alias-radius-sm, 4px);
   font-weight: 400;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
   transition: all 0.15s ease;
 }
 
@@ -182,15 +182,15 @@ withDefaults(
   align-items: center;
   gap: 4px;
   font-weight: 400;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .breadcrumb-current {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
   display: inline-flex;
   align-items: center;
   gap: 4px;

@@ -9,6 +9,7 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -18,6 +19,7 @@ import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/h
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   letterTemplatesData,
   LETTER_TYPE_MAP,
@@ -43,6 +45,21 @@ const breadcrumbItems = [
 const searchQuery = ref('');
 const selectedTypeFilter = ref<string>('all');
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
+
+const handleOpenTemplateStateTransition = (tmpl: LetterTemplateRecord) => {
+  openStateModal({
+    entityType: 'Letter Template',
+    entityName: `${tmpl.name} (${tmpl.code})`,
+    current: tmpl.state,
+    onApply: (nextState, reason) => {
+      tmpl.state = nextState;
+      toast.success(
+        `Template "${tmpl.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 const { confirmDelete } = useConfirmDelete();
 
 const selectedTemplateIds = ref<number[]>([]);
@@ -149,6 +166,11 @@ const isColVisible = (key: string) => {
 // ─── Bottom Drawer State (Figma 7454:138406 & 7454:138747) ───
 const isCreateDrawerOpen = ref(false);
 const drawerActiveMode = ref<'split' | 'editor' | 'preview'>('split');
+const drawerModeTabs: BaseTabItem<'split' | 'editor' | 'preview'>[] = [
+  { id: 'split', label: 'Split View' },
+  { id: 'editor', label: 'Editor' },
+  { id: 'preview', label: 'Preview' }
+];
 const isDescriptionAccordionOpen = ref(false);
 
 const typeOptions: { value: LetterType; label: string }[] = [
@@ -285,6 +307,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
       subtitle="Configure corporate letter designs, dynamic merge tokens, and governance sign-off workflows."
       :columns="tableColumns"
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search letter template..."
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
       :totalEntries="filteredTemplates.length"
@@ -314,6 +337,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
                     @update:model-value="(v) => toggleSelectAllTemplates(Boolean(v))"
                   />
                 </th>
+                <th v-if="isColVisible('select')" class="th-row-num">#</th>
                 <th v-if="isColVisible('name')" class="th-name">Name</th>
                 <th v-if="isColVisible('template_type')">Template Type</th>
                 <th v-if="isColVisible('approval_required')">Approval Required</th>
@@ -324,7 +348,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
             </thead>
             <tbody>
               <tr
-                v-for="tmpl in paginatedTemplates"
+                v-for="(tmpl, _rowIdx) in paginatedTemplates"
                 :key="tmpl.id"
                 class="table-row-hover"
                 @click="handleInspectTemplate(tmpl)"
@@ -336,6 +360,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
                     @update:model-value="(v) => toggleSelectTemplate(tmpl.id, Boolean(v))"
                   />
                 </td>
+                <td v-if="isColVisible('select')" class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Name Column (Title on top, code on bottom) -->
                 <td v-if="isColVisible('name')" class="td-name">
@@ -362,7 +387,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
                 <!-- Status (Active / Inactive State Pill) -->
                 <td v-if="isColVisible('status')" class="td-state">
-                  <BaseBadge :color="tmpl.state === 'active' ? 'success' : 'gray'">
+                  <BaseBadge
+                    clickable
+                    :color="tmpl.state === 'active' ? 'success' : 'gray'"
+                    title="Click to change template state"
+                    @click="handleOpenTemplateStateTransition(tmpl)"
+                  >
                     {{ tmpl.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>
@@ -377,7 +407,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
               <!-- Empty State -->
               <tr v-if="filteredTemplates.length === 0">
-                <td colspan="7" class="empty-state-cell">
+                <td colspan="8" class="empty-state-cell">
                   <div class="empty-container">
                     <FileText :size="36" class="empty-icon" />
                     <p class="empty-title">No templates found</p>
@@ -407,30 +437,8 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
           </div>
 
           <div class="drawer-header-right">
-            <!-- Segmented View Mode Switcher (Figma 7454:138406) -->
-            <div class="drawer-segmented-pills">
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'split' }"
-                @click="drawerActiveMode = 'split'"
-              >
-                Split View
-              </button>
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'editor' }"
-                @click="drawerActiveMode = 'editor'"
-              >
-                Editor
-              </button>
-              <button
-                class="seg-pill-btn"
-                :class="{ active: drawerActiveMode === 'preview' }"
-                @click="drawerActiveMode = 'preview'"
-              >
-                Preview
-              </button>
-            </div>
+            <!-- Primary Capsule View Mode Tabs (BaseTabs Standard) -->
+            <BaseTabs v-model="drawerActiveMode" :tabs="drawerModeTabs" />
 
             <!-- Close icon button -->
             <button class="btn-close-header" @click="isCreateDrawerOpen = false">
@@ -711,9 +719,9 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .search-input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -739,7 +747,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -777,7 +785,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -804,7 +812,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .erp-table th {
   height: 38px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   background-color: var(--alias-color-background-primary, #fafafa);
@@ -815,7 +823,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .erp-table td {
   height: 52px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -845,17 +853,17 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .table-name-primary {
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .table-code-subtext {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .cell-plain-text {
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .btn-action-dots {
@@ -883,7 +891,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   align-items: center;
   padding: 14px 16px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -906,7 +914,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   outline: none;
 }
 
@@ -923,7 +931,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
 }
 
@@ -939,7 +947,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border-radius: 6px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1009,14 +1017,14 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .drawer-title {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .drawer-subtext {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
@@ -1025,33 +1033,6 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.drawer-segmented-pills {
-  display: flex;
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  padding: 3px;
-  border-radius: 9999px;
-  gap: 2px;
-}
-
-.seg-pill-btn {
-  border: none;
-  background: transparent;
-  padding: 5px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.seg-pill-btn.active {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-weight: 600;
 }
 
 .btn-close-header {
@@ -1144,7 +1125,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .figma-field-label {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1154,7 +1135,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   padding: 10px 12px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   font-family: inherit;
@@ -1184,7 +1165,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .fetch-info-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1197,12 +1178,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   color: var(--alias-color-text-info, #0069a8);
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
 .fetch-info-desc {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 1.5;
@@ -1220,7 +1201,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   cursor: pointer;
@@ -1245,7 +1226,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   user-select: none;
@@ -1281,7 +1262,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .accordion-title {
-  font-size: 13.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1320,7 +1301,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   gap: 6px;
   background-color: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 9999px;
@@ -1366,21 +1347,21 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .brand-company-title {
-  font-size: 15px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
 }
 
 .brand-company-sub {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 2px 0 0 0;
 }
 
 .doc-meta-block {
   text-align: right;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.5;
 }
@@ -1405,7 +1386,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .figma-fact-table th {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   padding: 10px 14px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -1414,7 +1395,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
 .figma-fact-table td {
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1424,7 +1405,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .figma-letter-body-block {
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 1.7;
   color: var(--alias-color-text-tertiary, #737373);
   margin-bottom: 24px;
@@ -1442,17 +1423,16 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-radius: 9999px;
   padding: 4px 12px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Drawer Footer */
 .drawer-footer {
-  height: 64px;
+  padding: var(--qmt-modal-footer-padding, 12px 24px);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  padding: 0 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1465,7 +1445,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1485,7 +1465,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1537,12 +1517,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   color: var(--alias-color-text-secondary, #404040);
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
 }
 
 .doc-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;

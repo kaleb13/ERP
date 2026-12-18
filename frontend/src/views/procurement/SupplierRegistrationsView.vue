@@ -16,6 +16,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -25,8 +26,7 @@ import {
   businessTypeOptions,
   originOptions,
   registrationStatusOptions,
-  getStatusLabel,
-  getStatusBadgeColor,
+  getEffectiveOnboardingStatus,
   getBusinessTypeLabel,
   getOriginLabel,
   getEntityLabel
@@ -34,6 +34,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Registrations' }];
@@ -353,18 +354,21 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
             label="Business Type"
             :options="[{ value: '', label: 'All Business Types' }, ...businessTypeOptions]"
             placeholder="Select Type"
+            clearable
           />
           <FormSelect
             v-model="filterOrigin"
             label="Origin"
             :options="[{ value: '', label: 'All Origins' }, ...originOptions]"
             placeholder="Select Origin"
+            clearable
           />
           <FormSelect
             v-model="filterStatus"
             label="Status"
             :options="[{ value: '', label: 'All Statuses' }, ...registrationStatusOptions]"
             placeholder="Select Status"
+            clearable
           />
           <FormSelect
             v-model="filterState"
@@ -375,6 +379,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
               { value: 'inactive', label: 'Inactive' }
             ]"
             placeholder="Select State"
+            clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
@@ -385,12 +390,16 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v: boolean) => toggleSelectAllPage(Boolean(v))"
                 />
+            </th>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">
+              <div class="lead-cell-wrap">
+
                 <span>Registration</span>
               </div>
             </th>
@@ -408,7 +417,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
         </thead>
         <tbody>
           <tr v-if="paginatedRegistrations.length === 0">
-            <td :colspan="visibleColumnCount" class="empty-row-cell">
+            <td :colspan="visibleColumnCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <UserCheck :size="32" class="empty-state-icon" />
                 <p class="empty-state-title">No supplier registrations found</p>
@@ -420,18 +429,22 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
           </tr>
 
           <tr
-            v-for="reg in paginatedRegistrations"
+            v-for="(reg, _rowIdx) in paginatedRegistrations"
             :key="reg.id"
             class="erp-row"
             :class="{ 'row-selected': selectedIds.includes(reg.id) }"
             @click="goToDetail(reg)"
           >
-            <td class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-                <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                   :modelValue="selectedIds.includes(reg.id)"
                   @update:modelValue="(v: boolean) => toggleSelectRow(reg.id, Boolean(v))"
                 />
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-lead" @click.stop>
+              <div class="lead-cell-wrap">
+
                 <BaseAvatar
                   :src="reg.logo_url"
                   :name="reg.legal_name"
@@ -481,14 +494,24 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
             <td v-if="isColumnVisible('status')">
               <BaseBadge
                 size="sm"
-                :color="getStatusBadgeColor(reg.supplier_registration_status_lookup_value_id)"
+                :color="getEffectiveOnboardingStatus(reg).color"
               >
-                {{ getStatusLabel(reg.supplier_registration_status_lookup_value_id) }}
+                {{ getEffectiveOnboardingStatus(reg).label }}
               </BaseBadge>
             </td>
 
             <td v-if="isColumnVisible('state')">
-              <BaseBadge size="sm" :color="reg.state === 'active' ? 'success' : 'gray'">
+              <BaseBadge
+                size="sm"
+                :color="reg.state === 'active' ? 'success' : 'gray'"
+                clickable
+                @click.stop="openStateModal({
+                  entityType: 'Supplier Registration',
+                  entityName: reg.legal_name,
+                  current: reg.state,
+                  onApply: (next) => { reg.state = next; }
+                })"
+              >
                 {{ reg.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -565,7 +588,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
   padding: 0 16px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-align: left;
@@ -594,7 +617,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 }
 
 .erp-row.row-selected {
-  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .erp-table tbody td {
@@ -624,18 +647,18 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 }
 
 .cell-primary-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-subtext {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .tertiary-plain-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -680,14 +703,14 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 
 .empty-state-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .empty-state-sub {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

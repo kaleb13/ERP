@@ -4,9 +4,13 @@ import DashboardLayout from './layouts/DashboardLayout.vue'
 import SupplierPortalLayout from './layouts/SupplierPortalLayout.vue'
 import BaseToaster from './components/BaseToaster.vue'
 import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
+import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
+import StatusTransitionModal from './components/StatusTransitionModal.vue'
+import FloatingHelpButton from './components/FloatingHelpButton.vue'
 import GuidedTourOverlay from './components/GuidedTourOverlay.vue'
 import AppLoadingOverlay from './components/AppLoadingOverlay.vue'
 import { useTheme } from './composables/useTheme'
+import { isFormRoutePath } from './composables/useUnsavedFormGuard'
 
 const route = useRoute()
 useTheme()
@@ -16,7 +20,10 @@ useTheme()
   <AppLoadingOverlay />
   <BaseToaster />
   <DeleteConfirmModal global />
+  <UnsavedChangesModal />
+  <StatusTransitionModal />
   <GuidedTourOverlay />
+  <FloatingHelpButton v-if="!route.meta.portalLayout" />
   <SupplierPortalLayout v-if="route.meta.portalLayout">
     <RouterView />
   </SupplierPortalLayout>
@@ -24,7 +31,16 @@ useTheme()
     <RouterView />
   </div>
   <DashboardLayout v-else>
-    <RouterView />
+    <RouterView v-slot="{ Component, route: viewRoute }">
+      <component
+        :is="Component"
+        v-if="isFormRoutePath(viewRoute.path)"
+        :key="viewRoute.fullPath"
+      />
+      <KeepAlive v-else :max="30">
+        <component :is="Component" :key="viewRoute.path" />
+      </KeepAlive>
+    </RouterView>
   </DashboardLayout>
 </template>
 

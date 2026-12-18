@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
@@ -58,6 +59,45 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
+
+const handleOpenReportStatusTransition = (row: ProgressReportRecord) => {
+  openStatusModal({
+    entityType: 'Progress Report',
+    entityName: `${row.title} (${row.code})`,
+    current: row.report_state,
+    currentLabel: getReportStateLabel(row.report_state),
+    currentColor: getReportStateColor(row.report_state),
+    options: progressReportStateOptions.map((opt) => ({
+      value: opt.value,
+      label: opt.label,
+      color: getReportStateColor(opt.value),
+      requiresReason: opt.value === 'rejected',
+      reasonLabel: 'Rejection Reason',
+      reasonPlaceholder: `Explain why progress report ${row.code} is rejected...`
+    })),
+    onApply: (nextStatus, reason) => {
+      row.report_state = nextStatus as ProgressReportRecord['report_state'];
+      toast.success(
+        `Progress Report ${row.code} updated to ${getReportStateLabel(row.report_state)}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
+
+const handleOpenReportStateTransition = (row: ProgressReportRecord) => {
+  openStateModal({
+    entityType: 'Progress Report',
+    entityName: `${row.title} (${row.code})`,
+    current: row.state,
+    onApply: (nextState, reason) => {
+      row.state = nextState;
+      toast.success(
+        `Progress Report ${row.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+      );
+    }
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Progress Reports' }];
 
@@ -539,15 +579,17 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
       <table class="erp-table">
         <thead>
           <tr>
-            <th v-if="isColVisible('report')" class="th-lead sortable-th" @click="toggleColumnSort('report')">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <th class="th-checkbox">
+              <FormCheckbox
                     size="sm"
                     :modelValue="allVisibleSelected"
                     @update:modelValue="toggleSelectAllVisible"
                   />
-                </span>
+            </th>
+            <th class="th-row-num">#</th>
+            <th v-if="isColVisible('report')" class="th-lead sortable-th" @click="toggleColumnSort('report')">
+              <div class="lead-cell-wrap">
+                
                 <span class="th-sort-btn">
                   <span>Report</span>
                   <ArrowUp v-if="sortKey === 'report' && sortOrder === 'asc'" :size="16" class="sort-icon" />
@@ -588,20 +630,22 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
         </thead>
         <tbody>
           <tr
-            v-for="row in paginatedReports"
+            v-for="(row, _rowIdx) in paginatedReports"
             :key="row.id"
             class="clickable-row"
             @click="openDetail(row)"
           >
-            <td v-if="isColVisible('report')" class="td-lead">
-              <div class="lead-cell-wrap">
-                <span @click.stop>
-                  <FormCheckbox
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(c) => toggleRowSelection(row.id, c)"
                   />
-                </span>
+            </td>
+            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td v-if="isColVisible('report')" class="td-lead">
+              <div class="lead-cell-wrap">
+                
                 <div class="lead-text-stack">
                   <span class="cell-primary tabular-nums">{{ row.code }}</span>
                   <span class="cell-subtext">
@@ -630,7 +674,13 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
               <span class="tabular-nums">{{ getCompiledSummary(row) }}</span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge :color="getReportStateColor(row.report_state)" size="sm">
+              <BaseBadge
+                clickable
+                :color="getReportStateColor(row.report_state)"
+                size="sm"
+                title="Click to change report status"
+                @click="handleOpenReportStatusTransition(row)"
+              >
                 {{ getReportStateLabel(row.report_state) }}
               </BaseBadge>
             </td>
@@ -646,7 +696,13 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
               </span>
             </td>
             <td v-if="isColVisible('state')">
-              <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm">
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                title="Click to change record state"
+                @click="handleOpenReportStateTransition(row)"
+              >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -667,7 +723,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
           </tr>
 
           <tr v-if="paginatedReports.length === 0">
-            <td :colspan="columns.filter((c) => c.visible).length" class="empty-table-cell">
+            <td :colspan="columns.filter((c) => c.visible).length + 2" class="empty-table-cell">
               No progress reports match the active search or filters.
             </td>
           </tr>
@@ -719,7 +775,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -758,7 +814,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -803,7 +859,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }

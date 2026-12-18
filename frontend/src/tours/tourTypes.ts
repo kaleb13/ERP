@@ -34,7 +34,7 @@ export interface TourStep {
 export interface TourDefinition {
   id: string;
   name: string;
-  /** Exact route path that auto-starts this tour on the user's first visit. */
-  autoStartRoute: string;
+  /** Exact route path or pattern that auto-starts this tour on the user's first visit. */
+  autoStartRoute: string | RegExp;
   steps: TourStep[];
 }

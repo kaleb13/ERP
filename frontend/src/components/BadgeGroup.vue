@@ -198,8 +198,8 @@ const handleClick = (e: MouseEvent) => {
 
 /* Message Text */
 .qmt-badge-group__message {
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: var(--qmt-line-height-xs, 16px);
   font-weight: 500;
   white-space: nowrap;
 }

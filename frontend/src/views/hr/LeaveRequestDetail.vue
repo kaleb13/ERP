@@ -216,10 +216,7 @@ const remarkTextareaRef = ref<HTMLTextAreaElement | null>(null);
 
 const toggleFocusMode = () => {
   isFocusMode.value = !isFocusMode.value;
-  if (isFocusMode.value) {
-    toast.info('Focus Mode Enabled', 'Approval sidebar minimized for full-width dossier review.');
-  } else {
-    toast.info('Approval Sidebar Restored', 'Dossier and approval action panel returned to standard layout.');
+  if (!isFocusMode.value) {
     nextTick(() => {
       remarkTextareaRef.value?.focus();
     });
@@ -1001,7 +998,7 @@ const handleDownloadPass = () => {
 /* ─── Two-Column Split Layout (Full-Width Fluid Master-Detail) ─── */
 .detail-split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 24px;
   align-items: start;
   width: 100%;
@@ -1022,13 +1019,15 @@ const handleDownloadPass = () => {
 
 .approval-rail {
   width: 100%;
-  max-width: 360px;
+  max-width: 324px;
   transition: max-width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .approval-rail.is-collapsed {
   max-width: 68px;
   width: 68px;
+  align-self: stretch;
+  height: 100%;
 }
 
 @media (max-width: 1100px) {
@@ -1044,6 +1043,13 @@ const handleDownloadPass = () => {
   .approval-rail.is-collapsed {
     max-width: 100%;
     width: 100%;
+    height: auto;
+    align-self: auto;
+  }
+  .rail-card-collapsed {
+    flex: none;
+    height: auto;
+    min-height: auto;
   }
 }
 
@@ -1100,7 +1106,7 @@ const handleDownloadPass = () => {
 }
 
 .hero-name {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 24px;
@@ -1113,13 +1119,13 @@ const handleDownloadPass = () => {
 }
 
 .hero-code {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
 .hero-dept {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0;
@@ -1133,7 +1139,7 @@ const handleDownloadPass = () => {
 }
 
 .meta-line {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0;
@@ -1156,7 +1162,7 @@ const handleDownloadPass = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
@@ -1169,7 +1175,7 @@ const handleDownloadPass = () => {
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1177,7 +1183,7 @@ const handleDownloadPass = () => {
 }
 
 .card-desc {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   margin: 0;
   line-height: 20px;
@@ -1201,7 +1207,7 @@ const handleDownloadPass = () => {
 }
 
 .kpi-label {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -1209,14 +1215,14 @@ const handleDownloadPass = () => {
 }
 
 .kpi-value {
-  font-size: 18px;
+  font-size: var(--qmt-font-size-lg, 16px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 28px;
 }
 
 .kpi-sub {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
@@ -1245,13 +1251,13 @@ const handleDownloadPass = () => {
 }
 
 .param-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
 }
 
 .param-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
@@ -1266,7 +1272,7 @@ const handleDownloadPass = () => {
 }
 
 .statement-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1300,14 +1306,14 @@ const handleDownloadPass = () => {
 }
 
 .handover-name {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
 }
 
 .handover-role {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 18px;
 }
@@ -1331,7 +1337,7 @@ const handleDownloadPass = () => {
   padding: 0 24px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   text-align: left;
@@ -1347,7 +1353,7 @@ const handleDownloadPass = () => {
   padding: 0 24px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-left: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
 }
 
@@ -1399,7 +1405,9 @@ const handleDownloadPass = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 800px;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
   box-sizing: border-box;
 }
 
@@ -1442,7 +1450,7 @@ const handleDownloadPass = () => {
   box-shadow: 0px 1px 2px 0px rgba(10, 13, 18, 0.05);
   font-family: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -1473,7 +1481,7 @@ const handleDownloadPass = () => {
 }
 
 .section-heading {
-  font-size: 20px;
+  font-size: var(--qmt-font-size-xl, 18px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 30px;
@@ -1481,7 +1489,7 @@ const handleDownloadPass = () => {
 }
 
 .section-desc {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 20px;
   margin: 0;
@@ -1501,7 +1509,7 @@ const handleDownloadPass = () => {
 }
 
 .form-label {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
@@ -1519,7 +1527,7 @@ const handleDownloadPass = () => {
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
   resize: vertical;
@@ -1578,13 +1586,13 @@ const handleDownloadPass = () => {
 }
 
 .seal-heading {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-success, #007a55);
 }
 
 .seal-meta-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-success, #007a55);
 }
 
@@ -1611,13 +1619,13 @@ const handleDownloadPass = () => {
 }
 
 .signatory-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1629,7 +1637,7 @@ const handleDownloadPass = () => {
 }
 
 .approval-quote-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1803,18 +1811,18 @@ const handleDownloadPass = () => {
 }
 
 .step-title {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .step-actor {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .step-time {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1826,7 +1834,7 @@ const handleDownloadPass = () => {
 }
 
 .step-quote-text {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1847,7 +1855,7 @@ const handleDownloadPass = () => {
 
 .print-setting-toggle-title {
   font-family: var(--qmt-font-family-sans);
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1870,12 +1878,12 @@ const handleDownloadPass = () => {
 }
 
 .print-meta-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .print-meta-val {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1887,7 +1895,7 @@ const handleDownloadPass = () => {
 }
 
 .print-section-title {
-  font-size: 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   margin: 0;
@@ -1910,12 +1918,12 @@ const handleDownloadPass = () => {
 }
 
 .cell-lbl {
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .cell-val {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -1924,7 +1932,7 @@ const handleDownloadPass = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 14px 18px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   line-height: 22px;
   margin: 0;
@@ -1933,7 +1941,7 @@ const handleDownloadPass = () => {
 .print-audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
@@ -2002,13 +2010,13 @@ const handleDownloadPass = () => {
 }
 
 .sig-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .sig-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

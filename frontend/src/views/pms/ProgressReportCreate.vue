@@ -5,9 +5,9 @@ import {
   FileText,
   Layers,
   MoreVertical,
-  Bookmark,
-  X
+  Bookmark
 } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -18,6 +18,7 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDr
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -104,6 +105,24 @@ interface SourceDraftRow {
 }
 
 const sourceRows = ref<SourceDraftRow[]>([createDefaultSourceRow()]);
+
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isDraft,
+  isHydrating,
+  captureState: () => ({
+    form: { ...form },
+    sourceRows: sourceRows.value
+  }),
+  restoreState: (snap) => {
+    Object.assign(form, snap.form);
+    sourceRows.value = snap.sourceRows;
+  },
+  onAfterUndo: () => {
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  }
+});
 
 function createDefaultSourceRow(): SourceDraftRow {
   return {
@@ -389,6 +408,7 @@ watch(
 
       isDraft.value = rec.report_state === 'draft';
       isSaved.value = true;
+      captureBaseline();
     } else {
       const qScorecardId = route.query.scorecardId ? String(route.query.scorecardId) : '';
       if (qScorecardId) {
@@ -657,7 +677,7 @@ function handleSave(asDraft: boolean) {
   isDraft.value = asDraft;
   isSaved.value = true;
   toast.success(asDraft ? 'Progress report saved as draft.' : 'Progress report submitted.');
-  router.push(`/pms/progress-reports/${savedId}`);
+  router.push('/pms/progress-reports');
 }
 </script>
 
@@ -686,10 +706,12 @@ function handleSave(asDraft: boolean) {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
-          <template #icon-left><X :size="14" /></template>
-          Clear Form
-        </AppButton>
+        <FormClearUndoButton
+          :is-undo="canUndo"
+          size="sm"
+          @clear="clearForm"
+          @undo="undoChanges"
+        />
 
         <AppButton variant="primary" size="sm" @click="handleSave(false)">
           {{ isEditMode ? 'Save' : 'Submit' }}
@@ -807,7 +829,7 @@ function handleSave(asDraft: boolean) {
       </section>
 
       <!-- Optional Narrative: Zero #header-right text -->
-      <BaseCollapsible title="Summary" :default-open="false" radius="md">
+      <BaseCollapsible title="Summary" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.report_text"
           placeholder=""
@@ -820,7 +842,7 @@ function handleSave(asDraft: boolean) {
         v-if="form.scorecard_id && form.period_from && form.period_to"
         title="Compiled Readings"
         :default-open="false"
-        radius="md"
+        radius="lg"
         flush
       >
         <template v-if="previewCompiledCount > 0" #header-right>
@@ -995,7 +1017,7 @@ function handleSave(asDraft: boolean) {
 .form-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1016,14 +1038,14 @@ function handleSave(asDraft: boolean) {
 }
 
 .collapsible-count {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1046,7 +1068,7 @@ function handleSave(asDraft: boolean) {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 16px);
+  font-size: var(--qmt-font-size-md, 14px);
   line-height: 24px;
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
@@ -1054,7 +1076,7 @@ function handleSave(asDraft: boolean) {
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -1070,12 +1092,12 @@ function handleSave(asDraft: boolean) {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -1088,7 +1110,7 @@ function handleSave(asDraft: boolean) {
 .erp-table th {
   height: 36px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -1104,7 +1126,7 @@ function handleSave(asDraft: boolean) {
 
 .erp-table tbody td {
   padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -1132,7 +1154,7 @@ function handleSave(asDraft: boolean) {
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, CheckCircle2, Clock,
@@ -18,6 +18,8 @@ import FormCheckbox from '../../components/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { formatDisplayDateRange } from '../../utils/dateFormat';
 
 const router = useRouter();
 
@@ -246,6 +248,27 @@ const searchQuery = ref('');
 const selectedRowIds = ref<number[]>([]);
 const activeActionMenuId = ref<number | null>(null);
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const handleOpenLeaveStatusTransition = (item: LeaveRequestRecord) => {
+  const currentLabel = item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1);
+  const currentColor = item.request_state === 'approved' ? 'success' : item.request_state === 'rejected' ? 'error' : 'warning';
+  openStatusModal({
+    entityType: 'Leave Request',
+    entityName: `${item.employee_name} (${item.code})`,
+    current: item.request_state,
+    currentLabel,
+    currentColor,
+    preset: 'leave',
+    onApply: (nextStatus, reason) => {
+      item.request_state = nextStatus as LeaveRequestRecord['request_state'];
+      item.is_pending_my_decision = nextStatus === 'pending';
+      toast.success(
+        `${item.employee_name}'s leave request updated to ${nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}${reason ? ` (${reason})` : ''}`
+      );
+    }
+  });
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -424,11 +447,18 @@ const goToDetail = (id: number) => {
 };
 
 const formatDateRange = (start: string, end: string) => {
-  const dStart = new Date(start);
-  const dEnd = new Date(end);
-  const opt: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-  return `${dStart.toLocaleDateString('en-US', opt)} - ${dEnd.toLocaleDateString('en-US', opt)}`;
+  return formatDisplayDateRange(start, end);
 };
+
+const currentPage = ref(1);
+const perPage = ref(10);
+watch(() => filteredRequests.value.length, () => {
+  currentPage.value = 1;
+});
+const paginatedRequests = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredRequests.value.slice(start, start + perPage.value);
+});
 </script>
 
 <template>
@@ -447,9 +477,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Awaiting your authorization"
         :icon="Clock"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'pending_decision' }"
-        @click="activeTab = activeTab === 'pending_decision' ? 'all' : 'pending_decision'"
       />
 
       <!-- Card 2: ALL PENDING QUEUE -->
@@ -459,9 +486,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Departmental review pipeline"
         :icon="FileText"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'all_pending' }"
-        @click="activeTab = activeTab === 'all_pending' ? 'all' : 'all_pending'"
       />
 
       <!-- Card 3: APPROVED THIS MONTH -->
@@ -471,9 +495,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Successfully endorsed"
         :icon="CheckCircle2"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'approved' }"
-        @click="activeTab = activeTab === 'approved' ? 'all' : 'approved'"
       />
 
       <!-- Card 4: CURRENTLY ON LEAVE -->
@@ -483,9 +504,6 @@ const formatDateRange = (start: string, end: string) => {
         subtext="Active out-of-office coverage"
         :icon="Users"
         :show-menu="false"
-        class="metric-interactive"
-        :class="{ 'metric-active': activeTab === 'on_leave' }"
-        @click="activeTab = activeTab === 'on_leave' ? 'all' : 'on_leave'"
       />
     </div>
 
@@ -494,10 +512,14 @@ const formatDateRange = (start: string, end: string) => {
       title="Leave Requests"
       subtitle="Submit and track personal leave applications, schedule half-day leaves, handover coverage, and monitor approval progression."
       v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search leave request..."
       :columns="tableColumns"
-      :totalEntries="filteredRequests.length"
       :show-view-action="false"
       @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredRequests.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
     >
       <!-- Primary Action in Top Right Slot (+ Create Leave Request matching screenshot) -->
       <template #actions>
@@ -513,13 +535,14 @@ const formatDateRange = (start: string, end: string) => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="isAllSelected"
-                  @change="handleToggleSelectAll(($event.target as HTMLInputElement).checked)"
+                <FormCheckbox
+                  :model-value="isAllSelected"
+                  :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
+                  @update:model-value="handleToggleSelectAll(Boolean($event))"
+                  aria-label="Select all leave requests"
                 />
               </th>
+              <th class="th-row-num">#</th>
               <th v-if="isColVisible('name')">Name</th>
               <th v-if="isColVisible('leave_type')">Leave Type</th>
               <th v-if="isColVisible('duration')">Duration</th>
@@ -531,20 +554,20 @@ const formatDateRange = (start: string, end: string) => {
           </thead>
           <tbody>
             <tr
-              v-for="item in filteredRequests"
+              v-for="(item, _rowIdx) in paginatedRequests"
               :key="item.id"
               class="table-row-hover"
               @click="goToDetail(item.id)"
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="selectedRowIds.includes(item.id)"
-                  @change="handleToggleRow(item.id)"
+                <FormCheckbox
+                  :model-value="selectedRowIds.includes(item.id)"
+                  @update:model-value="handleToggleRow(item.id)"
+                  aria-label="Select leave request row"
                 />
               </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
               <!-- Name Column: Avatar + Full Name in bold + Code underneath (Exact Match to Screenshot) -->
               <td v-if="isColVisible('name')" class="td-name-cell">
@@ -580,8 +603,11 @@ const formatDateRange = (start: string, end: string) => {
               <!-- Status Badge (BaseBadge: Approved: success, Rejected: error, Pending: warning) -->
               <td v-if="isColVisible('status')">
                 <BaseBadge
+                  clickable
                   :color="item.request_state === 'approved' ? 'success' : item.request_state === 'rejected' ? 'error' : 'warning'"
                   size="sm"
+                  title="Click to change leave status"
+                  @click="handleOpenLeaveStatusTransition(item)"
                 >
                   {{ item.request_state.charAt(0).toUpperCase() + item.request_state.slice(1) }}
                 </BaseBadge>
@@ -624,7 +650,7 @@ const formatDateRange = (start: string, end: string) => {
 
             <!-- Empty State -->
             <tr v-if="filteredRequests.length === 0">
-              <td colspan="8" class="empty-state-cell">
+              <td colspan="9" class="empty-state-cell">
                 <span class="empty-text">No leave requests found in this view.</span>
               </td>
             </tr>
@@ -633,11 +659,18 @@ const formatDateRange = (start: string, end: string) => {
       </template>
     </AppDataTable>
 
-    <!-- Floating Batch Bar (Rule 11) -->
+    <!-- Floating Batch Bar -->
     <TableFloatingBar
-      v-if="selectedRowIds.length > 0"
+      :show="selectedRowIds.length > 0"
       :count="selectedRowIds.length"
+      :show-change-status="false"
+      :show-activate="false"
+      :show-duplicate="false"
+      :show-edit="false"
+      :show-export="false"
+      :show-more="false"
       @delete="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     />
 
     <!-- ─── Quick Create Modal (Rule 4: <=5 required fields) ─── -->
@@ -709,7 +742,7 @@ const formatDateRange = (start: string, end: string) => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
+  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -738,21 +771,6 @@ const formatDateRange = (start: string, end: string) => {
   }
 }
 
-.metric-interactive {
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
-}
-
-.metric-interactive:hover {
-  transform: translateY(-2px);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-}
-
-.metric-active {
-  border-color: var(--alias-color-background-brand-blue, #0b529c) !important;
-  box-shadow: 0 4px 14px rgba(11, 82, 156, 0.12) !important;
-}
-
 /* Sub-views Tabs */
 .tabs-subview-wrapper {
   margin-top: 4px;
@@ -765,7 +783,7 @@ const formatDateRange = (start: string, end: string) => {
   gap: 6px;
   background-color: var(--alias-color-background-brand-blue, #0b529c);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   padding: 0 16px;
   height: 36px;
@@ -788,7 +806,7 @@ const formatDateRange = (start: string, end: string) => {
 .erp-table th {
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: 12px;
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   height: 34px;
   padding: 8px 16px;
@@ -799,7 +817,7 @@ const formatDateRange = (start: string, end: string) => {
 .erp-table td {
   height: 38px;
   padding: 8px 16px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
@@ -854,13 +872,13 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .table-name-primary {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .table-code-subtext {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -920,7 +938,7 @@ const formatDateRange = (start: string, end: string) => {
   padding: 7px 10px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   border-radius: 5px;
@@ -945,7 +963,7 @@ const formatDateRange = (start: string, end: string) => {
 }
 
 .empty-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

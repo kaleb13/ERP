@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, FileText, ClipboardList, Copy } from 'lucide-vue-next';
+import { FileText, ClipboardList, Copy } from 'lucide-vue-next';
+import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -11,6 +12,7 @@ import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -62,7 +64,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// ─── Select Options ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const categoryScopeOptions = computed(() => [
   { value: '', label: 'All Categories' },
   ...getProcurementCategoryOptionsForGrn()
@@ -78,7 +80,7 @@ const checkModeOptions = [
   { value: 'measured', label: 'Numeric Measurement' }
 ];
 
-// ─── Form State (1:1 procurement-v4.sql InspectionChecklist; zero phantom booleans) ───
+// â”€â”€â”€ Form State (1:1 procurement-v4.sql InspectionChecklist; zero phantom booleans) â”€â”€â”€
 const createDefaultForm = () => {
   if (existingChecklist.value) {
     return {
@@ -212,6 +214,24 @@ const effectiveToError = computed(() => {
   return '';
 });
 
+const { canUndo, captureBaseline, undoChanges } = useEditUndo({
+  isEditMode,
+  isSaved,
+  isHydrating,
+  captureState: () => ({
+    form: form.value,
+    itemsList: itemsList.value
+  }),
+  restoreState: (snap) => {
+    form.value = snap.form;
+    itemsList.value = snap.itemsList;
+  },
+  onAfterUndo: () => {
+    fieldErrors.value = {};
+  }
+});
+captureBaseline();
+
 watch(
   () => route.params.id,
   () => {
@@ -220,6 +240,7 @@ watch(
     itemsList.value = createDefaultItems();
     fieldErrors.value = {};
     isSaved.value = Boolean(existingChecklist.value);
+    captureBaseline();
     isDescriptionOpen.value = false;
     isHydrating.value = false;
   }
@@ -293,7 +314,7 @@ watch(
   { deep: true }
 );
 
-// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
+// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type TabId = 'template' | 'items';
 const activeTab = ref<TabId>('template');
 
@@ -446,7 +467,7 @@ const validateForm = (): boolean => {
         Number(item.maximum_value) < Number(item.minimum_value)
       ) {
         activeTab.value = 'items';
-        toast.error(`Item ${code}: Maximum Passing Value must be ≥ Minimum Passing Value.`);
+        toast.error(`Item ${code}: Maximum Passing Value must be â‰¥ Minimum Passing Value.`);
         return false;
       }
     }
@@ -579,10 +600,12 @@ const handleSave = () => {
           Clone as New Version
         </AppButton>
         <template v-else>
-          <AppButton v-if="!isEditMode" variant="secondary-gray" size="md" @click="clearForm">
-            <template #icon-left><X :size="15" /></template>
-            Clear Form
-          </AppButton>
+          <FormClearUndoButton
+            :is-undo="canUndo"
+            size="md"
+            @clear="clearForm"
+            @undo="undoChanges"
+          />
           <AppButton variant="primary" size="md" @click="handleSave">Save</AppButton>
         </template>
       </div>
@@ -679,7 +702,7 @@ const handleSave = () => {
         v-model="isDescriptionOpen"
         title="Template Description"
         :default-open="false"
-        radius="md"
+        radius="lg"
       >
         <FormRichText
           v-model="form.description"
@@ -823,7 +846,7 @@ const handleSave = () => {
 .form-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
+  border-radius: var(--alias-radius-2xl, 16px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -867,13 +890,13 @@ const handleSave = () => {
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -886,14 +909,14 @@ const handleSave = () => {
 
 .dynamic-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .dynamic-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
