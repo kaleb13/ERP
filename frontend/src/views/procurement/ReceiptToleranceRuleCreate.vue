@@ -266,7 +266,7 @@ const handleSave = () => {
 
 <template>
   <div class="tolerance-create-page">
-    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) â•â•â• -->
+    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -288,7 +288,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• MASTER CONFIGURATION CARD (Divider Lines Only â€” Zero Section Titles/Descriptions) â•â•â• -->
+    <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles/Descriptions) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Group 1: Owning Entity & Validity Window -->
       <div class="form-grid-3">
@@ -379,7 +379,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: OPTIONAL SCOPE OVERRIDES (Nullable FKs) â•â•â• -->
+    <!-- ═══ DEDICATED COLLAPSIBLE CARD: OPTIONAL SCOPE OVERRIDES (Nullable FKs) ═══ -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"

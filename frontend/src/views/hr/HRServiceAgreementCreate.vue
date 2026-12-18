@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   Building2, Briefcase, FileText,
   DollarSign, MoreVertical, CheckCircle2
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

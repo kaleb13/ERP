@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   MoreVertical, X, Calendar, User,
   Info, ChevronDown, ChevronUp, Save
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';

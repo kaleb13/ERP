@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
@@ -11,7 +12,7 @@ import {
   Mail, ShieldCheck, FileText, CheckCircle2,
   Info, Landmark, Shield, Clock,
   AlertTriangle, LayoutDashboard, CalendarDays, Clock4, TrendingUp
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import MetricCard from '../../components/MetricCard.vue';
@@ -1477,30 +1478,26 @@ onUnmounted(() => {
               </td>
 
               <td class="col-actions" @click.stop>
-                <div class="action-cell-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click="toggleActionMenu($event, item.id)"
-                    aria-label="Row Actions"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-                  <div v-if="openMenuId === item.id" class="action-dropdown-menu">
-                    <button class="action-menu-item" @click="selectEmployeeForDetail(item.employee_id); closeActionMenu()">
-                      <Eye :size="13.5" />
-                      <span>View Profile</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Profile', icon: Eye, onClick: () => { selectEmployeeForDetail(item.employee_id); closeActionMenu(); } },
+                    { key: 'act-1', label: 'Edit Master', icon: Edit2, onClick: () => { router.push({ path: '/hr/employees/create', query: { editId: item.id } }); closeActionMenu(); } },
+                    { key: 'act-2', label: 'Copy Employee ID', icon: Copy, onClick: () => { copyText(item.employee_number); closeActionMenu(); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button class="action-menu-item" @click="router.push({ path: '/hr/employees/create', query: { editId: item.id } }); closeActionMenu()">
-                      <Edit2 :size="13.5" />
-                      <span>Edit Master</span>
-                    </button>
-                    <button class="action-menu-item" @click="copyText(item.employee_number); closeActionMenu()">
-                      <Copy :size="13.5" />
-                      <span>Copy Employee ID</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 

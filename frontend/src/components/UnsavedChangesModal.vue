@@ -148,7 +148,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: 10050;
-  background-color: rgba(15, 23, 42, 0.42);
+  background-color: rgba(10, 13, 18, 0.42);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;

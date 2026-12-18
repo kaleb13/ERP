@@ -1,6 +1,6 @@
 <!--
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
+  ══════════════════════════════════════════════════════════════════════════════
+  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
   1. DESCRIPTION INVARIANT: NEVER place descriptions/notes as a textarea in the master card.
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
@@ -9,7 +9,7 @@
      Save button has ZERO icons.
   4. ZERO SECTION TITLES inside the master form card.
   5. SELECTORS: All placeholder text strictly follows "Select [core noun]".
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
@@ -329,7 +329,7 @@ const handleSave = () => {
 
 <template>
   <div class="mandate-create-page">
-    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) â•â•â• -->
+    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Zero-Icon Save) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -350,7 +350,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• MASTER CONFIGURATION CARD (Zero Section Titles) â•â•â• -->
+    <!-- ═══ MASTER CONFIGURATION CARD (Zero Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Owning Entity, Core Committee, Procurement Purpose -->
       <div class="form-grid-3">
@@ -448,7 +448,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: MANDATE GUIDELINES â•â•â• -->
+    <!-- ═══ DEDICATED COLLAPSIBLE CARD: MANDATE GUIDELINES ═══ -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"

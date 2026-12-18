@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical,
   Trash2, Copy, Check, CheckCircle2,
   X, Award, Briefcase
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -524,57 +525,27 @@ const paginatedLevels = computed(() => {
 
               <!-- Actions 3-Dots Dropdown -->
               <td v-if="isColumnVisible('actions')" class="col-actions">
-                <div class="action-menu-container">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click.stop="toggleActionMenu(item.id)" 
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="14" />
-                  </button>
-
-                  <!-- Floating Action Dropdown Menu -->
-                  <div 
-                    v-if="activeActionMenuId === item.id" 
-                    class="action-dropdown-popup" 
-                    @click.stop
-                  >
-                    <button 
-                      type="button" 
-                      class="dropdown-item" 
-                      @click="router.push('/hr/job-positions')"
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Attached Positions', icon: Briefcase, onClick: () => { router.push('/hr/job-positions'); } },
+                    { key: 'act-1', label: 'Duplicate Level', icon: Copy, onClick: () => { handleDuplicate(item); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Mark Inactive' : 'Activate Level', icon: Check, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-3', label: 'Delete Level', icon: Trash2, destructive: true, onClick: () => { handleDelete(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Briefcase :size="13" />
-                      <span>View Attached Positions</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button 
-                      type="button" 
-                      class="dropdown-item" 
-                      @click="handleDuplicate(item)"
-                    >
-                      <Copy :size="13" />
-                      <span>Duplicate Level</span>
-                    </button>
-                    <button 
-                      type="button" 
-                      class="dropdown-item" 
-                      @click="handleToggleState(item)"
-                    >
-                      <Check :size="13" />
-                      <span>{{ item.state === 'active' ? 'Mark Inactive' : 'Activate Level' }}</span>
-                    </button>
-                    <div class="dropdown-divider"></div>
-                    <button 
-                      type="button" 
-                      class="dropdown-item dropdown-item-danger" 
-                      @click="handleDelete(item.id)"
-                    >
-                      <Trash2 :size="13" />
-                      <span>Delete Level</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>
@@ -586,7 +557,9 @@ const paginatedLevels = computed(() => {
     <TableFloatingBar 
       v-if="selectedRowIds.length > 0" 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- ═══ QUICK CREATE MODAL (<= 5 Required Fields Flow: Rule 4) ═══ -->

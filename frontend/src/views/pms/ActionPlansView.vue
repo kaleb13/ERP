@@ -54,7 +54,7 @@ const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
   const reasonRequired = new Set(['delayed', 'dropped', 'carried_over']);
   openStatusModal({
     entityType: 'Action Plan Activity',
-    entityName: `${row.name} (${row.code})`,
+    entityName: row.name,
     current: row.activity_state,
     currentLabel: getActivityStateLabel(row.activity_state),
     currentColor: getActivityStateColor(row.activity_state),
@@ -64,12 +64,12 @@ const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
       color: getActivityStateColor(opt.value),
       requiresReason: reasonRequired.has(opt.value),
       reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Explain why activity ${row.code} is marked ${opt.label}...`
+      reasonPlaceholder: `Explain why activity "${row.name}" is marked ${opt.label}...`
     })),
     onApply: (nextStatus, reason) => {
       row.activity_state = nextStatus as ScorecardActivityRecord['activity_state'];
       toast.success(
-        `Activity ${row.code} status updated to ${getActivityStateLabel(row.activity_state)}${reason ? ` (${reason})` : ''}.`
+        `Activity "${row.name}" status updated to ${getActivityStateLabel(row.activity_state)}${reason ? ` (${reason})` : ''}.`
       );
     }
   });
@@ -78,7 +78,7 @@ const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
 const handleOpenActivityStateTransition = (row: ScorecardActivityRecord) => {
   openStateModal({
     entityType: 'Action Plan Activity',
-    entityName: `${row.name} (${row.code})`,
+    entityName: row.name,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;

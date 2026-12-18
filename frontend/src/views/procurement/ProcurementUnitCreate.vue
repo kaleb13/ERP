@@ -1,6 +1,6 @@
 <!--
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
+  ══════════════════════════════════════════════════════════════════════════════
+  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
   1. SCHEMA RELATIONAL INTEGRITY: ProcurementUnit is an aggregate root with 1:N
      ProcurementUnitMember lines. Both are unified here via <BaseTabs />:
      - Tab 1: Master Parameters (ProcurementUnit)
@@ -9,7 +9,7 @@
      provide 24px padding (padding: 24px).
   3. CONTROLS: All boolean flags must use <FormCheckbox /> with Title + Description.
   4. TOP BAR: Breadcrumb sits directly on canvas; Save button has ZERO icons.
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
@@ -63,7 +63,7 @@ const fieldErrors = ref<{
   status?: string;
 }>({});
 
-// â”€â”€â”€ Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) â”€â”€â”€
+// ─── Tab Navigation (AGENTS.md & creation-ux.instructions.md Standard) ───
 type TabId = 'details' | 'members';
 const activeTab = ref<TabId>('details');
 
@@ -95,7 +95,7 @@ const newMemberFactory = () => {
   };
 };
 
-// â”€â”€â”€ Unit Members Sub-Table List (ProcurementUnitMember [LINE]) â”€â”€â”€
+// ─── Unit Members Sub-Table List (ProcurementUnitMember [LINE]) ───
 // Rule: Dynamic tables must never start with an empty state; initialize with at least 1 default row
 const membersList = ref<Array<{
   id: number;
@@ -106,8 +106,8 @@ const membersList = ref<Array<{
   valid_to: string;
 }>>([newMemberFactory()]);
 
-// â”€â”€â”€ Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns â”€â”€â”€
-// Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (â†—)
+// ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
+// Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (↗)
 const memberTableColumns: DynamicTableColumn[] = [
   {
     key: 'member_employee_id',
@@ -137,7 +137,7 @@ const memberTableColumns: DynamicTableColumn[] = [
   }
 ];
 
-// â”€â”€â”€ Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) â”€â”€â”€
+// ─── Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) ───
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Procurement Units', to: '/procurement/units' },
   { label: editingId.value ? 'Edit Procurement Unit' : 'Create Procurement Unit' }
@@ -416,7 +416,7 @@ const handleSave = () => {
 <template>
   <div class="unit-create-page">
     
-    <!-- â•â•â• TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) â•â•â• -->
+    <!-- ═══ TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -438,7 +438,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) â•â•â• -->
+    <!-- ═══ TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) ═══ -->
     <div class="tabs-header-wrap">
       <BaseTabs
         v-model="activeTab"
@@ -446,9 +446,9 @@ const handleSave = () => {
       />
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: MASTER UNIT DETAILS                                     -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'details'" class="tab-pane">
       <div class="clean-card form-card-body">
         
@@ -529,9 +529,9 @@ const handleSave = () => {
 
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 2: UNIT MEMBERS & ROLES SUB-TABLE (ProcurementUnitMember)  -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'members'" class="tab-pane">
       <div class="clean-card subtable-card">
         <div class="subtable-card-header">
@@ -621,7 +621,7 @@ const handleSave = () => {
   box-sizing: border-box;
 }
 
-/* â”€â”€â”€ Top Bar â”€â”€â”€ */
+/* ─── Top Bar ─── */
 .create-top-bar {
   display: flex;
   justify-content: space-between;
@@ -637,7 +637,7 @@ const handleSave = () => {
   gap: 12px;
 }
 
-/* â”€â”€â”€ Tabs Header â”€â”€â”€ */
+/* ─── Tabs Header ─── */
 .tabs-header-wrap {
   display: flex;
   align-items: center;
@@ -650,7 +650,7 @@ const handleSave = () => {
   width: 100%;
 }
 
-/* â”€â”€â”€ Master Form Card â”€â”€â”€ */
+/* ─── Master Form Card ─── */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -686,7 +686,7 @@ const handleSave = () => {
   padding-top: 4px;
 }
 
-/* â”€â”€â”€ Sub-Table Section Card â”€â”€â”€ */
+/* ─── Sub-Table Section Card ─── */
 .subtable-card {
   padding: 24px;
   display: flex;
@@ -719,7 +719,7 @@ const handleSave = () => {
   width: 100%;
 }
 
-/* â”€â”€â”€ Expand Row Modal Inside DynamicSubTable â”€â”€â”€ */
+/* ─── Expand Row Modal Inside DynamicSubTable ─── */
 .expand-modal-form {
   display: flex;
   flex-direction: column;

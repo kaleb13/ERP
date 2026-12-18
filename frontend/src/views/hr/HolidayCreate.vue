@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Save, X, Info } from 'lucide-vue-next';;
+import { Save, X, Info } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -14,20 +14,20 @@ import AppButton from '../../components/AppButton.vue';
 const router = useRouter();
 const route = useRoute();
 
-// â”€â”€â”€ Breadcrumbs â”€â”€â”€
+// ─── Breadcrumbs ───
 const breadcrumbItems = [
   { label: 'Holidays', to: '/hr/holidays' },
   { label: 'Create Holiday' }
 ];
 
-// â”€â”€â”€ Tabs â”€â”€â”€
+// ─── Tabs ───
 const activeTab = ref('details');
 const formTabs = [
   { id: 'details', label: 'Holiday Details' },
   { id: 'scope', label: 'Jurisdiction & Overtime Rules' }
 ];
 
-// â”€â”€â”€ Form State â”€â”€â”€
+// ─── Form State ───
 const form = ref({
   code: '',
   name_en: '',

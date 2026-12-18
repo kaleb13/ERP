@@ -168,7 +168,7 @@ const initialLines = (): QuotedLineDraft[] => {
 const lineRows = ref<QuotedLineDraft[]>(initialLines());
 
 const rfqOptions = computed(() =>
-  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} â€” ${r.title}` }))
+  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} — ${r.title}` }))
 );
 
 const selectedRfqNum = computed(() => (form.value.rfq_id ? Number(form.value.rfq_id) : 0));
@@ -208,8 +208,8 @@ const rfqSupplierOptions = computed(() => {
 const supplierSelectHint = computed(() => {
   if (!selectedRfq.value) return undefined;
   return isPublicRfq.value
-    ? 'Public RFQ â€” choose an invited bidder or any registered walk-in supplier.'
-    : 'Invited RFQ â€” restricted to invited suppliers on this RFQ.';
+    ? 'Public RFQ — choose an invited bidder or any registered walk-in supplier.'
+    : 'Invited RFQ — restricted to invited suppliers on this RFQ.';
 });
 
 const bidSubmissionOptions = computed(() => {
@@ -224,7 +224,7 @@ const bidSubmissionOptions = computed(() => {
     { value: '', label: isSealedTender.value ? 'Select Opened Envelope' : 'None (Direct Quote)' },
     ...subs.map((b) => ({
       value: String(b.id),
-      label: `${b.submission_number} (${b.envelope_type_lookup_value_id} Â· ${b.bid_submission_status_lookup_value_id})`,
+      label: `${b.submission_number} (${b.envelope_type_lookup_value_id} · ${b.bid_submission_status_lookup_value_id})`,
       disabled: isSealedTender.value && b.bid_submission_status_lookup_value_id === 'received'
     }))
   ];
@@ -248,7 +248,7 @@ const rfqLineOptions = computed(() => {
   if (!selectedRfqNum.value) return [];
   return selectedRfqLines.value.map((l) => ({
     value: String(l.id),
-    label: `Line #${l.line_number} â€” ${l.description} (${l.quantity} ${l.measurement_id || ''}${l.allows_partial_quantity ? ', partial qty ok' : ''})`
+    label: `Line #${l.line_number} — ${l.description} (${l.quantity} ${l.measurement_id || ''}${l.allows_partial_quantity ? ', partial qty ok' : ''})`
   }));
 });
 
@@ -304,10 +304,10 @@ const rfqRulesSummary = computed(() => {
       : 'Full line quantities locked',
     allowsAlternativeOffer.value ? 'Alternative offers allowed' : 'No alternative offers'
   ];
-  return parts.join(' Â· ');
+  return parts.join(' · ');
 });
 
-// Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id â€” zero duplication)
+// Synced Required Bidder Documents (RfqSupplierDocument bound to rfq_supplier_id — zero duplication)
 const docDraftMap = ref<Record<number, { attachment: string; reviewStatus: string }>>({});
 
 const hydrateDocDrafts = () => {
@@ -1030,8 +1030,8 @@ const handleSave = () => {
         v-if="selectedRfq"
         type="subtle"
         status="info"
-        :title="`RFQ Line Rules Â· ${selectedRfq.rfq_number}`"
-        :description="`${rfqRulesSummary}${!canAddQuotedRow ? ' â€” all requested lines are seeded; Add Row is hidden because alternative offers are disabled.' : ''}`"
+        :title="`RFQ Line Rules · ${selectedRfq.rfq_number}`"
+        :description="`${rfqRulesSummary}${!canAddQuotedRow ? ' — all requested lines are seeded; Add Row is hidden because alternative offers are disabled.' : ''}`"
       />
       <DynamicSubTable
         v-model="lineRows"

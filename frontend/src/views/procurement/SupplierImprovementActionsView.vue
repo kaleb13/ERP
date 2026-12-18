@@ -43,7 +43,7 @@ const handleOpenActionStatusTransition = (row: SupplierImprovementActionRecord) 
   const reasonRequired = new Set(['escalated', 'cancelled']);
   openStatusModal({
     entityType: 'Improvement Action',
-    entityName: row.action_title,
+    entityName: row.title,
     current: row.improvement_action_status_lookup_value_id,
     currentLabel: getImprovementStatusLabel(row.improvement_action_status_lookup_value_id),
     currentColor: getImprovementStatusColor(row.improvement_action_status_lookup_value_id),
@@ -67,7 +67,7 @@ const handleOpenActionStatusTransition = (row: SupplierImprovementActionRecord) 
 const handleOpenActionStateTransition = (row: SupplierImprovementActionRecord) => {
   openStateModal({
     entityType: 'Improvement Action',
-    entityName: row.action_title,
+    entityName: row.title,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;

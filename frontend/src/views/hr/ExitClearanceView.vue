@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, Check, X, AlertTriangle,
   Filter, Eye, CheckCircle2
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -538,54 +539,27 @@ const paginatedItems = computed(() => {
 
               <!-- Standardized 3-Dots Action Dropdown Menu (AGENTS.md Rule 8) -->
               <td class="td-actions" @click.stop>
-                <div class="action-dropdown-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots"
-                    title="Actions"
-                    @click="toggleActionMenu(item.id)"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                    <button 
-                      v-if="item.clearance_state !== 'cleared'"
-                      type="button" 
-                      class="popup-item item-approve" 
-                      @click="activeActionMenuId = null; handleQuickClear(item)"
+                <BaseDropdownMenu
+                  :items="[
+                    ...((item.clearance_state !== 'cleared') ? [{ key: 'act-0', label: 'Sign-off & Clear', icon: Check, onClick: () => { activeActionMenuId = null; handleQuickClear(item); } }] : []),
+                    ...((item.clearance_state !== 'flagged') ? [{ key: 'act-1', label: 'Flag for Deduction', icon: AlertTriangle, destructive: true, onClick: () => { activeActionMenuId = null; openFlagModal(item); } }] : []),
+                    ...((item.clearance_state !== 'waived' && item.clearance_state !== 'cleared') ? [{ key: 'act-2', label: 'Waive Item', onClick: () => { activeActionMenuId = null; handleQuickWaive(item); } }] : []),
+                    { key: 'act-3', label: 'View', icon: Eye, onClick: () => { activeActionMenuId = null; router.push(`/hr/separations/${item.employee_separation_id}`); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Check :size="13" />
-                      <span>Sign-off & Clear</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button 
-                      v-if="item.clearance_state !== 'flagged'"
-                      type="button" 
-                      class="popup-item item-danger" 
-                      @click="activeActionMenuId = null; openFlagModal(item)"
-                    >
-                      <AlertTriangle :size="13" />
-                      <span>Flag for Deduction</span>
-                    </button>
-                    <button 
-                      v-if="item.clearance_state !== 'waived' && item.clearance_state !== 'cleared'"
-                      type="button" 
-                      class="popup-item" 
-                      @click="activeActionMenuId = null; handleQuickWaive(item)"
-                    >
-                      <X :size="13" />
-                      <span>Waive Item</span>
-                    </button>
-                    <button 
-                      type="button" 
-                      class="popup-item" 
-                      @click="activeActionMenuId = null; router.push(`/hr/separations/${item.employee_separation_id}`)"
-                    >
-                      <Eye :size="13" />
-                      <span>View</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>

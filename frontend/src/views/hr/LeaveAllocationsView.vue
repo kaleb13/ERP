@@ -5,10 +5,11 @@ import {
   Plus, Search, CheckCircle2, Clock,
   Check, Award, Repeat, TrendingUp,
   MoreVertical, Eye
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
@@ -445,40 +446,20 @@ const paginatedAllocations = computed(() => {
 
               <!-- Actions (⋮ 3-dots button) -->
               <td class="td-actions" @click.stop>
-                <div class="action-menu-wrapper">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    title="Actions"
-                    @click="activeActionMenuId = activeActionMenuId === item.id ? null : item.id"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <Transition name="dropdown-fade">
-                    <div v-if="activeActionMenuId === item.id" class="action-dropdown-popup">
-                      <button 
-                        type="button" 
-                        class="action-item" 
-                        @click="router.push(`/hr/leave-allocations/${item.id}`); activeActionMenuId = null"
-                      >
-                        <Eye :size="13" />
-                        <span>View</span>
-                      </button>
-
-                      <template v-if="item.allocation_state === 'draft' || item.allocation_state === 'submitted'">
-                        <button 
-                          type="button" 
-                          class="action-item text-green" 
-                          @click="item.allocation_state = 'approved'; activeActionMenuId = null; showToast('Allocation approved.');"
-                        >
-                          <Check :size="13" />
-                          <span>Approve</span>
-                        </button>
-                      </template>
-                    </div>
-                  </Transition>
-                </div>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'view', label: 'View', icon: Eye, onClick: () => router.push(`/hr/leave-allocations/${item.id}`) },
+                    ...((item.allocation_state === 'draft' || item.allocation_state === 'submitted') ? [{ key: 'approve', label: 'Approve', icon: Check, onClick: () => { item.allocation_state = 'approved'; showToast('Allocation approved.'); } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="168px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button type="button" class="btn-action-dots" aria-label="Actions" @click.stop="toggle">
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 

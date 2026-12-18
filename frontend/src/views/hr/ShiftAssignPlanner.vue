@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   ChevronLeft, ChevronRight, Wand2, CheckCircle2,
   Save, X, RotateCcw
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';

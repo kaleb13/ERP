@@ -64,7 +64,7 @@ const { openStatusModal, openStateModal } = useStatusTransitionModal();
 const handleOpenReportStatusTransition = (row: ProgressReportRecord) => {
   openStatusModal({
     entityType: 'Progress Report',
-    entityName: `${row.title} (${row.code})`,
+    entityName: row.code,
     current: row.report_state,
     currentLabel: getReportStateLabel(row.report_state),
     currentColor: getReportStateColor(row.report_state),
@@ -88,7 +88,7 @@ const handleOpenReportStatusTransition = (row: ProgressReportRecord) => {
 const handleOpenReportStateTransition = (row: ProgressReportRecord) => {
   openStateModal({
     entityType: 'Progress Report',
-    entityName: `${row.title} (${row.code})`,
+    entityName: row.code,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;

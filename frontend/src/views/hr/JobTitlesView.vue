@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
@@ -7,7 +8,7 @@ import {
   MoreVertical, Trash2, Check, CheckCircle2,
   Briefcase, UserCheck, DollarSign, Calculator,
   Truck, Building2, ShieldCheck, Award
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -530,40 +531,26 @@ const paginatedJobTitles = computed(() => {
 
               <!-- Action 3-dots -->
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-dropdown-container">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click="toggleActionMenu(item.id, $event)"
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                    <button type="button" class="menu-item" @click="router.push(`/hr/job-positions?title=${item.name}`)">
-                      <Briefcase :size="14" />
-                      <span>Positions</span>
-                    </button>
-                    <button 
-                      type="button" 
-                      class="menu-item"
-                      @click="item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();"
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'Positions', icon: Briefcase, onClick: () => { router.push(`/hr/job-positions?title=${item.name}`); } },
+                    { key: 'act-1', label: item.state === 'active' ? 'Deactivate Title' : 'Activate Title', icon: Check, onClick: () => { item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();; } },
+                    { key: 'act-2', label: 'Delete', icon: Trash2, onClick: () => { jobTitles = jobTitles.filter(t => t.id !== item.id); showToast(`Deleted title ${item.code}`); closeActionMenu();; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Check :size="14" />
-                      <span>{{ item.state === 'active' ? 'Deactivate Title' : 'Activate Title' }}</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <div class="menu-divider"></div>
-                    <button 
-                      type="button" 
-                      class="menu-item text-rose-600 hover:bg-rose-50"
-                      @click="jobTitles = jobTitles.filter(t => t.id !== item.id); showToast(`Deleted title ${item.code}`); closeActionMenu();"
-                    >
-                      <Trash2 :size="14" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 
@@ -583,7 +570,9 @@ const paginatedJobTitles = computed(() => {
     <!-- FLOATING BATCH ACTIONS BAR -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- QUICK CREATE MODAL (Standard: <= 5 Required Fields, No Subtitle, No Bottom Divider Line) -->

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Clock, Plus, Filter, MoreVertical,
   Edit2, Trash2, Copy, CheckCircle2,
   Moon, LayoutGrid, List
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -501,31 +502,26 @@ const paginatedShifts = computed(() => {
 
                 <!-- Actions Menu -->
                 <td class="td-actions">
-                  <div class="action-menu-relative">
-                    <button 
-                      type="button" 
-                      class="btn-action-dots" 
-                      @click="toggleActionMenu(shift.id)"
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { activeActionMenuId = null; } },
+                    { key: 'act-1', label: 'Duplicate', icon: Copy, onClick: () => { activeActionMenuId = null; } },
+                    { key: 'act-2', label: 'Delete', icon: Trash2, onClick: () => { activeActionMenuId = null; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
                       aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-                    <div v-if="activeActionMenuId === shift.id" class="action-dropdown">
-                      <button type="button" class="action-item" @click="activeActionMenuId = null">
-                        <Edit2 :size="14" />
-                        <span>Edit</span>
-                      </button>
-                      <button type="button" class="action-item" @click="activeActionMenuId = null">
-                        <Copy :size="14" />
-                        <span>Duplicate</span>
-                      </button>
-                      <div class="action-divider"></div>
-                      <button type="button" class="action-item text-red-600" @click="activeActionMenuId = null">
-                        <Trash2 :size="14" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>
@@ -629,7 +625,9 @@ const paginatedShifts = computed(() => {
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- Quick Create Modal (<= 5 Required Fields Standard) -->

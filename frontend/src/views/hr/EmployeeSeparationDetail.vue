@@ -6,7 +6,7 @@ import {
   Receipt, AlertCircle, X, AlertTriangle,
   ArrowRight, Banknote, DollarSign, Plus,
   Zap
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs from '../../components/BaseTabs.vue';

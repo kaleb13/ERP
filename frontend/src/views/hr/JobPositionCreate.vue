@@ -5,7 +5,7 @@ import {
   X, Briefcase, GraduationCap, Plus,
   Trash2, ChevronDown, Table, Maximize2,
   ArrowUp, ArrowDown, Copy
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import IconColumnSolid from '../../components/IconColumnSolid.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -842,7 +842,9 @@ onMounted(() => {
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar 
       :count="selectedReqIds.length" 
-      @delete="handleBatchDeleteReqs" 
+      @delete="handleBatchDeleteReqs"
+      @close="selectedReqIds = []"
+      @clear="selectedReqIds = []" 
     />
 
     <!-- EXPAND ROW MODAL (Standard Haleta ERP Pattern) -->
@@ -1504,7 +1506,7 @@ onMounted(() => {
 .row-modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: flex-start;
   justify-content: center;

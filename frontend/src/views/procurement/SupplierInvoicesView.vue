@@ -58,7 +58,7 @@ const handleOpenInvoiceStatusTransition = (row: SupplierInvoiceReferenceRecord) 
   const reasonRequired = new Set(['returned_to_supplier', 'rejected', 'cancelled', 'exception']);
   openStatusModal({
     entityType: 'Supplier Invoice',
-    entityName: row.internal_reference_number,
+    entityName: row.reference_number,
     current: row.status,
     currentLabel: formatInvoiceStatusLabel(row.status),
     currentColor: getInvoiceStatusBadgeColor(row.status),
@@ -68,12 +68,12 @@ const handleOpenInvoiceStatusTransition = (row: SupplierInvoiceReferenceRecord) 
       color: getInvoiceStatusBadgeColor(opt.value),
       requiresReason: reasonRequired.has(opt.value),
       reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Explain why invoice ${row.internal_reference_number} is marked ${opt.label}...`
+      reasonPlaceholder: `Explain why invoice ${row.reference_number} is marked ${opt.label}...`
     })),
     onApply: (nextStatus, reason) => {
       row.status = nextStatus as SupplierInvoiceReferenceRecord['status'];
       toast.success(
-        `${row.internal_reference_number} updated to ${formatInvoiceStatusLabel(row.status)}${reason ? ` (${reason})` : ''}.`
+        `${row.reference_number} updated to ${formatInvoiceStatusLabel(row.status)}${reason ? ` (${reason})` : ''}.`
       );
     }
   });
@@ -82,12 +82,12 @@ const handleOpenInvoiceStatusTransition = (row: SupplierInvoiceReferenceRecord) 
 const handleOpenInvoiceStateTransition = (row: SupplierInvoiceReferenceRecord) => {
   openStateModal({
     entityType: 'Supplier Invoice',
-    entityName: row.internal_reference_number,
+    entityName: row.reference_number,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;
       toast.success(
-        `${row.internal_reference_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+        `${row.reference_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
     }
   });

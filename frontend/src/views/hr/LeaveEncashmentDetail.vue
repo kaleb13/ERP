@@ -1480,7 +1480,7 @@ onUnmounted(() => {
   height: 32px;
   border-radius: 50%;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid #86efac;
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1512,7 +1512,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid #dcfce7;
+  border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 8px;
   padding: 8px 12px;
 }
@@ -1542,7 +1542,7 @@ onUnmounted(() => {
 
 .approval-quote-box {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border-left: 3px solid #059669;
+  border-left: 3px solid var(--alias-color-border-success-strong, #00bc7d);
   border-radius: 0 6px 6px 0;
   padding: 8px 12px;
 }
@@ -1673,19 +1673,19 @@ onUnmounted(() => {
 }
 
 .step-line-gradient-blue-to-orange {
-  background: linear-gradient(180deg, #0b529c 0%, #fe9a00 100%) !important;
+  background: linear-gradient(180deg, var(--alias-color-background-brand-blue, #0b529c) 0%, var(--alias-color-background-warning-default, #fe9a00) 100%) !important;
 }
 
 .step-line-gradient-orange-to-gray {
-  background: linear-gradient(180deg, #fe9a00 0%, #d4d4d4 100%) !important;
+  background: linear-gradient(180deg, var(--alias-color-background-warning-default, #fe9a00) 0%, var(--alias-color-border-primary, #d4d4d4) 100%) !important;
 }
 
 .step-line-gradient-blue-to-red {
-  background: linear-gradient(180deg, #0b529c 0%, #e7000b 100%) !important;
+  background: linear-gradient(180deg, var(--alias-color-background-brand-blue, #0b529c) 0%, var(--alias-color-background-error-strong, #e7000b) 100%) !important;
 }
 
 .step-line-gradient-blue-to-gray {
-  background: linear-gradient(180deg, #0b529c 0%, #d4d4d4 100%) !important;
+  background: linear-gradient(180deg, var(--alias-color-background-brand-blue, #0b529c) 0%, var(--alias-color-border-primary, #d4d4d4) 100%) !important;
 }
 
 .stepper-content {

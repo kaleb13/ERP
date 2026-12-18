@@ -8,7 +8,7 @@ import {
   BadgeCheck, Users, Landmark, Clock,
   HeartPulse, FileText, ShoppingBag, Target,
   BookOpen, Wrench, GraduationCap
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
@@ -732,7 +732,7 @@ onMounted(() => {
 .icon-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(10, 13, 18, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-start;
@@ -818,7 +818,7 @@ onMounted(() => {
   font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   outline: none;
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .icon-search-input:focus {

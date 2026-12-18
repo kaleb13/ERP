@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Eye,
   Edit, Users, CheckCircle2
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -457,61 +458,27 @@ const paginatedAssignments = computed(() => {
 
                 <!-- Actions Menu -->
                 <td v-if="isColumnVisible('actions')" class="td-actions">
-                  <div class="action-dropdown-wrap">
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Assignment Details', icon: Eye, onClick: () => { openDetailModal(item); } },
+                    { key: 'act-1', label: 'Edit Deployment', icon: Edit, onClick: () => { navigateToEdit(item.id); } },
+                    ...((item.assignment_state_lookup_value_id === 'active') ? [{ key: 'act-2', label: 'Mark as Completed', icon: CheckCircle2, onClick: () => { handleStateChange(item.id, 'completed'); } }] : []),
+                    ...((item.assignment_state_lookup_value_id === 'active') ? [{ key: 'act-3', label: 'Recall to Provider', icon: Users, destructive: true, onClick: () => { handleStateChange(item.id, 'recalled'); } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      @click="toggleActionMenu(item.id, $event)"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div
-                      v-if="openActionMenuId === item.id"
-                      class="action-menu-dropdown"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="openDetailModal(item)"
-                      >
-                        <Eye :size="13" />
-                        <span>View Assignment Details</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="navigateToEdit(item.id)"
-                      >
-                        <Edit :size="13" />
-                        <span>Edit Deployment</span>
-                      </button>
-
-                      <div class="menu-divider"></div>
-
-                      <button
-                        v-if="item.assignment_state_lookup_value_id === 'active'"
-                        type="button"
-                        class="menu-item menu-item-warning"
-                        @click="handleStateChange(item.id, 'completed')"
-                      >
-                        <CheckCircle2 :size="13" />
-                        <span>Mark as Completed</span>
-                      </button>
-
-                      <button
-                        v-if="item.assignment_state_lookup_value_id === 'active'"
-                        type="button"
-                        class="menu-item menu-item-danger"
-                        @click="handleStateChange(item.id, 'recalled')"
-                      >
-                        <Users :size="13" />
-                        <span>Recall to Provider</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
 
@@ -973,7 +940,7 @@ const paginatedAssignments = computed(() => {
 .detail-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: rgba(10, 13, 18, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;

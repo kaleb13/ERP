@@ -166,7 +166,7 @@ const handleSave = () => {
 
 <template>
   <div class="criterion-create-page">
-    <!-- Transparent canvas header bar; no [â‹®] draft menu because EvaluationCriterion has no draft status -->
+    <!-- Transparent canvas header bar; no [⋮] draft menu because EvaluationCriterion has no draft status -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>

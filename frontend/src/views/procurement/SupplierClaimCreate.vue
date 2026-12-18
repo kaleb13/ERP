@@ -154,7 +154,7 @@ const productOptions = computed(() => getLiveProductOptions());
 const contractOptions = computed(() =>
   procurementContractsStore.value
     .filter((c) => c.state === 'active')
-    .map((c) => ({ value: String(c.id), label: `${c.contract_number} â€” ${c.supplier_name}` }))
+    .map((c) => ({ value: String(c.id), label: `${c.contract_number} — ${c.supplier_name}` }))
 );
 
 const activeCurrencyCode = computed(
@@ -215,7 +215,7 @@ const handleReturnSelect = (val: string | number | (string | number)[]) => {
       lines.value = rtv.lines.map((rl, idx) => ({
         id: Date.now() + idx + 1,
         line_number: idx + 1,
-        description: `${rl.item_description} â€” ${rl.reason}`,
+        description: `${rl.item_description} — ${rl.reason}`,
         product_id: '',
         claimed_quantity: rl.returned_quantity,
         measurement_id: '1',
@@ -699,14 +699,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <FormFileUpload
           v-model="uploadedFiles"
           title="Upload Defect Reports, SLA Audits, or LD Calculations"
-          helper-text="PDF, PNG, JPG, XLSX Â· Linked to this claim's core document"
+          helper-text="PDF, PNG, JPG, XLSX · Linked to this claim's core document"
           :disabled="isLocked"
           uploaded-by="Abebe Kebede"
         />
       </BaseCollapsible>
     </div>
 
-    <!-- TAB 2: CLAIM LINES (Always â‰¥1 Default Row) -->
+    <!-- TAB 2: CLAIM LINES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">

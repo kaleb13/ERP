@@ -96,7 +96,7 @@ function clearError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
 
-// â”€â”€â”€ Header Form State (Zero Backend-Managed Fields, Zero Synthetic Booleans) â”€
+// ─── Header Form State (Zero Backend-Managed Fields, Zero Synthetic Booleans) ─
 const form = reactive({
   entity_name: 'Haleta Hospitality Group HQ',
   order_basis: 'direct_purchase' as
@@ -192,7 +192,7 @@ const createTabs = computed<BaseTabItem<CreateTab>[]>(() => [
   { id: 'schedules', label: 'Delivery Schedule', icon: Calendar, count: deliverySchedules.value.length }
 ]);
 
-// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Select Options ──────────────────────────────────────────────────────────
 const supplierOptions = computed(() => getQualifiedSupplierOptions());
 const unitOptions = computed(() => getProcurementUnitOptions());
 const categoryOptions = computed(() => getProcurementCategoryOptions());
@@ -203,7 +203,7 @@ const currencyOptions = currencyCatalogue.map((c) => ({
 }));
 const productOptions = [
   { value: '', label: 'Free-Text Description' },
-  ...productCatalogue.map((p) => ({ value: String(p.id), label: `${p.code} â€” ${p.name}` }))
+  ...productCatalogue.map((p) => ({ value: String(p.id), label: `${p.code} — ${p.name}` }))
 ];
 const uomOptions = measurementCatalogue.map((m) => ({ value: m.code, label: m.label }));
 const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label: t.label }));
@@ -211,35 +211,35 @@ const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label
 const activeAgreementOptions = computed(() =>
   frameworkAgreementsStore.value
     .filter((fa) => fa.status === 'active' || fa.status === 'approved')
-    .map((fa) => ({ value: String(fa.id), label: `${fa.agreement_number} â€” ${fa.title}` }))
+    .map((fa) => ({ value: String(fa.id), label: `${fa.agreement_number} — ${fa.title}` }))
 );
 
 const awardOptions = computed(() =>
   awardRecommendationsStore.value.map((a) => ({
     value: String(a.id),
-    label: `${a.recommendation_number} â€” ${a.supplier_name}`
+    label: `${a.recommendation_number} — ${a.supplier_name}`
   }))
 );
 
 const prLinkOptions = approvedPurchaseRequisitionsForPo.map((pr) => ({
   value: String(pr.id),
-  label: `${pr.requisition_number} â€” ${pr.title}`
+  label: `${pr.requisition_number} — ${pr.title}`
 }));
 
 const cancelledPoOptions = computed(() =>
   purchaseOrdersStore.value
     .filter((po) => po.status === 'cancelled')
-    .map((po) => ({ value: String(po.id), label: `${po.order_number} â€” ${po.supplier_name}` }))
+    .map((po) => ({ value: String(po.id), label: `${po.order_number} — ${po.supplier_name}` }))
 );
 
 const scheduleLineOptions = computed(() =>
   orderLines.value.map((row, idx) => ({
     value: String(idx + 1),
-    label: `Line ${idx + 1}${row.description ? ` â€” ${row.description}` : ''}`
+    label: `Line ${idx + 1}${row.description ? ` — ${row.description}` : ''}`
   }))
 );
 
-// â”€â”€â”€ Upstream Auto-Population Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Upstream Auto-Population Helpers ────────────────────────────────────────
 const selectedAgreement = computed(() =>
   form.framework_agreement_id
     ? frameworkAgreementsStore.value.find((fa) => String(fa.id) === form.framework_agreement_id) ||
@@ -266,7 +266,7 @@ const selectedCategoryMeta = computed(() =>
 
 const selectedCategoryClassLabel = computed(() => {
   const code = selectedCategoryMeta.value?.class_code;
-  if (!code) return 'â€”';
+  if (!code) return '—';
   if (code === 'goods') return 'Goods';
   if (code === 'service') return 'Service';
   if (code === 'work') return 'Works';
@@ -345,7 +345,7 @@ function applyPurchaseRequisition(idStr: string) {
       id: Date.now() + i,
       product_id: line.product_id ? String(line.product_id) : '',
       description: line.description,
-      specification: line.specification || '',
+      specification: '',
       ordered_quantity: line.quantity,
       measurement_unit: line.measurement_unit || 'pcs',
       unit_price: line.estimated_unit_price,
@@ -385,7 +385,7 @@ function applyCancelledPoReplacement(idStr: string) {
   }));
 }
 
-// â”€â”€â”€ Line Financial Calculations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Line Financial Calculations ─────────────────────────────────────────────
 function computeLineAmounts(row: EditableLineRow) {
   const qty = Math.max(0, Number(row.ordered_quantity || 0));
   const price = row.is_free_of_charge ? 0 : Math.max(0, Number(row.unit_price || 0));
@@ -448,7 +448,7 @@ function handleProductChange(row: EditableLineRow, val: string | number | null) 
   }
 }
 
-// â”€â”€â”€ DynamicSubTable Scanning Columns (3â€“5 Core Columns + Expand Modal) â”€â”€â”€â”€â”€â”€
+// ─── DynamicSubTable Scanning Columns (3–5 Core Columns + Expand Modal) ──────
 const lineTableColumns: DynamicTableColumn[] = [
   { key: 'description', label: 'Item / Description', type: 'text', minWidth: '240px' },
   { key: 'ordered_quantity', label: 'Qty', type: 'number', width: '100px', min: 1 },
@@ -464,7 +464,7 @@ const scheduleTableColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'location_id', label: 'Location', type: 'select', minWidth: '210px', options: deliveryLocationOptions }
 ]);
 
-// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Save / Draft / Clear ────────────────────────────────────────────────────
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',

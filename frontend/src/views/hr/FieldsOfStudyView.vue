@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   GraduationCap, Plus, Search, Filter,
   MoreVertical, Edit2, Trash2, Eye,
   Copy, Check, CheckCircle2, X
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -657,40 +658,28 @@ const paginatedFields = computed(() => {
 
               <!-- Actions Dropdown -->
               <td v-if="isColumnVisible('actions')" class="col-actions">
-                <div class="action-menu-container">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click.stop="toggleActionMenu(item.id)"
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="14" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-dropdown" @click.stop>
-                    <button class="dropdown-item" @click="handleInspect(item)">
-                      <Eye :size="14" class="dropdown-icon" />
-                      <span>View Details</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Details', icon: Eye, onClick: () => { handleInspect(item); } },
+                    { key: 'act-1', label: 'Edit Field', icon: Edit2, onClick: () => { openEditModal(item); } },
+                    { key: 'act-2', label: 'Duplicate', icon: Copy, onClick: () => { handleDuplicate(item); } },
+                    { key: 'act-3', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDelete(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button class="dropdown-item" @click="openEditModal(item)">
-                      <Edit2 :size="14" class="dropdown-icon" />
-                      <span>Edit Field</span>
-                    </button>
-                    <button class="dropdown-item" @click="handleDuplicate(item)">
-                      <Copy :size="14" class="dropdown-icon" />
-                      <span>Duplicate</span>
-                    </button>
-                    <button class="dropdown-item" @click="handleToggleState(item)">
-                      <Check :size="14" class="dropdown-icon" />
-                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                    </button>
-                    <div class="dropdown-divider"></div>
-                    <button class="dropdown-item dropdown-item-danger" @click="handleDelete(item.id)">
-                      <Trash2 :size="14" class="dropdown-icon" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>
@@ -701,7 +690,9 @@ const paginatedFields = computed(() => {
     <!-- ═══ FLOATING BATCH ACTION BAR (Rule 11.3) ═══ -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- ═══ QUICK CREATE / EDIT MODAL (< 5 Required Fields Flow: Rule 4) ═══ -->

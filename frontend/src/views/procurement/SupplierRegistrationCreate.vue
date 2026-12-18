@@ -1,10 +1,10 @@
 <!--
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  HALETA ERP ARCHITECTURAL SPECIFICATION â€” UNIFIED SUPPLIER ONBOARDING FORM:
+  ══════════════════════════════════════════════════════════════════════════════
+  HALETA ERP ARCHITECTURAL SPECIFICATION — UNIFIED SUPPLIER ONBOARDING FORM:
   1. SCHEMA RELATIONAL INTEGRITY (procurement-v4.sql #3):
      One unified tabular onboarding form (mirroring EmployeeCreate.vue) so the
      officer enters all onboarding data in one place for one single approval:
-     - Tab 1: Registration Details (SupplierRegistration â€” 3 collapsible cards)
+     - Tab 1: Registration Details (SupplierRegistration — 3 collapsible cards)
      - Tab 2: Requested Categories (SupplierRegistrationCategory via <DynamicSubTable />)
      - Tab 3: Compliance Documents (SupplierQualificationDocument via <DynamicSubTable />)
      - Tab 4: Portal Contacts (SupplierUser via <DynamicSubTable />)
@@ -13,7 +13,7 @@
      "Save as Draft" lives in the 3-dot menu left of "Clear Form".
   4. ZERO status / state / approver controls, zero text-input placeholders,
      select placeholders use "Select [core noun]".
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
@@ -115,7 +115,7 @@ const removeLogo = () => {
   if (logoFileInput.value) logoFileInput.value.value = '';
 };
 
-// â”€â”€â”€ Tabs (Primary capsule tabs; reactive count on all child sub-table tabs) â”€
+// ─── Tabs (Primary capsule tabs; reactive count on all child sub-table tabs) ─
 type TabId = 'details' | 'documents' | 'portal_users';
 const activeTab = ref<TabId>('details');
 
@@ -125,7 +125,7 @@ const tabs = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'portal_users', label: 'Portal Contacts', icon: Users, count: portalUserRows.value.length }
 ]);
 
-// â”€â”€â”€ Tab 1: Form State (SupplierRegistration) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Tab 1: Form State (SupplierRegistration) ────────────────────────────────
 interface RegistrationForm {
   logo_url: string;
   legal_name: string;
@@ -158,7 +158,7 @@ const kpiGroupSelectOptions = computed(() => [
     .filter((g) => g.state === 'active')
     .map((g) => ({
       value: String(g.id),
-      label: `${g.name} (${g.code})${g.is_default ? ' â€” Default' : ''}`
+      label: `${g.name} (${g.code})${g.is_default ? ' — Default' : ''}`
     }))
 ]);
 
@@ -205,7 +205,7 @@ const fieldErrors = ref<{
   maximum_order_value?: string;
 }>({});
 
-// â”€â”€â”€ Requested Categories (SupplierRegistrationCategory, inline Tab 1) â”€â”€â”€â”€â”€â”€â”€
+// ─── Requested Categories (SupplierRegistrationCategory, inline Tab 1) ───────
 const selectedCategoryIds = ref<string[]>([]);
 const existingCategoryMeta = new Map<string, { id?: number; is_approved: boolean | null }>();
 
@@ -225,7 +225,7 @@ const setSelectedCategories = (
   selectedCategoryIds.value = uniqueIds;
 };
 
-// â”€â”€â”€ Tab 3: Compliance Documents (SupplierQualificationDocument) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Tab 3: Compliance Documents (SupplierQualificationDocument) ─────────────
 interface DocumentRow {
   id?: number;
   document_type_lookup_value_id: SupplierDocumentType | '';
@@ -283,7 +283,7 @@ const documentColumns: DynamicTableColumn[] = [
   }
 ];
 
-// â”€â”€â”€ Tab 4: Portal Contacts (SupplierUser) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Tab 4: Portal Contacts (SupplierUser) ───────────────────────────────────
 interface PortalUserRow {
   id?: number;
   full_name: string;
@@ -335,7 +335,7 @@ const portalUserColumns: DynamicTableColumn[] = [
   }
 ];
 
-// â”€â”€â”€ Breadcrumbs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Breadcrumbs ─────────────────────────────────────────────────────────────
 const editingNumber = computed(
   () => supplierRegistrationsStore.value.find((r) => r.id === editingId.value)?.registration_number
 );
@@ -345,7 +345,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     return [
       { label: 'Supplier Hub', to: '/procurement/suppliers' },
       {
-        label: `${targetSupplier.value.code} â€” ${targetSupplier.value.legal_name}`,
+        label: `${targetSupplier.value.code} — ${targetSupplier.value.legal_name}`,
         to: `/procurement/suppliers/${targetSupplier.value.id}?tab=governance`
       },
       { label: 'Update Supplier' }
@@ -390,7 +390,7 @@ const hydrateFromSupplier = () => {
   const s = targetSupplier.value;
   if (!s) return;
   isHydrating.value = true;
-  const bankParts = (s.bank_summary || '').split(/\s*(?:—|â€”)\s*/).map((p) => p.trim());
+  const bankParts = (s.bank_summary || '').split(/\s*(?:—|—)\s*/).map((p) => p.trim());
   const normalizedBiz = s.business_type.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   const matchedBiz =
     businessTypeOptions.find((o) => o.value === normalizedBiz || o.label.toLowerCase() === s.business_type.toLowerCase())?.value ??
@@ -476,7 +476,7 @@ const hydrateFromSupplier = () => {
   });
 };
 
-// â”€â”€â”€ Hydration (edit / supplier update mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Hydration (edit / supplier update mode) ─────────────────────────────────
 onMounted(() => {
   if (isSupplierUpdateMode.value) {
     hydrateFromSupplier();
@@ -563,7 +563,7 @@ const clearForm = () => {
   toast.info('Form cleared.');
 };
 
-// â”€â”€â”€ Validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Validation ──────────────────────────────────────────────────────────────
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const findDuplicate = (key: 'tin' | 'email', value: string) => {
@@ -676,7 +676,7 @@ const validateSubmit = (): boolean => {
   return true;
 };
 
-// â”€â”€â”€ Persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Persistence ─────────────────────────────────────────────────────────────
 const hasBankDetails = () =>
   [
     form.value.bank_name,
@@ -855,7 +855,7 @@ const persistSupplierUpdate = () => {
   const newBankSummary = [form.value.bank_name.trim(), form.value.bank_account_number.trim()]
     .filter(Boolean)
     .join(' — ');
-  const normalizedOldBank = (s.bank_summary || '').replace(/\s*(?:—|â€”)\s*/g, ' — ').trim();
+  const normalizedOldBank = (s.bank_summary || '').replace(/\s*(?:—|—)\s*/g, ' — ').trim();
   if (newBankSummary && newBankSummary !== normalizedOldBank) {
     recordFieldDiff('bank', 'Bank Account', normalizedOldBank, newBankSummary);
   }
@@ -1061,7 +1061,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       <BaseTabs v-model="activeTab" :tabs="tabs" />
     </div>
 
-    <!-- TAB 1: REGISTRATION DETAILS (SupplierRegistration â€” main card + optional Bank Details) -->
+    <!-- TAB 1: REGISTRATION DETAILS (SupplierRegistration — main card + optional Bank Details) -->
     <div v-show="activeTab === 'details'" class="tab-panel-stack">
       <!-- Main Card: Company Logo + Business Identity + Contact & Address -->
       <div class="clean-card form-card-body">
@@ -1097,7 +1097,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               />
             </div>
             <p class="logo-upload-hint">
-              At least 800Ã—800 px recommended and size should be less than 10MB. JPG or PNG is allowed.
+              At least 800×800 px recommended and size should be less than 10MB. JPG or PNG is allowed.
             </p>
           </div>
         </div>

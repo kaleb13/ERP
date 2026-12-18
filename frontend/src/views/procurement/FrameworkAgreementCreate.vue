@@ -70,7 +70,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Reference Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reference Select Options ─────────────────────────────────────────────────
 const supplierOptions = computed(() => getQualifiedSupplierOptions());
 const unitOptions = computed(() => getProcurementUnitOptions());
 const categoryOptions = computed(() => getProcurementCategoryOptions());
@@ -80,7 +80,7 @@ const uomOptions = measurementCatalogue.map((m) => ({ value: String(m.id), label
 const taxRateOptions = taxRateCatalogue.map((t) => ({ value: String(t.id), label: t.label }));
 const productOptions = productCatalogue.map((p) => ({
   value: String(p.id),
-  label: `${p.code} â€” ${p.name}`
+  label: `${p.code} — ${p.name}`
 }));
 
 type AgreementBasis = 'direct' | 'award_recommendation' | 'procurement_contract';
@@ -90,7 +90,7 @@ const basisOptions = [
   { value: 'procurement_contract', label: 'Signed Procurement Contract' }
 ];
 
-// â”€â”€â”€ Form State (1:1 procurement-v4.sql; zero phantom booleans or backend columns) â”€â”€â”€
+// ─── Form State (1:1 procurement-v4.sql; zero phantom booleans or backend columns) ───
 const activeTab = ref<'details' | 'lines'>('details');
 
 const form = reactive({
@@ -124,7 +124,7 @@ const clearError = (key: string) => {
   delete fieldErrors[key];
 };
 
-// â”€â”€â”€ 1:N Price Book Lines (`FrameworkAgreementLine`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── 1:N Price Book Lines (`FrameworkAgreementLine`) ──────────────────────────
 interface EditableAgreementLine {
   id: number;
   product_id: string;
@@ -209,7 +209,7 @@ function applyAwardRecommendation(awardId: string) {
   form.procurement_unit_id = String(aw.procurement_unit_id);
   form.procurement_category_id = String(aw.procurement_category_id);
   if (!form.title.trim()) {
-    form.title = `${aw.category_name} â€” ${aw.supplier_name}`;
+    form.title = `${aw.category_name} — ${aw.supplier_name}`;
   }
   if (aw.lines && aw.lines.length > 0) {
     lines.value = aw.lines.map((al, i) => {
@@ -283,7 +283,7 @@ watch(
   { deep: true }
 );
 
-// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Save / Draft / Clear ─────────────────────────────────────────────────────
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -425,7 +425,7 @@ function handleSave(asDraft = false) {
     fa.procurement_contract_id = form.procurement_contract_id
       ? Number(form.procurement_contract_id)
       : null;
-    fa.procurement_contract_number = contractOpt ? contractOpt.label.split(' â€” ')[0] : null;
+    fa.procurement_contract_number = contractOpt ? contractOpt.label.split(' — ')[0] : null;
     fa.currency_id = curr.id;
     fa.currency_code = curr.code;
     fa.payment_term_id = form.payment_term_id ? Number(form.payment_term_id) : null;
@@ -501,7 +501,7 @@ function handleSave(asDraft = false) {
     procurement_contract_id: form.procurement_contract_id
       ? Number(form.procurement_contract_id)
       : null,
-    procurement_contract_number: contractOpt ? contractOpt.label.split(' â€” ')[0] : null,
+    procurement_contract_number: contractOpt ? contractOpt.label.split(' — ')[0] : null,
     supplier_id: Number(form.supplier_id),
     supplier_name: supMeta.name,
     currency_id: curr.id,

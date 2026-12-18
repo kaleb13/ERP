@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   Plus, CheckCircle2, XCircle, Search,
   Eye, X
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -855,7 +855,7 @@ const paginatedRequests = computed(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(2px);
   z-index: 1000;
   display: flex;

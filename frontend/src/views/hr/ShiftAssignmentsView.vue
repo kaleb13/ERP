@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import { 
   Plus, Search, MoreVertical, Trash2, Eye, CheckCircle2, X 
@@ -244,7 +245,7 @@ const handleSaveQuickAssign = () => {
     shift_name: def ? def.name : (isRest ? 'Rest Day' : undefined),
     start_time: def ? def.start_time : undefined,
     end_time: def ? def.end_time : undefined,
-    is_overnight: def ? def.is_overnight : false,
+    is_overnight: def ? def.end_time < def.start_time : false,
     assignment_state: 'planned',
     notes: quickForm.value.notes.trim() || undefined
   };
@@ -501,61 +502,27 @@ const paginatedAssignments = computed(() => {
 
               <!-- Actions (28px x 28px action dots) -->
               <td v-if="tableColumns.find(c => c.key === 'actions')?.visible" class="td-actions">
-                <div class="action-dropdown-wrapper">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    @click="toggleActionMenu(item.id, $event)"
-                  >
-                    <MoreVertical :size="14" />
-                  </button>
-
-                  <div
-                    v-if="activeMenuId === item.id"
-                    class="action-popover"
-                    @click.stop
-                  >
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Details', icon: Eye, onClick: () => { handleViewDetails(item); } },
+                    ...((item.assignment_state === 'planned') ? [{ key: 'act-1', label: 'Publish Slot', icon: CheckCircle2, onClick: () => { handleUpdateStateSingle(item, 'published'); } }] : []),
+                    ...((item.assignment_state !== 'cancelled') ? [{ key: 'act-2', label: 'Cancel Shift', onClick: () => { handleUpdateStateSingle(item, 'cancelled'); } }] : []),
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteSingle(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
-                      class="menu-item"
-                      @click="handleViewDetails(item)"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Eye :size="13" />
-                      <span>View Details</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    
-                    <button
-                      v-if="item.assignment_state === 'planned'"
-                      type="button"
-                      class="menu-item"
-                      @click="handleUpdateStateSingle(item, 'published')"
-                    >
-                      <CheckCircle2 :size="13" />
-                      <span>Publish Slot</span>
-                    </button>
-
-                    <button
-                      v-if="item.assignment_state !== 'cancelled'"
-                      type="button"
-                      class="menu-item"
-                      @click="handleUpdateStateSingle(item, 'cancelled')"
-                    >
-                      <X :size="13" />
-                      <span>Cancel Shift</span>
-                    </button>
-
-                    <div class="menu-divider"></div>
-
-                    <button
-                      type="button"
-                      class="menu-item text-danger"
-                      @click="handleDeleteSingle(item.id)"
-                    >
-                      <Trash2 :size="13" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 
@@ -577,6 +544,8 @@ const paginatedAssignments = computed(() => {
     <TableFloatingBar
       :count="selectedRowIds.length"
       @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     >
       <template #custom-actions>
         <button

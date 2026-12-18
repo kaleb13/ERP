@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2, Users
@@ -877,53 +878,27 @@ onUnmounted(() => {
 
               <!-- Actions (3-Dot Kebab Menu) -->
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-menu-container">
-                  <button
-                    type="button"
-                    class="kebab-trigger"
-                    aria-label="Mandate actions"
-                    @click.stop="toggleActionMenu(item.id)"
-                  >
-                    <MoreVertical :size="16" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-dropdown" @click.stop>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { openInspectMandate(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { goToEditMandate(item); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteMandate(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
-                      class="action-dropdown-item"
-                      @click="openInspectMandate(item)"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Eye :size="14" />
-                      <span>View</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button
-                      type="button"
-                      class="action-dropdown-item"
-                      @click="goToEditMandate(item)"
-                    >
-                      <Edit2 :size="14" />
-                      <span>Edit</span>
-                    </button>
-                    <div class="action-dropdown-divider"></div>
-                    <button
-                      type="button"
-                      class="action-dropdown-item qmt-menu-lifecycle"
-                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                      @click="handleToggleState(item)"
-                    >
-                      <Check :size="14" />
-                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="action-dropdown-item qmt-menu-lifecycle qmt-menu-danger"
-                      @click="handleDeleteMandate(item)"
-                    >
-                      <Trash2 :size="14" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>

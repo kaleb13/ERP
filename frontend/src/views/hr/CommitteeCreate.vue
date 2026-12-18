@@ -6,7 +6,7 @@ import {
   Users, UserCheck, Plus, Calendar,
   ChevronDown, CheckCircle2, Expand, X,
   ArrowDown, ArrowUp, Copy
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import IconColumnSolid from '../../components/IconColumnSolid.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
@@ -1166,7 +1166,7 @@ const handleSaveCommittee = () => {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-start;

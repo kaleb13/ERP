@@ -59,27 +59,27 @@ export const SEPARATION_TYPE_MAP: Record<SeparationType, string> = {
 };
 
 export const SEPARATION_STATUS_MAP: Record<SeparationStatus, { label: string; color: string; bg: string }> = {
-  draft: { label: 'Draft', color: '#1d4ed8', bg: '#eff6ff' },
-  pending: { label: 'Pending Approval', color: '#b45309', bg: '#fef3c7' },
-  approved: { label: 'Approved', color: '#0369a1', bg: '#e0f2fe' },
-  in_clearance: { label: 'In Clearance', color: '#7c3aed', bg: '#f3e8ff' },
-  cleared: { label: 'Cleared', color: '#059669', bg: '#ecfdf5' },
-  settled: { label: 'Settled', color: '#475569', bg: '#f1f5f9' },
-  cancelled: { label: 'Cancelled', color: '#dc2626', bg: '#fee2e2' }
+  draft: { label: 'Draft', color: '#0B529C', bg: '#F1F7FE' },
+  pending: { label: 'Pending Approval', color: '#E17100', bg: '#FEF3C6' },
+  approved: { label: 'Approved', color: '#0069A8', bg: '#F0F9FF' },
+  in_clearance: { label: 'In Clearance', color: '#8200DB', bg: '#FAF5FF' },
+  cleared: { label: 'Cleared', color: '#009966', bg: '#ECFDF5' },
+  settled: { label: 'Settled', color: '#404040', bg: '#F5F5F5' },
+  cancelled: { label: 'Cancelled', color: '#E7000B', bg: '#FEF2F2' }
 };
 
 export const CLEARANCE_STATE_MAP: Record<ClearanceItemState, { label: string; color: string; bg: string }> = {
-  pending: { label: 'Pending', color: '#b45309', bg: '#fef3c7' },
-  cleared: { label: 'Cleared', color: '#059669', bg: '#ecfdf5' },
-  flagged: { label: 'Flagged (Deduction)', color: '#dc2626', bg: '#fee2e2' },
-  waived: { label: 'Waived', color: '#64748b', bg: '#f1f5f9' }
+  pending: { label: 'Pending', color: '#E17100', bg: '#FEF3C6' },
+  cleared: { label: 'Cleared', color: '#009966', bg: '#ECFDF5' },
+  flagged: { label: 'Flagged (Deduction)', color: '#E7000B', bg: '#FEF2F2' },
+  waived: { label: 'Waived', color: '#737373', bg: '#F5F5F5' }
 };
 
 export const SETTLEMENT_STATE_MAP: Record<SettlementState, { label: string; color: string; bg: string }> = {
-  draft: { label: 'Draft', color: '#1d4ed8', bg: '#eff6ff' },
-  calculated: { label: 'Calculated', color: '#7c3aed', bg: '#f3e8ff' },
-  approved: { label: 'Approved', color: '#059669', bg: '#ecfdf5' },
-  paid: { label: 'Paid & Disbursed', color: '#0f766e', bg: '#ccfbf1' }
+  draft: { label: 'Draft', color: '#0B529C', bg: '#F1F7FE' },
+  calculated: { label: 'Calculated', color: '#8200DB', bg: '#FAF5FF' },
+  approved: { label: 'Approved', color: '#009966', bg: '#ECFDF5' },
+  paid: { label: 'Paid & Disbursed', color: '#007A55', bg: '#D0FAE5' }
 };
 
 export const SETTLEMENT_LINE_TYPE_MAP: Record<SettlementLineType, string> = {

@@ -94,7 +94,7 @@ const prLineSelectOptions = computed(() =>
     const openQty = getLineOpenQuantity(l);
     return {
       value: String(l.id),
-      label: `${pr?.requisition_number ?? `PR-${l.purchase_requisition_id}`} Â· ${l.description} (${openQty} ${l.measurement_id || 'pcs'} open)`
+      label: `${pr?.requisition_number ?? `PR-${l.purchase_requisition_id}`} · ${l.description} (${openQty} ${l.measurement_id || 'pcs'} open)`
     };
   })
 );
@@ -107,13 +107,13 @@ const hydrateRowFromPrLine = (prLineIdStr: string, existingQty?: number): Omit<W
       purchase_requisition_line_id: '',
       _lastPrLineId: '',
       consolidated_quantity: 0,
-      department_label: 'â€”',
-      open_qty_label: 'â€”',
+      department_label: '—',
+      open_qty_label: '—',
       open_qty: 0,
       uom: '',
       unit_price: 0,
-      requisition_number: 'â€”',
-      item_description: 'â€”',
+      requisition_number: '—',
+      item_description: '—',
       required_date: ''
     };
   }
@@ -285,7 +285,7 @@ const combinedTotal = computed(() =>
   )
 );
 
-// â”€â”€â”€ Live Pre-Submit Quantity & Uniqueness Guardrails â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Live Pre-Submit Quantity & Uniqueness Guardrails ───────────────────────
 const qtyCapViolations = computed(() => {
   const issues: { rowNum: number; prNumber: string; qty: number; openQty: number; uom: string }[] = [];
   lines.value.forEach((row, idx) => {
@@ -643,12 +643,12 @@ const handleSave = (isDraft = false) => {
 
               <div class="form-grid-2">
                 <FormInput
-                  :model-value="row.requisition_number || 'â€”'"
+                  :model-value="row.requisition_number || '—'"
                   label="Source Requisition"
                   disabled
                 />
                 <FormInput
-                  :model-value="row.department_label || 'â€”'"
+                  :model-value="row.department_label || '—'"
                   label="Requesting Department"
                   disabled
                 />
@@ -656,7 +656,7 @@ const handleSave = (isDraft = false) => {
 
               <div class="form-grid-2">
                 <FormInput
-                  :model-value="row.required_date ? formatDisplayDate(row.required_date) : 'â€”'"
+                  :model-value="row.required_date ? formatDisplayDate(row.required_date) : '—'"
                   label="Required Date"
                   disabled
                 />

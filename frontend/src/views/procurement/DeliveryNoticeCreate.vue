@@ -60,7 +60,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Reference Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reference Options ────────────────────────────────────────────────────────
 const poOptions = computed(() =>
   getReceivableGoodsPoOptions(existingNotice.value?.purchase_order_id ?? null)
 );
@@ -69,7 +69,7 @@ const staffSelectOptions = computed(() => [
   ...receivingStaffOptions
 ]);
 
-// â”€â”€â”€ Form State (1:1 procurement-v4.sql DeliveryNotice; zero backend-managed columns) â”€â”€â”€
+// ─── Form State (1:1 procurement-v4.sql DeliveryNotice; zero backend-managed columns) ───
 const activeTab = ref<'details' | 'lines'>('details');
 
 const form = reactive({
@@ -96,7 +96,7 @@ const clearError = (key: string) => {
 
 const uploadedFiles = ref<UploadedDocumentFile[]>([]);
 
-// â”€â”€â”€ 1:N Announced Lines (`DeliveryNoticeLine`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── 1:N Announced Lines (`DeliveryNoticeLine`) ───────────────────────────────
 interface NoticeLineDraft {
   id: number;
   purchase_order_line_id: string;
@@ -112,7 +112,7 @@ const createDefaultLine = (idx = 1): NoticeLineDraft => ({
   id: Date.now() + idx,
   purchase_order_line_id: '',
   po_line_description: '',
-  unit: 'â€”',
+  unit: '—',
   announced_quantity: '',
   batch_number: '',
   expiry_date: '',
@@ -138,7 +138,7 @@ const importShipmentOptions = computed(() =>
 const poLineOptions = computed(() =>
   (selectedPO.value?.lines || []).map((pl) => ({
     value: String(pl.id),
-    label: `Line #${pl.line_number} â€” ${pl.description}`
+    label: `Line #${pl.line_number} — ${pl.description}`
   }))
 );
 
@@ -146,7 +146,7 @@ const deliveryScheduleOptions = computed(() => [
   { value: '', label: 'None (Unscheduled)' },
   ...(selectedPO.value?.delivery_schedules || []).map((ds) => ({
     value: String(ds.id),
-    label: `Instalment #${ds.instalment_number} â€” ${ds.scheduled_date}`
+    label: `Instalment #${ds.instalment_number} — ${ds.scheduled_date}`
   }))
 ]);
 
@@ -200,7 +200,7 @@ watch(
     for (const row of rows) {
       if (!row.purchase_order_line_id) {
         row.po_line_description = '';
-        row.unit = 'â€”';
+        row.unit = '—';
         continue;
       }
       const pl = poLines.find((x) => String(x.id) === String(row.purchase_order_line_id));
@@ -227,7 +227,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'batch_number', label: 'Batch #', type: 'text', width: '150px' }
 ]);
 
-// â”€â”€â”€ Save & Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Save & Clear ─────────────────────────────────────────────────────────────
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
 }

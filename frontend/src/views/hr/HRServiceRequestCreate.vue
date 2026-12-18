@@ -25,7 +25,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 
-// â”€â”€â”€ EDIT MODE DETECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── EDIT MODE DETECTION ──────────────────────────────────────────────────
 const editId = computed(() => {
   if (route.params.id) return Number(route.params.id);
   if (route.query.id) return Number(route.query.id);
@@ -34,13 +34,13 @@ const editId = computed(() => {
 
 const isEditMode = computed(() => editId.value !== null);
 
-// â”€â”€â”€ BREADCRUMBS (Rule 3 & 4: Exact Sidebar Page Name > Sub-page) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── BREADCRUMBS (Rule 3 & 4: Exact Sidebar Page Name > Sub-page) ─────────
 const breadcrumbItems = computed(() => [
   { label: 'HR Service Requests', to: '/hr/service-requests' },
   { label: isEditMode.value ? 'Edit Service Request' : 'Create Service Request' }
 ]);
 
-// â”€â”€â”€ SAVE STATE (Rule 30) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── SAVE STATE (Rule 30) ─────────────────────────────────────────────────
 const { toast } = useToast();
 const isSaved = ref(false);
 const isHydrating = ref(true);
@@ -49,7 +49,7 @@ const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// â”€â”€â”€ FORM DATA MODEL (Strict 1:1 Schema Mapping - Intake Facts Only) â”€â”€â”€â”€â”€
+// ─── FORM DATA MODEL (Strict 1:1 Schema Mapping - Intake Facts Only) ─────
 const formData = ref<{
   employee_id: number;
   entity_id: number;
@@ -235,8 +235,8 @@ const handleSubmitRequest = () => {
 
 <template>
   <div class="service-request-create-page">
-    <!-- â”€â”€â”€ TOP ACTION BAR (Rule 4) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-    <!-- â”€â”€â”€ TOP ACTION BAR (Rule 4 & 29: Zero-background, transparent) â”€â”€â”€â”€ -->
+    <!-- ─── TOP ACTION BAR (Rule 4) ────────────────────────────────────── -->
+    <!-- ─── TOP ACTION BAR (Rule 4 & 29: Zero-background, transparent) ──── -->
     <div class="creation-top-bar">
       <div class="top-bar-left">
         <AppBreadcrumb :items="breadcrumbItems" noMargin>
@@ -266,7 +266,7 @@ const handleSubmitRequest = () => {
       </div>
     </div>
 
-    <!-- â”€â”€â”€ MASTER CREATION CONTAINER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- ─── MASTER CREATION CONTAINER ──────────────────────────────────── -->
     <div class="creation-content-container">
       <!-- Submit on Behalf Card (Figma 8949:92097) -->
       <SubmitOnBehalfCard
@@ -392,7 +392,7 @@ const handleSubmitRequest = () => {
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* â”€â”€â”€ STANDARDIZED WYSIWYG RICH TEXT EDITOR (Rules 18 & 25) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── STANDARDIZED WYSIWYG RICH TEXT EDITOR (Rules 18 & 25) ──────────────── */
 .wysiwyg-box {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;

@@ -258,7 +258,7 @@ const planLineSelectOptions = computed(() =>
     if (!meta) return o;
     return {
       value: o.value,
-      label: `${o.label} (Rem: ${formatMoney(meta.remaining_amount, form.value.currency_id)} Â· ${meta.remaining_qty.toLocaleString()} ${meta.uom})`
+      label: `${o.label} (Rem: ${formatMoney(meta.remaining_amount, form.value.currency_id)} · ${meta.remaining_qty.toLocaleString()} ${meta.uom})`
     };
   })
 );
@@ -342,7 +342,7 @@ const totalEstimatedAmount = computed(() =>
   )
 );
 
-// â”€â”€â”€ Live Plan & Budget Control Checks (Purchase Request Type Only) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Live Plan & Budget Control Checks (Purchase Request Type Only) ─────────
 
 const budgetLineSelectOptions = computed(() =>
   budgetLineOptions.map((o) => {

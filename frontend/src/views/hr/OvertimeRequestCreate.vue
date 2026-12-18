@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   X, Save, MoreVertical, Clock,
   FileText
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
@@ -25,7 +25,7 @@ import {
 const router = useRouter();
 const route = useRoute();
 
-// â”€â”€â”€ Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) â”€â”€â”€
+// ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) ───
 const breadcrumbItems = [
   { label: 'Overtime Requests', to: '/hr/overtime-requests' },
   { label: 'Create Overtime Request' }
@@ -40,7 +40,7 @@ const showToast = (msg: string) => {
   toast.success(msg);
 };
 
-// â”€â”€â”€ Master Form State conforming to Schema Lines 1953â€“1982 â”€â”€â”€
+// ─── Master Form State conforming to Schema Lines 1953–1982 ───
 const form = ref({
   employee_id: 14,
   date: '2026-07-29',
@@ -67,13 +67,13 @@ onMounted(() => {
 
 // Employee catalogue options
 const employeeOptions = [
-  { value: 14, label: 'Abebe Kebede (EMP-014) â€” Senior Accountant â€¢ Bole Commercial' },
-  { value: 18, label: 'Dawit Yohannes (EMP-018) â€” Sales Representative â€¢ Bole Commercial' },
-  { value: 22, label: 'Bethlehem Haile (EMP-022) â€” Inventory Controller â€¢ Bole Commercial' },
-  { value: 7,  label: 'Tewodros Kassahun (EMP-007) â€” Security Guard â€¢ Hawassa Plant' },
-  { value: 8,  label: 'Mulugeta Belete (EMP-008) â€” Night Guard Lead â€¢ Hawassa Plant' },
-  { value: 9,  label: 'Almaz Mengistu (EMP-009) â€” HR Operations Lead â€¢ Addis HQ' },
-  { value: 31, label: 'Ephrem Tadesse (EMP-031) â€” Operations Analyst â€¢ Bahir Dar Hub' }
+  { value: 14, label: 'Abebe Kebede (EMP-014) — Senior Accountant • Bole Commercial' },
+  { value: 18, label: 'Dawit Yohannes (EMP-018) — Sales Representative • Bole Commercial' },
+  { value: 22, label: 'Bethlehem Haile (EMP-022) — Inventory Controller • Bole Commercial' },
+  { value: 7,  label: 'Tewodros Kassahun (EMP-007) — Security Guard • Hawassa Plant' },
+  { value: 8,  label: 'Mulugeta Belete (EMP-008) — Night Guard Lead • Hawassa Plant' },
+  { value: 9,  label: 'Almaz Mengistu (EMP-009) — HR Operations Lead • Addis HQ' },
+  { value: 31, label: 'Ephrem Tadesse (EMP-031) — Operations Analyst • Bahir Dar Hub' }
 ];
 
 // Submit on Behalf toggle (Figma 8949:92097)
@@ -88,29 +88,29 @@ watch(submitOnBehalf, (enabled) => {
 
 const behalfEmployeePreview = computed<BehalfEmployeePreview>(() => {
   const chosen = employeeOptions.find(e => e.value === form.value.employee_id) || employeeOptions[0];
-  const [namePart = 'Abebe Kebede (EMP-014)', rolePart = 'Staff'] = chosen.label.split('â€”');
+  const [namePart = 'Abebe Kebede (EMP-014)', rolePart = 'Staff'] = chosen.label.split('—');
   const name = namePart.split('(')[0].trim();
   const code = namePart.includes('(') ? namePart.split('(')[1].replace(')', '').trim() : 'EMP-014';
-  const role = rolePart.split('â€¢')[0].trim();
+  const role = rolePart.split('•')[0].trim();
   return { id: chosen.value, name, code, role };
 });
 
 // Evidence Attendance Day options (FK AttendanceDay nullable)
 const attendanceDayOptions = [
   { value: null, label: 'None (Advance Approval / No Punch Linked)' },
-  { value: 810221, label: 'Attendance Day #810221 â€” 2026-07-29 (Rostered: 08:30 â€“ 17:30)' },
-  { value: 810223, label: 'Attendance Day #810223 â€” 2026-07-27 (Rostered: Night 22:00 â€“ 06:00)' },
-  { value: 810225, label: 'Attendance Day #810225 â€” 2026-07-26 (Weekend Roster)' },
-  { value: 810202, label: 'Attendance Day #810202 â€” 2026-07-20 (Rostered: 08:30 â€“ 17:30)' },
-  { value: 810190, label: 'Attendance Day #810190 â€” 2026-07-13 (Weekend Roster)' }
+  { value: 810221, label: 'Attendance Day #810221 — 2026-07-29 (Rostered: 08:30 – 17:30)' },
+  { value: 810223, label: 'Attendance Day #810223 — 2026-07-27 (Rostered: Night 22:00 – 06:00)' },
+  { value: 810225, label: 'Attendance Day #810225 — 2026-07-26 (Weekend Roster)' },
+  { value: 810202, label: 'Attendance Day #810202 — 2026-07-20 (Rostered: 08:30 – 17:30)' },
+  { value: 810190, label: 'Attendance Day #810190 — 2026-07-13 (Weekend Roster)' }
 ];
 
 // Overtime type options
 const overtimeTypeOptions = [
-  { value: 'normal_day', label: 'Normal Working Day (1.25Ã— Base Hourly Rate)' },
-  { value: 'night', label: 'Night Shift Work (1.50Ã— Base Hourly Rate)' },
-  { value: 'weekend', label: 'Weekly Rest / Weekend Day (2.00Ã— Base Hourly Rate)' },
-  { value: 'public_holiday', label: 'Statutory Public Holiday (2.50Ã— Base Hourly Rate)' }
+  { value: 'normal_day', label: 'Normal Working Day (1.25× Base Hourly Rate)' },
+  { value: 'night', label: 'Night Shift Work (1.50× Base Hourly Rate)' },
+  { value: 'weekend', label: 'Weekly Rest / Weekend Day (2.00× Base Hourly Rate)' },
+  { value: 'public_holiday', label: 'Statutory Public Holiday (2.50× Base Hourly Rate)' }
 ];
 
 // Compensation mode options
@@ -119,7 +119,7 @@ const compensationOptions = [
   { value: 'compensatory_leave', label: 'Compensatory Leave (Credited to Leave Balance)' }
 ];
 
-// â”€â”€â”€ Reactive Calculation of Hours & Minutes â”€â”€â”€
+// ─── Reactive Calculation of Hours & Minutes ───
 const calculateDuration = () => {
   if (!form.value.start_time || !form.value.end_time) return;
   const [sh, sm] = form.value.start_time.split(':').map(Number);
@@ -144,7 +144,7 @@ const currentRateInfo = computed(() => {
   return OVERTIME_TYPE_MAP[form.value.overtime_type];
 });
 
-// â”€â”€â”€ Clear Form Action â”€â”€â”€
+// ─── Clear Form Action ───
 const handleClearForm = async () => {
   const ok = await confirmAction({
     title: 'Clear Overtime Request?',
@@ -169,7 +169,7 @@ const handleClearForm = async () => {
   }
 };
 
-// â”€â”€â”€ Save Action (Rule 4 Standard) â”€â”€â”€
+// ─── Save Action (Rule 4 Standard) ───
 const executeSave = (state: OvertimeRequestState = 'pending') => {
   if (!form.value.employee_id) {
     toast.warning('Please select an employee.');
@@ -185,7 +185,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   }
 
   const chosenEmp = employeeOptions.find(e => e.value === form.value.employee_id);
-  const empParts = chosenEmp?.label.split('â€”') || [];
+  const empParts = chosenEmp?.label.split('—') || [];
   const nameWithCode = empParts[0]?.trim() || 'Abebe Kebede';
   const roleWithBranch = empParts[1]?.trim() || 'Staff';
 
@@ -193,9 +193,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
     employee_id: form.value.employee_id,
     employee_name: nameWithCode.split('(')[0].trim(),
     employee_code: nameWithCode.includes('(') ? nameWithCode.split('(')[1].replace(')', '').trim() : 'EMP-001',
-    employee_role: roleWithBranch.split('â€¢')[0].trim(),
+    employee_role: roleWithBranch.split('•')[0].trim(),
     entity_id: 7,
-    entity_name: roleWithBranch.split('â€¢')[1]?.trim() || 'Haleta Corporate',
+    entity_name: roleWithBranch.split('•')[1]?.trim() || 'Haleta Corporate',
     date: form.value.date,
     attendance_day_id: form.value.attendance_day_id,
     overtime_type: form.value.overtime_type,
@@ -219,7 +219,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 
 <template>
   <div class="overtime-create-page">
-    <!-- â•â•â• TOP BAR NAVIGATION (AGENTS.md Rule 4 & Breadcrumb Standard) â•â•â• -->
+    <!-- ═══ TOP BAR NAVIGATION (AGENTS.md Rule 4 & Breadcrumb Standard) ═══ -->
     <div class="top-nav-bar">
       <AppBreadcrumb :items="breadcrumbItems">
         <template #badge>
@@ -228,7 +228,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </AppBreadcrumb>
 
       <div class="top-actions-cluster">
-        <!-- Dynamic 3-Dots More Menu [ â‹® ] (Draft Support AGENTS.md Rule 4) -->
+        <!-- Dynamic 3-Dots More Menu [ ⋮ ] (Draft Support AGENTS.md Rule 4) -->
         <div class="dropdown-wrap">
           <AppButton
             variant="outline"
@@ -268,7 +268,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </div>
     </div>
 
-    <!-- â•â•â• SUBMIT ON BEHALF CARD (Figma 8949:92097) â•â•â• -->
+    <!-- ═══ SUBMIT ON BEHALF CARD (Figma 8949:92097) ═══ -->
     <SubmitOnBehalfCard
       v-model:enabled="submitOnBehalf"
       :employee-id="form.employee_id"
@@ -277,7 +277,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       @update:employee-id="form.employee_id = Number($event)"
     />
 
-    <!-- â•â•â• MASTER CREATION CARD â•â•â• -->
+    <!-- ═══ MASTER CREATION CARD ═══ -->
     <div class="clean-card">
       <div class="card-header-bar">
         <div class="header-titles">
@@ -291,7 +291,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       <!-- Statutory Multiplier Information Banner -->
       <div class="statutory-rate-banner">
         <div class="rate-badge">
-          <span class="rate-val">{{ currentRateInfo.multiplier }}Ã—</span>
+          <span class="rate-val">{{ currentRateInfo.multiplier }}×</span>
           <span class="rate-unit">Multiplier</span>
         </div>
         <div class="rate-details">
@@ -400,7 +400,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   min-height: 100vh;
 }
 
-/* â”€â”€â”€ Top Bar Navigation (Rule 4 Standard) â”€â”€â”€ */
+/* ─── Top Bar Navigation (Rule 4 Standard) ─── */
 .top-nav-bar {
   display: flex;
   align-items: center;
@@ -519,7 +519,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* â”€â”€â”€ Card Architecture â”€â”€â”€ */
+/* ─── Card Architecture ─── */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);

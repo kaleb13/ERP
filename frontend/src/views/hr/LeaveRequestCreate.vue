@@ -160,19 +160,19 @@ export interface LeaveBalanceInfo {
 const balancesByEmployee: Record<number, Record<number, LeaveBalanceInfo>> = {
   22: {
     1: { leave_type_id: 1, leave_type_code: 'ANNUAL', leave_type_name: 'Annual Leave', entitled_days: 18.0, taken_days: 2.5, pending_days: 0.0, available_days: 15.5, color_theme: '#0B529C' },
-    2: { leave_type_id: 2, leave_type_code: 'SICK', leave_type_name: 'Sick Leave', entitled_days: 30.0, taken_days: 0.0, pending_days: 0.0, available_days: 30.0, color_theme: '#10B981' },
-    3: { leave_type_id: 3, leave_type_code: 'MATERNITY', leave_type_name: 'Maternity Leave', entitled_days: 120.0, taken_days: 0.0, pending_days: 0.0, available_days: 120.0, color_theme: '#8B5CF6' },
-    4: { leave_type_id: 4, leave_type_code: 'PATERNITY', leave_type_name: 'Paternity Leave', entitled_days: 5.0, taken_days: 0.0, pending_days: 0.0, available_days: 5.0, color_theme: '#0284C7' },
-    5: { leave_type_id: 5, leave_type_code: 'BEREAVEMENT', leave_type_name: 'Bereavement Leave', entitled_days: 3.0, taken_days: 0.0, pending_days: 0.0, available_days: 3.0, color_theme: '#64748B' },
-    6: { leave_type_id: 6, leave_type_code: 'UNPAID', leave_type_name: 'Unpaid Leave', entitled_days: 0.0, taken_days: 0.0, pending_days: 0.0, available_days: 0.0, color_theme: '#94A3B8' }
+    2: { leave_type_id: 2, leave_type_code: 'SICK', leave_type_name: 'Sick Leave', entitled_days: 30.0, taken_days: 0.0, pending_days: 0.0, available_days: 30.0, color_theme: '#009966' },
+    3: { leave_type_id: 3, leave_type_code: 'MATERNITY', leave_type_name: 'Maternity Leave', entitled_days: 120.0, taken_days: 0.0, pending_days: 0.0, available_days: 120.0, color_theme: '#8200DB' },
+    4: { leave_type_id: 4, leave_type_code: 'PATERNITY', leave_type_name: 'Paternity Leave', entitled_days: 5.0, taken_days: 0.0, pending_days: 0.0, available_days: 5.0, color_theme: '#0069A8' },
+    5: { leave_type_id: 5, leave_type_code: 'BEREAVEMENT', leave_type_name: 'Bereavement Leave', entitled_days: 3.0, taken_days: 0.0, pending_days: 0.0, available_days: 3.0, color_theme: '#737373' },
+    6: { leave_type_id: 6, leave_type_code: 'UNPAID', leave_type_name: 'Unpaid Leave', entitled_days: 0.0, taken_days: 0.0, pending_days: 0.0, available_days: 0.0, color_theme: '#A1A1A1' }
   },
   14: {
     1: { leave_type_id: 1, leave_type_code: 'ANNUAL', leave_type_name: 'Annual Leave', entitled_days: 18.0, taken_days: 0.0, pending_days: 2.0, available_days: 16.0, color_theme: '#0B529C' },
-    2: { leave_type_id: 2, leave_type_code: 'SICK', leave_type_name: 'Sick Leave', entitled_days: 30.0, taken_days: 0.0, pending_days: 0.0, available_days: 30.0, color_theme: '#10B981' },
-    3: { leave_type_id: 3, leave_type_code: 'MATERNITY', leave_type_name: 'Maternity Leave', entitled_days: 120.0, taken_days: 0.0, pending_days: 0.0, available_days: 120.0, color_theme: '#8B5CF6' },
-    4: { leave_type_id: 4, leave_type_code: 'PATERNITY', leave_type_name: 'Paternity Leave', entitled_days: 5.0, taken_days: 0.0, pending_days: 0.0, available_days: 5.0, color_theme: '#0284C7' },
-    5: { leave_type_id: 5, leave_type_code: 'BEREAVEMENT', leave_type_name: 'Bereavement Leave', entitled_days: 3.0, taken_days: 0.0, pending_days: 0.0, available_days: 3.0, color_theme: '#64748B' },
-    6: { leave_type_id: 6, leave_type_code: 'UNPAID', leave_type_name: 'Unpaid Leave', entitled_days: 0.0, taken_days: 0.0, pending_days: 0.0, available_days: 0.0, color_theme: '#94A3B8' }
+    2: { leave_type_id: 2, leave_type_code: 'SICK', leave_type_name: 'Sick Leave', entitled_days: 30.0, taken_days: 0.0, pending_days: 0.0, available_days: 30.0, color_theme: '#009966' },
+    3: { leave_type_id: 3, leave_type_code: 'MATERNITY', leave_type_name: 'Maternity Leave', entitled_days: 120.0, taken_days: 0.0, pending_days: 0.0, available_days: 120.0, color_theme: '#8200DB' },
+    4: { leave_type_id: 4, leave_type_code: 'PATERNITY', leave_type_name: 'Paternity Leave', entitled_days: 5.0, taken_days: 0.0, pending_days: 0.0, available_days: 5.0, color_theme: '#0069A8' },
+    5: { leave_type_id: 5, leave_type_code: 'BEREAVEMENT', leave_type_name: 'Bereavement Leave', entitled_days: 3.0, taken_days: 0.0, pending_days: 0.0, available_days: 3.0, color_theme: '#737373' },
+    6: { leave_type_id: 6, leave_type_code: 'UNPAID', leave_type_name: 'Unpaid Leave', entitled_days: 0.0, taken_days: 0.0, pending_days: 0.0, available_days: 0.0, color_theme: '#A1A1A1' }
   }
 };
 

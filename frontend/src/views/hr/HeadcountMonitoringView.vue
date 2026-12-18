@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { 
   ArrowDown, ArrowUp, MoreVertical, Eye
@@ -427,27 +428,24 @@ const paginatedRecords = computed(() => {
 
             <!-- Actions: 3-Dots Button -->
             <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-              <div class="actions-dropdown-wrap">
-                <button 
-                  type="button" 
-                  class="btn-action-dots"
-                  @click="toggleDropdown(row.id)"
-                  title="Actions"
+              <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Requisitions', icon: Eye, onClick: () => { activeDropdownId = null; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
                 >
-                  <MoreVertical :size="15" />
-                </button>
-
-                <div v-if="activeDropdownId === row.id" class="actions-menu-popup" @click.stop>
-                  <button 
-                    type="button" 
-                    class="action-menu-item"
-                    @click="activeDropdownId = null"
-                  >
-                    <Eye :size="13" />
-                    <span>View Requisitions</span>
-                  </button>
-                </div>
-              </div>
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
             </td>
           </tr>
 

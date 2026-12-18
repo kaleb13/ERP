@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, CheckCircle2,
   FileText, X, Eye, Check,
   LifeBuoy
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -550,57 +551,27 @@ const paginatedRequests = computed(() => {
 
                 <!-- Actions Menu -->
                 <td v-if="isColumnVisible('actions')" class="td-actions">
-                  <div class="action-dropdown-wrap">
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Ticket Details', icon: Eye, onClick: () => { openDetailModal(item); closeActionMenu(); } },
+                    ...((['open', 'assigned', 'in_progress'].includes(item.request_state_lookup_value_id)) ? [{ key: 'act-1', label: 'Resolve Ticket', icon: Check, onClick: () => { handleDirectResolve(item); } }] : []),
+                    ...((item.request_state_lookup_value_id === 'resolved') ? [{ key: 'act-2', label: 'Close Ticket', icon: CheckCircle2, onClick: () => { updateServiceRequestState(item.id, 'closed'); closeActionMenu(); } }] : []),
+                    ...((item.request_state_lookup_value_id !== 'cancelled') ? [{ key: 'act-3', label: 'Cancel Request', destructive: true, onClick: () => { handleCancelRequest(item); } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      @click="toggleActionMenu(item.id, $event)"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div
-                      v-if="openActionMenuId === item.id"
-                      class="action-menu-dropdown"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="openDetailModal(item); closeActionMenu()"
-                      >
-                        <Eye :size="13" />
-                        <span>View Ticket Details</span>
-                      </button>
-                      <button
-                        v-if="['open', 'assigned', 'in_progress'].includes(item.request_state_lookup_value_id)"
-                        type="button"
-                        class="menu-item"
-                        @click="handleDirectResolve(item)"
-                      >
-                        <Check :size="13" />
-                        <span>Resolve Ticket</span>
-                      </button>
-                      <button
-                        v-if="item.request_state_lookup_value_id === 'resolved'"
-                        type="button"
-                        class="menu-item"
-                        @click="updateServiceRequestState(item.id, 'closed'); closeActionMenu()"
-                      >
-                        <CheckCircle2 :size="13" />
-                        <span>Close Ticket</span>
-                      </button>
-                      <button
-                        v-if="item.request_state_lookup_value_id !== 'cancelled'"
-                        type="button"
-                        class="menu-item menu-item-danger"
-                        @click="handleCancelRequest(item)"
-                      >
-                        <X :size="13" />
-                        <span>Cancel Request</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
 
@@ -1091,7 +1062,7 @@ const paginatedRequests = computed(() => {
 .detail-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;

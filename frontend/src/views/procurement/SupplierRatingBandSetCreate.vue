@@ -200,7 +200,7 @@ const coverageCheck = computed<{ valid: boolean; status: 'success' | 'warning' |
         status: 'error',
         badge: 'Invalid Range',
         title: 'Invalid Score Range',
-        description: `${getScorecardGradeLabel(r.grade_lookup_value_id)} must have 0 â‰¤ Minimum Score < Maximum Score â‰¤ 100.`
+        description: `${getScorecardGradeLabel(r.grade_lookup_value_id)} must have 0 ≤ Minimum Score < Maximum Score ≤ 100.`
       };
     }
   }

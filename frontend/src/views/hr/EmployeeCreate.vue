@@ -9,7 +9,7 @@ import {
   Trash2, Table, Expand, Copy,
   ArrowDown, ArrowUp, ShieldAlert, MapPin,
   MoreVertical, FileText, HelpCircle
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseButton from '../../components/BaseButton.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -29,13 +29,13 @@ import BadgeGroup from '../../components/BadgeGroup.vue';
 const router = useRouter();
 const route = useRoute();
 
-// â”€â”€â”€ Breadcrumb Navigation â”€â”€â”€
+// ─── Breadcrumb Navigation ───
 const breadcrumbItems = [
   { label: 'Employee Directory', to: '/hr/employees' },
   { label: 'Create Employee' }
 ];
 
-// â”€â”€â”€ Document State â”€â”€â”€
+// ─── Document State ───
 const isSaved = ref(false);
 const isVerifying = ref(false);
 const isIdVerified = ref(false);
@@ -44,7 +44,7 @@ const sigFileName = ref('');
 const guaranteeFileName = ref('');
 const medicalFileInput = ref<HTMLInputElement | null>(null);
 
-// â”€â”€â”€ Active Tab (6 Standard Unified Domains) â”€â”€â”€
+// ─── Active Tab (6 Standard Unified Domains) ───
 type TabId = 'personal' | 'job' | 'compensation' | 'credentials' | 'compliance' | 'family';
 const activeTab = ref<TabId>('personal');
 
@@ -57,7 +57,7 @@ const tabs = [
   { id: 'family' as const, label: 'Family', icon: Heart }
 ];
 
-// â”€â”€â”€ Master Form State â”€â”€â”€
+// ─── Master Form State ───
 const form = ref({
   // Avatar & Specimen
   avatar: '',
@@ -174,7 +174,7 @@ const form = ref({
   accommodation_notes: ''
 });
 
-// â”€â”€â”€ Collapsible Sections State (Matching Screenshots) â”€â”€â”€
+// ─── Collapsible Sections State (Matching Screenshots) ───
 const sections = ref({
   // Tab 1: Personal
   demographics: false,
@@ -211,9 +211,9 @@ const toggleSection = (key: keyof typeof sections.value) => {
   sections.value[key] = !sections.value[key];
 };
 
-// â”€â”€â”€ Child Sub-Tables Data Models â”€â”€â”€
+// ─── Child Sub-Tables Data Models ───
 
-// â”€â”€â”€ Child Sub-Tables Data Models & Expand Modal System â”€â”€â”€
+// ─── Child Sub-Tables Data Models & Expand Modal System ───
 export type ChildTableType = 
   | 'academicQualifications' 
   | 'professionalCertifications' 
@@ -648,7 +648,7 @@ const addStatutoryExemptionRow = () => statutoryExemptionsList.value.push(create
 const addBankAccount = () => bankAccountsList.value.push(createBlankRow('bankAccountsList'));
 const addSalaryComponent = () => salaryComponentsList.value.push(createBlankRow('salaryComponentsList'));
 
-// â”€â”€â”€ Address Cards Repeater Helpers & Options â”€â”€â”€
+// ─── Address Cards Repeater Helpers & Options ───
 const addressTypeOptions = [
   { value: 'residence', label: 'Residence / Primary Home' },
   { value: 'postal', label: 'Postal Address' },
@@ -750,7 +750,7 @@ const syncAdminUnitForRow = (row: PartyAddressRow) => {
   row.admin_unit = parts.join(' > ');
 };
 
-// â”€â”€â”€ Exact Geographic Location Catalog & Reactive Hierarchy â”€â”€â”€
+// ─── Exact Geographic Location Catalog & Reactive Hierarchy ───
 const ethiopianRegions = [
   'Addis Ababa',
   'Dire Dawa',
@@ -980,7 +980,7 @@ const setPrimaryAccount = (selectedIdx: number) => {
   });
 };
 
-// â”€â”€â”€ Modal State & Operations â”€â”€â”€
+// ─── Modal State & Operations ───
 const showRowModal = ref(false);
 const activeModalType = ref<ChildTableType>('academicQualifications');
 const activeRowData = ref<any>(null);
@@ -1130,7 +1130,7 @@ const toggleSelectAll = (list: Array<{ selected: boolean }>, e: Event) => {
   list.forEach(item => item.selected = isChecked);
 };
 
-// â”€â”€â”€ Dynamic Floating Action Bar Engine (Matching Images 1 & 2) â”€â”€â”€
+// ─── Dynamic Floating Action Bar Engine (Matching Images 1 & 2) ───
 const activeSelectedTable = computed<ChildTableType | null>(() => {
   if (salaryComponentsList.value.some(r => r.selected)) return 'salaryComponentsList';
   if (bankAccountsList.value.some(r => r.selected)) return 'bankAccountsList';
@@ -1230,7 +1230,7 @@ const degreeLevelOptions = [
   'Doctorate (PhD)'
 ];
 
-// â”€â”€â”€ Dynamic Sub-Tables Column Definitions (Figma 6095:96580 & 3345:71204) â”€â”€â”€
+// ─── Dynamic Sub-Tables Column Definitions (Figma 6095:96580 & 3345:71204) ───
 const salaryComponentsColumns: DynamicTableColumn[] = [
   { 
     key: 'component_name', 
@@ -1775,7 +1775,7 @@ watch([() => form.value.hire_date, () => form.value.probation_months], ([hDate, 
   }
 });
 
-// â”€â”€â”€ Dynamic Position Guarantee Requirement (JobPosition.guarantee_required_amount) â”€â”€â”€
+// ─── Dynamic Position Guarantee Requirement (JobPosition.guarantee_required_amount) ───
 interface PositionGuaranteeInfo {
   required: boolean;
   amount: number;
@@ -1836,7 +1836,7 @@ const applyPositionGuarantee = () => {
   }
 };
 
-// â”€â”€â”€ Party Registry Data for Combobox Selectors (Lines 849, 851) â”€â”€â”€
+// ─── Party Registry Data for Combobox Selectors (Lines 849, 851) ───
 const guarantorPartyOptions = ref<ComboboxOption[]>([
   {
     id: 941,
@@ -2071,7 +2071,7 @@ const handleSigFileSelected = (payload: SelectedSingleFilePayload) => {
   }
 };
 
-// â”€â”€â”€ Dual-Mode Signature Canvas System â”€â”€â”€
+// ─── Dual-Mode Signature Canvas System ───
 const signatureMode = ref<'upload' | 'draw'>('upload');
 const signatureTabs = [
   { id: 'upload' as const, label: 'Upload Specimen', icon: Upload },
@@ -2133,7 +2133,7 @@ const adoptDrawnSignature = () => {
   form.value.signature = canvas.toDataURL('image/png');
 };
 
-// â”€â”€â”€ Dynamic Employment Type Logic & Watchers â”€â”€â”€
+// ─── Dynamic Employment Type Logic & Watchers ───
 const isPermanentEmployment = computed(() => {
   const t = (form.value.employment_type || '').toLowerCase();
   return t.includes('permanent') || t.includes('indefinite');
@@ -2425,9 +2425,9 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: PERSONAL                                               -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'personal'" class="tab-content-container">
       <!-- Master Party Card (Always Open) -->
       <div class="clean-card master-party-card">
@@ -2446,7 +2446,7 @@ onUnmounted(() => {
               Upload New Photo
             </AppButton>
             <span class="avatar-advice-text">
-              At least 800Ã—800 px recommended and size should be less than 10MB. JPG or PNG is allowed
+              At least 800×800 px recommended and size should be less than 10MB. JPG or PNG is allowed
             </span>
           </div>
         </div>
@@ -2918,9 +2918,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 2: EMPLOYMENT                                             -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'job'" class="tab-content-container">
       <!-- Accordion Card 1: Organizational Placement -->
       <div class="clean-card">
@@ -3113,9 +3113,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 3: COMPENSATION (Matching Screenshot 1)                   -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'compensation'" class="tab-content-container">
       <!-- Accordion Card 1: Base Salary & Pay Scale -->
       <div class="clean-card">
@@ -3275,9 +3275,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 4: QUALIFICATIONS & CREDENTIALS                           -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'credentials'" class="tab-content-container">
       <!-- Card 1: Academic Qualifications -->
       <div class="clean-card">
@@ -3380,9 +3380,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 5: COMPLIANCE (Matching Screenshot 4)                     -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'compliance'" class="tab-content-container">
       <!-- Card 1: Statutory Registration -->
       <div class="clean-card">
@@ -3505,7 +3505,7 @@ onUnmounted(() => {
               placeholder="Select"
               search-placeholder="Search by name or phone..."
               create-label="Create and Continue"
-              helper-text="Search by name or phone, or click â€œ+ Create and Continueâ€ if not found."
+              helper-text="Search by name or phone, or click “+ Create and Continue” if not found."
               @select="onGuarantorPartySelected"
             />
             <FormInput 
@@ -3550,7 +3550,7 @@ onUnmounted(() => {
               placeholder="Select"
               search-placeholder="Search by name or phone..."
               create-label="Create and Continue"
-              helper-text="Search by name or phone, or click â€œ+ Create and Continueâ€ if not found."
+              helper-text="Search by name or phone, or click “+ Create and Continue” if not found."
               @select="onGuarantorEmployerSelected"
             />
             <FormInput 
@@ -3614,9 +3614,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 6: FAMILY (Matching Screenshot 1)                         -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'family'" class="tab-content-container">
       <!-- Card 1: Emergency Contacts -->
       <div class="clean-card">
@@ -3792,7 +3792,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* â”€â”€â”€ Page Container & Header â”€â”€â”€ */
+/* ─── Page Container & Header ─── */
 .employee-create-page {
   padding: 0;
   min-height: calc(100vh - 60px);
@@ -3963,7 +3963,7 @@ onUnmounted(() => {
   margin-bottom: 16px;
 }
 
-/* â”€â”€â”€ Clean Card & Accordion Standards â”€â”€â”€ */
+/* ─── Clean Card & Accordion Standards ─── */
 .tab-content-container {
   display: flex;
   flex-direction: column;
@@ -4042,7 +4042,7 @@ onUnmounted(() => {
   margin-bottom: 10px;
 }
 
-/* â”€â”€â”€ Master Card Specifics (Avatar, ID, Subtitle) â”€â”€â”€ */
+/* ─── Master Card Specifics (Avatar, ID, Subtitle) ─── */
 .avatar-photo-row {
   display: flex;
   align-items: center;
@@ -4197,7 +4197,7 @@ onUnmounted(() => {
   margin-bottom: 12px;
 }
 
-/* â”€â”€â”€ Form Control Elements â”€â”€â”€ */
+/* ─── Form Control Elements ─── */
 .form-field-wrap {
   display: flex;
   flex-direction: column;
@@ -4322,7 +4322,7 @@ onUnmounted(() => {
   user-select: none;
 }
 
-/* â”€â”€â”€ Form Grids â”€â”€â”€ */
+/* ─── Form Grids ─── */
 .form-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -4341,7 +4341,7 @@ onUnmounted(() => {
   gap: var(--alias-spacing-2xl, 20px) var(--alias-spacing-xl, 16px);
 }
 
-/* â”€â”€â”€ Card Internal Row Divider â”€â”€â”€ */
+/* ─── Card Internal Row Divider ─── */
 .card-row-divider {
   height: 1px;
   background-color: var(--alias-color-background-hover, #f5f5f5);
@@ -4373,7 +4373,7 @@ onUnmounted(() => {
   margin: 0;
 }
 
-/* â”€â”€â”€ Scanned Signature & Digital Draw Canvas â”€â”€â”€ */
+/* ─── Scanned Signature & Digital Draw Canvas ─── */
 .scanned-sig-wrapper {
   max-width: 540px;
 }
@@ -4544,7 +4544,7 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-/* â”€â”€â”€ WYSIWYG Rich Text Box â”€â”€â”€ */
+/* ─── WYSIWYG Rich Text Box ─── */
 .wysiwyg-editor-box {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -4631,7 +4631,7 @@ onUnmounted(() => {
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
-/* â”€â”€â”€ Compensation Callout & Helper (Bullet style matching Screenshot 1) â”€â”€â”€ */
+/* ─── Compensation Callout & Helper (Bullet style matching Screenshot 1) ─── */
 .gross-package-callout {
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -4672,7 +4672,7 @@ onUnmounted(() => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-/* â”€â”€â”€ Child Sub-Table Standards â”€â”€â”€ */
+/* ─── Child Sub-Table Standards ─── */
 .child-table-wrapper {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -4956,7 +4956,7 @@ onUnmounted(() => {
   border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
-/* â”€â”€â”€ Address Cards Repeater (Matching User Settled Design) â”€â”€â”€ */
+/* ─── Address Cards Repeater (Matching User Settled Design) ─── */
 .address-section-body {
   padding: 20px 24px 24px;
 }
@@ -5135,7 +5135,7 @@ onUnmounted(() => {
   margin-top: 4px;
 }
 
-/* â”€â”€â”€ Special Provisions & Safeguards Tiles â”€â”€â”€ */
+/* ─── Special Provisions & Safeguards Tiles ─── */
 .safeguard-card-tile {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
@@ -5241,7 +5241,7 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
-/* â”€â”€â”€ Compact Upload Bar System (Sleek, Small & Minimalist) â”€â”€â”€ */
+/* ─── Compact Upload Bar System (Sleek, Small & Minimalist) ─── */
 .compact-upload-wrapper {
   display: flex;
   flex-direction: column;
@@ -5349,15 +5349,15 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 .compact-action-btn:hover {
-  color: #0c65bd;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
-/* â”€â”€â”€ Expand Row Modal System (Matching Screenshot 2) â”€â”€â”€ */
+/* ─── Expand Row Modal System (Matching Screenshot 2) ─── */
 .row-modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-start;
@@ -5513,7 +5513,7 @@ onUnmounted(() => {
   margin-top: 4px;
 }
 
-/* â”€â”€â”€ Exact Geographic Location Picker Card â”€â”€â”€ */
+/* ─── Exact Geographic Location Picker Card ─── */
 .location-picker-card {
   background: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -5657,7 +5657,7 @@ onUnmounted(() => {
   border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
-/* â”€â”€â”€ Standalone Form Checkbox Item (Matches Component Pattern) â”€â”€â”€ */
+/* ─── Standalone Form Checkbox Item (Matches Component Pattern) ─── */
 .field-checkbox-item {
   display: flex;
   align-items: flex-start;
@@ -5726,7 +5726,7 @@ onUnmounted(() => {
   line-height: 1.45;
 }
 
-/* â”€â”€â”€ Dynamic Position Guarantee Requirement Alerts & Badges â”€â”€â”€ */
+/* ─── Dynamic Position Guarantee Requirement Alerts & Badges ─── */
 .tile-guarantee-badge {
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
@@ -5805,7 +5805,7 @@ onUnmounted(() => {
 .banner-apply-btn {
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
-  background-color: #b45309;
+  background-color: var(--alias-color-background-warning-hover, #bb4d00);
   color: #ffffff;
   padding: 4px 12px;
   border-radius: 6px;
@@ -5814,7 +5814,7 @@ onUnmounted(() => {
   transition: background-color 0.15s ease;
 }
 .banner-apply-btn:hover {
-  background-color: #92400e;
+  background-color: var(--primitive-color-amber-800, #973c00);
 }
 .guarantee-optional-banner {
   display: flex;

@@ -633,6 +633,8 @@ const paginatedRecords = computed(() => {
     <TableFloatingBar
       :count="selectedRowIds.length"
       @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     >
       <template #custom-actions>
         <button

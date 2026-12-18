@@ -59,7 +59,7 @@ const attendanceStatusOptions = (['present', 'late', 'early_leave', 'half_day', 
 const handleOpenDayStatusTransition = (item: AttendanceDayRecord) => {
   openStatusModal({
     entityType: 'Daily Attendance',
-    entityName: `${item.employee_name} (${item.attendance_date})`,
+    entityName: `${item.employee_name} (${item.date})`,
     current: item.day_status,
     currentLabel: formatStatusLabel(item.day_status),
     currentColor: getDayStatusBadgeColor(item.day_status),
@@ -1886,7 +1886,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .direction-badge.dir-out {
   background: var(--alias-color-background-warning-surface, #fffbeb);
-  color: #B54708;
+  color: var(--alias-color-text-warning, #bb4d00);
 }
 
 /* Exception Type Pill */
@@ -1914,7 +1914,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   padding: 4px 10px;
   border-radius: 6px;
   background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid #CCE1F8;
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   color: var(--alias-color-text-brand-primary, #0b529c);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
@@ -1932,8 +1932,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   height: 26px;
   border-radius: 6px;
   background: var(--alias-color-background-error-surface, #fef2f2);
-  border: 1px solid #FECDCA;
-  color: #B42318;
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
+  color: var(--alias-color-text-error, #c10007);
   cursor: pointer;
 }
 .btn-regularize-reject:hover {

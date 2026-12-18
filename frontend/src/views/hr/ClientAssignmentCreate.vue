@@ -7,7 +7,7 @@ import {
   Calendar, DollarSign, FileText, MoreVertical,
   CheckCircle2, AlertCircle, Plus, Trash2,
   Maximize2, Percent, Layers
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -1926,7 +1926,7 @@ const handleClear = () => {
 .row-modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: flex-start;
   justify-content: center;

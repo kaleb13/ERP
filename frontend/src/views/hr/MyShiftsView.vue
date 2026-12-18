@@ -5,7 +5,7 @@ import {
   Clock, MapPin, User, CheckCircle2,
   ArrowLeftRight, ChevronLeft, ChevronRight, Coffee,
   Sparkles
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 
 const router = useRouter();
@@ -472,7 +472,7 @@ const navigateToSwaps = () => {
   align-items: center;
   justify-content: space-between;
   padding: 24px 28px;
-  background: linear-gradient(135deg, #0B529C 0%, #083b70 100%);
+  background: linear-gradient(135deg, var(--alias-color-background-brand-blue, #0b529c) 0%, var(--alias-color-background-brand-blue-hover, #0d457f) 100%);
   color: #ffffff;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(11, 82, 156, 0.15);
@@ -510,7 +510,7 @@ const navigateToSwaps = () => {
   height: 7px;
   border-radius: 50%;
   background-color: var(--alias-color-background-success-strong, #009966);
-  box-shadow: 0 0 8px #22c55e;
+  box-shadow: 0 0 8px var(--alias-color-background-success-strong, #009966);
 }
 
 .shift-category-tag {
@@ -562,7 +562,7 @@ const navigateToSwaps = () => {
   align-items: center;
   gap: 6px;
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #93c5fd;
+  color: var(--alias-color-text-brand-secondary, #90c2f7);
   margin-top: 4px;
 }
 
@@ -598,7 +598,7 @@ const navigateToSwaps = () => {
 
 .cs-state {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #4ade80;
+  color: var(--primitive-color-emerald-400, #00d492);
   font-weight: 500;
 }
 

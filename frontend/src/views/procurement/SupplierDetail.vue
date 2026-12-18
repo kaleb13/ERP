@@ -646,7 +646,7 @@ const getRiskEventActions = (ev: SupplierRiskEventItem): DropdownMenuItem[] => [
 ];
 
 // ─── TAB 2: QUALIFICATION & LIFECYCLE (Update Supplier Route + Activity Log) ─
-type SupplierDetailChangeReq = NonNullable<typeof supplier.value>['change_requests'][number];
+type SupplierDetailChangeReq = (typeof suppliersStore.value)[number]['change_requests'][number];
 
 const openUpdateSupplier = () => {
   if (!supplier.value) return;
@@ -3271,7 +3271,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background-color: rgba(15, 23, 42, 0.35);
+  background-color: rgba(10, 13, 18, 0.35);
   display: flex;
   align-items: flex-start;
   justify-content: center;

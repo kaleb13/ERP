@@ -106,7 +106,7 @@ const clearError = (key: string) => {
   if (fieldErrors.value[key]) delete fieldErrors.value[key];
 };
 
-// â”€â”€â”€ Form State (100% SQL ProcurementContract Columns â€” Zero Phantom Booleans) â”€â”€
+// ─── Form State (100% SQL ProcurementContract Columns — Zero Phantom Booleans) ──
 const createDefaultForm = () => ({
   title: '',
   contract_type: 'supply' as ContractType,
@@ -133,7 +133,7 @@ const createDefaultForm = () => ({
 
 const form = ref(createDefaultForm());
 
-// â”€â”€â”€ Child Draft Interfaces & Default Row Factories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Child Draft Interfaces & Default Row Factories ─────────────────────────
 interface ContractLineDraft {
   id: number;
   line_number: number;
@@ -335,7 +335,7 @@ const tabOptions = computed<BaseTabItem<ContractCreateTab>[]>(() => [
   { id: 'signatories', label: 'Signatories', icon: PenTool, count: signatories.value.length }
 ]);
 
-// â”€â”€â”€ Live Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Live Select Options ────────────────────────────────────────────────────
 const unitOptions = computed(() => getLiveProcurementUnitOptions());
 const categoryOptions = computed(() => getLiveProcurementCategoryOptions());
 const supplierOptions = computed(() => getLiveSupplierOptions());
@@ -350,7 +350,7 @@ const parentContractOptions = computed(() =>
     .filter((c) => c.id !== editingId.value && c.state === 'active')
     .map((c) => ({
       value: String(c.id),
-      label: `${c.contract_number} â€” ${c.title} (${c.supplier_name})`
+      label: `${c.contract_number} — ${c.title} (${c.supplier_name})`
     }))
 );
 
@@ -360,7 +360,7 @@ const clauseLibraryOptions = computed(() => [
     .filter((c) => c.state === 'active')
     .map((c) => ({
       value: String(c.id),
-      label: `${c.code} v${c.version_number} â€” ${c.title}${c.is_mandatory ? ' (Mandatory)' : ''}`
+      label: `${c.code} v${c.version_number} — ${c.title}${c.is_mandatory ? ' (Mandatory)' : ''}`
     }))
 ]);
 
@@ -486,7 +486,7 @@ const contractLineSelectOptions = computed(() => [
   { value: '', label: 'None (Contract-Wide Milestone)' },
   ...lines.value.map((l) => ({
     value: String(l.id),
-    label: `Line #${l.line_number} â€” ${l.description || 'Untitled Line'}`
+    label: `Line #${l.line_number} — ${l.description || 'Untitled Line'}`
   }))
 ]);
 
@@ -524,7 +524,7 @@ const computedDefectLiabilityEnd = computed(() => {
   return addDaysIso(form.value.effective_to, Number(form.value.defect_liability_days));
 });
 
-// â”€â”€â”€ Reactive Rollups & Watchers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reactive Rollups & Watchers ────────────────────────────────────────────
 watch(
   lines,
   (rows) => {
@@ -808,7 +808,7 @@ watch(
   }
 );
 
-// â”€â”€â”€ Upstream Prefill Handlers (Award & Renewal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Upstream Prefill Handlers (Award & Renewal) ────────────────────────────
 const resetUpstreamInheritedFields = () => {
   if (form.value.title === lastAutoTitle.value) form.value.title = '';
   lastAutoTitle.value = '';
@@ -926,7 +926,7 @@ const handleParentContractChange = (val: string | number | (string | number)[]) 
   }
 };
 
-// â”€â”€â”€ DynamicSubTable Column Definitions (3â€“5 Scanning Columns Each) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── DynamicSubTable Column Definitions (3–5 Scanning Columns Each) ─────────
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'product_id',
@@ -1010,7 +1010,7 @@ const signatoryColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'is_required', label: 'Required', type: 'checkbox', width: '115px', disabled: isLockedNonDraft.value }
 ]);
 
-// â”€â”€â”€ Inline & Expand-Modal Sync Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Inline & Expand-Modal Sync Helpers ─────────────────────────────────────
 const handleInlineClauseSelect = (row: ClauseDraft, clauseIdStr: string) => {
   if (isLockedNonDraft.value || isClauseRowMandatory(row as unknown as Record<string, unknown>))
     return;
@@ -1130,7 +1130,7 @@ const handleModalClauseBodyChange = (
   onChange('is_modified', nextBody.trim() !== baseline);
 };
 
-// â”€â”€â”€ Edit & Renewal Hydration (Preserving â‰¥1 Row on Every DynamicSubTable) â”€â”€
+// ─── Edit & Renewal Hydration (Preserving ≥1 Row on Every DynamicSubTable) ──
 const hydrateFromExisting = () => {
   const c = existingContract.value;
   if (!c) return;
@@ -1241,7 +1241,7 @@ onMounted(() => {
   }
 });
 
-// â”€â”€â”€ Clear Form & Save Persistence â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Clear Form & Save Persistence ──────────────────────────────────────────
 const clearForm = () => {
   if (isLockedNonDraft.value) return;
   isHydratingEdit.value = true;
@@ -1432,7 +1432,7 @@ const persistContract = (saveAsDraft: boolean) => {
     rec.award_recommendation_id = form.value.award_recommendation_id
       ? Number(form.value.award_recommendation_id)
       : null;
-    rec.award_recommendation_number = awardOpt ? awardOpt.label.split(' â€” ')[0].trim() : null;
+    rec.award_recommendation_number = awardOpt ? awardOpt.label.split(' — ')[0].trim() : null;
     rec.parent_contract_id = parentObj ? parentObj.id : null;
     rec.parent_contract_number = parentObj ? parentObj.contract_number : null;
     rec.procurement_unit_id = Number(form.value.procurement_unit_id);
@@ -1508,7 +1508,7 @@ const persistContract = (saveAsDraft: boolean) => {
     award_recommendation_id: form.value.award_recommendation_id
       ? Number(form.value.award_recommendation_id)
       : null,
-    award_recommendation_number: awardOpt ? awardOpt.label.split(' â€” ')[0].trim() : null,
+    award_recommendation_number: awardOpt ? awardOpt.label.split(' — ')[0].trim() : null,
     parent_contract_id: parentObj ? parentObj.id : null,
     parent_contract_number: parentObj ? parentObj.contract_number : null,
     entity_id: 2,
@@ -1873,7 +1873,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
           <FormInput
             :model-value="
-              computedDefectLiabilityEnd ? formatDisplayDate(computedDefectLiabilityEnd) : 'â€”'
+              computedDefectLiabilityEnd ? formatDisplayDate(computedDefectLiabilityEnd) : '—'
             "
             label="Defect Liability Ends"
             :disabled="true"
@@ -1882,7 +1882,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </BaseCollapsible>
     </div>
 
-    <!-- TAB 2: CONTRACT LINES (Always â‰¥1 Default Row) -->
+    <!-- TAB 2: CONTRACT LINES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2008,7 +2008,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 3: MILESTONES (Always â‰¥1 Default Row) -->
+    <!-- TAB 3: MILESTONES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'milestones'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2109,7 +2109,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 4: CLAUSES (Always â‰¥1 Default / Mandatory Row) -->
+    <!-- TAB 4: CLAUSES (Always ≥1 Default / Mandatory Row) -->
     <div v-show="activeTab === 'clauses'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">
@@ -2221,7 +2221,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 5: SIGNATORIES (Always â‰¥1 Default Row) -->
+    <!-- TAB 5: SIGNATORIES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'signatories'" class="tab-stack">
       <div class="subtable-card">
         <div class="subtable-summary-bar">

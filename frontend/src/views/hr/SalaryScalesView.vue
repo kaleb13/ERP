@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical,
   Edit2, Trash2, Eye, Check,
   Calendar, CheckCircle2, Grid
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
@@ -432,45 +433,27 @@ const paginatedScales = computed(() => {
 
                 <!-- Actions 3-dots -->
                 <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                  <div class="action-dropdown-container">
-                    <button 
-                      type="button" 
-                      class="btn-action-dots" 
-                      @click="toggleActionMenu(item.id, $event)"
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { handleViewDetails(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { handleViewDetails(item); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDelete(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
                       aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                      <button type="button" class="menu-item" @click="handleViewDetails(item)">
-                        <Eye :size="14" />
-                        <span>View</span>
-                      </button>
-                      <button type="button" class="menu-item" @click="handleViewDetails(item)">
-                        <Edit2 :size="14" />
-                        <span>Edit</span>
-                      </button>
-                      <div class="menu-divider"></div>
-                      <button
-                        type="button"
-                        class="menu-item qmt-menu-lifecycle"
-                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                        @click="handleToggleState(item)"
-                      >
-                        <Check :size="14" />
-                        <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                      </button>
-                      <button 
-                        type="button" 
-                        class="menu-item qmt-menu-lifecycle qmt-menu-danger"
-                        @click="handleDelete(item)"
-                      >
-                        <Trash2 :size="14" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
 
@@ -490,7 +473,9 @@ const paginatedScales = computed(() => {
     <!-- Floating Batch Actions -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- Quick Create Salary Scale Modal (Rule 4 Standard: <= 5 fields) -->

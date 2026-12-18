@@ -101,7 +101,7 @@ interface ReceiptFormLine {
 }
 
 const form = reactive({
-  entity_name: 'Haleta Hospitality Group â€” Main Hotel',
+  entity_name: 'Haleta Hospitality Group — Main Hotel',
   delivery_notice_id: '',
   purchase_order_id: '',
   location_id: '',
@@ -172,7 +172,7 @@ const createTabs = computed<BaseTabItem<'details' | 'lines'>[]>(() => [
   { id: 'lines', label: 'Receipt Lines', icon: List, count: linesList.value.length }
 ]);
 
-// â”€â”€â”€ Linked Options & Live Tolerance Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Linked Options & Live Tolerance Engine ───────────────────────────────────
 const isDeliveryNoticeSelected = computed(() => Boolean(form.delivery_notice_id));
 
 const selectedNotice = computed(() =>
@@ -220,7 +220,7 @@ const deliveryScheduleOptions = computed(() => {
     { value: '', label: 'None (Unscheduled)' },
     ...schedules.map((ds) => ({
       value: String(ds.id),
-      label: `Instalment #${ds.instalment_number} â€” ${ds.scheduled_date}`
+      label: `Instalment #${ds.instalment_number} — ${ds.scheduled_date}`
     }))
   ];
 });
@@ -231,7 +231,7 @@ const computedDaysVariance = computed(() =>
 
 const daysVarianceDisplay = computed(() => {
   const d = computedDaysVariance.value;
-  if (!selectedPO.value?.expected_delivery_date) return 'â€”';
+  if (!selectedPO.value?.expected_delivery_date) return '—';
   if (d === 0) return '0 days (On time)';
   return d > 0 ? `+${d} day(s) late` : `${Math.abs(d)} day(s) early`;
 });
@@ -257,7 +257,7 @@ const hasBlockedTolerance = computed(() =>
   outOfToleranceLines.value.some((l) => evaluateDraftLine(l).isBlocked)
 );
 
-// â”€â”€â”€ Bi-Directional Hydration (Delivery Notice <-> PO) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Bi-Directional Hydration (Delivery Notice <-> PO) ────────────────────────
 const isHydrating = ref(false);
 
 const buildLinesFromPO = (poId: number) => {
@@ -585,7 +585,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
 });
 captureBaseline();
 
-// â”€â”€â”€ 5 Scanning Columns in DynamicSubTable (+ #expand-modal for Secondary Fields) â”€â”€â”€
+// ─── 5 Scanning Columns in DynamicSubTable (+ #expand-modal for Secondary Fields) ───
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'purchase_order_line_id',
@@ -636,7 +636,7 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Top Bar Actions, Validation & Save â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Top Bar Actions, Validation & Save ───────────────────────────────────────
 const topMenuItems = computed<DropdownMenuItem[]>(() => [
   {
     key: 'save-draft',

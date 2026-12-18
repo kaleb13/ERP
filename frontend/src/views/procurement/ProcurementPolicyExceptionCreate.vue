@@ -145,14 +145,14 @@ captureBaseline();
 const requisitionOptions = computed(() =>
   purchaseRequisitionsStore.value.map((pr) => ({
     value: String(pr.id),
-    label: `${pr.requisition_number} â€” ${pr.title}`
+    label: `${pr.requisition_number} — ${pr.title}`
   }))
 );
 
 const rfqOptions = computed(() =>
   rfqsStore.value.map((r) => ({
     value: String(r.id),
-    label: `${r.rfq_number} â€” ${r.title}`
+    label: `${r.rfq_number} — ${r.title}`
   }))
 );
 

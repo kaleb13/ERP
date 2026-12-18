@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, ArrowRight, MoreVertical, Eye, Edit2, Trash2,
@@ -2311,45 +2312,27 @@ const handleQuickSaveDelegation = () => {
                 </td>
 
                 <td v-if="isApprovalColVisible('actions')" class="col-actions" @click.stop>
-                  <div class="action-menu-container">
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { openApprovalDetail(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { closeActionMenu(); router.push({ path: '/procurement/approval-routes/create', query: { editId: item.id } }); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleApprovalState(item); } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteApproval(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      @click.stop="toggleActionMenu(item.id)"
                       aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="14" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
-                      <button type="button" class="dropdown-menu-item" @click="openApprovalDetail(item)">
-                        <Eye :size="14" class="menu-item-icon" />
-                        <span>View</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item"
-                        @click="() => { closeActionMenu(); router.push({ path: '/procurement/approval-routes/create', query: { editId: item.id } }); }"
-                      >
-                        <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit</span>
-                      </button>
-                      <div class="dropdown-divider"></div>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item qmt-menu-lifecycle"
-                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                        @click="handleToggleApprovalState(item)"
-                      >
-                        <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                      </button>
-                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteApproval(item)">
-                        <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>
@@ -2687,45 +2670,27 @@ const handleQuickSaveDelegation = () => {
                 </td>
 
                 <td v-if="isAssignmentColVisible('actions')" class="col-actions" @click.stop>
-                  <div class="action-menu-container">
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { openAssignmentDetail(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { closeActionMenu(); router.push({ path: '/procurement/assignment-rules/create', query: { editId: item.id } }); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleAssignmentState(item); } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteAssignment(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      @click.stop="toggleActionMenu(item.id)"
                       aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="14" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
-                      <button type="button" class="dropdown-menu-item" @click="openAssignmentDetail(item)">
-                        <Eye :size="14" class="menu-item-icon" />
-                        <span>View</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item"
-                        @click="() => { closeActionMenu(); router.push({ path: '/procurement/assignment-rules/create', query: { editId: item.id } }); }"
-                      >
-                        <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit</span>
-                      </button>
-                      <div class="dropdown-divider"></div>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item qmt-menu-lifecycle"
-                        :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                        @click="handleToggleAssignmentState(item)"
-                      >
-                        <Check :size="14" class="menu-item-icon" />
-                        <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                      </button>
-                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteAssignment(item)">
-                        <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>
@@ -3020,63 +2985,32 @@ const handleQuickSaveDelegation = () => {
 
                 <!-- Actions -->
                 <td v-if="isDelegationColVisible('actions')" class="col-actions" @click.stop>
-                  <div class="action-menu-container">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      @click.stop="toggleActionMenu(item.id)"
-                      aria-label="Actions"
-                    >
-                      <MoreVertical :size="14" />
-                    </button>
-
-                    <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
-                      <button type="button" class="dropdown-menu-item" @click="openDelegationDetail(item)">
-                        <Eye :size="14" class="menu-item-icon" />
-                        <span>View</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item"
-                        @click="() => { closeActionMenu(); router.push({ path: '/procurement/delegations/create', query: { editId: item.id } }); }"
-                      >
-                        <Edit2 :size="14" class="menu-item-icon" />
-                        <span>Edit</span>
-                      </button>
-                      <div class="dropdown-divider"></div>
-                      <button
-                        type="button"
-                        class="dropdown-menu-item qmt-menu-lifecycle"
-                        :class="item.delegation_status_lookup_value_id === 'active' ? 'qmt-menu-danger' : 'qmt-menu-success'"
-                        @click="handleToggleDelegationStatus(item)"
-                      >
-                        <Check v-if="item.delegation_status_lookup_value_id !== 'active'" :size="14" class="menu-item-icon" />
-                        <Ban v-else :size="14" class="menu-item-icon" />
-                        <span>
-                          {{
-                            item.delegation_status_lookup_value_id === 'active'
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { openDelegationDetail(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { closeActionMenu(); router.push({ path: '/procurement/delegations/create', query: { editId: item.id } }); } },
+                    { key: 'act-2', label: item.delegation_status_lookup_value_id === 'active'
                               ? 'Revoke'
                               : item.delegation_status_lookup_value_id === 'pending_approval'
                                 ? 'Approve'
-                                : 'Activate'
-                          }}
-                        </span>
-                      </button>
-                      <button
-                        v-if="item.delegation_status_lookup_value_id === 'pending_approval'"
-                        type="button"
-                        class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
-                        @click="handleToggleDelegationStatus(item, 'rejected')"
-                      >
-                        <Ban :size="14" class="menu-item-icon" />
-                        <span>Reject</span>
-                      </button>
-                      <button type="button" class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger" @click="handleDeleteDelegation(item)">
-                        <Trash2 :size="14" class="menu-item-icon" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
+                                : 'Activate', icon: (item.delegation_status_lookup_value_id !== 'active') ? Check : Ban, onClick: () => { handleToggleDelegationStatus(item); } },
+                    ...((item.delegation_status_lookup_value_id === 'pending_approval') ? [{ key: 'act-3', label: 'Reject', icon: Ban, destructive: true, onClick: () => { handleToggleDelegationStatus(item, 'rejected'); } }] : []),
+                    { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteDelegation(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>

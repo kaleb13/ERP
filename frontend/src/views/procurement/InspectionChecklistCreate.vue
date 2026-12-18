@@ -64,7 +64,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Select Options ───────────────────────────────────────────────────────────
 const categoryScopeOptions = computed(() => [
   { value: '', label: 'All Categories' },
   ...getProcurementCategoryOptionsForGrn()
@@ -80,7 +80,7 @@ const checkModeOptions = [
   { value: 'measured', label: 'Numeric Measurement' }
 ];
 
-// â”€â”€â”€ Form State (1:1 procurement-v4.sql InspectionChecklist; zero phantom booleans) â”€â”€â”€
+// ─── Form State (1:1 procurement-v4.sql InspectionChecklist; zero phantom booleans) ───
 const createDefaultForm = () => {
   if (existingChecklist.value) {
     return {
@@ -314,7 +314,7 @@ watch(
   { deep: true }
 );
 
-// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
 type TabId = 'template' | 'items';
 const activeTab = ref<TabId>('template');
 
@@ -467,7 +467,7 @@ const validateForm = (): boolean => {
         Number(item.maximum_value) < Number(item.minimum_value)
       ) {
         activeTab.value = 'items';
-        toast.error(`Item ${code}: Maximum Passing Value must be â‰¥ Minimum Passing Value.`);
+        toast.error(`Item ${code}: Maximum Passing Value must be ≥ Minimum Passing Value.`);
         return false;
       }
     }

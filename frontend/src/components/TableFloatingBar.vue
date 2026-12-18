@@ -62,6 +62,7 @@ const emit = defineEmits<{
   (e: 'deactivate'): void;
   (e: 'close'): void;
   (e: 'clear'): void;
+  (e: 'clearSelection'): void;
 }>();
 
 const effectiveSelectedCount = computed<number>(() => {
@@ -113,6 +114,7 @@ const handleDeactivate = () => {
 const handleClose = () => {
   emit('close');
   emit('clear');
+  emit('clearSelection');
 };
 
 const closePopovers = () => {

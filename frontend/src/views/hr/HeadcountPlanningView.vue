@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Edit2, Trash2, X,
   CheckCircle2, ShieldCheck, ArrowDown, ArrowUp, User,
   MoreVertical, Eye
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import MetricCard from '../../components/MetricCard.vue';
+import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
@@ -310,13 +312,13 @@ const closeDropdowns = () => {
   activeDropdownId.value = null;
 };
 
-const getBudgetStatusBadgeClass = (status: BudgetState) => {
+const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
   switch (status) {
-    case 'draft': return 'badge-status-draft';
-    case 'approved': return 'badge-status-approved';
-    case 'active': return 'badge-status-active';
-    case 'closed': return 'badge-status-closed';
-    default: return 'badge-status-draft';
+    case 'draft': return 'warning';
+    case 'approved': return 'blue';
+    case 'active': return 'success';
+    case 'closed': return 'gray';
+    default: return 'warning';
   }
 };
 </script>
@@ -526,52 +528,35 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
               <span class="text-tertiary">{{ row.approved_by_name || '-' }}</span>
             </td>
 
-            <!-- Status Badge (Matching Image 1 & 4) -->
+            <!-- Status Badge -->
             <td v-if="isColumnVisible('budget_state_label')" class="col-status">
-              <span class="status-badge-pill" :class="getBudgetStatusBadgeClass(row.budget_state_lookup_value_id)">
+              <BaseBadge :color="getBudgetStatusBadgeColor(row.budget_state_lookup_value_id)" size="sm">
                 {{ row.budget_state_label }}
-              </span>
+              </BaseBadge>
             </td>
 
             <!-- Actions: 3-Dots Dropdown Menu -->
             <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-              <div class="actions-dropdown-wrap">
-                <button 
-                  type="button" 
-                  class="btn-action-dots"
-                  @click="toggleDropdown(row.id)"
-                  title="Actions"
+              <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { router.push(`/hr/headcount-planning/create?id=${row.id}&role=approver`); activeDropdownId = null; } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { router.push(`/hr/headcount-planning/create?id=${row.id}&role=creator`); activeDropdownId = null; } },
+                    { key: 'act-2', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDelete(row.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
                 >
-                  <MoreVertical :size="15" />
-                </button>
-
-                <div v-if="activeDropdownId === row.id" class="actions-menu-popup" @click.stop>
-                  <button 
-                    type="button" 
-                    class="action-menu-item"
-                    @click="router.push(`/hr/headcount-planning/create?id=${row.id}&role=approver`); activeDropdownId = null"
-                  >
-                    <Eye :size="13" />
-                    <span>View</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="action-menu-item"
-                    @click="router.push(`/hr/headcount-planning/create?id=${row.id}&role=creator`); activeDropdownId = null"
-                  >
-                    <Edit2 :size="13" />
-                    <span>Edit</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="action-menu-item text-danger"
-                    @click="handleDelete(row.id)"
-                  >
-                    <Trash2 :size="13" />
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </div>
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
             </td>
           </tr>
 
@@ -591,7 +576,9 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
     <!-- Floating Batch Bar (Rule 11) -->
     <TableFloatingBar 
       :count="selectedRows.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRows = []"
+      @clear="selectedRows = []" 
     />
 
     <!-- Quick Sanction / Approval Dialog -->
@@ -1113,7 +1100,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: flex-start;
   justify-content: center;

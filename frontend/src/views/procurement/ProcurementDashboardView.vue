@@ -368,7 +368,7 @@ const allAttentionItems = computed<AttentionQueueItem[]>(() => {
   for (const reg of supplierRegistrationsStore.value) {
     if (
       reg.state === 'active' &&
-      ['pending_verification', 'pending_review'].includes(reg.status)
+      ['contact_otp', 'application', 'submitted', 'under_review'].includes(reg.supplier_registration_status_lookup_value_id)
     ) {
       items.push({
         key: `reg-${reg.id}`,
@@ -382,12 +382,12 @@ const allAttentionItems = computed<AttentionQueueItem[]>(() => {
   }
 
   for (const sia of supplierImprovementActionsStore.value) {
-    if (sia.state === 'active' && !['verified', 'closed', 'cancelled'].includes(sia.status)) {
+    if (sia.state === 'active' && !['verified', 'closed', 'cancelled'].includes(sia.improvement_action_status_lookup_value_id)) {
       items.push({
         key: `sia-${sia.id}`,
         bucket: 'compliance',
-        title: `${sia.action_number} · ${sia.supplier_name}`,
-        sub: `Open supplier remediation${sia.due_date ? ` · Due ${formatDisplayDate(sia.due_date)}` : ''}`,
+        title: `${sia.code} · ${sia.title}`,
+        sub: `Open supplier remediation${sia.target_date ? ` · Due ${formatDisplayDate(sia.target_date)}` : ''}`,
         actionLabel: 'Inspect',
         to: `/procurement/improvement-actions/${sia.id}`
       });

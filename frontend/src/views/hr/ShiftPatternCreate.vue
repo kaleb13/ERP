@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   Repeat, RotateCw, X, ChevronDown,
   Info, CheckCircle2
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';

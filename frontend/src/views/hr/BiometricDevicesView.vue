@@ -6,7 +6,7 @@ import {
   ShieldCheck, Fingerprint, Plus, Search,
   Filter, CheckCircle2, Radio, Wifi,
   RefreshCw
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';

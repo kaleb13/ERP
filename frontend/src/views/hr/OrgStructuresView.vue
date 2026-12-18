@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Table, Network, Plus, Search,
@@ -7,7 +8,7 @@ import {
   Trash2, Copy, Calendar, CheckCircle2,
   FolderTree, ZoomIn, ZoomOut, RotateCcw,
   PanelLeft, List
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -1077,39 +1078,28 @@ const paginatedTableStructures = computed(() => {
               </td>
 
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-cell-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click="toggleTableMenu(item.id, $event)"
-                    title="Structure Actions"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeTableMenuId === item.id" class="dropdown-popover-menu" @click.stop>
-                    <button class="popover-menu-item" @click="handleEditStructure(item)">
-                      <Edit2 :size="15" />
-                      <span>Edit</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { handleEditStructure(item); } },
+                    { key: 'act-1', label: 'Add Unit', icon: Plus, onClick: () => { handleOpenAddUnitForStructure(item); } },
+                    { key: 'act-2', label: 'Copy Structure', icon: Copy, onClick: () => { handleOpenCopyStructure(item); } },
+                    ...((item.structure_state_lookup_value_id === 'draft') ? [{ key: 'act-3', label: 'Publish', icon: CheckCircle2, onClick: () => { handlePublishStructure(item); } }] : []),
+                    { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteStructure(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button class="popover-menu-item" @click="handleOpenAddUnitForStructure(item)">
-                      <Plus :size="15" />
-                      <span>Add Unit</span>
-                    </button>
-                    <button class="popover-menu-item" @click="handleOpenCopyStructure(item)">
-                      <Copy :size="15" />
-                      <span>Copy Structure</span>
-                    </button>
-                    <button v-if="item.structure_state_lookup_value_id === 'draft'" class="popover-menu-item item-publish" @click="handlePublishStructure(item)">
-                      <CheckCircle2 :size="15" class="text-emerald-600" />
-                      <span>Publish</span>
-                    </button>
-                    <button class="popover-menu-item item-delete" @click="handleDeleteStructure(item.id)">
-                      <Trash2 :size="15" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, CalendarDays, Award, Clock,
@@ -782,27 +783,25 @@ const paginatedBalances = computed(() => {
                     class="td-actions"
                     @click.stop
                   >
-                    <div class="action-menu-relative">
-                      <button 
-                        type="button"
-                        class="btn-action-dots" 
-                        @click="activeActionMenuId = activeActionMenuId === item.id ? null : item.id"
-                        title="Actions"
-                      >
-                        <MoreVertical :size="15" />
-                      </button>
-
-                      <div v-if="activeActionMenuId === item.id" class="dropdown-action-menu">
-                        <button class="dropdown-item" @click="activeActionMenuId = null">
-                          <Eye :size="14" />
-                          <span>View Balance Details</span>
-                        </button>
-                        <button class="dropdown-item" @click="activeActionMenuId = null">
-                          <FileText :size="14" />
-                          <span>Audit Ledger Records</span>
-                        </button>
-                      </div>
-                    </div>
+                    <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Balance Details', icon: Eye, onClick: () => { activeActionMenuId = null; } },
+                    { key: 'act-1', label: 'Audit Ledger Records', icon: FileText, onClick: () => { activeActionMenuId = null; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                   </td>
                 </tr>
 

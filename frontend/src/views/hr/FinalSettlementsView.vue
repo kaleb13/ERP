@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Eye, CheckCircle2, DollarSign, Calendar,
   Printer, Check, X, MoreVertical,
   Zap, User
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -618,50 +619,27 @@ const paginatedSettlements = computed(() => {
 
               <!-- Standardized 3-Dots Action Dropdown Menu (AGENTS.md Rule 8) -->
               <td class="td-actions" @click.stop>
-                <div class="action-dropdown-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots"
-                    title="Actions"
-                    @click="toggleActionMenu(item.id)"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                    <button 
-                      v-if="item.settlement_state === 'draft'"
-                      type="button" 
-                      class="popup-item item-calc" 
-                      @click="activeActionMenuId = null; handleComputeSettlement(item)"
+                <BaseDropdownMenu
+                  :items="[
+                    ...((item.settlement_state === 'draft') ? [{ key: 'act-0', label: 'Calculate Settlement', icon: Zap, onClick: () => { activeActionMenuId = null; handleComputeSettlement(item); } }] : []),
+                    { key: 'act-1', label: 'View', icon: Eye, onClick: () => { activeActionMenuId = null; openSettlementSheet(item); } },
+                    ...((item.settlement_state === 'calculated') ? [{ key: 'act-2', label: 'Approve', icon: Check, onClick: () => { activeActionMenuId = null; updateSettlementStatus(item.id, 'approved'); showToast(`Settlement ${item.code} approved.`);; } }] : []),
+                    ...((item.settlement_state === 'approved') ? [{ key: 'act-3', label: 'Disburse & Pay', icon: DollarSign, onClick: () => { activeActionMenuId = null; updateSettlementStatus(item.id, 'paid'); showToast(`Settlement ${item.code} disbursed via payroll.`);; } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Zap :size="13" />
-                      <span>Calculate Settlement</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button type="button" class="popup-item" @click="activeActionMenuId = null; openSettlementSheet(item)">
-                      <Eye :size="13" />
-                      <span>View</span>
-                    </button>
-                    <button 
-                      v-if="item.settlement_state === 'calculated'"
-                      type="button" 
-                      class="popup-item item-approve" 
-                      @click="activeActionMenuId = null; updateSettlementStatus(item.id, 'approved'); showToast(`Settlement ${item.code} approved.`);"
-                    >
-                      <Check :size="13" />
-                      <span>Approve</span>
-                    </button>
-                    <button 
-                      v-if="item.settlement_state === 'approved'"
-                      type="button" 
-                      class="popup-item item-pay" 
-                      @click="activeActionMenuId = null; updateSettlementStatus(item.id, 'paid'); showToast(`Settlement ${item.code} disbursed via payroll.`);"
-                    >
-                      <DollarSign :size="13" />
-                      <span>Disburse & Pay</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>
@@ -1204,7 +1182,7 @@ const paginatedSettlements = computed(() => {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: flex-end; /* Anchors the drawer to the bottom */
@@ -1225,7 +1203,7 @@ const paginatedSettlements = computed(() => {
   width: 100%;
   max-width: 1080px;
   max-height: 88vh;
-  box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 -12px 36px rgba(10, 13, 18, 0.16);
   border-top: 1px solid rgba(226, 232, 240, 0.85);
   display: flex;
   flex-direction: column;
@@ -1713,7 +1691,7 @@ const paginatedSettlements = computed(() => {
 
 .btn-row-calculate:hover {
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
-  border-color: #083c74;
+  border-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(11, 82, 156, 0.2);
 }

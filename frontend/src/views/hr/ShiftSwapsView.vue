@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   ArrowLeftRight, Check, X, Clock,
@@ -835,42 +836,27 @@ const paginatedTableSwaps = computed(() => {
                   {{ new Date(swap.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }}
                 </td>
                 <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                  <div class="action-dropdown-wrapper">
+                  <BaseDropdownMenu
+                  :items="[
+                    ...((swap.swap_state === 'accepted') ? [{ key: 'act-0', label: 'Approve', icon: Check, onClick: () => { handleApprove(swap); activeActionMenuId = null;; } }] : []),
+                    ...((swap.swap_state === 'accepted') ? [{ key: 'act-1', label: 'Reject', destructive: true, onClick: () => { handleReject(swap); activeActionMenuId = null;; } }] : []),
+                    ...(((!(swap.swap_state === 'accepted')) && (swap.is_open_giveaway && swap.swap_state === 'requested')) ? [{ key: 'act-2', label: 'Claim Coverage', icon: Hand, onClick: () => { handleClaim(swap); activeActionMenuId = null;; } }] : []),
+                    { key: 'act-3', label: 'View', icon: Info, onClick: () => { activeActionMenuId = null;; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      title="Actions"
-                      @click="activeActionMenuId = activeActionMenuId === swap.id ? null : swap.id"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div v-if="activeActionMenuId === swap.id" class="action-popup-menu">
-                      <template v-if="swap.swap_state === 'accepted'">
-                        <button type="button" class="popup-item item-approve" @click="handleApprove(swap); activeActionMenuId = null;">
-                          <Check :size="13" />
-                          <span>Approve</span>
-                        </button>
-                        <button type="button" class="popup-item item-reject" @click="handleReject(swap); activeActionMenuId = null;">
-                          <X :size="13" />
-                          <span>Reject</span>
-                        </button>
-                      </template>
-                      <button 
-                        v-else-if="swap.is_open_giveaway && swap.swap_state === 'requested'"
-                        type="button" 
-                        class="popup-item"
-                        @click="handleClaim(swap); activeActionMenuId = null;"
-                      >
-                        <Hand :size="13" />
-                        <span>Claim Coverage</span>
-                      </button>
-                      <button type="button" class="popup-item" @click="activeActionMenuId = null;">
-                        <Info :size="13" />
-                        <span>View</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>

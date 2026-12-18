@@ -72,7 +72,7 @@ const form = reactive({
 
 const accountingPeriodOptions = accountingPeriodCatalog.map((p) => ({
   value: String(p.id),
-  label: `${p.label} â€” GL ${p.gl_status === 'closed' ? 'Closed' : 'Open'}`
+  label: `${p.label} — GL ${p.gl_status === 'closed' ? 'Closed' : 'Open'}`
 }));
 
 const selectedAccountingPeriod = computed(

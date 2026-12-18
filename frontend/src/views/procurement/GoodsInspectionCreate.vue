@@ -114,7 +114,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Select Options ───────────────────────────────────────────────────────────
 const grnOptions = computed(() => [
   ...(isGrnLockedFromLink.value || isEditMode.value
     ? []
@@ -189,7 +189,7 @@ const attendeeEmployeeOptions = computed(() => [
 
 const supplierOptions = computed(() => getSupplierSelectOptions());
 
-// â”€â”€â”€ Form State (1:1 procurement-v4.sql GoodsInspection; zero phantom booleans) â”€â”€â”€
+// ─── Form State (1:1 procurement-v4.sql GoodsInspection; zero phantom booleans) ───
 const createDefaultForm = () => {
   if (existingInspection.value) {
     const rec = existingInspection.value;
@@ -278,7 +278,7 @@ const resolvedRecordingOfficerName = computed(() => {
   return emp?.name || 'Meseret Tadesse';
 });
 
-// â”€â”€â”€ Typed Child Draft Rows (Lines, Readings, Committee Attendance) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Typed Child Draft Rows (Lines, Readings, Committee Attendance) ───────────
 interface DispositionDraft {
   id: number;
   goods_receipt_line_id: number;
@@ -437,7 +437,7 @@ const computeSuggestedOverallResult = (
   return 'passed';
 };
 
-// â”€â”€â”€ Hydration Builders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Hydration Builders ───────────────────────────────────────────────────────
 const buildDispositionLinesFromGrn = (grnIdStr: string): DispositionDraft[] => {
   if (!grnIdStr) return [];
   const src = goodsReceiptsStore.value.find((g) => String(g.id) === grnIdStr);
@@ -745,7 +745,7 @@ const checklistItemOptions = computed(() =>
   }))
 );
 
-// â”€â”€â”€ Conditional Flags & Live Quality Rules â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Conditional Flags & Live Quality Rules ──────────────────────────────────
 const isSamplingType = computed(() => form.value.inspection_type === 'sampling');
 const requiresExternalCert = computed(
   () => form.value.inspection_type === 'third_party' || form.value.inspection_type === 'lab_test'
@@ -844,7 +844,7 @@ const getLineQtyError = (row: Partial<DispositionDraft>): string => {
   return '';
 };
 
-// â”€â”€â”€ Cascading Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Cascading Handlers ──────────────────────────────────────────────────────
 watch(
   () => form.value.inspection_type,
   (nextType) => {
@@ -949,7 +949,7 @@ const handleCommitteeChange = (val: string | number | (string | number)[] | null
   attendanceRows.value = built.length > 0 ? built : [makeNewAttendanceRow()];
 };
 
-// â”€â”€â”€ Deep Reactive Sync Watchers for Child Rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Deep Reactive Sync Watchers for Child Rows ──────────────────────────────
 watch(
   checklistRows,
   (rows) => {
@@ -1096,7 +1096,7 @@ watch(
   { deep: true }
 );
 
-// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
 type TabId = 'parameters' | 'testing' | 'disposition' | 'attendance';
 const activeTab = ref<TabId>('parameters');
 
@@ -1140,7 +1140,7 @@ watch(
   { deep: true }
 );
 
-// â”€â”€â”€ DynamicSubTable Scanning Columns (4â€“5 Core Columns + Full Expand Modal) â”€â”€â”€
+// ─── DynamicSubTable Scanning Columns (4–5 Core Columns + Full Expand Modal) ───
 const checklistColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'goods_inspection_line_id',
@@ -1241,7 +1241,7 @@ const attendanceColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Save / Draft / Clear ────────────────────────────────────────────────────
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',

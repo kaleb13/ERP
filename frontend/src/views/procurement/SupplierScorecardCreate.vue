@@ -603,7 +603,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 <template>
   <div class="create-page">
-    <!-- Transparent Canvas Top Bar WITH [â‹®] Save as Draft (SCORECARD_STATUS includes draft) -->
+    <!-- Transparent Canvas Top Bar WITH [⋮] Save as Draft (SCORECARD_STATUS includes draft) -->
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>

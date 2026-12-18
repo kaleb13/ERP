@@ -62,7 +62,7 @@ const scorecardOptions = computed(() => [
   { value: '', label: 'None (Not Scorecard-Linked)' },
   ...supplierScorecardsStore.value.map((s) => ({
     value: String(s.id),
-    label: `${s.scorecard_number} â€” ${getPerformanceSupplierLabel(s.supplier_id)} (${s.overall_score.toFixed(1)})`
+    label: `${s.scorecard_number} — ${getPerformanceSupplierLabel(s.supplier_id)} (${s.overall_score.toFixed(1)})`
   }))
 ]);
 

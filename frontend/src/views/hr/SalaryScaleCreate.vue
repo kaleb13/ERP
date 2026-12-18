@@ -5,7 +5,7 @@ import {
   X, Sliders, Plus, Trash2,
   Calendar, Percent, CheckCircle2, ChevronDown,
   ChevronRight, Maximize2, FileSpreadsheet
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import IconColumnSolid from '../../components/IconColumnSolid.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
@@ -18,7 +18,7 @@ import { useToast } from '../../composables/useToast';
 const router = useRouter();
 const { toast } = useToast();
 
-// â”€â”€â”€ Active Tab State (Capsule Tabs: Salary Scale Detail vs Pay Grade & Steps) â”€â”€â”€
+// ─── Active Tab State (Capsule Tabs: Salary Scale Detail vs Pay Grade & Steps) ───
 type TabKey = 'scale' | 'grades';
 const activeTab = ref<TabKey>('scale');
 
@@ -27,7 +27,7 @@ const tabs: BaseTabItem<TabKey>[] = [
   { id: 'grades', label: 'Pay Grade & Steps', icon: FileSpreadsheet }
 ];
 
-// â”€â”€â”€ Document State â”€â”€â”€
+// ─── Document State ───
 const isSaved = ref(false);
 const showAdjustmentModal = ref(false);
 const adjustmentPercent = ref(0);
@@ -42,7 +42,7 @@ const activeStepData = ref<{
   description: string;
 } | null>(null);
 
-// â”€â”€â”€ SalaryMatrix Header (Schema lines 1044â€“1064: ZERO phantom fields) â”€â”€â”€
+// ─── SalaryMatrix Header (Schema lines 1044–1064: ZERO phantom fields) ───
 const form = ref({
   entity_id: 'Haleta Addis Ababa',
   currency_code: 'ETB',
@@ -52,7 +52,7 @@ const form = ref({
   is_default: false
 });
 
-// â”€â”€â”€ Types (strictly aligned with schema lines 1066â€“1109) â”€â”€â”€
+// ─── Types (strictly aligned with schema lines 1066–1109) ───
 export interface StepCell {
   step_number: number;
   amount: number;
@@ -72,10 +72,10 @@ export interface GradeCard {
   steps: StepCell[];
 }
 
-// â”€â”€â”€ Dynamic step count helper â”€â”€â”€
+// ─── Dynamic step count helper ───
 const stepCount = computed(() => Math.max(1, Number(form.value.number_of_steps) || 1));
 
-// â”€â”€â”€ Helper: Create steps array â”€â”€â”€
+// ─── Helper: Create steps array ───
 const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCell[] => {
   const steps: StepCell[] = [];
   const inc = count > 1 ? (ceiling - base) / (count - 1) : 0;
@@ -90,7 +90,7 @@ const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCel
   return steps;
 };
 
-// â”€â”€â”€ Grade Cards (Initialized matching Image 3) â”€â”€â”€
+// ─── Grade Cards (Initialized matching Image 3) ───
 const gradeRows = ref<GradeCard[]>([
   { 
     id: 1, 
@@ -124,7 +124,7 @@ const gradeRows = ref<GradeCard[]>([
   }
 ]);
 
-// â”€â”€â”€ Watch: Resize steps dynamically when number_of_steps changes â”€â”€â”€
+// ─── Watch: Resize steps dynamically when number_of_steps changes ───
 watch(() => form.value.number_of_steps, (newVal) => {
   const count = Math.max(1, Number(newVal) || 1);
   gradeRows.value.forEach(row => {
@@ -147,7 +147,7 @@ watch(() => form.value.number_of_steps, (newVal) => {
   });
 });
 
-// â”€â”€â”€ Handlers (Strict Centralized useToast Standard) â”€â”€â”€
+// ─── Handlers (Strict Centralized useToast Standard) ───
 const showToast = (msg: string) => {
   toast.success('Salary Scale', msg);
 };
@@ -266,7 +266,7 @@ const breadcrumbItems = [
 
 <template>
   <div class="scale-create-page">
-    <!-- â•â•â• TOP BAR (Clean Breadcrumbs Only - Zero Back Button) â•â•â• -->
+    <!-- ═══ TOP BAR (Clean Breadcrumbs Only - Zero Back Button) ═══ -->
     <div class="top-action-bar">
       <div class="top-bar-left">
         <AppBreadcrumb :items="breadcrumbItems">
@@ -294,14 +294,14 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- â•â•â• PRIMARY TABS (<BaseTabs /> Capsule Pills) â•â•â• -->
+    <!-- ═══ PRIMARY TABS (<BaseTabs /> Capsule Pills) ═══ -->
     <div class="page-tabs-container">
       <BaseTabs :tabs="tabs" v-model="activeTab" />
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: SALARY SCALE DETAIL (Matching Image 5)                  -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <div v-if="activeTab === 'scale'" class="scale-detail-card clean-card">
       <div class="card-section-title">Salary Scale Detail</div>
 
@@ -376,9 +376,9 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- TAB 2: PAY GRADE & STEPS (Matching Image 3)                    -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <div v-if="activeTab === 'grades'" class="pay-grades-container">
       <!-- Section Outer Card -->
       <div class="clean-card pay-grades-master-card">
@@ -546,9 +546,9 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2)        -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <div v-if="showAdjustmentModal" class="modal-backdrop" @click="showAdjustmentModal = false">
       <div class="modal-dialog-box" @click.stop>
         <div class="modal-dialog-header">
@@ -582,13 +582,13 @@ const breadcrumbItems = [
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- MODAL: EXPAND STEP ROW MODAL (Rule 11 Expand Modal)            -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
     <div v-if="showStepModal && activeStepData" class="modal-backdrop" @click="showStepModal = false">
       <div class="modal-dialog-box" @click.stop>
         <div class="modal-dialog-header">
-          <h3 class="modal-dialog-title">{{ activeStepData.gradeName }} â€” Step {{ activeStepData.stepNumber }}</h3>
+          <h3 class="modal-dialog-title">{{ activeStepData.gradeName }} — Step {{ activeStepData.stepNumber }}</h3>
           <button type="button" class="btn-modal-close" @click="showStepModal = false">
             <X :size="16" />
           </button>
@@ -645,16 +645,16 @@ const breadcrumbItems = [
 </template>
 
 <style scoped>
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ═══════════════════════════════════════════ */
 /* SALARY SCALE CREATE PAGE                     */
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ═══════════════════════════════════════════ */
 
 .scale-create-page {
   min-height: 100vh;
   padding: 0;
 }
 
-/* â•â•â• TOP ACTION BAR â•â•â• */
+/* ═══ TOP ACTION BAR ═══ */
 .top-action-bar {
   display: flex;
   align-items: center;
@@ -717,13 +717,13 @@ const breadcrumbItems = [
   background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
-/* â•â•â• TOAST BANNER â•â•â• */
-/* â•â•â• PRIMARY TABS (<BaseTabs /> Capsule Container) â•â•â• */
+/* ═══ TOAST BANNER ═══ */
+/* ═══ PRIMARY TABS (<BaseTabs /> Capsule Container) ═══ */
 .page-tabs-container {
   margin-bottom: 18px;
 }
 
-/* â•â•â• CARD BASES â•â•â• */
+/* ═══ CARD BASES ═══ */
 .clean-card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -731,7 +731,7 @@ const breadcrumbItems = [
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
-/* â•â•â• TAB 1: SALARY SCALE DETAIL (Matching Image 5) â•â•â• */
+/* ═══ TAB 1: SALARY SCALE DETAIL (Matching Image 5) ═══ */
 .scale-detail-card {
   padding: 22px 24px 28px;
 }
@@ -851,7 +851,7 @@ const breadcrumbItems = [
   margin-top: 4px;
 }
 
-/* â•â•â• TAB 2: PAY GRADE & STEPS (Matching Image 3) â•â•â• */
+/* ═══ TAB 2: PAY GRADE & STEPS (Matching Image 3) ═══ */
 .pay-grades-container {
   display: flex;
   flex-direction: column;
@@ -1161,11 +1161,11 @@ const breadcrumbItems = [
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
-/* â•â•â• MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2) â•â•â• */
+/* ═══ MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2) ═══ */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.4);
+  background-color: rgba(10, 13, 18, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-start;

@@ -1,13 +1,13 @@
 <!--
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
+  ══════════════════════════════════════════════════════════════════════════════
+  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
   1. DESCRIPTION INVARIANT: NEVER place descriptions as a textarea in the master card.
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
   2. CONTROLS: All boolean flags must use <FormCheckbox /> with Title + Description.
   3. TOP BAR: Breadcrumb sits directly on canvas; Save button has ZERO icons.
   4. SELECTORS: All placeholder text strictly follows "Select [core noun]".
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
@@ -256,11 +256,11 @@ const handleSave = (asDraft = false) => {
       approvalDelegationsStore.value[idx] = {
         ...approvalDelegationsStore.value[idx],
         delegator_user_id: Number(form.value.delegator_user_id),
-        delegator_name: delegator ? delegator.label.split(' â€” ')[0] : 'Approver',
+        delegator_name: delegator ? delegator.label.split(' — ')[0] : 'Approver',
         delegator_role: delegator ? delegator.role : 'Approver',
         delegator_avatar: delegator?.avatar,
         delegate_user_id: Number(form.value.delegate_user_id),
-        delegate_name: delegate ? delegate.label.split(' â€” ')[0] : 'Delegate',
+        delegate_name: delegate ? delegate.label.split(' — ')[0] : 'Delegate',
         delegate_role: delegate ? delegate.role : 'Delegate',
         delegate_avatar: delegate?.avatar,
         document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
@@ -285,11 +285,11 @@ const handleSave = (asDraft = false) => {
       id: nextId,
       uuid: `del-000${nextId}-created`,
       delegator_user_id: Number(form.value.delegator_user_id),
-      delegator_name: delegator ? delegator.label.split(' â€” ')[0] : 'Approver',
+      delegator_name: delegator ? delegator.label.split(' — ')[0] : 'Approver',
       delegator_role: delegator ? delegator.role : 'Approver',
       delegator_avatar: delegator?.avatar,
       delegate_user_id: Number(form.value.delegate_user_id),
-      delegate_name: delegate ? delegate.label.split(' â€” ')[0] : 'Delegate',
+      delegate_name: delegate ? delegate.label.split(' — ')[0] : 'Delegate',
       delegate_role: delegate ? delegate.role : 'Delegate',
       delegate_avatar: delegate?.avatar,
       document_type_id: form.value.document_type_id ? form.value.document_type_id : null,
@@ -331,7 +331,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 <template>
   <div class="delegation-create-page">
-    <!-- â•â•â• TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Draft 3-Dot Menu, Zero-Icon Request) â•â•â• -->
+    <!-- ═══ TOP BAR (Transparent Canvas, Sealed SaveStateBadge, Draft 3-Dot Menu, Zero-Icon Request) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -360,7 +360,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- â•â•â• MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) â•â•â• -->
+    <!-- ═══ MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Absent Approver, Acting Delegate & Delegation Reason -->
       <div class="form-grid-3">
@@ -431,7 +431,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- â•â•â• DEDICATED COLLAPSIBLE CARD: HANDOVER INSTRUCTIONS & AUDIT MEMO â•â•â• -->
+    <!-- ═══ DEDICATED COLLAPSIBLE CARD: HANDOVER INSTRUCTIONS & AUDIT MEMO ═══ -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"

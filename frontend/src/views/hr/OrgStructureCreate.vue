@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   X, GitBranch, FolderTree, Calendar,
   ChevronDown, MoreVertical, FileText
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
@@ -14,23 +14,24 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseBadge from '../../components/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 
-// â”€â”€â”€ Breadcrumb Navigation â”€â”€â”€
+// ─── Breadcrumb Navigation ───
 const breadcrumbItems = [
   { label: 'Organization Structures', to: '/hr/org-structures' },
   { label: 'Create Org Structure' }
 ];
 
-// â”€â”€â”€ Document State â”€â”€â”€
+// ─── Document State ───
 const isSaved = ref(false);
 const isUnitPlacementOpen = ref(false);
 
-// â”€â”€â”€ Active Tab (BaseTabs Standard Matching Critic Screenshot) â”€â”€â”€
+// ─── Active Tab (BaseTabs Standard Matching Critic Screenshot) ───
 type TabId = 'structures' | 'units';
 const activeTab = ref<TabId>('structures');
 
@@ -39,7 +40,7 @@ const tabs = computed<TabItem[]>(() => [
   { id: 'units', label: 'Organization Units', icon: FolderTree }
 ]);
 
-// â”€â”€â”€ Master Form State (Schema Lines 968â€“990 - Zero Manual Code Input) â”€â”€â”€
+// ─── Master Form State (Schema Lines 968–990 - Zero Manual Code Input) ───
 const form = ref({
   name: '',
   entity_id: '',
@@ -49,7 +50,7 @@ const form = ref({
   description: ''
 });
 
-// â”€â”€â”€ Master Catalog of Existing Organization Units â”€â”€â”€
+// ─── Master Catalog of Existing Organization Units ───
 export interface MasterOrgUnit {
   id: number;
   code: string;
@@ -70,7 +71,7 @@ const masterOrgUnits: MasterOrgUnit[] = [
   { id: 110, code: 'OU - EAST', name: 'East Region Operations', type: 'Region' }
 ];
 
-// â”€â”€â”€ Dynamic Child Organization Units (Dynamic Table Rows) â”€â”€â”€
+// ─── Dynamic Child Organization Units (Dynamic Table Rows) ───
 export interface StructureUnitRow {
   id: number;
   unit_id: number | null;
@@ -99,7 +100,7 @@ const orgUnitSelectOptions = computed(() => {
   }));
 });
 
-// â”€â”€â”€ Dynamic Sub-Table Specification (Figma Node 5104:71791) â”€â”€â”€
+// ─── Dynamic Sub-Table Specification (Figma Node 5104:71791) ───
 const unitTableColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'unit_id',
@@ -144,7 +145,7 @@ const handleAddMultipleUnits = (chosenCatalogItems: CatalogItem[]) => {
   showToast(`Added ${chosenCatalogItems.length} organization units.`);
 };
 
-// â”€â”€â”€ Selection Management for Sub-table â”€â”€â”€
+// ─── Selection Management for Sub-table ───
 const isAllUnitsSelected = computed(() => {
   return unitsList.value.length > 0 && unitsList.value.every(u => selectedUnitIds.value.includes(u.id));
 });
@@ -166,7 +167,7 @@ const toggleUnitSelection = (id: number) => {
   }
 };
 
-// â”€â”€â”€ Dynamic Table Inline Actions (Select on the go) â”€â”€â”€
+// ─── Dynamic Table Inline Actions (Select on the go) ───
 const handleSelectUnit = (row: StructureUnitRow) => {
   if (!row.unit_id) {
     row.code = '';
@@ -205,7 +206,7 @@ const handleBatchDeleteUnits = () => {
   showToast('Selected rows removed.');
 };
 
-// â”€â”€â”€ Global Save & Clear â”€â”€â”€
+// ─── Global Save & Clear ───
 const handleSave = () => {
   if (!form.value.name.trim()) {
     showToast('Please enter Structure Name.');
@@ -234,7 +235,7 @@ const clearForm = () => {
   showToast('Form cleared.');
 };
 
-// â”€â”€â”€ Toast (Strict useToast Standard) â”€â”€â”€
+// ─── Toast (Strict useToast Standard) ───
 const showToast = (msg: string) => {
   toast.success('Organization Structure', msg);
 };
@@ -258,7 +259,7 @@ const onDocumentClick = (e: MouseEvent) => {
   }
 };
 
-// â”€â”€â”€ Mounted: Hydrate from Route Query if expanded â”€â”€â”€
+// ─── Mounted: Hydrate from Route Query if expanded ───
 onMounted(() => {
   document.addEventListener('click', onDocumentClick);
   if (route.query.name) form.value.name = String(route.query.name);
@@ -333,9 +334,9 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: ORGANIZATION STRUCTURES (Information Card)             -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'structures'" class="tab-content-container">
       <div class="clean-card">
         <div class="section-title-box">
@@ -405,12 +406,12 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- TAB 2: ORGANIZATION UNITS (Unit Placement Card)               -->
-    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'units'" class="tab-content-container">
       <div class="clean-card">
-        <!-- Accordion Title: Unit Placement âŒµ (Image 1 Critic) -->
+        <!-- Accordion Title: Unit Placement ⌵ (Image 1 Critic) -->
         <div 
           class="section-accordion-header" 
           @click="isUnitPlacementOpen = !isUnitPlacementOpen"
@@ -450,8 +451,8 @@ onUnmounted(() => {
 
             <!-- Custom Inline Cell for type -->
             <template #type="{ row }">
-              <span v-if="row.type" class="type-pill capitalize">{{ row.type }}</span>
-              <span v-else class="text-slate-400 text-xs">â€”</span>
+              <BaseBadge v-if="row.type" color="blue" size="sm" class="capitalize">{{ row.type }}</BaseBadge>
+              <span v-else class="text-tertiary text-xs">—</span>
             </template>
 
             <!-- Expand Modal Slot (Figma 5104:71792 specification) -->
@@ -472,7 +473,7 @@ onUnmounted(() => {
                 <div class="modal-form-group">
                   <FormInput 
                     label="Unit Type (Derived)"
-                    :model-value="row.type || 'â€”'" 
+                    :model-value="row.type || '—'" 
                     readonly 
                     disabled 
                   />

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Users,
   FileText, Eye, CheckCircle2, AlertTriangle,
   X
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -505,80 +506,29 @@ const paginatedAgreements = computed(() => {
 
                 <!-- Actions Menu -->
                 <td v-if="isColumnVisible('actions')" class="td-actions">
-                  <div class="action-dropdown-wrap">
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Contract Terms', icon: Eye, onClick: () => { openDetailModal(item); } },
+                    { key: 'act-1', label: 'View Leased Staff', icon: Users, onClick: () => { navigateToAssignments(item.id); } },
+                    { key: 'act-2', label: 'Edit Agreement', icon: FileText, onClick: () => { navigateToEdit(item.id); } },
+                    ...((item.agreement_state_lookup_value_id === 'draft' || item.agreement_state_lookup_value_id === 'pending_approval') ? [{ key: 'act-3', label: 'Activate Contract', icon: CheckCircle2, onClick: () => { handleStateChange(item.id, 'active'); } }] : []),
+                    ...((item.agreement_state_lookup_value_id === 'active') ? [{ key: 'act-4', label: 'Suspend Contract', icon: AlertTriangle, onClick: () => { handleStateChange(item.id, 'suspended'); } }] : []),
+                    ...((item.agreement_state_lookup_value_id !== 'terminated') ? [{ key: 'act-5', label: 'Terminate Contract', destructive: true, onClick: () => { handleStateChange(item.id, 'terminated'); } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
                       class="btn-action-dots"
-                      @click="toggleActionMenu(item.id, $event)"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="15" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div
-                      v-if="openActionMenuId === item.id"
-                      class="action-menu-dropdown"
-                      @click.stop
-                    >
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="openDetailModal(item)"
-                      >
-                        <Eye :size="13" />
-                        <span>View Contract Terms</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="navigateToAssignments(item.id)"
-                      >
-                        <Users :size="13" />
-                        <span>View Leased Staff</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="menu-item"
-                        @click="navigateToEdit(item.id)"
-                      >
-                        <FileText :size="13" />
-                        <span>Edit Agreement</span>
-                      </button>
-
-                      <div class="menu-divider"></div>
-
-                      <button
-                        v-if="item.agreement_state_lookup_value_id === 'draft' || item.agreement_state_lookup_value_id === 'pending_approval'"
-                        type="button"
-                        class="menu-item"
-                        @click="handleStateChange(item.id, 'active')"
-                      >
-                        <CheckCircle2 :size="13" />
-                        <span>Activate Contract</span>
-                      </button>
-
-                      <button
-                        v-if="item.agreement_state_lookup_value_id === 'active'"
-                        type="button"
-                        class="menu-item menu-item-warning"
-                        @click="handleStateChange(item.id, 'suspended')"
-                      >
-                        <AlertTriangle :size="13" />
-                        <span>Suspend Contract</span>
-                      </button>
-
-                      <button
-                        v-if="item.agreement_state_lookup_value_id !== 'terminated'"
-                        type="button"
-                        class="menu-item menu-item-danger"
-                        @click="handleStateChange(item.id, 'terminated')"
-                      >
-                        <X :size="13" />
-                        <span>Terminate Contract</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
 
@@ -1025,7 +975,7 @@ const paginatedAgreements = computed(() => {
 .detail-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: rgba(10, 13, 18, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;

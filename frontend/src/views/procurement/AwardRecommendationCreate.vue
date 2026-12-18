@@ -101,14 +101,14 @@ const selectedRfqNum = computed(() => (form.value.rfq_id ? Number(form.value.rfq
 const selectedRfq = computed(() => (selectedRfqNum.value ? getRfqById(selectedRfqNum.value) : null));
 
 const rfqOptions = computed(() =>
-  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} â€” ${r.title}` }))
+  rfqsStore.value.map((r) => ({ value: String(r.id), label: `${r.rfq_number} — ${r.title}` }))
 );
 
 const evaluationOptions = computed(() => {
   if (!selectedRfqNum.value) return [];
   return getRfqEvaluations(selectedRfqNum.value).map((e) => ({
     value: String(e.id),
-    label: `${e.evaluation_number} (${e.stage_lookup_value_id} Â· ${e.evaluation_status_lookup_value_id})`
+    label: `${e.evaluation_number} (${e.stage_lookup_value_id} · ${e.evaluation_status_lookup_value_id})`
   }));
 });
 
@@ -137,7 +137,7 @@ const eligibleQuotationLines = computed(() => {
 const quotationLineOptions = computed(() =>
   eligibleQuotationLines.value.map(({ ql, quotation, supplier }) => ({
     value: String(ql.id),
-    label: `${quotation.quotation_number} Â· ${supplier} â€” ${ql.description} (Qty ${ql.quoted_quantity} @ ${formatMoney(ql.unit_price, quotation.currency_id)})`
+    label: `${quotation.quotation_number} · ${supplier} — ${ql.description} (Qty ${ql.quoted_quantity} @ ${formatMoney(ql.unit_price, quotation.currency_id)})`
   }))
 );
 
@@ -479,7 +479,7 @@ const topMoreMenu: DropdownMenuItem[] = [
 
 <template>
   <div class="create-page">
-    <!-- Transparent Canvas Top Bar WITH [â‹®] Save as Draft (AWARD_STATUS includes draft) -->
+    <!-- Transparent Canvas Top Bar WITH [⋮] Save as Draft (AWARD_STATUS includes draft) -->
     <div class="create-header-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>

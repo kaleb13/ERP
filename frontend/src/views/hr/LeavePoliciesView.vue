@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
@@ -398,36 +399,27 @@ const paginatedPolicies = computed(() => {
                     class="td-actions"
                     @click.stop
                   >
-                    <div class="action-menu-relative">
-                      <button 
-                        type="button"
-                        class="btn-action-dots" 
-                        @click="activeActionMenuId = activeActionMenuId === item.id ? null : item.id"
-                        title="Actions"
-                      >
-                        <MoreVertical :size="15" />
-                      </button>
-
-                      <div v-if="activeActionMenuId === item.id" class="dropdown-action-menu">
-                        <button class="dropdown-item" @click="goToDetail(item.id)">
-                          <Eye :size="14" />
-                          <span>View Policy Blueprint</span>
-                        </button>
-                        <button class="dropdown-item" @click="goToEdit(item.id)">
-                          <Edit3 :size="14" />
-                          <span>Edit Policy</span>
-                        </button>
-                        <button class="dropdown-item" @click="handleToggleState(item)">
-                          <ShieldCheck :size="14" />
-                          <span>Mark as {{ item.state === 'active' ? 'Inactive' : 'Active' }}</span>
-                        </button>
-                        <div class="dropdown-divider"></div>
-                        <button class="dropdown-item text-danger" @click="handleDeletePolicy(item.id)">
-                          <Trash2 :size="14" />
-                          <span>Delete Policy</span>
-                        </button>
-                      </div>
-                    </div>
+                    <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Policy Blueprint', icon: Eye, onClick: () => { goToDetail(item.id); } },
+                    { key: 'act-1', label: 'Edit Policy', icon: Edit3, onClick: () => { goToEdit(item.id); } },
+                    { key: 'act-2', label: `Mark as ${item.state === 'active' ? 'Inactive' : 'Active'}`, icon: ShieldCheck, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-3', label: 'Delete Policy', icon: Trash2, destructive: true, onClick: () => { handleDeletePolicy(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                   </td>
                 </tr>
               </tbody>

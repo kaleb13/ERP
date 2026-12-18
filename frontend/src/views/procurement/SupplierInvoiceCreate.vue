@@ -514,7 +514,7 @@ function handleSave() {
     procurement_contract_id: form.value.procurement_contract_id
       ? Number(form.value.procurement_contract_id)
       : null,
-    procurement_contract_number: contractOpt?.label.split(' â€” ')[0] || null,
+    procurement_contract_number: contractOpt?.label.split(' — ')[0] || null,
     duplicate_of_id: suspectedDuplicate.value?.id ?? null,
     duplicate_of_number: suspectedDuplicate.value?.supplier_invoice_number ?? null,
     entity_id: 2,
@@ -742,7 +742,7 @@ function handleSave() {
           <FormFileUpload
             v-model="form.document_files"
             title="Upload Scanned Fiscal Invoice & Attachments"
-            helper-text="PDF, PNG, JPG Â· Attached to this supplier invoice reference"
+            helper-text="PDF, PNG, JPG · Attached to this supplier invoice reference"
             accept=".pdf,.png,.jpg,.jpeg"
             uploaded-by="Abebe Kebede"
           />

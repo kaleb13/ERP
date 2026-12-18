@@ -182,7 +182,7 @@ const currencyOptions = computed(() => getLiveCurrencyOptions());
 const contractOptions = computed(() =>
   procurementContractsStore.value
     .filter((c) => c.state === 'active' && c.status !== 'cancelled')
-    .map((c) => ({ value: String(c.id), label: `${c.contract_number} â€” ${c.supplier_name}` }))
+    .map((c) => ({ value: String(c.id), label: `${c.contract_number} — ${c.supplier_name}` }))
 );
 const poOptions = computed(() => getLivePurchaseOrderOptions());
 const agreementOptions = computed(() => getLiveFrameworkAgreementOptions());
@@ -342,7 +342,7 @@ const handleSave = () => {
     rec.framework_agreement_id = faObj ? faObj.id : null;
     rec.framework_agreement_number = faObj ? faObj.agreement_number : null;
     rec.bid_submission_id = bidObj ? Number(bidObj.value) : null;
-    rec.bid_submission_number = bidObj ? bidObj.label.split(' â€” ')[0].trim() : null;
+    rec.bid_submission_number = bidObj ? bidObj.label.split(' — ')[0].trim() : null;
     rec.supplier_id = Number(form.value.supplier_id);
     rec.supplier_name = sup.name;
     rec.currency_id = Number(form.value.currency_id);
@@ -396,7 +396,7 @@ const handleSave = () => {
     framework_agreement_id: faObj ? faObj.id : null,
     framework_agreement_number: faObj ? faObj.agreement_number : null,
     bid_submission_id: bidObj ? Number(bidObj.value) : null,
-    bid_submission_number: bidObj ? bidObj.label.split(' â€” ')[0].trim() : null,
+    bid_submission_number: bidObj ? bidObj.label.split(' — ')[0].trim() : null,
     entity_id: 2,
     supplier_id: Number(form.value.supplier_id),
     supplier_name: sup.name,
@@ -668,7 +668,7 @@ const documentsNote = computed(() => {
       <FormFileUpload
         v-model="uploadedFiles"
         title="Upload Scanned Bank Guarantee or Swift Confirmation"
-        helper-text="PDF, PNG, JPG Â· Attached to this guarantee's core document"
+        helper-text="PDF, PNG, JPG · Attached to this guarantee's core document"
         :disabled="isLocked"
         uploaded-by="Abebe Kebede"
       />

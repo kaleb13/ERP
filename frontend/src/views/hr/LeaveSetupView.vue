@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, MoreVertical, Eye, CheckCircle2,
   ShieldCheck, AlertCircle, ListFilter
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -94,6 +95,13 @@ const policyColumns = ref<ColumnDef[]>([
   { key: 'actions', label: 'Actions', width: '48px', align: 'center', visible: true }
 ]);
 
+const handleTogglePolicyColumn = (colKey: string) => {
+  const col = policyColumns.value.find((c) => c.key === colKey);
+  if (col) col.visible = col.visible === false;
+};
+const isPolicyColVisible = (colKey: string) =>
+  policyColumns.value.find((c) => c.key === colKey)?.visible !== false;
+
 const stateFilterOptions: SelectOption[] = [
   { value: 'All', label: 'All States' },
   { value: 'active', label: 'Active' },
@@ -182,6 +190,13 @@ const typeColumns = ref<ColumnDef[]>([
   { key: 'state', label: 'State', visible: true, sortable: true },
   { key: 'actions', label: 'Actions', width: '48px', align: 'center', visible: true }
 ]);
+
+const handleToggleTypeColumn = (colKey: string) => {
+  const col = typeColumns.value.find((c) => c.key === colKey);
+  if (col) col.visible = col.visible === false;
+};
+const isTypeColVisible = (colKey: string) =>
+  typeColumns.value.find((c) => c.key === colKey)?.visible !== false;
 
 const filteredTypes = computed(() => {
   if (!typeSearch.value) return leaveTypes.value;
@@ -319,6 +334,7 @@ const paginatedTypes = computed(() => {
         v-model:currentPage="policyPage"
         v-model:perPage="policyPerPage"
         :showPagination="true"
+        @toggleColumn="handleTogglePolicyColumn"
       >
         <!-- Top Action Slot: Create Policy Button -->
         <template #actions>
@@ -352,13 +368,13 @@ const paginatedTypes = computed(() => {
                     <FormCheckbox :model-value="isAllPoliciesSelected" @update:model-value="toggleSelectAllPolicies" aria-label="Select all policies" />
                   </th>
                   <th class="th-row-num">#</th>
-                  <th>Policy Name &amp; Code</th>
-                  <th>Owning Entity / Branch</th>
-                  <th>Work Calendar</th>
-                  <th>Effective Period</th>
-                  <th>Entitlement Rules</th>
-                  <th>State</th>
-                  <th width="48" class="th-actions text-center"></th>
+                  <th v-if="isPolicyColVisible('name')">Policy Name &amp; Code</th>
+                  <th v-if="isPolicyColVisible('entity_name')">Owning Entity / Branch</th>
+                  <th v-if="isPolicyColVisible('work_calendar_name')">Work Calendar</th>
+                  <th v-if="isPolicyColVisible('effective_period')">Effective Period</th>
+                  <th v-if="isPolicyColVisible('rules_count')">Entitlement Rules</th>
+                  <th v-if="isPolicyColVisible('state')">State</th>
+                  <th v-if="isPolicyColVisible('actions')" width="48" class="th-actions text-center"></th>
                 </tr>
               </thead>
               <tbody>
@@ -376,7 +392,7 @@ const paginatedTypes = computed(() => {
                   <td class="td-row-num tabular-nums">{{ ((policyPage - 1) * policyPerPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name & Code (Rule 4: Name on top, Code as subtext) -->
-                  <td>
+                  <td v-if="isPolicyColVisible('name')">
                     <div class="name-column-wrap">
                       <span class="table-name-primary">{{ item.name }}</span>
                       <span class="table-code-subtext">{{ item.code }}</span>
@@ -384,17 +400,17 @@ const paginatedTypes = computed(() => {
                   </td>
 
                   <!-- Owning Entity / Branch -->
-                  <td>
+                  <td v-if="isPolicyColVisible('entity_name')">
                     <span class="table-text-tertiary">{{ item.entity_name }}</span>
                   </td>
 
                   <!-- Work Calendar -->
-                  <td>
+                  <td v-if="isPolicyColVisible('work_calendar_name')">
                     <span class="table-text-tertiary">{{ item.work_calendar_name }}</span>
                   </td>
 
                   <!-- Effective Period -->
-                  <td>
+                  <td v-if="isPolicyColVisible('effective_period')">
                     <span class="table-text-tertiary">
                       {{ item.effective_from }} 
                       <template v-if="item.effective_to">➔ {{ item.effective_to }}</template>
@@ -403,39 +419,38 @@ const paginatedTypes = computed(() => {
                   </td>
 
                   <!-- Rules Count -->
-                  <td>
+                  <td v-if="isPolicyColVisible('rules_count')">
                     <span class="table-text-tertiary">{{ item.rules_count }} Rules Defined</span>
                   </td>
 
                   <!-- State -->
-                  <td>
+                  <td v-if="isPolicyColVisible('state')">
                     <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>
 
                   <!-- Actions Menu -->
-                  <td class="td-actions" @click.stop>
-                    <div class="action-menu-relative">
-                      <button 
-                        class="btn-action-dots" 
-                        @click="activePolicyMenuId = activePolicyMenuId === item.id ? null : item.id"
-                        title="Actions"
-                      >
-                        <MoreVertical :size="15" />
-                      </button>
-
-                      <div v-if="activePolicyMenuId === item.id" class="dropdown-action-menu">
-                        <button class="dropdown-item" @click="goToPolicyDetail(item.id)">
-                          <Eye :size="14" />
-                          <span>View Policy Rules</span>
-                        </button>
-                        <button class="dropdown-item" @click="handleTogglePolicyState(item)">
-                          <ShieldCheck :size="14" />
-                          <span>Mark as {{ item.state === 'active' ? 'Inactive' : 'Active' }}</span>
-                        </button>
-                      </div>
-                    </div>
+                  <td v-if="isPolicyColVisible('actions')" class="td-actions" @click.stop>
+                    <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View Policy Rules', icon: Eye, onClick: () => { goToPolicyDetail(item.id); } },
+                    { key: 'act-1', label: `Mark as ${item.state === 'active' ? 'Inactive' : 'Active'}`, icon: ShieldCheck, onClick: () => { handleTogglePolicyState(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                   </td>
                 </tr>
 
@@ -462,7 +477,9 @@ const paginatedTypes = computed(() => {
       <!-- Floating Batch Bar for Policies -->
       <TableFloatingBar 
         :count="selectedPolicyIds.length" 
-        @delete="handleBatchDeletePolicies" 
+        @delete="handleBatchDeletePolicies"
+        @close="selectedPolicyIds = []"
+        @clear="selectedPolicyIds = []" 
       />
     </div>
 
@@ -481,6 +498,7 @@ const paginatedTypes = computed(() => {
         v-model:currentPage="typePage"
         v-model:perPage="typePerPage"
         :showPagination="true"
+        @toggleColumn="handleToggleTypeColumn"
       >
         <!-- Top Action Slot: Quick Create Type Button -->
         <template #actions>
@@ -500,12 +518,12 @@ const paginatedTypes = computed(() => {
                     <FormCheckbox :model-value="isAllTypesSelected" @update:model-value="toggleSelectAllTypes" aria-label="Select all types" />
                   </th>
                   <th class="th-row-num">#</th>
-                  <th>Leave Type Name &amp; Code</th>
-                  <th>Compensation Type</th>
-                  <th>Document Evidence</th>
-                  <th>Affects Attendance</th>
-                  <th>State</th>
-                  <th width="48" class="th-actions text-center"></th>
+                  <th v-if="isTypeColVisible('name')">Leave Type Name &amp; Code</th>
+                  <th v-if="isTypeColVisible('is_paid')">Compensation Type</th>
+                  <th v-if="isTypeColVisible('requires_attachment')">Document Evidence</th>
+                  <th v-if="isTypeColVisible('affects_attendance')">Affects Attendance</th>
+                  <th v-if="isTypeColVisible('state')">State</th>
+                  <th v-if="isTypeColVisible('actions')" width="48" class="th-actions text-center"></th>
                 </tr>
               </thead>
               <tbody>
@@ -522,7 +540,7 @@ const paginatedTypes = computed(() => {
                   <td class="td-row-num tabular-nums">{{ ((typePage - 1) * typePerPage) + _rowIdx + 1 }}</td>
 
                   <!-- Name & Code -->
-                  <td>
+                  <td v-if="isTypeColVisible('name')">
                     <div class="name-column-wrap">
                       <span class="table-name-primary">{{ item.name }}</span>
                       <span class="table-code-subtext">{{ item.code }}</span>
@@ -530,51 +548,53 @@ const paginatedTypes = computed(() => {
                   </td>
 
                   <!-- Compensation Type (Plain text tertiary per Rule 6) -->
-                  <td>
+                  <td v-if="isTypeColVisible('is_paid')">
                     <span class="table-text-tertiary">
                       {{ item.is_paid ? 'Paid Rest Leave' : 'Unpaid Absence' }}
                     </span>
                   </td>
 
                   <!-- Document Evidence -->
-                  <td>
+                  <td v-if="isTypeColVisible('requires_attachment')">
                     <span class="table-text-tertiary">
                       {{ item.requires_attachment ? 'Mandatory Certificate' : 'Self-Certified / None' }}
                     </span>
                   </td>
 
                   <!-- Affects Attendance -->
-                  <td>
+                  <td v-if="isTypeColVisible('affects_attendance')">
                     <span class="table-text-tertiary">
                       {{ item.affects_attendance ? 'Yes (Clocking Exempt)' : 'No' }}
                     </span>
                   </td>
 
                   <!-- State -->
-                  <td>
+                  <td v-if="isTypeColVisible('state')">
                     <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>
 
                   <!-- Actions Menu -->
-                  <td class="td-actions">
-                    <div class="action-menu-relative">
-                      <button 
-                        class="btn-action-dots" 
-                        @click="activeTypeMenuId = activeTypeMenuId === item.id ? null : item.id"
-                        title="Actions"
-                      >
-                        <MoreVertical :size="15" />
-                      </button>
-
-                      <div v-if="activeTypeMenuId === item.id" class="dropdown-action-menu">
-                        <button class="dropdown-item" @click="handleToggleTypeState(item)">
-                          <ShieldCheck :size="14" />
-                          <span>Mark as {{ item.state === 'active' ? 'Inactive' : 'Active' }}</span>
-                        </button>
-                      </div>
-                    </div>
+                  <td v-if="isTypeColVisible('actions')" class="td-actions">
+                    <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: `Mark as ${item.state === 'active' ? 'Inactive' : 'Active'}`, icon: ShieldCheck, onClick: () => { handleToggleTypeState(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                   </td>
                 </tr>
 
@@ -601,7 +621,9 @@ const paginatedTypes = computed(() => {
       <!-- Floating Batch Bar for Types -->
       <TableFloatingBar 
         :count="selectedTypeIds.length" 
-        @delete="handleBatchDeleteTypes" 
+        @delete="handleBatchDeleteTypes"
+        @close="selectedTypeIds = []"
+        @clear="selectedTypeIds = []" 
       />
     </div>
 

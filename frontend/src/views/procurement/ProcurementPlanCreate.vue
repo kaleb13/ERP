@@ -133,7 +133,7 @@ const createDefaultLine = (): PlanLineDraft => ({
   carried_from_line_id: null,
   source_planning_need_line_id: null,
   product_id: 'PROD-101',
-  description: 'Fresh Roma Tomato â€” Grade A kitchen supply',
+  description: 'Fresh Roma Tomato — Grade A kitchen supply',
   procurement_category_id: '11',
   planned_quantity: 100,
   estimated_unit_price: 62,
@@ -263,7 +263,7 @@ const totalPlannedAmount = computed(() =>
   )
 );
 
-// â”€â”€â”€ Live Pre-Submit Budget & Threshold Checks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Live Pre-Submit Budget & Threshold Checks ──────────────────────────────
 const budgetSelectOptions = computed(() =>
   budgetOptions.map((o) => {
     const cap = getBudgetCeiling(o.value);
@@ -408,7 +408,7 @@ onMounted(() => {
   } else if (editingId.value) {
     const existing = procurementPlansStore.value.find((p) => p.id === editingId.value);
     if (existing && !['draft', 'returned'].includes(existing.plan_status_lookup_value_id)) {
-      toast.info(`${existing.plan_number} cannot be edited in place â€” switched to Raise Revision.`);
+      toast.info(`${existing.plan_number} cannot be edited in place — switched to Raise Revision.`);
       router.replace({ path: '/procurement/plans/create', query: { reviseId: String(existing.id) } });
       loadPlanIntoForm(existing.id, true);
       return;
@@ -583,7 +583,7 @@ const persistLinesForVersion = (versionId: number) => {
     if (line.source_planning_need_line_id) {
       linkedNeedUpdates.push({
         prLineId: line.source_planning_need_line_id,
-        planLineRef: `${form.value.plan_number} Â· L${idx + 1}`
+        planLineRef: `${form.value.plan_number} · L${idx + 1}`
       });
     }
     nextLineId += 1;

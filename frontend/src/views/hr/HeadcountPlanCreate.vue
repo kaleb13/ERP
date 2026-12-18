@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   Calendar, ShieldCheck, User,
   CheckCircle2, FileText, Clock
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';

@@ -5,10 +5,11 @@ import {
   Plus, Search, CheckCircle2, Clock,
   Check, X, Banknote, Users,
   MoreVertical, Eye
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
@@ -476,36 +477,23 @@ const paginatedEncashments = computed(() => {
 
                 <!-- Actions: ⋮ 3-dots button (Rule 8) -->
                 <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                  <div class="action-menu-wrapper">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      title="Actions"
-                      @click="activeActionMenuId = activeActionMenuId === item.id ? null : item.id"
-                    >
-                      <MoreVertical :size="15" />
-                    </button>
-
-                    <Transition name="dropdown-fade">
-                      <div v-if="activeActionMenuId === item.id" class="action-dropdown-popup">
-                        <button type="button" class="action-item" @click="goToDetail(item.id)">
-                          <Eye :size="13" />
-                          <span>View</span>
-                        </button>
-
-                        <template v-if="item.request_state === 'pending'">
-                          <button type="button" class="action-item text-green" @click="handleApprove(item)">
-                            <Check :size="13" />
-                            <span>Approve</span>
-                          </button>
-                          <button type="button" class="action-item text-red" @click="handleReject(item)">
-                            <X :size="13" />
-                            <span>Reject</span>
-                          </button>
-                        </template>
-                      </div>
-                    </Transition>
-                  </div>
+                  <BaseDropdownMenu
+                    :items="[
+                      { key: 'view', label: 'View', icon: Eye, onClick: () => goToDetail(item.id) },
+                      ...((item.request_state === 'pending') ? [
+                        { key: 'approve', label: 'Approve', icon: Check, onClick: () => handleApprove(item) },
+                        { key: 'reject', label: 'Reject', icon: X, destructive: true, onClick: () => handleReject(item) }
+                      ] : [])
+                    ]"
+                    align="right"
+                    minWidth="168px"
+                  >
+                    <template #trigger="{ toggle }">
+                      <button type="button" class="btn-action-dots" aria-label="Actions" @click.stop="toggle">
+                        <MoreVertical :size="16" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
                 </td>
               </tr>
             </tbody>

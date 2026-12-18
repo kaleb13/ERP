@@ -57,7 +57,7 @@ const { openStatusModal, openStateModal } = useStatusTransitionModal();
 const handleOpenReviewStatusTransition = (row: PerformanceReviewRecord) => {
   openStatusModal({
     entityType: 'Performance Review',
-    entityName: `${row.title} (${row.code})`,
+    entityName: row.code,
     current: row.review_state,
     currentLabel: getReviewStateLabel(row.review_state),
     currentColor: getReviewStateColor(row.review_state),
@@ -81,7 +81,7 @@ const handleOpenReviewStatusTransition = (row: PerformanceReviewRecord) => {
 const handleOpenReviewStateTransition = (row: PerformanceReviewRecord) => {
   openStateModal({
     entityType: 'Performance Review',
-    entityName: `${row.title} (${row.code})`,
+    entityName: row.code,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;

@@ -1,12 +1,12 @@
 <!--
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-  HALETA ERP ARCHITECTURAL SPECIFICATION â€” ENTITY CREATION STANDARD:
+  ══════════════════════════════════════════════════════════════════════════════
+  HALETA ERP ARCHITECTURAL SPECIFICATION — ENTITY CREATION STANDARD:
   1. DESCRIPTION INVARIANT: NEVER place descriptions as a textarea in the master card.
      Always render in a dedicated collapsible card (<div class="clean-card accordion-card">)
      with overflow: hidden and border-radius: 12px using <FormRichText />.
   2. CONTROLS: All boolean flags must use <FormCheckbox /> with Title + Description.
   3. TOP BAR: Breadcrumb sits directly on canvas; Save button has ZERO icons.
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
@@ -65,13 +65,13 @@ const form = ref({
   description: ''
 });
 
-// â”€â”€â”€ Breadcrumbs (Rule 3 & Rule 30) â”€â”€â”€
+// ─── Breadcrumbs (Rule 3 & Rule 30) ───
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Procurement Categories', to: '/procurement/categories' },
   { label: editingId.value ? 'Edit Procurement Category' : 'Create Procurement Category' }
 ]);
 
-// â”€â”€â”€ Parent Options (Prevent self-parenting) â”€â”€â”€
+// ─── Parent Options (Prevent self-parenting) ───
 const parentCategoryOptions = computed(() => {
   return procurementCategoriesStore.value
     .filter((c) => c.id !== editingId.value && c.state === 'active')
@@ -282,7 +282,7 @@ const handleSave = () => {
 
 <template>
   <div class="category-create-page">
-    <!-- â•â•â• TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) â•â•â• -->
+    <!-- ═══ TOP BAR (Rule 29: Zero Background Card, Rule 30: SaveStateBadge, Rule 27: Icon-free Save) ═══ -->
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
@@ -304,7 +304,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• MASTER FORM CARD (No Section Titles) â•â•â• -->
+    <!-- ═══ MASTER FORM CARD (No Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
         <!-- Rule 5 & 16: Zero placeholder, zero manual code input -->
@@ -380,7 +380,7 @@ const handleSave = () => {
       </div>
     </div>
 
-    <!-- â•â•â• COLLAPSIBLE DESCRIPTION SECTION BELOW (Rule 18, 20, 25) â•â•â• -->
+    <!-- ═══ COLLAPSIBLE DESCRIPTION SECTION BELOW (Rule 18, 20, 25) ═══ -->
     <div class="clean-card accordion-card">
       <div
         class="card-accordion-header"

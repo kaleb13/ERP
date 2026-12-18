@@ -4127,7 +4127,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
 .detail-modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: flex-start;

@@ -50,7 +50,7 @@ const handleOpenPeriodLockStatusTransition = (l: ProcurementPeriodLockRecord) =>
   const reasonRequired = new Set(['temporarily_reopened', 'permanently_closed', 'locked']);
   openStatusModal({
     entityType: 'Procurement Period Lock',
-    entityName: `${l.period_name} (${l.lock_number})`,
+    entityName: `${l.accounting_period_label || l.fiscal_year_label} (${l.entity_name})`,
     current: l.status,
     currentLabel: formatPeriodEnum(l.status),
     currentColor: lockStatusBadgeColor(l.status),
@@ -66,7 +66,7 @@ const handleOpenPeriodLockStatusTransition = (l: ProcurementPeriodLockRecord) =>
       const ok = transitionPeriodLockStatus(l.id, nextStatus as PeriodLockStatus, reason);
       if (ok) {
         toast.success(
-          `${l.lock_number} updated to ${formatPeriodEnum(nextStatus as PeriodLockStatus)}${reason ? ` (${reason})` : ''}.`
+          `Period lock (${l.accounting_period_label || l.fiscal_year_label}) updated to ${formatPeriodEnum(nextStatus as PeriodLockStatus)}${reason ? ` (${reason})` : ''}.`
         );
       }
     }
@@ -76,12 +76,12 @@ const handleOpenPeriodLockStatusTransition = (l: ProcurementPeriodLockRecord) =>
 const handleOpenPeriodLockStateTransition = (l: ProcurementPeriodLockRecord) => {
   openStateModal({
     entityType: 'Procurement Period Lock',
-    entityName: `${l.period_name} (${l.lock_number})`,
+    entityName: `${l.accounting_period_label || l.fiscal_year_label} (${l.entity_name})`,
     current: l.state,
     onApply: (nextState, reason) => {
       l.state = nextState;
       toast.success(
-        `${l.lock_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+        `Period lock (${l.accounting_period_label || l.fiscal_year_label}) is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
     }
   });

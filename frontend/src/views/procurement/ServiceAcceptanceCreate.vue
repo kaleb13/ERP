@@ -94,7 +94,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Form State (1:1 procurement-v4.sql ServiceAcceptance; zero phantom booleans) â”€â”€â”€
+// ─── Form State (1:1 procurement-v4.sql ServiceAcceptance; zero phantom booleans) ───
 const createDefaultForm = () => {
   if (existingAcceptance.value) {
     const rec = existingAcceptance.value;
@@ -332,13 +332,13 @@ const createInitialLines = (): ServiceLineDraft[] => {
 // Always initialize with at least 1 default/example row for DynamicSubTable
 const linesList = ref<ServiceLineDraft[]>(createInitialLines());
 
-// â”€â”€â”€ Reference Select Options â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reference Select Options ────────────────────────────────────────────────
 const selectedPoLineOptions = computed(() => {
   const po = selectedPo.value;
   if (!po) return [];
   return po.lines.map((pl) => ({
     value: String(pl.id),
-    label: `Line #${pl.line_number} â€” ${pl.description}`
+    label: `Line #${pl.line_number} — ${pl.description}`
   }));
 });
 
@@ -357,7 +357,7 @@ const priceListOptions = computed(() => [
 
 const isMilestoneType = computed(() => form.value.acceptance_type === 'milestone');
 
-// â”€â”€â”€ Financial Rollups & Bidirectional Retention Sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Financial Rollups & Bidirectional Retention Sync ────────────────────────
 const grossTotal = computed(() =>
   linesList.value.reduce((acc, l) => acc + Number(l.accepted_amount || 0), 0)
 );
@@ -427,7 +427,7 @@ const retentionHint = computed(() => {
   return baseRate > 0 ? `Contract default retention: ${baseRate}%.` : 'Contract specifies 0% retention.';
 });
 
-// â”€â”€â”€ Cascading Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Cascading Handlers ──────────────────────────────────────────────────────
 const handleSourcePoChange = (val: string | number | (string | number)[] | null) => {
   const idStr = String(Array.isArray(val) ? val[0] ?? '' : val || '');
   form.value.purchase_order_id = idStr;
@@ -604,7 +604,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
 });
 captureBaseline();
 
-// â”€â”€â”€ Primary Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Primary Capsule Tabs ────────────────────────────────────────────────────
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
 
@@ -673,7 +673,7 @@ const getPercentError = (row: ServiceLineDraft): string => {
   return pct < 0 || pct > 100 ? 'Completion % must be between 0 and 100.' : '';
 };
 
-// â”€â”€â”€ Save / Draft / Clear â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Save / Draft / Clear ────────────────────────────────────────────────────
 const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
@@ -1061,7 +1061,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             required
             @update:model-value="handleSourcePoChange"
           />
-          <FormInput :model-value="form.supplier_name || 'â€”'" label="Supplier" disabled />
+          <FormInput :model-value="form.supplier_name || '—'" label="Supplier" disabled />
           <FormInput
             :model-value="form.procurement_contract_number || 'None'"
             label="Linked Contract"

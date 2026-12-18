@@ -446,7 +446,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 .qmt-tab--rounded:hover:not(.active):not(.is-disabled) {
   color: var(--alias-color-text-secondary, #404040);
-  background-color: rgba(15, 23, 42, 0.045);
+  background-color: rgba(10, 13, 18, 0.045);
 }
 
 :global([data-theme="dark"]) .qmt-tab--rounded:hover:not(.active):not(.is-disabled) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Save, X, Info } from 'lucide-vue-next';;
+import { Save, X, Info } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -14,13 +14,13 @@ import AppButton from '../../components/AppButton.vue';
 const router = useRouter();
 const route = useRoute();
 
-// â”€â”€â”€ Breadcrumbs (Rule 4: [Monitor] > Work Shifts > Create Work Shift) â”€â”€â”€
+// ─── Breadcrumbs (Rule 4: [Monitor] > Work Shifts > Create Work Shift) ───
 const breadcrumbItems = [
   { label: 'Work Shifts', to: '/hr/shifts' },
   { label: 'Create Work Shift' }
 ];
 
-// â”€â”€â”€ Tabs Configuration â”€â”€â”€
+// ─── Tabs Configuration ───
 const activeTab = ref('details');
 const formTabs = [
   { id: 'details', label: 'Shift Details' },
@@ -28,7 +28,7 @@ const formTabs = [
   { id: 'night_work', label: 'Night Work Rules' }
 ];
 
-// â”€â”€â”€ Form State â”€â”€â”€
+// ─── Form State ───
 const form = ref({
   code: '',
   name_en: '',
@@ -50,7 +50,7 @@ const form = ref({
 const isSaved = ref(false);
 const isSubmitting = ref(false);
 
-// â”€â”€â”€ Pre-fill from query (Expand Full Form Flow) â”€â”€â”€
+// ─── Pre-fill from query (Expand Full Form Flow) ───
 onMounted(() => {
   if (route.query.code) form.value.code = String(route.query.code);
   if (route.query.name) form.value.name_en = String(route.query.name);
@@ -59,7 +59,7 @@ onMounted(() => {
   if (route.query.end_time) form.value.end_time = String(route.query.end_time);
 });
 
-// â”€â”€â”€ Computed Duration & Analytics â”€â”€â”€
+// ─── Computed Duration & Analytics ───
 const grossMinutes = computed(() => {
   if (!form.value.start_time || !form.value.end_time) return 0;
   const [sh, sm] = form.value.start_time.split(':').map(Number);
@@ -83,7 +83,7 @@ function formatDuration(mins: number): string {
   return `${h}h ${m}m`;
 }
 
-// â”€â”€â”€ Form Actions â”€â”€â”€
+// ─── Form Actions ───
 const handleClearForm = () => {
   form.value = {
     code: '',
@@ -220,7 +220,7 @@ const handleSave = () => {
               <h4 class="strip-title">Operating Hours & Schedule Span</h4>
               <div class="duration-live-badge">
                 <span>Gross: <strong>{{ formatDuration(grossMinutes) }}</strong></span>
-                <span class="divider">Â·</span>
+                <span class="divider">·</span>
                 <span>Net Work: <strong class="text-blue-600">{{ formatDuration(netMinutes) }}</strong></span>
               </div>
             </div>

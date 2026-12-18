@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   FolderTree, Plus, Search, Filter,
   ArrowDown, ArrowUp, MoreVertical, Edit2, Eye,
   CheckCircle2, AlertCircle, ChevronLeft, User,
   Clock, Users, UserPlus
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -886,27 +887,25 @@ const paginatedUnits = computed(() => {
               </td>
 
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-cell-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click="toggleActionMenu(item.id, $event)"
-                    title="Unit Actions"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-dropdown-menu">
-                    <button class="action-menu-item" @click="viewUnitDetail(item)">
-                      <Eye :size="13" />
-                      <span>View</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { viewUnitDetail(item); } },
+                    { key: 'act-1', label: 'Appoint Head', icon: UserPlus, onClick: () => { openAppointModal(item); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button class="action-menu-item text-primary" @click="openAppointModal(item)">
-                      <UserPlus :size="13" />
-                      <span>Appoint Head</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 
@@ -950,7 +949,7 @@ const paginatedUnits = computed(() => {
           <div class="unit-header-title-row">
             <span class="unit-code-tag tabular-nums">{{ selectedUnit.code }}</span>
             <h1 class="unit-title">{{ selectedUnit.name }}</h1>
-            <span class="type-pill capitalize">{{ selectedUnit.organization_unit_type_lookup_value_id }}</span>
+            <BaseBadge color="blue" size="sm" class="capitalize">{{ selectedUnit.organization_unit_type_lookup_value_id }}</BaseBadge>
           </div>
 
           <p class="unit-desc">{{ selectedUnit.description }}</p>
@@ -1082,31 +1081,25 @@ const paginatedUnits = computed(() => {
                 </td>
 
                 <td class="child-th-actions" @click.stop>
-                  <div class="action-cell-wrapper">
-                    <button 
-                      type="button" 
-                      class="btn-action-dots" 
-                      @click="toggleHeadMenu(head.id, $event)"
+                  <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { closeMenus(); } },
+                    ...((!head.end_date) ? [{ key: 'act-1', label: 'End Tenure', icon: Clock, destructive: true, onClick: () => { head.end_date = new Date().toISOString().split('T')[0]; closeMenus(); showToast('Appointment ended.');; } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <MoreVertical :size="14" />
+                      <MoreVertical :size="16" />
                     </button>
-
-                    <div v-if="activeHeadMenuId === head.id" class="action-dropdown-menu">
-                      <button class="action-menu-item" @click="closeMenus()">
-                        <Edit2 :size="13" />
-                        <span>Edit</span>
-                      </button>
-                      <div v-if="!head.end_date" class="dropdown-divider"></div>
-                      <button 
-                        v-if="!head.end_date" 
-                        class="action-menu-item qmt-menu-lifecycle qmt-menu-danger" 
-                        @click="head.end_date = new Date().toISOString().split('T')[0]; closeMenus(); showToast('Appointment ended.');"
-                      >
-                        <Clock :size="13" />
-                        <span>End Tenure</span>
-                      </button>
-                    </div>
-                  </div>
+                  </template>
+                </BaseDropdownMenu>
                 </td>
               </tr>
 

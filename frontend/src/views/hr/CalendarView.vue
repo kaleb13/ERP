@@ -1661,11 +1661,11 @@ const upcomingMonthEvents = computed(() => {
 }
 
 .list-event-dot--amber {
-  background-color: #E17100;
+  background-color: var(--alias-color-background-warning-strong, #e17100);
 }
 
 .list-event-dot--purple {
-  background-color: #8200DB;
+  background-color: var(--alias-color-background-accent-primary-fill-hover, #8200db);
 }
 
 .list-event-title-text {

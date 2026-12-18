@@ -299,7 +299,7 @@ const totalChargesEtb = computed(() =>
   form.value.charges.reduce((sum, r) => sum + computeRowBaseAmount(r), 0)
 );
 
-// â”€â”€â”€ DynamicSubTable Columns (3â€“5 Core Scanning Columns) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── DynamicSubTable Columns (3–5 Core Scanning Columns) ────────────────────
 const orderColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'purchase_order_id',

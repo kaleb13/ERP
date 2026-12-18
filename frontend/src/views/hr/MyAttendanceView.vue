@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import {
   Clock, AlertTriangle, AlertCircle, CheckCircle2,
   Send, Eye
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
@@ -334,7 +334,7 @@ const tabItems = computed<BaseTabItem<TabKey>[]>(() => [
 ]);
 
 // ─── Table Columns (AGENTS.md Rule 9: Atomic Columns Standard) ───
-const timesheetColumns: ColumnDef[] = [
+const timesheetColumns = ref<ColumnDef[]>([
   { key: 'date', label: 'Date', sortable: true, visible: true },
   { key: 'shift_name', label: 'Rostered Shift', sortable: false, visible: true },
   { key: 'first_in_at', label: 'First In', sortable: true, visible: true },
@@ -344,9 +344,16 @@ const timesheetColumns: ColumnDef[] = [
   { key: 'overtime_hours', label: 'Overtime', sortable: false, visible: true },
   { key: 'day_status', label: 'Status', sortable: true, visible: true },
   { key: 'actions', label: 'Action', sortable: false, visible: true }
-];
+]);
 
-const exceptionsColumns: ColumnDef[] = [
+const handleToggleTimesheetColumn = (colKey: string) => {
+  const col = timesheetColumns.value.find((c) => c.key === colKey);
+  if (col) col.visible = col.visible === false;
+};
+const isTsColVisible = (colKey: string) =>
+  timesheetColumns.value.find((c) => c.key === colKey)?.visible !== false;
+
+const exceptionsColumns = ref<ColumnDef[]>([
   { key: 'date', label: 'Date', sortable: true, visible: true },
   { key: 'shift_name', label: 'Rostered Shift', sortable: false, visible: true },
   { key: 'exception_type', label: 'Anomaly Type', sortable: true, visible: true },
@@ -355,7 +362,14 @@ const exceptionsColumns: ColumnDef[] = [
   { key: 'employee_note', label: 'My Justification', sortable: false, visible: true },
   { key: 'exception_state', label: 'State', sortable: true, visible: true },
   { key: 'actions', label: 'Action', sortable: false, visible: true }
-];
+]);
+
+const handleToggleExceptionColumn = (colKey: string) => {
+  const col = exceptionsColumns.value.find((c) => c.key === colKey);
+  if (col) col.visible = col.visible === false;
+};
+const isExColVisible = (colKey: string) =>
+  exceptionsColumns.value.find((c) => c.key === colKey)?.visible !== false;
 
 const timesheetSearch = ref('');
 const exceptionsSearch = ref('');
@@ -578,66 +592,66 @@ const paginatedExceptions = computed(() => {
         v-model:currentPage="timesheetPage"
         v-model:perPage="timesheetPerPage"
         :showPagination="true"
+        @toggleColumn="handleToggleTimesheetColumn"
       >
         <table class="erp-table">
           <thead>
             <tr>
               <th class="th-row-num">#</th>
-              <th class="th-date">Date</th>
-              <th>Rostered Shift</th>
-              <th>First In</th>
-              <th>Last Out</th>
-              <th>Scheduled</th>
-              <th>Worked</th>
-              <th>Overtime</th>
-              <th>Status</th>
-              <th class="th-actions text-right">Action</th>
+              <th v-if="isTsColVisible('date')" class="th-date">Date</th>
+              <th v-if="isTsColVisible('shift_name')">Rostered Shift</th>
+              <th v-if="isTsColVisible('first_in_at')">First In</th>
+              <th v-if="isTsColVisible('last_out_at')">Last Out</th>
+              <th v-if="isTsColVisible('scheduled_hours')">Scheduled</th>
+              <th v-if="isTsColVisible('worked_hours')">Worked</th>
+              <th v-if="isTsColVisible('overtime_hours')">Overtime</th>
+              <th v-if="isTsColVisible('day_status')">Status</th>
+              <th v-if="isTsColVisible('actions')" class="th-actions text-right">Action</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(row, rowIdx) in paginatedTimesheet" :key="row.id">
               <td class="td-row-num tabular-nums">{{ ((timesheetPage - 1) * timesheetPerPage) + rowIdx + 1 }}</td>
               <!-- Name/Primary Column: Secondary Color (#404040, font-weight 500) -->
-              <td class="td-primary">
+              <td v-if="isTsColVisible('date')" class="td-primary">
                 <span class="cell-date-main">{{ row.date }}</span>
                 <span class="cell-subtext">{{ row.day_name }}</span>
               </td>
 
-              <!-- Tertiary Color (#737373) for all subsequent columns (Rule 5) -->
-              <td class="td-tertiary">
+              <td v-if="isTsColVisible('shift_name')" class="td-tertiary">
                 {{ row.shift_name }}
               </td>
 
-              <td class="td-tertiary tabular-nums">
+              <td v-if="isTsColVisible('first_in_at')" class="td-tertiary tabular-nums">
                 {{ row.first_in_at || '—' }}
               </td>
 
-              <td class="td-tertiary tabular-nums">
+              <td v-if="isTsColVisible('last_out_at')" class="td-tertiary tabular-nums">
                 {{ row.last_out_at || '—' }}
               </td>
 
-              <td class="td-tertiary">
+              <td v-if="isTsColVisible('scheduled_hours')" class="td-tertiary">
                 {{ formatMinutes(row.scheduled_minutes) }}
               </td>
 
-              <td class="td-tertiary font-medium">
+              <td v-if="isTsColVisible('worked_hours')" class="td-tertiary font-medium">
                 {{ formatMinutes(row.worked_minutes) }}
               </td>
 
-              <td class="td-tertiary">
+              <td v-if="isTsColVisible('overtime_hours')" class="td-tertiary">
                 <span v-if="row.overtime_minutes > 0" class="ot-text">+{{ formatMinutes(row.overtime_minutes) }}</span>
                 <span v-else>—</span>
               </td>
 
               <!-- Status Column (Pill strictly reserved for status, Rule 6 & 9) -->
-              <td>
+              <td v-if="isTsColVisible('day_status')">
                 <BaseBadge :color="getDayStatusColor(row.day_status)">
                   {{ row.day_status.replace('_', ' ').toUpperCase() }}
                 </BaseBadge>
               </td>
 
               <!-- Action Column -->
-              <td class="td-actions text-right">
+              <td v-if="isTsColVisible('actions')" class="td-actions text-right">
                 <button
                   v-if="row.has_exception"
                   type="button"
@@ -669,64 +683,64 @@ const paginatedExceptions = computed(() => {
         v-model:currentPage="exceptionPage"
         v-model:perPage="exceptionPerPage"
         :showPagination="true"
+        @toggleColumn="handleToggleExceptionColumn"
       >
         <table class="erp-table">
           <thead>
             <tr>
               <th class="th-row-num">#</th>
-              <th class="th-date">Date</th>
-              <th>Rostered Shift</th>
-              <th>Anomaly Type</th>
-              <th>Recorded Punches</th>
-              <th>Requested Punches</th>
-              <th>My Justification</th>
-              <th>State</th>
-              <th class="th-actions text-right">Action</th>
+              <th v-if="isExColVisible('date')" class="th-date">Date</th>
+              <th v-if="isExColVisible('shift_name')">Rostered Shift</th>
+              <th v-if="isExColVisible('exception_type')">Anomaly Type</th>
+              <th v-if="isExColVisible('actual_times')">Recorded Punches</th>
+              <th v-if="isExColVisible('requested_times')">Requested Punches</th>
+              <th v-if="isExColVisible('employee_note')">My Justification</th>
+              <th v-if="isExColVisible('exception_state')">State</th>
+              <th v-if="isExColVisible('actions')" class="th-actions text-right">Action</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(ex, exIdx) in paginatedExceptions" :key="ex.id">
               <td class="td-row-num tabular-nums">{{ ((exceptionPage - 1) * exceptionPerPage) + exIdx + 1 }}</td>
               <!-- First column in Secondary Color (#404040) -->
-              <td class="td-primary">
+              <td v-if="isExColVisible('date')" class="td-primary">
                 <span class="cell-date-main">{{ ex.date }}</span>
               </td>
 
-              <!-- Subsequent columns in Tertiary Color (#737373) -->
-              <td class="td-tertiary">
+              <td v-if="isExColVisible('shift_name')" class="td-tertiary">
                 {{ ex.shift_name }}
               </td>
 
-              <td class="td-tertiary">
+              <td v-if="isExColVisible('exception_type')" class="td-tertiary">
                 <span class="anomaly-tag">{{ getExceptionTypeLabel(ex.exception_type) }}</span>
               </td>
 
-              <td class="td-tertiary tabular-nums">
+              <td v-if="isExColVisible('actual_times')" class="td-tertiary tabular-nums">
                 {{ ex.actual_first_in ? ex.actual_first_in.slice(0, 5) : '—' }} &rarr; 
                 {{ ex.actual_last_out ? ex.actual_last_out.slice(0, 5) : '[Missing]' }}
               </td>
 
-              <td class="td-tertiary tabular-nums">
+              <td v-if="isExColVisible('requested_times')" class="td-tertiary tabular-nums">
                 <span v-if="ex.requested_first_in_at">
                   {{ ex.requested_first_in_at.slice(0, 5) }} &rarr; {{ ex.requested_last_out_at ? ex.requested_last_out_at.slice(0, 5) : '—' }}
                 </span>
                 <span v-else class="text-subtle">Not requested</span>
               </td>
 
-              <td class="td-tertiary max-w-xs truncate" :title="ex.employee_note || ''">
+              <td v-if="isExColVisible('employee_note')" class="td-tertiary max-w-xs truncate" :title="ex.employee_note || ''">
                 <span v-if="ex.employee_note">{{ ex.employee_note }}</span>
                 <span v-else class="text-subtle font-italic">No note submitted</span>
               </td>
 
               <!-- State Column (Rule 9) -->
-              <td>
+              <td v-if="isExColVisible('exception_state')">
                 <BaseBadge :color="getExceptionStateColor(ex.exception_state)">
                   {{ ex.exception_state.toUpperCase() }}
                 </BaseBadge>
               </td>
 
               <!-- Actions (Rule 6: Rectangular button 8px radius, NEVER fully rounded) -->
-              <td class="td-actions text-right">
+              <td v-if="isExColVisible('actions')" class="td-actions text-right">
                 <AppButton
                   v-if="ex.exception_state === 'open'"
                   variant="primary"
@@ -1098,7 +1112,7 @@ const paginatedExceptions = computed(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: flex-start;
   justify-content: center;

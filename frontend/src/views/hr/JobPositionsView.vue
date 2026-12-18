@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, ArrowDown, ArrowUp,
   MoreVertical, Edit2, Trash2, Eye,
   Check, CheckCircle2, X
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -676,45 +677,27 @@ const paginatedJobPositions = computed(() => {
 
               <!-- Action 3-dots -->
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-dropdown-container">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click="toggleActionMenu(item.id, $event)"
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                    <button type="button" class="menu-item" @click="openDetailModal(item)">
-                      <Eye :size="14" />
-                      <span>View</span>
-                    </button>
-                    <button type="button" class="menu-item" @click="router.push(`/hr/job-positions/create?edit=${item.id}`)">
-                      <Edit2 :size="14" />
-                      <span>Edit</span>
-                    </button>
-                    <div class="menu-divider"></div>
-                    <button 
-                      type="button" 
-                      class="menu-item qmt-menu-lifecycle"
-                      :class="item.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                      @click="item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();"
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { openDetailModal(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { router.push(`/hr/job-positions/create?edit=${item.id}`); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Updated ${item.code} state.`); closeActionMenu();; } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { jobPositions = jobPositions.filter(p => p.id !== item.id); showToast(`Deleted position ${item.code}`); closeActionMenu();; } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Check :size="14" />
-                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button 
-                      type="button" 
-                      class="menu-item qmt-menu-lifecycle qmt-menu-danger"
-                      @click="jobPositions = jobPositions.filter(p => p.id !== item.id); showToast(`Deleted position ${item.code}`); closeActionMenu();"
-                    >
-                      <Trash2 :size="14" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 
@@ -734,7 +717,9 @@ const paginatedJobPositions = computed(() => {
     <!-- FLOATING BATCH ACTIONS BAR -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- QUICK CREATE MODAL (Standard: <= 5 Required Fields, No Subtitle, No Bottom Divider Line) -->
@@ -1170,7 +1155,7 @@ const paginatedJobPositions = computed(() => {
 .position-modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.5);
+  background-color: rgba(10, 13, 18, 0.5);
   display: flex;
   align-items: flex-start;
   justify-content: center;

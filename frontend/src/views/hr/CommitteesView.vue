@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
@@ -7,7 +8,7 @@ import {
   MoreVertical, Edit2, Trash2, Eye,
   Check, Calendar, CheckCircle2, X,
   ShieldCheck, UserPlus
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
@@ -946,36 +947,27 @@ const paginatedCommittees = computed(() => {
 
               <!-- Actions Dropdown -->
               <td v-if="isColumnVisible('actions')" class="col-actions">
-                <div class="action-menu-container">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots" 
-                    @click.stop="toggleActionMenu(item.id)"
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="14" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-dropdown" @click.stop>
-                    <button class="dropdown-item" @click="openMemberManager(item)">
-                      <Eye :size="14" class="dropdown-icon" />
-                      <span>View &amp; Manage Members</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View & Manage Members', icon: Eye, onClick: () => { openMemberManager(item); } },
+                    { key: 'act-1', label: 'Edit Committee', icon: Edit2, onClick: () => { openEditModal(item); } },
+                    { key: 'act-2', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => { handleToggleState(item); } },
+                    { key: 'act-3', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDelete(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button class="dropdown-item" @click="openEditModal(item)">
-                      <Edit2 :size="14" class="dropdown-icon" />
-                      <span>Edit Committee</span>
-                    </button>
-                    <button class="dropdown-item" @click="handleToggleState(item)">
-                      <Check :size="14" class="dropdown-icon" />
-                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                    </button>
-                    <div class="dropdown-divider"></div>
-                    <button class="dropdown-item dropdown-item-danger" @click="handleDelete(item.id)">
-                      <Trash2 :size="14" class="dropdown-icon" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>
@@ -986,7 +978,9 @@ const paginatedCommittees = computed(() => {
     <!-- ═══ FLOATING BATCH ACTION BAR (Rule 11.3) ═══ -->
     <TableFloatingBar 
       :count="selectedRowIds.length" 
-      @delete="handleBatchDelete" 
+      @delete="handleBatchDelete"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []" 
     />
 
     <!-- ═══ QUICK CREATE / EDIT COMMITTEE MODAL (< 5 Required Fields Flow: Rule 4) ═══ -->

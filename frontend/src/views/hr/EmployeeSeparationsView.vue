@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Eye, CheckCircle2, Clock,
   Calendar, Filter, MoreVertical, Check,
   CheckSquare, X
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -600,63 +601,29 @@ const paginatedSeparations = computed(() => {
 
               <!-- Standardized 3-Dots Action Dropdown Menu (AGENTS.md Rule 8) -->
               <td class="td-actions" @click.stop>
-                <div class="action-dropdown-wrapper">
-                  <button 
-                    type="button" 
-                    class="btn-action-dots"
-                    title="Actions"
-                    @click="toggleActionMenu(item.id)"
-                  >
-                    <MoreVertical :size="15" />
-                  </button>
-
-                  <div v-if="activeActionMenuId === item.id" class="action-popup-menu">
-                    <button type="button" class="popup-item" @click="handleInspectDetails(item.id)">
-                      <Eye :size="13" />
-                      <span>View</span>
-                    </button>
-                    <button type="button" class="popup-item" @click="openTerminationNoticeModal(item)">
-                      <Clock :size="13" />
-                      <span>Termination Notice Info</span>
-                    </button>
-                    <button 
-                      v-if="item.separation_state === 'pending'"
-                      type="button" 
-                      class="popup-item item-approve" 
-                      @click="handleApproveRow(item)"
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { handleInspectDetails(item.id); } },
+                    { key: 'act-1', label: 'Termination Notice Info', icon: Clock, onClick: () => { openTerminationNoticeModal(item); } },
+                    ...((item.separation_state === 'pending') ? [{ key: 'act-2', label: 'Approve', icon: Check, onClick: () => { handleApproveRow(item); } }] : []),
+                    ...((item.separation_state === 'approved') ? [{ key: 'act-3', label: 'Start Exit Clearance', icon: CheckSquare, onClick: () => { handleNavigateToClearance(item.id, true); } }] : []),
+                    ...(((!(item.separation_state === 'approved')) && (item.separation_state === 'in_clearance' || item.separation_state === 'cleared')) ? [{ key: 'act-4', label: 'Clearance', icon: CheckSquare, onClick: () => { handleNavigateToClearance(item.id, false); } }] : []),
+                    ...((item.separation_state !== 'settled' && item.separation_state !== 'cancelled') ? [{ key: 'act-5', label: 'Cancel', onClick: () => { handleCancelRow(item); } }] : [])
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Check :size="13" />
-                      <span>Approve</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button 
-                      v-if="item.separation_state === 'approved'"
-                      type="button" 
-                      class="popup-item" 
-                      @click="handleNavigateToClearance(item.id, true)"
-                    >
-                      <CheckSquare :size="13" />
-                      <span>Start Exit Clearance</span>
-                    </button>
-                    <button 
-                      v-else-if="item.separation_state === 'in_clearance' || item.separation_state === 'cleared'"
-                      type="button" 
-                      class="popup-item" 
-                      @click="handleNavigateToClearance(item.id, false)"
-                    >
-                      <CheckSquare :size="13" />
-                      <span>Clearance</span>
-                    </button>
-                    <button 
-                      v-if="item.separation_state !== 'settled' && item.separation_state !== 'cancelled'"
-                      type="button" 
-                      class="popup-item item-cancel" 
-                      @click="handleCancelRow(item)"
-                    >
-                      <X :size="13" />
-                      <span>Cancel</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>
@@ -1139,7 +1106,7 @@ const paginatedSeparations = computed(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.4);
+  background-color: rgba(10, 13, 18, 0.4);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-start;
@@ -1357,7 +1324,7 @@ const paginatedSeparations = computed(() => {
 .btn-clearance-badge.is-cleared:hover {
   background-color: var(--alias-color-background-success-strong, #009966);
   color: #ffffff;
-  border-color: #059669;
+  border-color: var(--alias-color-border-success-strong, #00bc7d);
 }
 
 .clearance-muted-label {

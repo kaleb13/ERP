@@ -5,7 +5,7 @@ import {
   FileText, Plus, CheckCircle2, Filter,
   MoreVertical, Printer, Download, X,
   ChevronDown, ChevronRight, ArrowUpRight
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
@@ -66,7 +66,7 @@ const letterStatusOptions = (Object.keys(LETTER_STATE_MAP) as LetterState[]).map
 const handleOpenLetterStatusTransition = (letter: EmployeeLetterRecord) => {
   openStatusModal({
     entityType: 'Employee Letter',
-    entityName: `${letter.subject} (${letter.reference_number || letter.employee_name})`,
+    entityName: `${letter.template_name} (${letter.code || letter.employee_name})`,
     current: letter.letter_state,
     currentLabel: LETTER_STATE_MAP[letter.letter_state]?.label || letter.letter_state,
     currentColor: getLetterStateColor(letter.letter_state),
@@ -83,7 +83,7 @@ const handleOpenLetterStatusTransition = (letter: EmployeeLetterRecord) => {
 const handleOpenLetterStateTransition = (letter: EmployeeLetterRecord) => {
   openStateModal({
     entityType: 'Employee Letter',
-    entityName: `${letter.subject} (${letter.reference_number || letter.employee_name})`,
+    entityName: `${letter.template_name} (${letter.code || letter.employee_name})`,
     current: letter.state,
     onApply: (nextState, reason) => {
       letter.state = nextState;
@@ -1665,7 +1665,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(4px);
   z-index: 1050;
   display: flex;
@@ -2379,7 +2379,7 @@ input:checked + .slider:before {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;

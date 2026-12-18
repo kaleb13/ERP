@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, Copy, Check, X, Sliders,
@@ -1273,65 +1274,28 @@ const strictBlockCount = computed(
 
               <!-- Actions 3-Dot Kebab -->
               <td v-if="isColumnVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-menu-container">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    @click.stop="toggleActionMenu(rule.id, $event)"
-                    aria-label="Actions"
-                  >
-                    <MoreVertical :size="14" />
-                  </button>
-
-                  <div
-                    v-if="activeActionMenuId === rule.id"
-                    class="action-dropdown-menu"
-                    @click.stop
-                  >
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { handleInspect(rule); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { handleEdit(rule.id); } },
+                    { key: 'act-2', label: 'Duplicate', icon: Copy, onClick: () => { handleDuplicate(rule); } },
+                    { key: 'act-3', label: rule.state === 'active' ? 'Deactivate' : 'Activate', icon: rule.state === 'active' ? X : Check, onClick: () => { handleToggleState(rule); } },
+                    { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDelete(rule.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
                     <button
                       type="button"
-                      class="dropdown-menu-item"
-                      @click="handleInspect(rule)"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
                     >
-                      <Eye :size="14" />
-                      <span>View</span>
+                      <MoreVertical :size="16" />
                     </button>
-                    <button
-                      type="button"
-                      class="dropdown-menu-item"
-                      @click="handleEdit(rule.id)"
-                    >
-                      <Edit2 :size="14" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="dropdown-menu-item"
-                      @click="handleDuplicate(rule)"
-                    >
-                      <Copy :size="14" />
-                      <span>Duplicate</span>
-                    </button>
-                    <div class="dropdown-menu-divider"></div>
-                    <button
-                      type="button"
-                      class="dropdown-menu-item qmt-menu-lifecycle"
-                      :class="rule.state === 'active' ? 'qmt-menu-warning' : 'qmt-menu-success'"
-                      @click="handleToggleState(rule)"
-                    >
-                      <component :is="rule.state === 'active' ? X : Check" :size="14" />
-                      <span>{{ rule.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="dropdown-menu-item qmt-menu-lifecycle qmt-menu-danger"
-                      @click="handleDelete(rule.id)"
-                    >
-                      <Trash2 :size="14" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
 
@@ -1587,40 +1551,28 @@ const strictBlockCount = computed(
               </td>
 
               <td v-if="isMatchColVisible('actions')" class="col-actions" @click.stop>
-                <div class="action-menu-wrapper">
-                  <button
-                    type="button"
-                    class="kebab-btn"
-                    @click="toggleMatchActionMenu(item.id, $event)"
-                    aria-label="Matching rule actions"
-                  >
-                    <MoreVertical :size="16" />
-                  </button>
-
-                  <div v-if="activeMatchMenuId === item.id" class="action-popover">
-                    <button type="button" class="popover-item" @click="handleInspectMatch(item)">
-                      <Eye :size="14" />
-                      <span>View</span>
+                <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'View', icon: Eye, onClick: () => { handleInspectMatch(item); } },
+                    { key: 'act-1', label: 'Edit', icon: Edit2, onClick: () => { handleEditMatch(item.id); } },
+                    { key: 'act-2', label: 'Duplicate', icon: Copy, onClick: () => { handleDuplicateMatch(item); } },
+                    { key: 'act-3', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: item.state === 'active' ? X : Check, onClick: () => { handleToggleMatchState(item); } },
+                    { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteMatch(item.id); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
                     </button>
-                    <button type="button" class="popover-item" @click="handleEditMatch(item.id)">
-                      <Edit2 :size="14" />
-                      <span>Edit</span>
-                    </button>
-                    <button type="button" class="popover-item" @click="handleDuplicateMatch(item)">
-                      <Copy :size="14" />
-                      <span>Duplicate</span>
-                    </button>
-                    <button type="button" class="popover-item" @click="handleToggleMatchState(item)">
-                      <component :is="item.state === 'active' ? X : Check" :size="14" />
-                      <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                    </button>
-                    <div class="popover-divider"></div>
-                    <button type="button" class="popover-item popover-danger" @click="handleDeleteMatch(item.id)">
-                      <Trash2 :size="14" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
+                  </template>
+                </BaseDropdownMenu>
               </td>
             </tr>
           </tbody>

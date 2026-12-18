@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 import {
   CheckCircle2, Clock, ShieldCheck, Check,
   X, UserCheck, MoreVertical
-} from 'lucide-vue-next';;
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -584,6 +584,8 @@ const paginatedRecords = computed(() => {
       v-if="selectedRowIds.length > 0"
       :count="selectedRowIds.length"
       @delete="selectedRowIds = []"
+      @close="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     />
 
     <!-- ─── Review & Decision Modal (Rule 4 & 5) ─── -->
@@ -785,7 +787,7 @@ const paginatedRecords = computed(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   display: flex;
   align-items: flex-start;
   justify-content: center;

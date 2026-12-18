@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ShieldCheck, Calendar, Clock, Building2,
@@ -428,32 +429,26 @@ const simProgressionRows = computed(() => {
 
                     <!-- Standard 3-Dot Kebab Actions Column (AGENTS.md Rule) -->
                     <td v-if="isColVisible('actions')" class="td-actions text-center" @click.stop>
-                      <div class="action-cell-wrapper">
-                        <button 
-                          type="button" 
-                          class="btn-action-dots" 
-                          @click="toggleActionMenu(rule.id)"
-                          title="Actions"
-                          aria-label="Actions"
-                        >
-                          <MoreVertical :size="15" />
-                        </button>
-
-                        <div v-if="openMenuId === rule.id" class="action-dropdown-menu">
-                          <button class="action-menu-item" @click="openInspectModal(rule); closeActionMenu()">
-                            <Eye :size="14" />
-                            <span>Inspect Parameters</span>
-                          </button>
-                          <button class="action-menu-item" @click="goToEdit(); closeActionMenu()">
-                            <Edit3 :size="14" />
-                            <span>Edit in Policy Editor</span>
-                          </button>
-                          <button class="action-menu-item" @click="copyText(rule.leave_type_code); closeActionMenu()">
-                            <Copy :size="14" />
-                            <span>Copy Type Code</span>
-                          </button>
-                        </div>
-                      </div>
+                      <BaseDropdownMenu
+                  :items="[
+                    { key: 'act-0', label: 'Inspect Parameters', icon: Eye, onClick: () => { openInspectModal(rule); closeActionMenu(); } },
+                    { key: 'act-1', label: 'Edit in Policy Editor', icon: Edit3, onClick: () => { goToEdit(); closeActionMenu(); } },
+                    { key: 'act-2', label: 'Copy Type Code', icon: Copy, onClick: () => { copyText(rule.leave_type_code); closeActionMenu(); } }
+                  ]"
+                  align="right"
+                  minWidth="176px"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
                     </td>
                   </tr>
                 </tbody>
@@ -1414,7 +1409,7 @@ const simProgressionRows = computed(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(2px);
   z-index: 9999;
   display: flex;

@@ -2246,7 +2246,7 @@ const hideTooltip = () => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.4);
+  background-color: rgba(10, 13, 18, 0.4);
   backdrop-filter: blur(2px);
   z-index: 1000;
   display: flex;

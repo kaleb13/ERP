@@ -297,7 +297,7 @@ const handlePDF = () => {
 .print-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(10, 13, 18, 0.45);
   backdrop-filter: blur(2px);
   z-index: 9999;
   display: flex;

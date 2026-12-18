@@ -9,6 +9,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -82,12 +83,20 @@ const resetQuickForm = () => {
 
 // ─── Table Columns Architecture (Figma 7009:113363) ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'requires_attachment', label: 'Document Required', sortable: true },
-  { key: 'affects_attendance', label: 'Affects Attendance', sortable: true },
-  { key: 'state', label: 'State', sortable: true },
-  { key: 'actions', label: 'Actions', width: '64px', align: 'center' }
+  { key: 'name', label: 'Name', visible: true, sortable: true },
+  { key: 'requires_attachment', label: 'Document Required', visible: true, sortable: true },
+  { key: 'affects_attendance', label: 'Affects Attendance', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'actions', label: 'Actions', width: '64px', align: 'center', visible: true }
 ]);
+
+const handleToggleColumn = (colKey: string) => {
+  const col = tableColumns.value.find((c) => c.key === colKey);
+  if (col) col.visible = col.visible === false;
+};
+
+const isColVisible = (colKey: string) =>
+  tableColumns.value.find((c) => c.key === colKey)?.visible !== false;
 
 const filteredTypes = computed(() => {
   if (!searchQuery.value) return leaveTypes.value;
@@ -210,6 +219,7 @@ const paginatedTypes = computed(() => {
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
       :showPagination="true"
+      @toggleColumn="handleToggleColumn"
     >
       <!-- Top-Right Actions Slot -->
       <template #actions>
@@ -234,7 +244,7 @@ const paginatedTypes = computed(() => {
                   />
                 </th>
                 <th class="th-row-num">#</th>
-                <th v-for="col in tableColumns" :key="col.key" :class="{ 'th-actions': col.key === 'actions' }" :style="{ width: col.width }">
+                <th v-for="col in tableColumns.filter(c => c.visible !== false)" :key="col.key" :class="{ 'th-actions': col.key === 'actions' }" :style="{ width: col.width }">
                   {{ col.label }}
                 </th>
               </tr>
@@ -252,7 +262,7 @@ const paginatedTypes = computed(() => {
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
                 <!-- Name & Code + Icon Bubble (Figma 7009:113363) -->
-                <td class="td-name-col">
+                <td v-if="isColVisible('name')" class="td-name-col">
                   <div class="type-identity-wrap">
                     <span class="type-icon-circle">
                       <component :is="iconComponentMap[item.icon_name || 'Calendar'] || Calendar" :size="15" />
@@ -265,56 +275,38 @@ const paginatedTypes = computed(() => {
                 </td>
 
                 <!-- Document Required -->
-                <td class="td-cell-text">
+                <td v-if="isColVisible('requires_attachment')" class="td-cell-text">
                   {{ item.requires_attachment ? 'Yes' : 'No' }}
                 </td>
 
                 <!-- Affects Attendance -->
-                <td class="td-cell-text">
+                <td v-if="isColVisible('affects_attendance')" class="td-cell-text">
                   {{ item.affects_attendance ? 'Yes' : 'No' }}
                 </td>
 
                 <!-- State Column -->
-                <td>
+                <td v-if="isColVisible('state')">
                   <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>
 
                 <!-- Row Action (⋮ 3-dots button) -->
-                <td class="td-actions" @click.stop>
-                  <div class="action-menu-wrapper">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      title="Actions"
-                      @click="activeActionMenuId = activeActionMenuId === item.id ? null : item.id"
-                    >
-                      <MoreVertical :size="15" />
-                    </button>
-
-                    <Transition name="dropdown-fade">
-                      <div v-if="activeActionMenuId === item.id" class="dropdown-action-menu">
-                        <button
-                          type="button"
-                          class="dropdown-item"
-                          @click="item.state = item.state === 'active' ? 'inactive' : 'active'; activeActionMenuId = null; showToast(`Status updated to ${item.state}.`);"
-                        >
-                          <ShieldCheck :size="13" />
-                          <span>{{ item.state === 'active' ? 'Deactivate' : 'Activate' }}</span>
-                        </button>
-                        <div class="dropdown-divider"></div>
-                        <button
-                          type="button"
-                          class="dropdown-item text-danger"
-                          @click="handleDeleteType(item.id)"
-                        >
-                          <Trash2 :size="13" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    </Transition>
-                  </div>
+                <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
+                  <BaseDropdownMenu
+                    :items="[
+                      { key: 'toggle-state', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: ShieldCheck, onClick: () => { item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Status updated to ${item.state}.`); } },
+                      { key: 'delete', label: 'Delete', icon: Trash2, destructive: true, onClick: () => handleDeleteType(item.id) }
+                    ]"
+                    align="right"
+                    minWidth="168px"
+                  >
+                    <template #trigger="{ toggle }">
+                      <button type="button" class="btn-action-dots" aria-label="Actions" @click.stop="toggle">
+                        <MoreVertical :size="16" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
                 </td>
               </tr>
 

@@ -54,7 +54,7 @@ const isLockedReturn = computed(() =>
   )
 );
 
-// â”€â”€â”€ Optional Deep-Link Query Prefills (?grn=, ?insp=, ?return_type=) â”€â”€â”€â”€â”€â”€â”€
+// ─── Optional Deep-Link Query Prefills (?grn=, ?insp=, ?return_type=) ───────
 const queryGrn = (route.query.grn as string) || '';
 const queryInsp = (route.query.insp as string) || '';
 const queryReturnType = (route.query.return_type as SupplierReturnType) || '';
@@ -105,7 +105,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-// â”€â”€â”€ Form State (100% SQL-Backed Columns â€” Zero Phantom Booleans) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Form State (100% SQL-Backed Columns — Zero Phantom Booleans) ───────────
 const createDefaultForm = () => {
   if (existingReturn.value) {
     const rec = existingReturn.value;
@@ -158,7 +158,7 @@ const createDefaultForm = () => {
       expects_credit_note: true,
       reason:
         initialReturnType === 'receipt_reversal'
-          ? `Receipt reversal for posted ${src.receipt_number} (StockOperation #${src.stock_operation_id || 'â€”'}).`
+          ? `Receipt reversal for posted ${src.receipt_number} (StockOperation #${src.stock_operation_id || '—'}).`
           : ''
     };
   }
@@ -207,7 +207,7 @@ const currencyCode = computed(() => linkedPo.value?.currency_code || 'ETB');
 const grnOptions = computed(() =>
   returnableGrnsForType(form.value.return_type).map((g) => ({
     value: String(g.id),
-    label: `${g.receipt_number} â€” ${g.supplier_name} (${g.purchase_order_number})`
+    label: `${g.receipt_number} — ${g.supplier_name} (${g.purchase_order_number})`
   }))
 );
 
@@ -218,7 +218,7 @@ const inspectionRefOptions = computed(() => {
     .filter((i) => i.goods_receipt_id === grnId)
     .map((i) => ({
       value: String(i.id),
-      label: `${i.inspection_number} â€” ${i.overall_result} (${i.status})`
+      label: `${i.inspection_number} — ${i.overall_result} (${i.status})`
     }));
 });
 
@@ -233,12 +233,12 @@ const grnLineOptions = computed(() => {
     const avail = getAvailableReturnableQty(l, editingId.value);
     return {
       value: String(l.id),
-      label: `Line #${l.line_number} â€” ${l.po_line_description} (Avail: ${avail} ${l.unit})`
+      label: `Line #${l.line_number} — ${l.po_line_description} (Avail: ${avail} ${l.unit})`
     };
   });
 });
 
-// â”€â”€â”€ Inline Date Validation for Optional SQL replacement_due_date â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Inline Date Validation for Optional SQL replacement_due_date ───────────
 const replacementDueError = computed(() => {
   if (fieldErrors.value.replacement_due_date) return fieldErrors.value.replacement_due_date;
   const returnedDay = (form.value.returned_at || '').slice(0, 10);
@@ -252,7 +252,7 @@ const replacementDueError = computed(() => {
   return '';
 });
 
-// â”€â”€â”€ Typed Draft Line Model (Zero Editable replaced_quantity / credited_amount) â”€â”€
+// ─── Typed Draft Line Model (Zero Editable replaced_quantity / credited_amount) ──
 interface ReturnLineDraft {
   id: number;
   goods_receipt_line_id: string;
@@ -276,7 +276,7 @@ const makeBlankDefaultLine = (idx = 0): ReturnLineDraft => ({
   item_description: '',
   available_qty: 0,
   returned_quantity: 0,
-  unit: 'â€”',
+  unit: '—',
   conversion_factor: 1,
   unit_price: 0,
   product_batch_id: '',
@@ -452,7 +452,7 @@ const documentsStatusNote = computed(() => {
   return `${count} ${count === 1 ? 'file' : 'files'}`;
 });
 
-// â”€â”€â”€ Reactive Cascade Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Reactive Cascade Handlers ──────────────────────────────────────────────
 const handleSourceGrnChange = (val: string | number | (string | number)[]) => {
   const idStr = String(Array.isArray(val) ? val[0] ?? '' : val || '');
   form.value.goods_receipt_id = idStr;
@@ -611,7 +611,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
 });
 captureBaseline();
 
-// â”€â”€â”€ Inline Validation Helpers (Expand Modal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Inline Validation Helpers (Expand Modal) ───────────────────────────────
 const getReturnQtyError = (row: Record<string, any>): string => {
   const qty = Number(row.returned_quantity || 0);
   const avail = Number(row.available_qty || 0);
@@ -630,7 +630,7 @@ const getReturnQtyHint = (row: Record<string, any>): string => {
   return '';
 };
 
-// â”€â”€â”€ Primary Rounded Capsule Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Primary Rounded Capsule Tabs ───────────────────────────────────────────
 type TabId = 'details' | 'lines';
 const activeTab = ref<TabId>('details');
 
@@ -639,7 +639,7 @@ const tabOptions = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'lines', label: 'Returned Lines', icon: List, count: linesList.value.length }
 ]);
 
-// â”€â”€â”€ DynamicSubTable Columns (5 Inline Scanning Columns) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── DynamicSubTable Columns (5 Inline Scanning Columns) ────────────────────
 const lineTableColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'goods_receipt_line_id',
@@ -1066,13 +1066,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           />
 
           <FormInput
-            :model-value="form.purchase_order_number || 'â€”'"
+            :model-value="form.purchase_order_number || '—'"
             label="Purchase Order"
             :disabled="true"
           />
 
           <FormInput
-            :model-value="form.supplier_name || 'â€”'"
+            :model-value="form.supplier_name || '—'"
             label="Supplier"
             :disabled="true"
           />
@@ -1145,7 +1145,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <FormFileUpload
           v-model="uploadedFiles"
           title="Upload Signed Return Note, Defect Photos, or Recall Notice"
-          helper-text="PDF, PNG, JPG, DOCX, XLSX Â· Linked to this return's core document"
+          helper-text="PDF, PNG, JPG, DOCX, XLSX · Linked to this return's core document"
           :disabled="isLockedReturn"
           :document-id="existingReturn?.document_id || undefined"
           uploaded-by="Meseret Tadesse"
@@ -1241,7 +1241,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 />
 
                 <FormInput
-                  :model-value="row.unit || 'â€”'"
+                  :model-value="row.unit || '—'"
                   label="Order Unit"
                   :disabled="true"
                 />

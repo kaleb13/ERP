@@ -3087,7 +3087,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
   position: fixed;
   inset: 0;
   z-index: 120;
-  background-color: rgba(15, 23, 42, 0.4);
+  background-color: rgba(10, 13, 18, 0.4);
   display: flex;
   align-items: flex-start;
   justify-content: center;
