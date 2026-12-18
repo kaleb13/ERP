@@ -445,7 +445,7 @@ const formatCurrency = (val: number) => {
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.btn-primary-save:hover:not(:disabled) { background-color: #083c72; }
+.btn-primary-save:hover:not(:disabled) { background-color: var(--alias-color-background-brand-blue-hover, #0d457f); }
 .btn-primary-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ─── TOP SUMMARY CARD (MINIMAL, ELEGANT, NON-BLOATED) ─── */
@@ -546,7 +546,7 @@ const formatCurrency = (val: number) => {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 .picker-item:hover { background-color: var(--alias-color-background-hover, #f5f5f5); }
 .picker-item.is-active { background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe); }
@@ -682,7 +682,7 @@ const formatCurrency = (val: number) => {
 .btn-quick-max:hover { background-color: var(--alias-color-background-brand-blue-subtle, #e1eefd); }
 
 .input-field-error :deep(input) {
-  border-color: #ef4444 !important;
+  border-color: var(--alias-color-border-error-strong, #fb2c36) !important;
   background-color: var(--alias-color-background-error-surface, #fef2f2) !important;
 }
 

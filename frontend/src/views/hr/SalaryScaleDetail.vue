@@ -258,7 +258,7 @@ const tabs = computed(() => [
           <!-- Logo Emblem with Stylized Initial (Matching QMT Logo in Screenshot) -->
           <div class="entity-avatar-logo">
             <svg class="logo-svg" viewBox="0 0 44 44" fill="none">
-              <circle cx="22" cy="22" r="21" stroke="#0B529C" stroke-width="2" fill="#f8fafc" />
+              <circle cx="22" cy="22" r="21" stroke="#0B529C" stroke-width="2" fill="#fafafa" />
               <path d="M12 30V15L22 25L32 15V30" stroke="#0B529C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M12 21L22 30L32 21" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -585,7 +585,6 @@ const tabs = computed(() => [
 .salary-scale-detail-page {
   min-height: 100vh;
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* ═══ TOP DOCUMENT ACTION BAR ═══ */
@@ -767,7 +766,7 @@ const tabs = computed(() => [
   transition: color 0.15s ease;
 }
 .edit-salary-link:hover {
-  color: #083b70;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* ═══ VIEW TABS ═══ */
@@ -872,7 +871,7 @@ const tabs = computed(() => [
   transition: color 0.15s ease;
 }
 .btn-view-detail-link:hover {
-  color: #083b70;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   text-decoration: underline;
 }
 
@@ -1119,7 +1118,7 @@ const tabs = computed(() => [
   height: 32px;
   padding: 6px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
-  color: #555555;
+  color: var(--alias-color-text-secondary, #404040);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-align: left;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   ShieldCheck, Fingerprint, Plus, Search,
@@ -417,7 +418,7 @@ const handleExpandDeviceForm = () => {
 
 const handleSaveDevice = () => {
   if (!deviceForm.value.code || !deviceForm.value.name) {
-    alert('Please provide a device code and terminal name.');
+    toast.warning('Please provide a device code and terminal name.');
     return;
   }
   const entity = entityOptions.find(e => e.value === String(deviceForm.value.entity_id));
@@ -463,7 +464,7 @@ const handleOpenEnrollCredential = () => {
 
 const handleSaveEnrollment = () => {
   if (!enrollForm.value.credential_ref) {
-    alert('Please enter a credential serial or slot ID.');
+    toast.warning('Please enter a credential serial or slot ID.');
     return;
   }
   const emp = employeeSelectOptions.find(e => e.value === String(enrollForm.value.employee_id));
@@ -601,18 +602,8 @@ const paginatedEnrollments = computed(() => {
           </template>
 
           <!-- Table Filters Strip -->
-          <template #filters>
+          <template #filter-panel>
             <div class="filter-controls-row">
-              <div class="filter-search-box">
-                <Search :size="14" class="search-icon" />
-                <input
-                  type="text"
-                  v-model="searchQuery"
-                  class="search-input"
-                  placeholder="Search biometric device..."
-                />
-              </div>
-
               <!-- Facility Filter -->
               <div class="filter-select-item">
                 <FormSelect
@@ -642,6 +633,7 @@ const paginatedEnrollments = computed(() => {
             <table class="erp-table">
               <thead>
                 <tr>
+                  <th class="th-row-num">#</th>
                   <th v-if="terminalColumns.find(c => c.key === 'terminal')?.visible">Device Name</th>
                   <th v-if="terminalColumns.find(c => c.key === 'location')?.visible">Assigned Location</th>
                   <th v-if="terminalColumns.find(c => c.key === 'hardware_type')?.visible">Device Type</th>
@@ -654,7 +646,8 @@ const paginatedEnrollments = computed(() => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="dev in paginatedDevices" :key="dev.id">
+                <tr v-for="(dev, devIdx) in paginatedDevices" :key="dev.id">
+                  <td class="td-row-num tabular-nums">{{ ((devicePage - 1) * devicePerPage) + devIdx + 1 }}</td>
                   <!-- Name & Code (Rule 4: Name first, Code subtext) -->
                   <td v-if="terminalColumns.find(c => c.key === 'terminal')?.visible">
                     <div class="identity-info">
@@ -749,18 +742,8 @@ const paginatedEnrollments = computed(() => {
           </template>
 
           <!-- Table Filters Strip -->
-          <template #filters>
+          <template #filter-panel>
             <div class="filter-controls-row">
-              <div class="filter-search-box">
-                <Search :size="14" class="search-icon" />
-                <input
-                  type="text"
-                  v-model="searchQuery"
-                  class="search-input"
-                  placeholder="Search enrollment..."
-                />
-              </div>
-
               <!-- Credential Type Filter -->
               <div class="filter-select-item">
                 <FormSelect
@@ -786,12 +769,7 @@ const paginatedEnrollments = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox">
-                    <input
-                      type="checkbox"
-                      class="table-checkbox"
-                      :checked="filteredEnrollments.length > 0 && selectedEnrollmentIds.length === filteredEnrollments.length"
-                      @change="handleToggleSelectAllEnrollments(($event.target as HTMLInputElement).checked)"
-                    />
+                    <FormCheckbox :model-value="filteredEnrollments.length > 0 && selectedEnrollmentIds.length === filteredEnrollments.length" @update:model-value="(val) => handleToggleSelectAllEnrollments(Boolean(val))" aria-label="Select row" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th v-if="enrollmentColumns.find(c => c.key === 'employee')?.visible">Employee</th>
@@ -811,12 +789,7 @@ const paginatedEnrollments = computed(() => {
                 >
                   <!-- Selection Checkbox -->
                   <td class="td-checkbox">
-                    <input
-                      type="checkbox"
-                      class="table-checkbox"
-                      :checked="selectedEnrollmentIds.includes(enr.id)"
-                      @change="handleToggleEnrollmentRow(enr.id)"
-                    />
+                    <FormCheckbox :model-value="selectedEnrollmentIds.includes(enr.id)" @update:model-value="handleToggleEnrollmentRow(enr.id)" aria-label="Select row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((enrollmentPage - 1) * enrollmentPerPage) + _rowIdx + 1 }}</td>
 
@@ -1004,7 +977,6 @@ const paginatedEnrollments = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -1145,7 +1117,7 @@ const paginatedEnrollments = computed(() => {
 .table-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -1187,7 +1159,7 @@ const paginatedEnrollments = computed(() => {
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Heartbeat Status ─── */
@@ -1201,7 +1173,7 @@ const paginatedEnrollments = computed(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: #10b981;
+  background-color: var(--alias-color-background-success-strong, #009966);
   animation: pulse 1.8s infinite;
 }
 

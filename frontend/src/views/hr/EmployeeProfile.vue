@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Users, User, Plus, Search,
@@ -1133,7 +1134,7 @@ const handleFloatingSelectAllEmployees = () => {
   selectedRowIds.value = filteredEmployees.value.map(e => e.id);
 };
 const handleFloatingDuplicateEmployees = () => {
-  alert(`Duplicate requested for ${selectedRowIds.value.length} employee records.`);
+  toast.info(`Duplicate requested for ${selectedRowIds.value.length} employee records.`);
 };
 const handleFloatingEditEmployee = () => {
   if (selectedRowIds.value.length === 1) {
@@ -1153,7 +1154,7 @@ const handleFloatingChangeStatusEmployees = (newStatus: string) => {
   selectedRowIds.value = [];
 };
 const handleFloatingExportEmployees = () => {
-  alert(`Exporting ${selectedRowIds.value.length} employee profiles.`);
+  toast.info(`Exporting ${selectedRowIds.value.length} employee profiles.`);
 };
 const handleFloatingDeactivateEmployees = () => {
   employees.value.forEach(e => {
@@ -1317,13 +1318,7 @@ onUnmounted(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll"
-                  aria-label="Select All" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
               
@@ -1383,12 +1378,7 @@ onUnmounted(() => {
               class="cursor-pointer"
             >
               <td class="col-checkbox" @click.stop>
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleRowSelection(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * pageSize) + _rowIdx + 1 }}</td>
 
@@ -2611,7 +2601,6 @@ onUnmounted(() => {
 <style scoped>
 .employee-master-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
 }
 
@@ -2660,7 +2649,7 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 .custom-checkbox:hover:not(:checked):not(:disabled) {
-  border-color: #9ca3af;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 .custom-checkbox:checked {
@@ -2734,7 +2723,7 @@ onUnmounted(() => {
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.btn-primary-create:hover { background-color: #094482; }
+.btn-primary-create:hover { background-color: var(--alias-color-background-brand-blue-hover, #0d457f); }
 
 .btn-action-dots {
   display: inline-flex;
@@ -3002,7 +2991,7 @@ onUnmounted(() => {
   text-underline-offset: 2px;
 }
 .inline-edit-link:hover {
-  color: #094482;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .profile-tabs-wrapper-inline {

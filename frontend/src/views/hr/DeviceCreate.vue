@@ -93,7 +93,7 @@ const handleCopyFromBranch = () => {
 const isFetchingGps = ref(false);
 const handleUseCurrentLocation = () => {
   if (!navigator.geolocation) {
-    alert('Geolocation is not supported by your browser.');
+    toast.warning('Geolocation is not supported by your browser.');
     return;
   }
   isFetchingGps.value = true;
@@ -106,7 +106,7 @@ const handleUseCurrentLocation = () => {
     },
     () => {
       isFetchingGps.value = false;
-      alert('Unable to retrieve location. Please check browser permissions.');
+      toast.warning('Unable to retrieve location. Please check browser permissions.');
     },
     { enableHighAccuracy: true, timeout: 8000 }
   );
@@ -131,11 +131,11 @@ const handleClearForm = () => {
 // â”€â”€â”€ Save Device (Rule 4 Standard) â”€â”€â”€
 const executeSave = () => {
   if (!form.value.code) {
-    alert('Please enter a device code.');
+    toast.warning('Please enter a device code.');
     return;
   }
   if (!form.value.name) {
-    alert('Please enter a terminal name.');
+    toast.warning('Please enter a terminal name.');
     return;
   }
 
@@ -358,7 +358,6 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -427,7 +426,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .btn-primary-action:hover {
-  background: #083c73;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* â”€â”€â”€ Form Container & Clean Cards â”€â”€â”€ */
@@ -532,7 +531,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
 .btn-quick-fill:hover {
   background: var(--alias-color-background-hover, #f5f5f5);
-  border-color: #94a3b8;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* â”€â”€â”€ Radius Chips â”€â”€â”€ */
@@ -556,7 +555,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 }
 
 .radius-chip:hover {
-  border-color: #94a3b8;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .chip-active {

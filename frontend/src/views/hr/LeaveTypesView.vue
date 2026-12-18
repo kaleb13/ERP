@@ -234,7 +234,7 @@ const paginatedTypes = computed(() => {
                   />
                 </th>
                 <th class="th-row-num">#</th>
-                <th v-for="col in tableColumns" :key="col.key" :style="{ width: col.width }">
+                <th v-for="col in tableColumns" :key="col.key" :class="{ 'th-actions': col.key === 'actions' }" :style="{ width: col.width }">
                   {{ col.label }}
                 </th>
               </tr>
@@ -415,7 +415,6 @@ const paginatedTypes = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -441,7 +440,7 @@ const paginatedTypes = computed(() => {
   transition: background-color 0.15s ease;
 }
 .btn-primary-action:hover { 
-  background-color: #083c72; 
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f); 
 }
 
 /* ─── Table Cell Standards (AGENTS.md Rule 8 & 9) ─── */
@@ -485,7 +484,7 @@ const paginatedTypes = computed(() => {
   height: 15px;
   border-radius: 4px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 

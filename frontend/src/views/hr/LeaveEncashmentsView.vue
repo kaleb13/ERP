@@ -653,7 +653,7 @@ const paginatedEncashments = computed(() => {
   transition: background-color 0.15s ease;
 }
 .btn-create-encashment-primary:hover {
-  background-color: #083c72;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Table Architecture (Rule 8 & 9) */
@@ -710,7 +710,7 @@ const paginatedEncashments = computed(() => {
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Identity Cell */
@@ -760,7 +760,7 @@ const paginatedEncashments = computed(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
 }
 
 /* Action Buttons (Figma Standard: Zero Border, Transparent Background) */
@@ -916,7 +916,7 @@ const paginatedEncashments = computed(() => {
   padding: 0 12px;
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   display: flex;
   align-items: center;
 }

@@ -688,6 +688,7 @@ const paginatedBalances = computed(() => {
                   <th 
                     v-for="col in tableColumns.filter(c => c.visible !== false)" 
                     :key="col.key"
+                    :class="{ 'th-actions': col.key === 'actions' }"
                     :style="{ width: col.width, textAlign: col.align || 'left' }"
                   >
                     {{ col.label }}
@@ -835,7 +836,6 @@ const paginatedBalances = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1144,7 +1144,7 @@ const paginatedBalances = computed(() => {
   cursor: pointer;
   width: 16px;
   height: 16px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .erp-row {

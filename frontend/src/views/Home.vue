@@ -947,7 +947,7 @@ const handleModuleClick = (mod: any) => {
   right: 0;
   width: 8px;
   height: 8px;
-  background-color: #009966;
+  background-color: var(--alias-color-background-success-strong, #009966);
   border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 50%;
 }

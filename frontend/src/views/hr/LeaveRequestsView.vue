@@ -743,7 +743,6 @@ const paginatedRequests = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -795,7 +794,7 @@ const paginatedRequests = computed(() => {
 }
 
 .btn-create-leave-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Table styles */
@@ -841,7 +840,7 @@ const paginatedRequests = computed(() => {
 .table-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 

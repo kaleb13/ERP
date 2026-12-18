@@ -1064,7 +1064,6 @@ const handleEffectMovement = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1361,7 +1360,7 @@ const handleEffectMovement = () => {
   display: inline-block;
   padding: 1px 7px;
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
-  color: #78350f;
+  color: var(--alias-color-text-warning, #bb4d00);
   border-radius: 4px;
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
@@ -1491,8 +1490,8 @@ const handleEffectMovement = () => {
 
 .btn-sidebar-collapsed:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Focus Button in Expanded Rail (Figma Node 7009:114670) */
@@ -1521,8 +1520,8 @@ const handleEffectMovement = () => {
 
 .btn-focus:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-focus-icon {
@@ -1579,7 +1578,7 @@ const handleEffectMovement = () => {
 
 .form-label.required::after {
   content: ' *';
-  color: #e53333;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .remark-textarea {
@@ -2034,7 +2033,7 @@ const handleEffectMovement = () => {
 .sig-line {
   width: 100%;
   height: 1px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 

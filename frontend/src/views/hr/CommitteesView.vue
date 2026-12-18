@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Users, Plus, Search, Filter,
@@ -500,11 +501,11 @@ const openEditModal = (cmt: CommitteeRecord) => {
 
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.name.trim()) {
-    alert('Please enter a Committee Name.');
+    toast.warning('Please enter a Committee Name.');
     return;
   }
   if (!quickForm.value.start_date) {
-    alert('Please specify the Constituted Date.');
+    toast.warning('Please specify the Constituted Date.');
     return;
   }
 
@@ -613,7 +614,7 @@ const handleSaveMember = () => {
   const roleObj = committeeRoleOptions.find(r => r.value === memberForm.value.role);
 
   if (!emp) {
-    alert('Please select an employee.');
+    toast.warning('Please select an employee.');
     return;
   }
 
@@ -775,36 +776,22 @@ const paginatedCommittees = computed(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
-      :totalEntries="filteredCommittees.length"
-      v-model:currentPage="currentPage"
-      v-model:perPage="perPage"
-      :showPagination="true"
-    > (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD ═══ -->
     <AppDataTable
       title="Committees &amp; Panels"
       subtitle="Standing and ad-hoc panels for disciplinary hearings, employee grievances, recruitment selections, safety oversight, and stock audit committees."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search committees..."
       :columns="tableColumns"
+      :filterCount="(filterType !== 'All' ? 1 : 0) + (filterEntity !== 'All' ? 1 : 0) + (filterState !== 'All' ? 1 : 0)"
+      :totalEntries="filteredCommittees.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
       @toggleColumn="handleToggleColumn"
     >
       <!-- Toolbar Filter Controls -->
-      <template #filters>
-        <!-- Search Input -->
-        <div class="filter-search-box">
-          <Search :size="14" class="search-icon" />
-          <input 
-            type="text" 
-            v-model="searchQuery" 
-            placeholder="Search committees..." 
-            class="filter-search-input"
-          />
-          <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn" aria-label="Clear search">
-            <X :size="12" />
-          </button>
-        </div>
-
+      <template #filter-panel>
         <!-- Committee Term / Type Filter -->
         <div class="filter-select-box">
           <FormSelect
@@ -868,12 +855,7 @@ const paginatedCommittees = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -909,12 +891,7 @@ const paginatedCommittees = computed(() => {
             >
               <!-- Checkbox Cell -->
               <td class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleSelectRow(item.id)" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1498,7 +1475,7 @@ const paginatedCommittees = computed(() => {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -1664,7 +1641,7 @@ const paginatedCommittees = computed(() => {
 }
 
 .empty-state-icon {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .empty-state-title {

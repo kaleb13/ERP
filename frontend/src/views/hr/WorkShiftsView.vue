@@ -556,7 +556,7 @@ const paginatedShifts = computed(() => {
               <div class="dial-container">
                 <svg viewBox="0 0 100 100" class="dial-svg">
                   <!-- Base Clock Track (24 hours) -->
-                  <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="7" />
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#e5e5e5" stroke-width="7" />
                   
                   <!-- Night Work Sector Reference (22:00 to 06:00 = 8h / 33.3% of circle) -->
                   <circle 
@@ -695,7 +695,6 @@ const paginatedShifts = computed(() => {
 <style scoped>
 .work-shifts-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -812,7 +811,7 @@ const paginatedShifts = computed(() => {
   height: 16px;
   border-radius: 4px;
   border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -1100,7 +1099,7 @@ const paginatedShifts = computed(() => {
   align-items: center;
   gap: 0.25rem;
   background: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  color: #5b21b6;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   padding: 3px 8px;
   border-radius: 6px;
   font-size: var(--qmt-font-size-xs, 11px);

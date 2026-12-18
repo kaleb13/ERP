@@ -159,14 +159,14 @@ const pinnedFramework = computed(() =>
   getFrameworkById(selectedPeriod.value?.performance_framework_id || 1)
 );
 
-const usesPerspectives = computed(() => pinnedFramework.value.id !== 4);
+const usesPerspectives = computed(() => pinnedFramework.value?.id !== 4);
 
 const selectedLevel = computed(() =>
   form.scorecard_level_id ? getScorecardLevelById(Number(form.scorecard_level_id)) : null
 );
 
 const availablePerspectives = computed(() =>
-  pmsPerspectivesCatalog.filter((p) => p.performance_framework_id === pinnedFramework.value.id)
+  pmsPerspectivesCatalog.filter((p) => p.performance_framework_id === pinnedFramework.value?.id)
 );
 
 const createDefaultPerspectiveRow = (): PerspectiveDraftRow => {
@@ -416,7 +416,7 @@ const perspectiveColumns = computed<DynamicTableColumn[]>(() => [
     min: 0,
     max: 100,
     step: 0.5,
-    disabled: () => selectedLevel.value.perspectives_locked
+    disabled: () => Boolean(selectedLevel.value?.perspectives_locked)
   }
 ]);
 
@@ -887,7 +887,7 @@ function validateHeader(asDraft: boolean): boolean {
 function persistScorecard(asDraft: boolean) {
   if (!validateHeader(asDraft)) return;
 
-  const subj = selectedLevel.value.subject;
+  const subj = selectedLevel.value?.subject;
   const emp = subj === 'employee'
     ? pmsEmployeesCatalog.find((e) => String(e.id) === form.employee_id) || null
     : null;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical,
@@ -245,7 +246,7 @@ const showToast = (message: string) => {
 
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.name.trim()) {
-    alert('Please provide a Level Name.');
+    toast.warning('Please provide a Level Name.');
     return;
   }
 
@@ -368,36 +369,22 @@ const paginatedLevels = computed(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
-      :totalEntries="filteredLevels.length"
-      v-model:currentPage="currentPage"
-      v-model:perPage="perPage"
-      :showPagination="true"
-    > (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD ═══ -->
     <AppDataTable
       title="Job Levels"
       subtitle="Standardized seniority tiers, career advancement ladder, and autonomy definitions across enterprise positions."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search job levels..."
       :columns="tableColumns"
+      :filterCount="(filterStatus !== 'All' ? 1 : 0) + (filterState !== 'All' ? 1 : 0)"
+      :totalEntries="filteredLevels.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
       @toggleColumn="handleToggleColumn"
     >
       <!-- Toolbar Filter Controls -->
-      <template #filters>
-        <!-- Search Input -->
-        <div class="filter-search-box">
-          <Search :size="14" class="search-icon" />
-          <input 
-            type="text" 
-            v-model="searchQuery" 
-            placeholder="Search job levels..." 
-            class="filter-search-input"
-          />
-          <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn">
-            <X :size="12" />
-          </button>
-        </div>
-
+      <template #filter-panel>
         <!-- Status Filter -->
         <div class="filter-select-box">
           <FormSelect
@@ -447,12 +434,7 @@ const paginatedLevels = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -491,12 +473,7 @@ const paginatedLevels = computed(() => {
             >
               <!-- Row Selection Checkbox -->
               <td class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleSelectRow(item.id)" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -665,7 +642,6 @@ const paginatedLevels = computed(() => {
 .job-levels-page {
   min-height: 100vh;
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 .breadcrumb-container {
@@ -811,7 +787,7 @@ const paginatedLevels = computed(() => {
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Level Name Cell (Rule 9.4: Name Primary, Code Subtext) */
@@ -936,7 +912,7 @@ const paginatedLevels = computed(() => {
 }
 
 .empty-icon {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .empty-title {

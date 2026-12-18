@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   CheckCircle2, Clock, ShieldCheck, Check,
@@ -474,12 +475,7 @@ const paginatedRecords = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="isAllSelected"
-                  @change="handleToggleSelectAll(($event.target as HTMLInputElement).checked)"
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="(val) => handleToggleSelectAll(Boolean(val))" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
               <th>Employee</th>
@@ -502,12 +498,7 @@ const paginatedRecords = computed(() => {
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <input
-                  type="checkbox"
-                  class="table-checkbox"
-                  :checked="selectedRowIds.includes(item.id)"
-                  @change="handleToggleRow(item.id)"
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="handleToggleRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -696,7 +687,6 @@ const paginatedRecords = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -985,9 +975,9 @@ const paginatedRecords = computed(() => {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  border: 1px solid #fee2e2;
+  border: 1px solid var(--alias-color-border-error, #ffa2a2);
   background-color: var(--alias-color-background-error-surface, #fef2f2);
-  color: #e11d48;
+  color: var(--alias-color-text-error, #e7000b);
   font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
@@ -1015,6 +1005,6 @@ const paginatedRecords = computed(() => {
 }
 
 .btn-approve-modal:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

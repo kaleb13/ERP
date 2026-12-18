@@ -336,7 +336,7 @@ const maxPay = computed(() => {
   text-align: center;
   gap: 4px;
   padding: 8px 0;
-  border-bottom: 1px dashed #e5e5e5;
+  border-bottom: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .amharic-table-pill {
@@ -367,7 +367,7 @@ const maxPay = computed(() => {
   gap: 16px;
   padding: 16px 24px;
   background: #ffffff;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
 }
 
@@ -394,7 +394,7 @@ const maxPay = computed(() => {
 /* ─── Detailed 2D Matrix Table (Figma Node 5005:78573) ─── */
 .sheet-matrix-table-container {
   overflow-x: auto;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
 }
 
@@ -411,8 +411,8 @@ const maxPay = computed(() => {
   font-size: 12px;
   font-weight: 600;
   padding: 10px 8px;
-  border-bottom: 1px solid #e5e5e5;
-  border-right: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: center;
   vertical-align: middle;
 }
@@ -479,8 +479,8 @@ const maxPay = computed(() => {
 }
 
 .summary-stat-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 8px;
   padding: 12px;
   display: flex;
@@ -503,14 +503,14 @@ const maxPay = computed(() => {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 6px;
 }
 
 .summary-grades-compact-table th {
   background: #fafafa;
   padding: 8px 12px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   text-align: left;
   font-weight: 600;
   color: #404040;
@@ -518,7 +518,7 @@ const maxPay = computed(() => {
 
 .summary-grades-compact-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   color: #404040;
 }
 
@@ -529,7 +529,7 @@ const maxPay = computed(() => {
   align-items: flex-end;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .official-seal-wrapper {
@@ -559,7 +559,7 @@ const maxPay = computed(() => {
 .sig-line {
   width: 100%;
   height: 1px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 

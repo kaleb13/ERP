@@ -723,12 +723,7 @@ onMounted(() => {
               <thead>
                 <tr class="child-table-header">
                   <th class="child-th child-th-check">
-                    <input 
-                      type="checkbox" 
-                      class="table-checkbox" 
-                      :checked="isAllReqsSelected"
-                      @change="toggleSelectAllReqs"
-                    />
+                    <FormCheckbox :model-value="isAllReqsSelected" @update:model-value="toggleSelectAllReqs" aria-label="Select row" />
                   </th>
                   <th class="child-th child-th-no">No.</th>
                   <th class="child-th" style="width: 170px;">Requirement Type</th>
@@ -749,12 +744,7 @@ onMounted(() => {
                   :class="{ 'child-row-selected': selectedReqIds.includes(row.id) }"
                 >
                   <td class="child-td child-td-check">
-                    <input 
-                      type="checkbox" 
-                      class="table-checkbox" 
-                      :checked="selectedReqIds.includes(row.id)"
-                      @change="toggleReqSelection(row.id)"
-                    />
+                    <FormCheckbox :model-value="selectedReqIds.includes(row.id)" @update:model-value="toggleReqSelection(row.id)" aria-label="Select row" />
                   </td>
                   <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
@@ -789,11 +779,7 @@ onMounted(() => {
 
                   <!-- Mandatory Checkbox -->
                   <td class="child-td text-center">
-                    <input 
-                      type="checkbox" 
-                      v-model="row.is_mandatory" 
-                      class="custom-checkbox"
-                    />
+                    <FormCheckbox v-model="row.is_mandatory" aria-label="Toggle option" />
                   </td>
 
                   <!-- Scoring Weight -->
@@ -1081,7 +1067,7 @@ onMounted(() => {
 }
 
 .bc-sep {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .bc-link {
@@ -1279,7 +1265,7 @@ onMounted(() => {
 .editor-color-box {
   width: 16px;
   height: 16px;
-  background-color: #404040;
+  background-color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 3px;
   margin: 0 4px;
@@ -1314,7 +1300,7 @@ onMounted(() => {
 
 .editor-resize-handle {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   cursor: se-resize;
   user-select: none;
 }
@@ -1449,7 +1435,7 @@ onMounted(() => {
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 4px;
 }
 
@@ -1587,7 +1573,7 @@ onMounted(() => {
 }
 
 .required-star {
-  color: #e11d48;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .row-modal-footer {

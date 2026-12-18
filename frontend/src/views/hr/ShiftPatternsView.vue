@@ -390,7 +390,6 @@ const handleSaveQuick = () => {
 <style scoped>
 .shift-patterns-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 

@@ -878,7 +878,6 @@ const paginatedSettlements = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -952,7 +951,7 @@ const paginatedSettlements = computed(() => {
 }
 
 .btn-primary-create:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Table Cell Proportions (AGENTS.md Rule 8 & 9) ─── */
@@ -1349,7 +1348,7 @@ const paginatedSettlements = computed(() => {
   align-items: center;
   padding: 2px 7px;
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  color: #7e22ce;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   border-radius: 4px;
@@ -1383,7 +1382,7 @@ const paginatedSettlements = computed(() => {
 }
 
 .drawer-separator {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   font-size: var(--qmt-font-size-sm, 13px);
 }
 
@@ -1408,7 +1407,7 @@ const paginatedSettlements = computed(() => {
 }
 
 .meta-dot {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .meta-dept {
@@ -1668,15 +1667,15 @@ const paginatedSettlements = computed(() => {
 }
 
 .btn-footer-primary:hover {
-  background-color: #083c74;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-footer-primary.is-pay {
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
 }
 
 .btn-footer-primary.is-pay:hover {
-  background-color: #047857;
+  background-color: var(--alias-color-background-success-hover, #007a55);
 }
 
 .btn-footer-primary.is-calc {
@@ -1713,7 +1712,7 @@ const paginatedSettlements = computed(() => {
 }
 
 .btn-row-calculate:hover {
-  background-color: #083c74;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   border-color: #083c74;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(11, 82, 156, 0.2);

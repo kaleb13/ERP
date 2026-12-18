@@ -912,7 +912,6 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 24px;
   padding: 0;
-  background-color: var(--color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1163,7 +1162,7 @@ onUnmounted(() => {
   font-weight: 500;
   color: var(--alias-color-text-brand-primary, #0b529c);
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid #c8e1fd;
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   border-radius: 6px;
   padding: 4px 10px;
 }
@@ -1303,8 +1302,8 @@ onUnmounted(() => {
 
 .btn-sidebar-collapsed:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Focus Button in Expanded Rail (Figma Node 7009:114670) */
@@ -1333,8 +1332,8 @@ onUnmounted(() => {
 
 .btn-focus:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-focus-icon {
@@ -1385,7 +1384,7 @@ onUnmounted(() => {
 
 .form-label.required::after {
   content: ' *';
-  color: #e53333;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .modify-days-panel {
@@ -1905,7 +1904,7 @@ onUnmounted(() => {
 .sig-line {
   width: 100%;
   height: 1px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 

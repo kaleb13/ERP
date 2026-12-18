@@ -366,12 +366,7 @@ const paginatedScales = computed(() => {
             <thead>
               <tr>
                 <th class="col-check">
-                  <input 
-                    type="checkbox" 
-                    class="table-checkbox" 
-                    :checked="isAllSelected" 
-                    @change="toggleSelectAll"
-                  />
+                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('entity')" class="col-entity">Owning Entity</th>
@@ -392,12 +387,7 @@ const paginatedScales = computed(() => {
                 @click="handleViewDetails(item)"
               >
                 <td class="col-check" @click.stop>
-                  <input 
-                    type="checkbox" 
-                    class="table-checkbox" 
-                    :checked="selectedRowIds.includes(item.id)"
-                    @change="toggleRowSelect(item.id)"
-                  />
+                  <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelect(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -588,7 +578,6 @@ const paginatedScales = computed(() => {
 
 .salary-scales-page {
   min-height: 100vh;
-  background: var(--alias-color-background-page, #f8fafc);
 }
 
 .page-breadcrumb-bar {
@@ -625,7 +614,7 @@ const paginatedScales = computed(() => {
 }
 
 .btn-primary-create:hover {
-  background: #094280;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ═══ TABLE STYLES ═══ */
@@ -672,7 +661,7 @@ const paginatedScales = computed(() => {
 .table-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -704,7 +693,7 @@ const paginatedScales = computed(() => {
 }
 
 .period-separator {
-  color: #a1a1aa;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   font-size: var(--qmt-font-size-xs, 11px);
 }
 
@@ -774,7 +763,7 @@ const paginatedScales = computed(() => {
 
 .menu-item:hover { background: var(--alias-color-background-primary, #fafafa); }
 
-.menu-item-danger { color: #e11d48; }
+.menu-item-danger { color: var(--alias-color-text-error, #e7000b); }
 .menu-item-danger:hover { background: var(--alias-color-background-error-surface, #fef2f2); }
 
 .menu-divider {
@@ -831,7 +820,7 @@ const paginatedScales = computed(() => {
 }
 
 .required-star {
-  color: #e11d48;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .quick-field-input,

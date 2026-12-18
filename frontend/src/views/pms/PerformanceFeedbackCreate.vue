@@ -120,7 +120,7 @@ const unitOptions = computed(() => {
 });
 
 const objectiveOptions = computed(() =>
-  scorecardObjectivesStore.value.map((o) => ({ value: String(o.id), label: o.title }))
+  scorecardObjectivesStore.value.map((o) => ({ value: String(o.id), label: o.name }))
 );
 
 function onEntityChanged() {

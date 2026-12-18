@@ -13,6 +13,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmModal } from '../../composables/useConfirmDelete';
 import { 
   createOvertimeRequest, 
   OVERTIME_TYPE_MAP, 
@@ -31,6 +32,7 @@ const breadcrumbItems = [
 ];
 
 const { toast } = useToast();
+const { confirmAction } = useConfirmModal();
 const isSaved = ref(false);
 const showDraftMenu = ref(false);
 
@@ -143,8 +145,16 @@ const currentRateInfo = computed(() => {
 });
 
 // â”€â”€â”€ Clear Form Action â”€â”€â”€
-const handleClearForm = () => {
-  if (confirm('Are you sure you want to clear this overtime request form?')) {
+const handleClearForm = async () => {
+  const ok = await confirmAction({
+    title: 'Clear Overtime Request?',
+    entityType: 'Overtime Request Form',
+    entityName: 'Unsaved entries',
+    message: 'Are you sure you want to clear this overtime request form?',
+    tone: 'warning',
+    confirmLabel: 'Clear Form'
+  });
+  if (ok) {
     form.value = {
       employee_id: 14,
       date: new Date().toISOString().slice(0, 10),
@@ -162,15 +172,15 @@ const handleClearForm = () => {
 // â”€â”€â”€ Save Action (Rule 4 Standard) â”€â”€â”€
 const executeSave = (state: OvertimeRequestState = 'pending') => {
   if (!form.value.employee_id) {
-    alert('Please select an employee.');
+    toast.warning('Please select an employee.');
     return;
   }
   if (!form.value.date) {
-    alert('Please select a work date.');
+    toast.warning('Please select a work date.');
     return;
   }
   if (form.value.requested_minutes <= 0) {
-    alert('Please specify a valid start and end time with positive overtime duration.');
+    toast.warning('Please specify a valid start and end time with positive overtime duration.');
     return;
   }
 
@@ -387,7 +397,6 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -586,7 +595,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
 
 .rate-desc {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #0c4a6e;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0;
 }
 

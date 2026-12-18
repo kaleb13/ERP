@@ -113,6 +113,9 @@ const handleRefresh = () => {
     isRefreshing.value = false;
     refreshSpinTimer = null;
   }, 420);
+  if (props.currentPage > 1) {
+    emit('update:currentPage', 1);
+  }
   emit('refresh');
 };
 
@@ -377,7 +380,7 @@ onUnmounted(() => {
 
         <!-- Filter Toggle Button (Full on Desktop, Icon-Only on Mobile <= 768px) -->
         <button
-          v-if="props.showFilter"
+          v-if="props.showFilter && $slots['filter-panel']"
           type="button"
           class="toolbar-btn filter-toggle-btn"
           :class="{ 'btn-active': props.filterCount > 0 || showFilterPanel }"
@@ -542,6 +545,11 @@ onUnmounted(() => {
         <slot name="filter-panel" />
       </div>
     </transition>
+
+    <!-- Optional Pre-Table Strip (e.g., category tabs inside table card) -->
+    <div v-if="$slots['pre-table']" class="table-pre-slot">
+      <slot name="pre-table" />
+    </div>
 
     <!-- Table Container -->
     <div
@@ -1107,41 +1115,41 @@ onUnmounted(() => {
   padding-left: 12px !important;
 }
 
-:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)),
-:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th, th.th-action)),
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action)) {
   position: sticky !important;
   right: 0;
 }
 
-:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)) {
+:deep(.erp-table thead :is(th.th-actions, th.col-actions, th.child-th-actions, th.actions-th, th.th-action)) {
   z-index: 4;
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action)) {
   z-index: 3;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
-.table-header--white :deep(.erp-table thead :is(th.th-checkbox, th.col-checkbox, th.th-check, th.col-check, th.child-th-check, th.th-row-num, th.th-seq, th.col-no, th.th-actions, th.col-actions, th.child-th-actions, th.actions-th)) {
+.table-header--white :deep(.erp-table thead :is(th.th-checkbox, th.col-checkbox, th.th-check, th.col-check, th.child-th-check, th.th-row-num, th.th-seq, th.col-no, th.th-actions, th.col-actions, th.child-th-actions, th.actions-th, th.th-action)) {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
 }
 
-:deep(.erp-table tbody tr:hover > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+:deep(.erp-table tbody tr:hover > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action)) {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-:deep(.erp-table tbody tr.row-selected),
-:deep(.erp-table tbody tr.row-selected > td) {
+:deep(.erp-table tbody tr:is(.row-selected, .is-selected, .selected-row)),
+:deep(.erp-table tbody tr:is(.row-selected, .is-selected, .selected-row) > td) {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-:deep(.erp-table tbody tr.row-selected > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)) {
+:deep(.erp-table tbody tr:is(.row-selected, .is-selected, .selected-row) > :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check, td.td-row-num, td.td-seq, td.col-no, td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action)) {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-:deep(.erp-table tbody tr:focus-within > :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td)),
-:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td):has(.action-dropdown-popup, .action-menu-dropdown, .action-dropdown-menu, .qmt-menu-panel)) {
+:deep(.erp-table tbody tr:focus-within > :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action)),
+:deep(.erp-table tbody :is(td.td-actions, td.col-actions, td.child-td-actions, td.actions-td, td.td-action):has(.action-dropdown-popup, .action-menu-dropdown, .action-dropdown-menu, .qmt-menu-panel)) {
   z-index: 25;
 }
 

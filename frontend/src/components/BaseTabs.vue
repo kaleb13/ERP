@@ -868,7 +868,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 }
 
 .qmt-tab--underline.active.qmt-tab--light .qmt-tab__count {
-  background-color: #404040;
+  background-color: var(--alias-color-text-secondary, #404040);
   color: #ffffff;
 }
 

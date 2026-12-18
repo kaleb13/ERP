@@ -562,7 +562,7 @@ onUnmounted(() => {
 .btn-focus:hover,
 .btn-sidebar-collapsed:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #bdbdbd;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-focus-icon {

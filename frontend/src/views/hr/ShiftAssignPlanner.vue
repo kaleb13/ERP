@@ -738,7 +738,6 @@ const handlePublishRoster = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -798,7 +797,7 @@ const handlePublishRoster = () => {
 }
 
 .btn-top-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Scope & Parameters Toolbar */
@@ -986,7 +985,7 @@ const handlePublishRoster = () => {
   padding: 10px 12px;
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-right: 1px solid #f8fafc;
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .th-staff {
@@ -1032,8 +1031,8 @@ const handlePublishRoster = () => {
 
 .roster-matrix-table td {
   padding: 8px 10px;
-  border-bottom: 1px solid #f8fafc;
-  border-right: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1051,7 +1050,7 @@ const handlePublishRoster = () => {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+  background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
@@ -1149,7 +1148,7 @@ const handlePublishRoster = () => {
 
 .shift-tag-purple {
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  color: #6b21a8;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
 }
 
 .shift-tag-blue {
@@ -1186,13 +1185,13 @@ const handlePublishRoster = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   font-size: var(--qmt-font-size-md, 14px);
   transition: border-color 0.15s, color 0.15s;
 }
 
 .slot-empty-plus:hover {
-  border-color: #94a3b8;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1357,6 +1356,6 @@ const handlePublishRoster = () => {
 }
 
 .btn-confirm:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

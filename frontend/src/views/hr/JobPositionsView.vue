@@ -406,7 +406,7 @@ const openDetailModal = (position: JobPositionRecord) => {
 // ─── Quick Create Handlers ───
 const handleQuickSave = () => {
   if (!quickForm.value.job_title_id) {
-    alert('Please select a Job Title.');
+    toast.warning('Please select a Job Title.');
     return;
   }
 
@@ -587,13 +587,7 @@ const paginatedJobPositions = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll"
-                  aria-label="Select All" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -630,12 +624,7 @@ const paginatedJobPositions = computed(() => {
               @click="openDetailModal(item)"
             >
               <td class="col-checkbox" @click.stop>
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleRowSelection(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -929,7 +918,6 @@ const paginatedJobPositions = computed(() => {
 <style scoped>
 .job-positions-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -1039,7 +1027,7 @@ const paginatedJobPositions = computed(() => {
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 4px;
 }
 
@@ -1226,7 +1214,7 @@ const paginatedJobPositions = computed(() => {
 }
 
 .meta-dot {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .btn-close-modal {

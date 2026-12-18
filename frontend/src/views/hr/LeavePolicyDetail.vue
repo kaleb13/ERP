@@ -334,7 +334,7 @@ const simProgressionRows = computed(() => {
               <table class="erp-table child-table">
                 <thead>
                   <tr>
-                    <th v-if="isColVisible('lead')" class="th-lead">No.</th>
+                    <th v-if="isColVisible('lead')" class="th-row-num">#</th>
                     <th v-if="isColVisible('leave_type')">Leave Type</th>
                     <th v-if="isColVisible('accrual_method')">Accrual Method</th>
                     <th v-if="isColVisible('base_days')">Base Entitlement</th>
@@ -354,8 +354,8 @@ const simProgressionRows = computed(() => {
                     class="erp-row clickable-row"
                     @click="openInspectModal(rule)"
                   >
-                    <!-- Row number in lead column -->
-                    <td v-if="isColVisible('lead')" class="td-lead">
+                    <!-- Row number column -->
+                    <td v-if="isColVisible('lead')" class="td-row-num tabular-nums">
                       {{ (ruleCurrentPage - 1) * rulePerPage + idx + 1 }}
                     </td>
 
@@ -813,7 +813,6 @@ const simProgressionRows = computed(() => {
   flex-direction: column;
   gap: 20px;
   padding: 0;
-  background-color: var(--color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1029,7 +1028,7 @@ const simProgressionRows = computed(() => {
   height: 48px;
   padding: 0 16px;
   font-size: var(--qmt-font-size-sm, 13px);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   vertical-align: middle;
 }
 
@@ -1189,7 +1188,7 @@ const simProgressionRows = computed(() => {
   flex-direction: column;
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px solid var(--alias-color-border-subtle, #f1f5f9);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .bp-meta-row {
@@ -1313,7 +1312,7 @@ const simProgressionRows = computed(() => {
 
 .sim-formula-box {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid #e0f2fe;
+  border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 8px;
   padding: 10px 14px;
   display: flex;
@@ -1350,7 +1349,7 @@ const simProgressionRows = computed(() => {
 
 .card-header-bar-internal {
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1399,7 +1398,7 @@ const simProgressionRows = computed(() => {
   padding: 0 16px;
   font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .active-progression-row {
@@ -1447,7 +1446,7 @@ const simProgressionRows = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .modal-title {

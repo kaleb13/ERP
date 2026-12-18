@@ -831,7 +831,6 @@ const paginatedSeparations = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -905,7 +904,7 @@ const paginatedSeparations = computed(() => {
 }
 
 .btn-primary-create:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Table Cell Proportions (AGENTS.md Rule 8 & 9) ─── */
@@ -1339,13 +1338,13 @@ const paginatedSeparations = computed(() => {
 .btn-clearance-badge.is-active {
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
   color: var(--alias-color-text-accent-primary-default, #8200db);
-  border-color: #e9d5ff;
+  border-color: var(--alias-color-background-accent-primary-subtle-default, #e9d4ff);
 }
 
 .btn-clearance-badge.is-active:hover {
-  background-color: #7c3aed;
+  background-color: var(--alias-color-background-accent-primary-fill-active, #9810fa);
   color: #ffffff;
-  border-color: #7c3aed;
+  border-color: var(--alias-color-background-accent-primary-fill-active, #9810fa);
   transform: translateY(-1px);
 }
 
@@ -1356,7 +1355,7 @@ const paginatedSeparations = computed(() => {
 }
 
 .btn-clearance-badge.is-cleared:hover {
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
   color: #ffffff;
   border-color: #059669;
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Edit2, Trash2, X,
@@ -14,6 +15,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 
 const router = useRouter();
 
@@ -263,20 +265,32 @@ const confirmApproval = () => {
   planToApprove.value = null;
 };
 
-const handleDelete = (id: number) => {
+const { confirmDelete } = useConfirmDelete();
+
+const handleDelete = async (id: number) => {
   const plan = plans.value.find(p => p.id === id);
   if (!plan) return;
-  if (!confirm(`Are you sure you want to delete the headcount budget plan for "${plan.unit_name}"?`)) return;
+  const ok = await confirmDelete({
+    entityType: 'Headcount Budget Plan',
+    entityName: plan.unit_name
+  });
+  if (!ok) return;
   plans.value = plans.value.filter(p => p.id !== id);
   selectedRows.value = selectedRows.value.filter(rowId => rowId !== id);
   showToast('Headcount budget plan removed.');
   activeDropdownId.value = null;
 };
 
-const handleBatchDelete = () => {
-  if (!confirm(`Delete ${selectedRows.value.length} selected budget plans?`)) return;
+const handleBatchDelete = async () => {
+  const count = selectedRows.value.length;
+  const ok = await confirmDelete({
+    entityType: 'Headcount Budget Plans',
+    entityName: `${count} selected budget plans`,
+    count
+  });
+  if (!ok) return;
   plans.value = plans.value.filter(p => !selectedRows.value.includes(p.id));
-  showToast(`Successfully removed ${selectedRows.value.length} budget plans.`);
+  showToast(`Successfully removed ${count} budget plans.`);
   selectedRows.value = [];
 };
 
@@ -444,13 +458,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
         <thead>
           <tr>
             <th class="col-checkbox">
-              <input 
-                type="checkbox" 
-                class="custom-checkbox" 
-                :checked="isAllSelected" 
-                @change="toggleSelectAll"
-                aria-label="Select All" 
-              />
+              <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
             </th>
             <th class="th-row-num">#</th>
 
@@ -486,13 +494,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
             @click="router.push(`/hr/headcount-planning/create?id=${row.id}&role=${userRole}`)"
           >
             <td class="col-checkbox" @click.stop>
-              <input 
-                type="checkbox" 
-                class="custom-checkbox" 
-                :checked="selectedRows.includes(row.id)" 
-                @change="toggleRowSelection(row.id)" 
-                aria-label="Select Row" 
-              />
+              <FormCheckbox :model-value="selectedRows.includes(row.id)" @update:model-value="toggleRowSelection(row.id)" aria-label="Select Row" />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -871,7 +873,7 @@ const getBudgetStatusBadgeClass = (status: BudgetState) => {
 .custom-checkbox {
   width: 16px;
   height: 16px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
   vertical-align: middle;
 }

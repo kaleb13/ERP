@@ -200,7 +200,7 @@ const validateForm = (targetStatus: 'draft' | 'active'): boolean => {
 
   if (targetStatus === 'active') {
     const validRows = items.value.filter(
-      (r) => (r.product_name.trim() || r.description.trim()) && Number(r.unit_price) > 0
+      (r) => ((r.product_name || '').trim() || (r.description || '').trim()) && Number(r.unit_price) > 0
     );
     if (validRows.length === 0) {
       fieldErrors.value.lines = 'Add at least one line with an item name and unit price above 0.';
@@ -218,12 +218,15 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
   if (!validateForm(targetStatus)) return;
 
   const cleanedLines = items.value
-    .filter((r) => r.product_name.trim() || r.description.trim() || Number(r.unit_price) > 0)
+    .filter((r) => (r.product_name || '').trim() || (r.description || '').trim() || Number(r.unit_price) > 0)
     .map((r, idx) => ({
       ...r,
-      supplier_item_code: r.supplier_item_code.trim() || `SKU-${String(idx + 1).padStart(2, '0')}`,
-      product_name: r.product_name.trim() || r.supplier_item_name.trim() || r.description.trim(),
-      measurement_id: r.measurement_id.trim() || 'unit',
+      supplier_item_code: (r.supplier_item_code || '').trim() || `SKU-${String(idx + 1).padStart(2, '0')}`,
+      product_name:
+        (r.product_name || '').trim() ||
+        (r.supplier_item_name || '').trim() ||
+        (r.description || '').trim(),
+      measurement_id: (r.measurement_id || '').trim() || 'unit',
       unit_price: Number(r.unit_price) || 0,
       minimum_quantity: Number(r.minimum_quantity) || 0,
       lead_time_days: r.lead_time_days !== null ? Number(r.lead_time_days) : null,

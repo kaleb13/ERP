@@ -1447,7 +1447,6 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   flex-direction: column;
   gap: 24px;
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1455,7 +1454,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff) !important;
   padding: 24px;
   overflow-y: auto;
 }
@@ -1509,7 +1508,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .btn-today-pill:hover {
   background: var(--alias-color-background-primary, #fafafa);
-  border-color: #bfbfbf;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .icon-calendar {
@@ -1539,7 +1538,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .btn-circle-nav:hover {
   background: var(--alias-color-background-primary, #fafafa);
-  border-color: #bfbfbf;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .nav-date-title {
@@ -1838,8 +1837,8 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .lock-pill.open {
   background: var(--alias-color-background-success-surface, #ecfdf5);
-  color: #027A48;
-  border: 1px solid #A6F4C5;
+  color: var(--alias-color-text-success, #007a55);
+  border: 1px solid var(--alias-color-border-success-strong, #00bc7d);
 }
 
 .lock-pill.locked {
@@ -1882,7 +1881,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
 
 .direction-badge.dir-in {
   background: var(--alias-color-background-success-surface, #ecfdf5);
-  color: #027A48;
+  color: var(--alias-color-text-success, #007a55);
 }
 
 .direction-badge.dir-out {

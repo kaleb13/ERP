@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Building2, Briefcase, Users,
@@ -19,6 +20,7 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { useConfirmModal } from '../../composables/useConfirmDelete';
 
 import {
   clientAssignmentsData,
@@ -335,9 +337,16 @@ const removeCostAllocationRow = (id: number) => {
   }
 };
 
+const { confirmDelete, confirmAction } = useConfirmModal();
+
 // Batch delete handler
-const handleBatchDeleteAllocations = () => {
-  if (confirm(`Remove ${selectedAllocIds.value.length} selected allocation line(s)?`)) {
+const handleBatchDeleteAllocations = async () => {
+  const ok = await confirmDelete({
+    entityType: 'Cost Allocation Lines',
+    entityName: `${selectedAllocIds.value.length} selected allocation line(s)`,
+    count: selectedAllocIds.value.length
+  });
+  if (ok) {
     costAllocations.value = costAllocations.value.filter(
       a => !selectedAllocIds.value.includes(a.id)
     );
@@ -496,25 +505,27 @@ onMounted(() => {
 });
 
 // ─── SAVE HANDLER (Rule 27: Plain text "Save", zero icon) ─────────────────
-const handleSave = (stateOverride?: ClientAssignmentState) => {
+const handleSave = async (stateOverride?: ClientAssignmentState) => {
   if (!formData.value.employee_id || !formData.value.hr_service_agreement_id) {
-    alert('Please select both the Leased Employee and the Governing Service Agreement.');
+    toast.warning('Please select both the Leased Employee and the Governing Service Agreement.');
     return;
   }
   if (!formData.value.start_date) {
-    alert('Please specify the placement start date.');
+    toast.warning('Please specify the placement start date.');
     return;
   }
 
   // Schema rule validation: if percentage rows exist, verify balance
   if (allocationBasis.value === 'percent' && costAllocations.value.length > 0 && !isPercentBalanced.value) {
-    if (
-      !confirm(
-        `Warning: Total cost allocation percentages sum to ${totalPercent.value.toFixed(
-          2
-        )}%, which does not equal 100.00%. Do you wish to proceed anyway?`
-      )
-    ) {
+    const proceed = await confirmAction({
+      title: 'Unbalanced Cost Allocation',
+      entityType: 'Cost Allocation Total',
+      entityName: `${totalPercent.value.toFixed(2)}% (Expected 100.00%)`,
+      message: `Total cost allocation percentages sum to ${totalPercent.value.toFixed(2)}%, which does not equal 100.00%. Do you wish to proceed anyway?`,
+      tone: 'warning',
+      confirmLabel: 'Proceed Anyway'
+    });
+    if (!proceed) {
       activeTab.value = 'allocations';
       return;
     }
@@ -957,12 +968,7 @@ const handleClear = () => {
                 <tr>
                   <!-- Checkbox Column -->
                   <th class="child-th child-th-check">
-                    <input
-                      type="checkbox"
-                      :checked="isAllAllocSelected"
-                      class="custom-checkbox"
-                      @change="toggleSelectAllAlloc"
-                    />
+                    <FormCheckbox :model-value="isAllAllocSelected" @update:model-value="toggleSelectAllAlloc" aria-label="Select row" />
                   </th>
                   <!-- Sequential No Column -->
                   <th class="child-th child-th-no">#</th>
@@ -991,12 +997,7 @@ const handleClear = () => {
                 >
                   <!-- Selection Checkbox -->
                   <td class="child-td child-td-check">
-                    <input
-                      type="checkbox"
-                      :checked="selectedAllocIds.includes(row.id)"
-                      class="custom-checkbox"
-                      @change="toggleAllocSelection(row.id)"
-                    />
+                    <FormCheckbox :model-value="selectedAllocIds.includes(row.id)" @update:model-value="toggleAllocSelection(row.id)" aria-label="Select row" />
                   </td>
 
                   <!-- Sequential Row Index -->
@@ -1291,7 +1292,6 @@ const handleClear = () => {
 <style scoped>
 .client-assignment-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -1418,7 +1418,7 @@ const handleClear = () => {
 }
 
 .btn-primary-save:hover {
-  background-color: #083e77;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Form Tabs Container */
@@ -1501,7 +1501,7 @@ const handleClear = () => {
 }
 
 .info-tag-sep {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .info-tag-badge {
@@ -1776,7 +1776,7 @@ const handleClear = () => {
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #0b529c;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 4px;
 }
 
@@ -2075,6 +2075,6 @@ const handleClear = () => {
 }
 
 .btn-modal-save:hover {
-  background-color: #083e77;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

@@ -655,7 +655,6 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 .collapsible-reason-stack {
@@ -793,7 +792,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .btn-save-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Tabs */
@@ -900,7 +899,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 }
 
 .elc-sep {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .elc-role-pill {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, MoreVertical, Eye, Edit3,
@@ -323,18 +324,13 @@ const paginatedPolicies = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox" width="40">
-                    <input
-                      type="checkbox"
-                      :checked="isAllSelected"
-                      @change="toggleSelectAll"
-                      class="table-checkbox"
-                      aria-label="Select all policies"
-                    />
+                    <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select all policies" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th 
                     v-for="col in tableColumns.filter(c => c.visible !== false)" 
                     :key="col.key"
+                    :class="{ 'th-actions': col.key === 'actions' }"
                     :style="{ width: col.width, textAlign: col.align || 'left' }"
                   >
                     {{ col.label }}
@@ -351,13 +347,7 @@ const paginatedPolicies = computed(() => {
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox" @click.stop>
-                    <input
-                      type="checkbox"
-                      :checked="selectedIds.includes(item.id)"
-                      @change="toggleSelectRow(item.id)"
-                      class="table-checkbox"
-                      aria-label="Select policy row"
-                    />
+                    <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select policy row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -467,7 +457,6 @@ const paginatedPolicies = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -693,7 +682,7 @@ const paginatedPolicies = computed(() => {
   cursor: pointer;
   width: 16px;
   height: 16px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 .erp-row {

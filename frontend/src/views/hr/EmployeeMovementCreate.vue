@@ -510,7 +510,6 @@ const closeMenus = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -639,7 +638,7 @@ const closeMenus = () => {
 }
 
 .btn-save-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Form Cards ─── */
@@ -824,7 +823,7 @@ const closeMenus = () => {
 }
 
 .profile-dash {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .profile-role-tag {

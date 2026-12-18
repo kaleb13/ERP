@@ -279,7 +279,7 @@ const handleClick = (e: MouseEvent) => {
 }
 .qmt-badge-group--color-success.is-interactive:hover {
   background-color: var(--alias-color-background-success-subtle, #d0fae5);
-  border-color: #00BC7D;
+  border-color: var(--alias-color-border-success-strong, #00bc7d);
 }
 .qmt-badge-group--color-success .qmt-badge-group__message {
   color: var(--alias-color-text-success, #007a55);
@@ -299,7 +299,7 @@ const handleClick = (e: MouseEvent) => {
 }
 .qmt-badge-group--color-warning.is-interactive:hover {
   background-color: var(--alias-color-background-warning-subtle, #fef3c6);
-  border-color: #F0B100;
+  border-color: var(--alias-color-border-warning, #ffd230);
 }
 .qmt-badge-group--color-warning .qmt-badge-group__message {
   color: var(--alias-color-text-warning, #bb4d00);
@@ -319,7 +319,7 @@ const handleClick = (e: MouseEvent) => {
 }
 .qmt-badge-group--color-error.is-interactive:hover {
   background-color: var(--alias-color-background-error-subtle, #ffe2e2);
-  border-color: #FB2C36;
+  border-color: var(--alias-color-border-error-strong, #fb2c36);
 }
 .qmt-badge-group--color-error .qmt-badge-group__message {
   color: var(--alias-color-text-error, #c10007);
@@ -340,7 +340,7 @@ const handleClick = (e: MouseEvent) => {
 }
 .qmt-badge-group--type-modern.is-interactive:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #BFBFBF;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 .qmt-badge-group--type-modern .qmt-badge-group__message {
   color: var(--alias-color-text-secondary, #404040);

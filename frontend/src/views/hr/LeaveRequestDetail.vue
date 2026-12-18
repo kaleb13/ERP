@@ -982,7 +982,6 @@ const handleDownloadPass = () => {
   flex-direction: column;
   gap: 24px;
   padding: 0;
-  background-color: var(--color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1402,8 +1401,8 @@ const handleDownloadPass = () => {
 
 .btn-sidebar-collapsed:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* Focus Button in Expanded Rail (Figma Node 7009:114670) */
@@ -1432,8 +1431,8 @@ const handleDownloadPass = () => {
 
 .btn-focus:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-focus-icon {
@@ -1490,7 +1489,7 @@ const handleDownloadPass = () => {
 
 .form-label.required::after {
   content: ' *';
-  color: #e53333;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .remark-textarea {
@@ -1978,7 +1977,7 @@ const handleDownloadPass = () => {
 .sig-line {
   width: 100%;
   height: 1px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 

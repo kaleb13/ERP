@@ -490,7 +490,9 @@ const listAgendaGroups = computed<ListAgendaGroup[]>(() => {
   const groupsMap = new Map<string, ListAgendaGroup>();
 
   // Sort events chronologically
-  const sorted = [...masterEvents.value].sort((a, b) => a.date.localeCompare(b.date) || a.startHour - b.startHour);
+  const sorted = [...masterEvents.value].sort(
+    (a, b) => a.date.localeCompare(b.date) || (a.startHour ?? 0) - (b.startHour ?? 0)
+  );
 
   for (const ev of sorted) {
     if (!groupsMap.has(ev.date)) {
@@ -998,7 +1000,6 @@ const upcomingMonthEvents = computed(() => {
 /* ─── Page Outer Layout ─── */
 .calendar-page-layout {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 64px);
   box-sizing: border-box;
 }
@@ -1106,7 +1107,7 @@ const upcomingMonthEvents = computed(() => {
 
 .btn-today-pill:hover {
   background: var(--alias-color-background-primary, #fafafa);
-  border-color: #bfbfbf;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .icon-calendar {
@@ -1145,7 +1146,7 @@ const upcomingMonthEvents = computed(() => {
 
 .btn-circle-nav:hover {
   background: var(--alias-color-background-primary, #fafafa);
-  border-color: #bfbfbf;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .nav-month-title {
@@ -1219,7 +1220,7 @@ const upcomingMonthEvents = computed(() => {
 }
 
 .week-hourly-grid-body::-webkit-scrollbar-thumb:hover {
-  background: #a3a3a3;
+  background: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .week-days-header-row {
@@ -1382,7 +1383,7 @@ const upcomingMonthEvents = computed(() => {
 
 .week-event-banner--executive {
   background-color: var(--alias-color-background-accent-pink-surface, #fdf2f8);
-  color: #db2777;
+  color: var(--primitive-color-pink-600, #e60076);
   padding: 4px 8px;
 }
 
@@ -1538,7 +1539,7 @@ const upcomingMonthEvents = computed(() => {
 .event-pill--purple { background: var(--alias-color-background-accent-primary-surface-default, #faf5ff); color: var(--alias-color-text-accent-primary-default, #8200db); }
 .event-pill--green { background: var(--alias-color-background-success-surface, #ecfdf5); color: var(--alias-color-text-success, #007a55); }
 .event-pill--blue { background: var(--alias-color-background-brand-blue-surface, #f1f7fe); color: var(--alias-color-text-brand-primary, #0b529c); }
-.event-pill--pink { background: var(--alias-color-background-accent-pink-surface, #fdf2f8); color: #db2777; }
+.event-pill--pink { background: var(--alias-color-background-accent-pink-surface, #fdf2f8); color: var(--primitive-color-pink-600, #e60076); }
 .event-pill--gray { background: var(--alias-color-background-hover, #f5f5f5); color: var(--alias-color-text-secondary, #404040); }
 
 .pill-title-text {
@@ -1656,7 +1657,7 @@ const upcomingMonthEvents = computed(() => {
 }
 
 .list-event-dot--green {
-  background-color: #009966;
+  background-color: var(--alias-color-background-success-strong, #009966);
 }
 
 .list-event-dot--amber {

@@ -978,13 +978,7 @@ const paginatedTableStructures = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll"
-                  aria-label="Select All" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -1037,12 +1031,7 @@ const paginatedTableStructures = computed(() => {
               @click="selectedStructureId = item.id; activeMainTab = 'tree'"
             >
               <td class="col-checkbox" @click.stop>
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleRowSelection(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1756,7 +1745,6 @@ const paginatedTableStructures = computed(() => {
 <style scoped>
 .org-structures-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;

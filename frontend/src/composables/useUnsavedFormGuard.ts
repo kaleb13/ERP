@@ -361,10 +361,24 @@ export function useFormFieldSync(options: {
   return { notifyUserEdit };
 }
 
+const safeReadFieldValue = (field: RegisteredField) => {
+  try {
+    return field.getValue();
+  } catch {
+    return undefined;
+  }
+};
+
 export function promptUnsavedChanges(
   fromFullPath: string,
   toFullPath: string
 ): Promise<boolean | string> {
+  if (pendingDecisionResolver) {
+    const prev = pendingDecisionResolver;
+    pendingDecisionResolver = null;
+    prev(false);
+  }
+
   const fromPath = (fromFullPath || '').split('?')[0];
   const entityType = resolveActiveEntityType(fromPath);
   const title = resolveDraftTitle(entityType);
@@ -372,7 +386,7 @@ export function promptUnsavedChanges(
     slotKey: f.slotKey,
     label: f.label,
     kind: f.kind,
-    value: f.getValue()
+    value: safeReadFieldValue(f)
   }));
 
   unsavedModalState.entityType = entityType;
@@ -403,7 +417,7 @@ export function confirmParkAndLeave() {
     slotKey: f.slotKey,
     label: f.label,
     kind: f.kind,
-    value: f.getValue()
+    value: safeReadFieldValue(f)
   }));
   const now = Date.now();
   const dirPaths = inferDirectoryPaths(fromPath);
@@ -486,9 +500,7 @@ export async function confirmSaveAndLeave() {
     removeParkedDraft(fromPath);
     isDirty.value = false;
     const target = unsavedModalState.targetFullPath;
-    unsavedModalState.isSaving = false;
-    unsavedModalState.show = false;
-    pendingDecisionResolver = null;
+    resolveDecision(false);
     if (target && routerRef && routerRef.currentRoute.value.fullPath !== target) {
       programmaticBypass = true;
       await routerRef.push(target).finally(() => {

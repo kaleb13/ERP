@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, CheckCircle2,
@@ -36,7 +37,7 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete } = useConfirmDelete();
+const { confirmDelete, confirmAction } = useConfirmDelete();
 const { openStatusModal } = useStatusTransitionModal();
 
 const requestStateList: HRServiceRequestState[] = ['open', 'assigned', 'in_progress', 'resolved', 'closed', 'cancelled'];
@@ -254,7 +255,7 @@ const handleOpenQuickCreate = () => {
 
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.subject.trim()) {
-    alert('Please enter a request subject.');
+    toast.warning('Please enter a request subject.');
     return;
   }
 
@@ -362,7 +363,7 @@ const handleAssignInModal = () => {
 const handleResolveInModal = () => {
   if (!selectedRequest.value) return;
   if (!detailResolutionNote.value.trim()) {
-    alert('Please enter a resolution note.');
+    toast.warning('Please enter a resolution note.');
     return;
   }
 
@@ -403,9 +404,17 @@ const handleDirectResolve = (item: HRServiceRequestRecord) => {
   openDetailModal(item);
 };
 
-const handleCancelRequest = (item: HRServiceRequestRecord) => {
+const handleCancelRequest = async (item: HRServiceRequestRecord) => {
   closeActionMenu();
-  if (confirm(`Cancel service request ${item.code}?`)) {
+  const ok = await confirmAction({
+    title: 'Cancel Service Request?',
+    entityType: 'HR Service Request',
+    entityName: item.code,
+    message: `Are you sure you want to cancel service request ${item.code}?`,
+    tone: 'error',
+    confirmLabel: 'Cancel Request'
+  });
+  if (ok) {
     updateServiceRequestState(item.id, 'cancelled');
   }
 };
@@ -474,31 +483,13 @@ const paginatedRequests = computed(() => {
 </AppButton>
         </template>
 
-        <!-- Search Bar -->
-        <template #search>
-          <div class="table-search-box">
-            <Search :size="14" class="search-icon" />
-            <input
-              v-model="searchQuery"
-              type="text"
-              class="search-input"
-              placeholder="Search service request..."
-            />
-          </div>
-        </template>
-
         <!-- Data Table (Rules 8, 9 & Figma Columns: Name, Audience, Category, Handler, Status, Actions) -->
         <template #default>
           <table class="erp-table">
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="isAllSelected"
-                    class="table-checkbox"
-                    @change="toggleSelectAll"
-                  />
+                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('subject')">Name</th>
@@ -518,12 +509,7 @@ const paginatedRequests = computed(() => {
               >
                 <!-- Checkbox -->
                 <td class="td-checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="selectedIds.includes(item.id)"
-                    class="table-checkbox"
-                    @change="toggleSelectRow(item.id)"
-                  />
+                  <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -814,7 +800,6 @@ const paginatedRequests = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -935,7 +920,7 @@ const paginatedRequests = computed(() => {
   cursor: pointer;
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Name/Subject column (Rule 9: Secondary color #404040 for Name, Tertiary for others) */
@@ -1277,7 +1262,7 @@ const paginatedRequests = computed(() => {
 .letter-box-desc {
   margin: 0;
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #1e3a8a;
+  color: var(--alias-color-text-brand-primary, #0b529c);
   line-height: 1.45;
 }
 
@@ -1339,7 +1324,7 @@ const paginatedRequests = computed(() => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  background-color: #10b981;
+  background-color: var(--alias-color-background-success-strong, #009966);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1349,6 +1334,6 @@ const paginatedRequests = computed(() => {
 }
 
 .btn-close-ticket:hover {
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
 }
 </style>

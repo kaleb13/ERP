@@ -775,6 +775,7 @@ const paginatedTableSwaps = computed(() => {
           <table class="erp-table">
             <thead>
               <tr>
+                <th class="th-row-num">#</th>
                 <th v-if="isColVisible('code')">Swap Code</th>
                 <th v-if="isColVisible('requester')">Requesting Employee &amp; Shift</th>
                 <th v-if="isColVisible('type')">Type</th>
@@ -785,7 +786,8 @@ const paginatedTableSwaps = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="swap in paginatedTableSwaps" :key="swap.id">
+              <tr v-for="(swap, rowIdx) in paginatedTableSwaps" :key="swap.id">
+                <td class="td-row-num tabular-nums">{{ ((tableCurrentPage - 1) * tablePerPage) + rowIdx + 1 }}</td>
                 <td v-if="isColVisible('code')" class="code-cell">
                   <span class="swap-code-link font-semibold">{{ swap.code }}</span>
                 </td>
@@ -799,9 +801,9 @@ const paginatedTableSwaps = computed(() => {
                   </div>
                 </td>
                 <td v-if="isColVisible('type')">
-                  <span class="type-pill" :class="{ 'is-open': swap.is_open_giveaway }">
+                  <BaseBadge :color="swap.is_open_giveaway ? 'blue' : 'purple'" size="sm">
                     {{ swap.is_open_giveaway ? 'Open Giveaway' : 'Peer Exchange' }}
-                  </span>
+                  </BaseBadge>
                 </td>
                 <td v-if="isColVisible('counterpart')">
                   <div v-if="swap.is_open_giveaway" class="table-user-cell open">
@@ -832,7 +834,7 @@ const paginatedTableSwaps = computed(() => {
                 <td v-if="isColVisible('submitted')" class="date-cell">
                   {{ new Date(swap.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }}
                 </td>
-                <td v-if="isColVisible('actions')" class="th-actions" @click.stop>
+                <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
                   <div class="action-dropdown-wrapper">
                     <button
                       type="button"
@@ -909,7 +911,6 @@ const paginatedTableSwaps = computed(() => {
 <style scoped>
 .shift-swaps-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -1376,7 +1377,7 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background-color: #e7000b;
+  background-color: var(--alias-color-background-error-strong, #e7000b);
   border: 1px solid var(--alias-color-border-error, #ffa2a2);
   border-radius: 8px;
   color: #ffffff;
@@ -1389,7 +1390,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-action-reject:hover {
-  background-color: #c9000a;
+  background-color: var(--alias-color-background-error-hover, #c10007);
 }
 
 .btn-action-approve {
@@ -1397,7 +1398,7 @@ const paginatedTableSwaps = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background-color: #009966;
+  background-color: var(--alias-color-background-success-strong, #009966);
   border: 1px solid var(--alias-color-border-success, #5ee9b5);
   border-radius: 8px;
   color: #ffffff;
@@ -1410,7 +1411,7 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .btn-action-approve:hover {
-  background-color: #008055;
+  background-color: var(--alias-color-background-success-hover, #007a55);
 }
 
 /* ─── TABLE VIEW ─── */

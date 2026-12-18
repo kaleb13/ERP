@@ -326,7 +326,6 @@ const handleSubmitRequest = () => {
 <style scoped>
 .service-request-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;

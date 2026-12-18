@@ -45,7 +45,7 @@ const { openStatusModal, openStateModal } = useStatusTransitionModal();
 const handleOpenConsolidationStatusTransition = (row: DemandConsolidationRecord) => {
   openStatusModal({
     entityType: 'Demand Consolidation',
-    entityName: row.consolidation_number,
+    entityName: row.code,
     current: row.consolidation_status_lookup_value_id,
     currentLabel: getConsolidationStatusLabel(row.consolidation_status_lookup_value_id),
     currentColor: getConsolidationStatusColor(row.consolidation_status_lookup_value_id),
@@ -55,12 +55,12 @@ const handleOpenConsolidationStatusTransition = (row: DemandConsolidationRecord)
       color: getConsolidationStatusColor(opt.value as DemandConsolidationRecord['consolidation_status_lookup_value_id']),
       requiresReason: opt.value === 'cancelled',
       reasonLabel: 'Cancellation Reason',
-      reasonPlaceholder: `Explain why worksheet ${row.consolidation_number} is cancelled...`
+      reasonPlaceholder: `Explain why worksheet ${row.code} is cancelled...`
     })),
     onApply: (nextStatus, reason) => {
       row.consolidation_status_lookup_value_id = nextStatus as DemandConsolidationRecord['consolidation_status_lookup_value_id'];
       toast.success(
-        `${row.consolidation_number} status updated to ${getConsolidationStatusLabel(row.consolidation_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
+        `${row.code} status updated to ${getConsolidationStatusLabel(row.consolidation_status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
     }
   });
@@ -69,12 +69,12 @@ const handleOpenConsolidationStatusTransition = (row: DemandConsolidationRecord)
 const handleOpenConsolidationStateTransition = (row: DemandConsolidationRecord) => {
   openStateModal({
     entityType: 'Demand Consolidation',
-    entityName: row.consolidation_number,
+    entityName: row.code,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;
       toast.success(
-        `${row.consolidation_number} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+        `${row.code} is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
     }
   });
@@ -274,7 +274,7 @@ const handleBatchDeleteWorksheets = async () => {
     entityType: count === 1 ? 'Consolidation Worksheet' : 'Consolidation Worksheets',
     entityName:
       count === 1
-        ? demandConsolidationsStore.value.find((w) => w.id === selectedIds.value[0])?.code ?? '1 selected worksheet'
+        ? demandConsolidationsStore.value.find((w) => w.id === selectedWorksheetIds.value[0])?.code ?? '1 selected worksheet'
         : `${count} selected consolidation worksheets`,
     count
   });

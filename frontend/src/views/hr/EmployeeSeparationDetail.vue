@@ -615,7 +615,6 @@ const handleDisburseSettlement = () => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -744,12 +743,12 @@ const handleDisburseSettlement = () => {
 }
 
 .btn-sidebar-action.is-primary {
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
   color: #ffffff;
 }
 
 .btn-sidebar-action.is-primary:hover {
-  background-color: #047857;
+  background-color: var(--alias-color-background-success-hover, #007a55);
 }
 
 .btn-sidebar-action.is-accent {
@@ -814,7 +813,7 @@ const handleDisburseSettlement = () => {
   display: flex;
   gap: 10px;
   background-color: var(--alias-color-background-warning-surface, #fffbeb);
-  border: 1px solid #fef3c7;
+  border: 1px solid var(--alias-color-border-warning, #ffd230);
   padding: 12px 16px;
   border-radius: 8px;
 }
@@ -1169,7 +1168,7 @@ const handleDisburseSettlement = () => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  background: var(--alias-color-background-info-surface, #f0f9ff);
   border: 1px solid var(--alias-color-border-info, #74d4ff);
   border-radius: 10px;
   padding: 14px 18px;
@@ -1202,7 +1201,7 @@ const handleDisburseSettlement = () => {
 
 .handoff-desc {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #0c4a6e;
+  color: var(--alias-color-text-info, #0069a8);
   margin: 0;
   line-height: 1.45;
 }

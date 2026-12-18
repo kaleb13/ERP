@@ -207,11 +207,11 @@ onMounted(() => {
 // ─── SAVE HANDLER (Rule 27: Plain text Save button) ───────────────────────
 const handleSave = (stateOverride?: AgreementState) => {
   if (!formData.value.provider_entity_id || !formData.value.client_party_id) {
-    alert('Please select both the Provider Entity and the Client Party.');
+    toast.warning('Please select both the Provider Entity and the Client Party.');
     return;
   }
   if (!formData.value.start_date) {
-    alert('Please specify the agreement effective start date.');
+    toast.warning('Please specify the agreement effective start date.');
     return;
   }
 
@@ -516,7 +516,6 @@ const handleClear = () => {
 <style scoped>
 .service-agreement-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -643,7 +642,7 @@ const handleClear = () => {
 }
 
 .btn-primary-save:hover {
-  background-color: #083e77;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Form Tabs */

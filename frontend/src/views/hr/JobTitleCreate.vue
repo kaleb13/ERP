@@ -382,7 +382,6 @@ onMounted(() => {
 <style scoped>
 .job-title-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   box-sizing: border-box;
 }

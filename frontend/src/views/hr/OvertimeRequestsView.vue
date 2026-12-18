@@ -315,19 +315,8 @@ const paginatedRequests = computed(() => {
       </template>
 
       <!-- Custom Filter Controls -->
-      <template #custom-filters>
+      <template #filter-panel>
         <div class="filter-controls-row">
-          <!-- Search input -->
-          <div class="search-input-wrap">
-            <Search :size="14" class="search-icon" />
-            <input
-              type="text"
-              v-model="searchQuery"
-              placeholder="Search overtime request..."
-              class="table-search-input"
-            />
-          </div>
-
           <!-- Type filter dropdown -->
           <div class="filter-select-wrap">
             <FormSelect
@@ -628,7 +617,6 @@ const paginatedRequests = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -777,7 +765,7 @@ const paginatedRequests = computed(() => {
 .table-checkbox {
   width: 16px;
   height: 16px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
   border-radius: 4px;
 }
@@ -818,7 +806,7 @@ const paginatedRequests = computed(() => {
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373) !important; /* Rule 9 Tertiary Color for non-name columns */
+  color: var(--alias-color-text-secondary, #404040) !important;
 }
 
 .type-title {

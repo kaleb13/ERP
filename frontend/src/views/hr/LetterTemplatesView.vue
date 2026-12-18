@@ -796,7 +796,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-primary-blue:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Table Styles Standard */
@@ -842,7 +842,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .table-checkbox {
   width: 16px;
   height: 16px;
-  accent-color: #0b529c;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -1236,7 +1236,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 .token-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0b529c;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Accordion Card */
@@ -1313,7 +1313,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #0284c7;
+  background-color: var(--alias-color-background-info-strong, #0084d1);
 }
 
 .figma-document-sheet {
@@ -1473,7 +1473,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 }
 
 .btn-footer-save:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Inspection Modal */

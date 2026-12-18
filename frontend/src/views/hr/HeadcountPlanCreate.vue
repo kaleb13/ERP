@@ -606,7 +606,7 @@ onMounted(() => {
 }
 
 .breadcrumb-separator {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .breadcrumb-link {
@@ -1138,7 +1138,7 @@ onMounted(() => {
 .bullet-dot-black {
   width: 7px;
   height: 7px;
-  background-color: #404040;
+  background-color: var(--alias-color-text-secondary, #404040);
   border-radius: 100px;
   margin-top: 5px;
   flex-shrink: 0;

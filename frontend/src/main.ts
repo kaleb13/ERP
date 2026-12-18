@@ -14,6 +14,9 @@ import BaseButton from './components/BaseButton.vue';
 import MoneyValue from './components/MoneyValue.vue';
 
 const app = createApp(App);
+app.config.errorHandler = (err, _instance, info) => {
+  console.error('[Haleta ERP Runtime Error]', info, err);
+};
 app.component('AppButton', AppButton);
 app.component('BaseButton', BaseButton);
 app.component('MoneyValue', MoneyValue);

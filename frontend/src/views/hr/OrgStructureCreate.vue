@@ -489,7 +489,6 @@ onUnmounted(() => {
 <style scoped>
 .org-structure-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
 }
 
@@ -647,7 +646,7 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .btn-save-action:hover {
-  background-color: #094482;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Tabs */
@@ -809,7 +808,7 @@ onUnmounted(() => {
 .editor-color-box {
   width: 14px;
   height: 14px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
   border-radius: 2px;
   cursor: pointer;
@@ -848,7 +847,7 @@ onUnmounted(() => {
 
 .editor-resize-handle {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   cursor: se-resize;
   user-select: none;
 }
@@ -1021,7 +1020,7 @@ onUnmounted(() => {
 }
 
 .table-checkbox:hover:not(:checked):not(:disabled) {
-  border-color: #9ca3af;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 

@@ -8,6 +8,7 @@ import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
 import StatusTransitionModal from './components/StatusTransitionModal.vue'
 import FloatingHelpButton from './components/FloatingHelpButton.vue'
 import AppLoadingOverlay from './components/AppLoadingOverlay.vue'
+import RouteErrorBoundary from './components/RouteErrorBoundary.vue'
 import { useTheme } from './composables/useTheme'
 import { isFormRoutePath } from './composables/useUnsavedFormGuard'
 
@@ -23,21 +24,31 @@ useTheme()
   <StatusTransitionModal />
   <FloatingHelpButton v-if="!route.meta.portalLayout" />
   <SupplierPortalLayout v-if="route.meta.portalLayout">
-    <RouterView />
+    <RouterView v-slot="{ Component, route: viewRoute }">
+      <RouteErrorBoundary :reset-key="viewRoute.fullPath">
+        <component :is="Component" v-if="Component" :key="viewRoute.fullPath" />
+      </RouteErrorBoundary>
+    </RouterView>
   </SupplierPortalLayout>
   <div v-else-if="route.meta.noSidebar" class="fullscreen-page">
-    <RouterView />
+    <RouterView v-slot="{ Component, route: viewRoute }">
+      <RouteErrorBoundary :reset-key="viewRoute.fullPath">
+        <component :is="Component" v-if="Component" :key="viewRoute.fullPath" />
+      </RouteErrorBoundary>
+    </RouterView>
   </div>
   <DashboardLayout v-else>
     <RouterView v-slot="{ Component, route: viewRoute }">
-      <component
-        :is="Component"
-        v-if="isFormRoutePath(viewRoute.path)"
-        :key="viewRoute.fullPath"
-      />
-      <KeepAlive v-else :max="30">
-        <component :is="Component" :key="viewRoute.path" />
-      </KeepAlive>
+      <RouteErrorBoundary :reset-key="viewRoute.fullPath">
+        <component
+          :is="Component"
+          v-if="Component && isFormRoutePath(viewRoute.path)"
+          :key="viewRoute.fullPath"
+        />
+        <KeepAlive v-else-if="Component" :max="30">
+          <component :is="Component" :key="viewRoute.path" />
+        </KeepAlive>
+      </RouteErrorBoundary>
     </RouterView>
   </DashboardLayout>
 </template>

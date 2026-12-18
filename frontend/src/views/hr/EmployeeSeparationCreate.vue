@@ -98,8 +98,6 @@ const handleClearForm = () => {
     is_rehire_eligible: true,
     exit_interview_note: ''
   };
-  reasonCharCount.value = 0;
-  interviewCharCount.value = 0;
   isSaved.value = false;
   isDraft.value = false;
   showToast('Form cleared.');
@@ -339,7 +337,6 @@ const saveRecord = (status: SeparationStatus) => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -431,7 +428,7 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .btn-secondary-clear:hover {
-  border-color: #ef4444;
+  border-color: var(--alias-color-border-error-strong, #fb2c36);
   color: var(--alias-color-icon-error, #e7000b);
 }
 
@@ -449,7 +446,7 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .btn-primary-save:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .tabs-header-wrapper {
@@ -648,7 +645,7 @@ const saveRecord = (status: SeparationStatus) => {
 
 .resize-handle {
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   user-select: none;
 }
 </style>

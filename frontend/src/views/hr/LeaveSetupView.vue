@@ -229,7 +229,7 @@ const openQuickCreateType = () => {
 
 const handleQuickSaveType = () => {
   if (!quickTypeForm.value.code.trim() || !quickTypeForm.value.name.trim()) {
-    alert('Please enter both leave code and name.');
+    toast.warning('Please enter both leave code and name.');
     return;
   }
 
@@ -329,7 +329,7 @@ const paginatedTypes = computed(() => {
         </template>
 
         <!-- Filters Slot -->
-        <template #filters>
+        <template #filter-panel>
           <div class="filter-dropdown-wrap">
             <FormSelect
               v-model="policyFilterState"
@@ -349,13 +349,7 @@ const paginatedTypes = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox" width="40">
-                    <input
-                      type="checkbox"
-                      :checked="isAllPoliciesSelected"
-                      @change="toggleSelectAllPolicies"
-                      class="table-checkbox"
-                      aria-label="Select all policies"
-                    />
+                    <FormCheckbox :model-value="isAllPoliciesSelected" @update:model-value="toggleSelectAllPolicies" aria-label="Select all policies" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th>Policy Name &amp; Code</th>
@@ -364,7 +358,7 @@ const paginatedTypes = computed(() => {
                   <th>Effective Period</th>
                   <th>Entitlement Rules</th>
                   <th>State</th>
-                  <th width="48" class="text-center"></th>
+                  <th width="48" class="th-actions text-center"></th>
                 </tr>
               </thead>
               <tbody>
@@ -377,13 +371,7 @@ const paginatedTypes = computed(() => {
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox" @click.stop>
-                    <input
-                      type="checkbox"
-                      :checked="selectedPolicyIds.includes(item.id)"
-                      @change="toggleSelectPolicyRow(item.id)"
-                      class="table-checkbox"
-                      aria-label="Select policy row"
-                    />
+                    <FormCheckbox :model-value="selectedPolicyIds.includes(item.id)" @update:model-value="toggleSelectPolicyRow(item.id)" aria-label="Select policy row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((policyPage - 1) * policyPerPage) + _rowIdx + 1 }}</td>
 
@@ -509,13 +497,7 @@ const paginatedTypes = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox" width="40">
-                    <input
-                      type="checkbox"
-                      :checked="isAllTypesSelected"
-                      @change="toggleSelectAllTypes"
-                      class="table-checkbox"
-                      aria-label="Select all types"
-                    />
+                    <FormCheckbox :model-value="isAllTypesSelected" @update:model-value="toggleSelectAllTypes" aria-label="Select all types" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th>Leave Type Name &amp; Code</th>
@@ -523,7 +505,7 @@ const paginatedTypes = computed(() => {
                   <th>Document Evidence</th>
                   <th>Affects Attendance</th>
                   <th>State</th>
-                  <th width="48" class="text-center"></th>
+                  <th width="48" class="th-actions text-center"></th>
                 </tr>
               </thead>
               <tbody>
@@ -535,13 +517,7 @@ const paginatedTypes = computed(() => {
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox">
-                    <input
-                      type="checkbox"
-                      :checked="selectedTypeIds.includes(item.id)"
-                      @change="toggleSelectTypeRow(item.id)"
-                      class="table-checkbox"
-                      aria-label="Select type row"
-                    />
+                    <FormCheckbox :model-value="selectedTypeIds.includes(item.id)" @update:model-value="toggleSelectTypeRow(item.id)" aria-label="Select type row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((typePage - 1) * typePerPage) + _rowIdx + 1 }}</td>
 
@@ -694,7 +670,6 @@ const paginatedTypes = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -790,7 +765,7 @@ const paginatedTypes = computed(() => {
   height: 15px;
   border-radius: 4px;
   border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 

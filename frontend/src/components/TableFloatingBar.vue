@@ -892,7 +892,7 @@ onUnmounted(() => {
   bottom: 0;
   left: calc(100% + 10px);
   width: 180px;
-  background-color: #0352A0;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   color: #ffffff;
   padding: 8px 12px;
   border-radius: 8px;
@@ -911,7 +911,7 @@ onUnmounted(() => {
   height: 0;
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-right: 5px solid #0352A0;
+  border-right: 5px solid var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Animations ─── */

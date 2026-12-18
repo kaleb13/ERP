@@ -2187,6 +2187,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-row-num">#</th>
             <th class="th-lead">Tender</th>
             <th>Closing Date</th>
             <th>Bid Progress</th>
@@ -2197,8 +2198,9 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
           </tr>
         </thead>
         <tbody>
-          <tr v-if="pagedTenders.length === 0"><td colspan="7" class="td-empty">No bids in this view.</td></tr>
-          <tr v-for="item in pagedTenders" :key="item.rfq.id" class="erp-row" @click="openTenderDetail(item.rfq.id)">
+          <tr v-if="pagedTenders.length === 0"><td colspan="8" class="td-empty">No bids in this view.</td></tr>
+          <tr v-for="(item, rowIdx) in pagedTenders" :key="item.rfq.id" class="erp-row" @click="openTenderDetail(item.rfq.id)">
+            <td class="td-row-num tabular-nums">{{ ((bidPage - 1) * bidPerPage) + rowIdx + 1 }}</td>
             <td class="td-lead">
               <div class="lead-stack">
                 <span class="cell-title">{{ item.rfq.title }}</span>

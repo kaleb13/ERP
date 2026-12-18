@@ -286,7 +286,6 @@ const handleRequest = () => {
   gap: 24px;
   width: 100%;
   padding-bottom: 60px;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 

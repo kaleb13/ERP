@@ -828,7 +828,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .rating-star-empty {
-  color: #d4d4d4;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   fill: transparent;
   flex-shrink: 0;
 }

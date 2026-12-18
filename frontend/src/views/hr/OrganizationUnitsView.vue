@@ -777,13 +777,7 @@ const paginatedUnits = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll"
-                  aria-label="Select All" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -834,12 +828,7 @@ const paginatedUnits = computed(() => {
               @click="viewUnitDetail(item)"
             >
               <td class="col-checkbox" @click.stop>
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleRowSelection(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1040,13 +1029,7 @@ const paginatedUnits = computed(() => {
             <thead>
               <tr>
                 <th class="child-th-check">
-                  <input 
-                    type="checkbox" 
-                    class="custom-checkbox" 
-                    :checked="isAllHeadsSelected" 
-                    @change="toggleSelectAllHeads"
-                    aria-label="Select All Leadership Records" 
-                  />
+                  <FormCheckbox :model-value="isAllHeadsSelected" @update:model-value="toggleSelectAllHeads" aria-label="Select All Leadership Records" />
                 </th>
                 <th class="child-th-no">#</th>
                 <th class="child-th-head">Appointed Unit Head</th>
@@ -1065,12 +1048,7 @@ const paginatedUnits = computed(() => {
                 :class="{ 'row-selected': selectedHeadRowIds.includes(head.id) }"
               >
                 <td class="child-th-check" @click.stop>
-                  <input 
-                    type="checkbox" 
-                    class="custom-checkbox" 
-                    :checked="selectedHeadRowIds.includes(head.id)" 
-                    @change="toggleHeadSelection(head.id)" 
-                  />
+                  <FormCheckbox :model-value="selectedHeadRowIds.includes(head.id)" @update:model-value="toggleHeadSelection(head.id)" aria-label="Select row" />
                 </td>
 
                 <td class="child-th-no tabular-nums text-xs text-slate-500">{{ idx + 1 }}</td>
@@ -1286,7 +1264,6 @@ const paginatedUnits = computed(() => {
 <style scoped>
 .org-units-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
 }
 
@@ -1320,7 +1297,7 @@ const paginatedUnits = computed(() => {
   transition: all 0.15s ease;
 }
 .custom-checkbox:hover:not(:checked) {
-  border-color: #9ca3af;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 .custom-checkbox:checked {
@@ -1499,7 +1476,7 @@ const paginatedUnits = computed(() => {
   border-radius: 8px;
   cursor: pointer;
 }
-.btn-primary-create:hover { background-color: #094482; }
+.btn-primary-create:hover { background-color: var(--alias-color-background-brand-blue-hover, #0d457f); }
 
 .btn-action-dots {
   display: inline-flex;
@@ -1600,7 +1577,7 @@ const paginatedUnits = computed(() => {
   cursor: pointer;
 }
 .btn-primary-action:hover {
-  background-color: #094482;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-secondary-action {

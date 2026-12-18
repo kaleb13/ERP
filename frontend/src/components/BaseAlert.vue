@@ -287,7 +287,7 @@ const defaultIconComponent = computed(() => {
   color: var(--alias-color-text-brand-primary, #0b529c);
 }
 .qmt-alert--type-outline.qmt-alert--status-info {
-  border-color: #00a6f4;
+  border-color: var(--alias-color-border-info-strong, #00a6f4);
 }
 .qmt-alert--type-outline.qmt-alert--status-info .qmt-alert__icon {
   color: var(--alias-color-text-brand-primary, #0b529c);

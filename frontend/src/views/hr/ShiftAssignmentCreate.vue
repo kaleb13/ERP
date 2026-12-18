@@ -649,8 +649,8 @@ const handleSavePublished = () => {
 }
 
 .btn-save-primary:hover:not(:disabled) {
-  background: #094482;
-  border-color: #094482;
+  background: var(--alias-color-background-brand-blue-hover, #0d457f);
+  border-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 .btn-save-primary:disabled {

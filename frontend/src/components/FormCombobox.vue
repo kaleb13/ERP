@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
 }
 
 .combobox-options-list::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .combobox-item {

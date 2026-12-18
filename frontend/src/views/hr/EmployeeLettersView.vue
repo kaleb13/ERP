@@ -14,6 +14,7 @@ import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormToggle from '../../components/FormToggle.vue';
 import AppButton from '../../components/AppButton.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/hr/DynamicInfoFieldsCard.vue';
@@ -1128,72 +1129,48 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
               <!-- Switch Row: Company Logo -->
               <div class="toggle-switch-row">
                 <span class="toggle-switch-label">Company Logo</span>
-                <label class="ios-switch">
-                  <input v-model="printSettings.companyLogo" type="checkbox" />
-                  <span class="slider round"></span>
-                </label>
+                <FormToggle v-model="printSettings.companyLogo" size="sm" />
               </div>
 
               <!-- Switch Row: Document Title -->
               <div class="toggle-switch-row">
                 <span class="toggle-switch-label">Document Title</span>
-                <label class="ios-switch">
-                  <input v-model="printSettings.documentTitle" type="checkbox" />
-                  <span class="slider round"></span>
-                </label>
+                <FormToggle v-model="printSettings.documentTitle" size="sm" />
               </div>
 
               <!-- Switch Row: Letter Purpose -->
               <div class="toggle-switch-row">
                 <span class="toggle-switch-label">Letter Purpose</span>
-                <label class="ios-switch">
-                  <input v-model="printSettings.letterPurpose" type="checkbox" />
-                  <span class="slider round"></span>
-                </label>
+                <FormToggle v-model="printSettings.letterPurpose" size="sm" />
               </div>
 
               <!-- Switch Row: Letter Body -->
               <div class="toggle-switch-row">
                 <span class="toggle-switch-label">Letter Body</span>
-                <label class="ios-switch">
-                  <input v-model="printSettings.letterBody" type="checkbox" />
-                  <span class="slider round"></span>
-                </label>
+                <FormToggle v-model="printSettings.letterBody" size="sm" />
               </div>
 
               <!-- Dynamic Information Card with Sub-toggles -->
               <div class="dynamic-toggles-card">
                 <div class="toggle-switch-row card-main-toggle">
                   <span class="toggle-switch-label">Show Dynamic Information Data fields</span>
-                  <label class="ios-switch">
-                    <input v-model="printSettings.showDynamicFields" type="checkbox" />
-                    <span class="slider round"></span>
-                  </label>
+                  <FormToggle v-model="printSettings.showDynamicFields" size="sm" />
                 </div>
 
                 <div v-show="printSettings.showDynamicFields" class="card-sub-toggles">
                   <div class="toggle-switch-row sub-row">
                     <span class="toggle-switch-label sub-label">Upgraded Position</span>
-                    <label class="ios-switch">
-                      <input v-model="printSettings.upgradedPosition" type="checkbox" />
-                      <span class="slider round"></span>
-                    </label>
+                    <FormToggle v-model="printSettings.upgradedPosition" size="sm" />
                   </div>
 
                   <div class="toggle-switch-row sub-row">
                     <span class="toggle-switch-label sub-label">Revised Monthly Salary</span>
-                    <label class="ios-switch">
-                      <input v-model="printSettings.revisedSalary" type="checkbox" />
-                      <span class="slider round"></span>
-                    </label>
+                    <FormToggle v-model="printSettings.revisedSalary" size="sm" />
                   </div>
 
                   <div class="toggle-switch-row sub-row">
                     <span class="toggle-switch-label sub-label">Promotion Effective Date</span>
-                    <label class="ios-switch">
-                      <input v-model="printSettings.promotionEffectiveDate" type="checkbox" />
-                      <span class="slider round"></span>
-                    </label>
+                    <FormToggle v-model="printSettings.promotionEffectiveDate" size="sm" />
                   </div>
                 </div>
               </div>
@@ -1544,7 +1521,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 .table-checkbox {
   width: 16px;
   height: 16px;
-  accent-color: #0b529c;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -2066,7 +2043,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #0284c7;
+  background-color: var(--alias-color-background-info-strong, #0084d1);
 }
 
 .figma-document-sheet {
@@ -2257,7 +2234,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
 }
 
 .btn-footer-save:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
@@ -2272,7 +2249,7 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .toggle-switch-label {
@@ -2395,7 +2372,7 @@ input:checked + .slider:before {
 }
 
 .btn-footer-print:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Modal Backdrop */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, ArrowDown, ArrowUp,
@@ -266,7 +267,7 @@ const showToast = (msg: string) => {
 // ─── Quick Create Handlers ───
 const handleQuickSave = () => {
   if (!quickForm.value.name.trim()) {
-    alert('Please enter a Job Title Name.');
+    toast.warning('Please enter a Job Title Name.');
     return;
   }
 
@@ -439,13 +440,7 @@ const paginatedJobTitles = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll"
-                  aria-label="Select All" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -484,12 +479,7 @@ const paginatedJobTitles = computed(() => {
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
               <td class="col-checkbox" @click.stop>
-                <input 
-                  type="checkbox" 
-                  class="custom-checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleRowSelection(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -647,7 +637,6 @@ const paginatedJobTitles = computed(() => {
 <style scoped>
 .job-titles-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -757,7 +746,7 @@ const paginatedJobTitles = computed(() => {
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   border-radius: 4px;
 }
 
@@ -908,7 +897,7 @@ const paginatedJobTitles = computed(() => {
   height: 32px;
   border-radius: 8px;
   background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
   display: flex;
   align-items: center;
   justify-content: center;

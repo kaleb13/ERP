@@ -256,7 +256,6 @@ const handleSave = () => {
 <style scoped>
 .holiday-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 

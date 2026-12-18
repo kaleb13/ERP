@@ -555,17 +555,16 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
         <table class="erp-table">
           <thead>
             <tr>
-              <th v-if="visibleColumnKeys.has('subject')" class="th-lead">
-                <div class="lead-cell-wrap">
-                  <FormCheckbox
-                    v-model="allPageSelected"
-                    :indeterminate="somePageSelected"
-                    aria-label="Select all feedback rows on page"
-                    @click.stop
-                  />
-                  <span>Feedback</span>
-                </div>
+              <th class="th-checkbox">
+                <FormCheckbox
+                  v-model="allPageSelected"
+                  :indeterminate="somePageSelected"
+                  aria-label="Select all feedback rows on page"
+                  @click.stop
+                />
               </th>
+              <th class="th-row-num">#</th>
+              <th v-if="visibleColumnKeys.has('subject')" class="th-lead">Feedback</th>
               <th v-if="visibleColumnKeys.has('feedback_type')">Type</th>
               <th v-if="visibleColumnKeys.has('from_employee')">Sender</th>
               <th v-if="visibleColumnKeys.has('audience')">Audience</th>
@@ -580,30 +579,29 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
           </thead>
           <tbody>
             <tr v-if="paginatedRows.length === 0">
-              <td :colspan="columns.filter((c) => c.visible !== false).length" class="empty-cell">
+              <td :colspan="columns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
                 No performance feedback matches the active filters.
               </td>
             </tr>
             <tr
-              v-for="row in paginatedRows"
+              v-for="(row, rowIdx) in paginatedRows"
               :key="row.id"
               class="clickable-row"
               :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
               @click="openDrawer(row)"
             >
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox
+                  :model-value="selectedRowIds.includes(row.id)"
+                  :aria-label="`Select feedback ${row.id}`"
+                  @update:model-value="(val) => toggleRowSelection(row.id, Boolean(val))"
+                />
+              </td>
+              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + rowIdx + 1 }}</td>
               <td v-if="visibleColumnKeys.has('subject')" class="td-lead cell-identity">
-                <div class="lead-cell-wrap">
-                  <div @click.stop>
-                    <FormCheckbox
-                      :model-value="selectedRowIds.includes(row.id)"
-                      :aria-label="`Select feedback ${row.id}`"
-                      @update:model-value="(val) => toggleRowSelection(row.id, Boolean(val))"
-                    />
-                  </div>
-                  <div class="lead-text-stack">
-                    <div class="cell-primary">{{ row.subject || formatFeedbackTypeLabel(row.feedback_type) }}</div>
-                    <div class="cell-sub">{{ stripHtml(row.message) }}</div>
-                  </div>
+                <div class="lead-text-stack">
+                  <div class="cell-primary">{{ row.subject || formatFeedbackTypeLabel(row.feedback_type) }}</div>
+                  <div class="cell-sub">{{ stripHtml(row.message) }}</div>
                 </div>
               </td>
               <td v-if="visibleColumnKeys.has('feedback_type')">

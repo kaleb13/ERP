@@ -458,7 +458,6 @@ const navigateToSwaps = () => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -510,7 +509,7 @@ const navigateToSwaps = () => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: #22c55e;
+  background-color: var(--alias-color-background-success-strong, #009966);
   box-shadow: 0 0 8px #22c55e;
 }
 
@@ -528,7 +527,7 @@ const navigateToSwaps = () => {
 
 .shift-category-tag.tag-purple {
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  color: #6b21a8;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
 }
 
 .hero-time-heading {
@@ -881,7 +880,7 @@ const navigateToSwaps = () => {
 
 .shift-pill-content.tag-purple {
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  color: #6b21a8;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
 }
 
 .sp-top {
@@ -971,7 +970,7 @@ const navigateToSwaps = () => {
   padding: 16px 8px;
   text-align: center;
   font-size: var(--qmt-font-size-xs, 11px);
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .day-slot-footer {

@@ -172,9 +172,9 @@ const filteredOptions = computed(() => {
   if (!props.searchable || !q) return normalizedOptions.value;
   return normalizedOptions.value.filter(
     (opt) =>
-      opt.label.toLowerCase().includes(q) ||
-      (opt.description && opt.description.toLowerCase().includes(q)) ||
-      (opt.group && opt.group.toLowerCase().includes(q))
+      String(opt.label ?? '').toLowerCase().includes(q) ||
+      (opt.description && String(opt.description).toLowerCase().includes(q)) ||
+      (opt.group && String(opt.group).toLowerCase().includes(q))
   );
 });
 

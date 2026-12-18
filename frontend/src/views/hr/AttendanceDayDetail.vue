@@ -603,7 +603,6 @@ onMounted(() => {
   flex-direction: column;
   gap: 20px;
   padding: 0 0 40px;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -678,7 +677,7 @@ onMounted(() => {
   overflow: hidden;
   background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
   border: 3px solid var(--alias-color-background-surface-elevated, #ffffff);
-  box-shadow: 0 0 0 1px #E5E5E5;
+  box-shadow: 0 0 0 1px var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
   align-items: center;
   justify-content: center;

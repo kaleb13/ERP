@@ -122,11 +122,14 @@ const emit = defineEmits<{
     <template v-if="$slots['toolbar-left']" #toolbar-left><slot name="toolbar-left" /></template>
     <template v-if="$slots['toolbar-right']" #toolbar-right><slot name="toolbar-right" /></template>
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    <template v-if="$slots['filter-panel'] || $slots['filter'] || $slots['filterContent']" #filter-panel>
+    <template v-if="$slots['filter-panel'] || $slots['filter'] || $slots['filters'] || $slots['custom-filters'] || $slots['filterContent']" #filter-panel>
       <slot name="filter-panel" />
       <slot name="filter" />
+      <slot name="filters" />
+      <slot name="custom-filters" />
       <slot name="filterContent" />
     </template>
+    <template v-if="$slots['pre-table']" #pre-table><slot name="pre-table" /></template>
     <slot name="customTable" />
     <slot />
   </BaseTable>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue';
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Box, ChevronLeft, ChevronRight, HelpCircle, LayoutDashboard,
@@ -19,6 +19,7 @@ import {
   Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
+import NewFeatureHint from './NewFeatureHint.vue';
 import haletaLogoUrl from '../assets/haleta-logo.svg';
 import { useConfirmModal } from '../composables/useConfirmDelete';
 import { useToast } from '../composables/useToast';
@@ -135,141 +136,24 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 const { confirmAction } = useConfirmModal();
-const { activeTourId, activeStep, isSkippedHintActive, markSkippedHintSeen } = useGuidedTour();
+const { activeTourId, activeStep } = useGuidedTour();
 
 const MODULES_RAIL_TOUR_ID = 'haleta-modules-rail-update-v1';
+/** Preserved toggle: set true when highlighting a collapsed modules-rail update with <NewFeatureHint>. */
+const ENABLE_MODULES_RAIL_FEATURE_HINT = false;
 
 const sidebarNavRef = ref<HTMLElement | null>(null);
 const railRestoreBtnRef = ref<HTMLButtonElement | null>(null);
+const railFeatureHintRef = ref<InstanceType<typeof NewFeatureHint> | null>(null);
 
 // Dropdown & collapsed group popover state
 const isDropdownOpen = ref(false);
 const isSubmenuOpen = ref(false);
-const isModuleRailCollapsed = ref(true);
+const isModuleRailCollapsed = ref(false);
 
-// Skipped-onboarding persistent hint (blinking red dot + periodic floating "New feature" callout)
-const showSkippedModuleHint = computed(
-  () => isModuleRailCollapsed.value && isSkippedHintActive(MODULES_RAIL_TOUR_ID)
+const showModulesRailFeatureHint = computed(
+  () => ENABLE_MODULES_RAIL_FEATURE_HINT && isModuleRailCollapsed.value
 );
-const isFeatureCalloutVisible = ref(false);
-const isFeatureHintHovered = ref(false);
-const featureCalloutPos = ref({ top: 56, left: 12, arrowLeft: 19 });
-let featureCalloutShowTimer: ReturnType<typeof setTimeout> | null = null;
-let featureCalloutHideTimer: ReturnType<typeof setTimeout> | null = null;
-let featureCalloutRepositionTimer: ReturnType<typeof setTimeout> | null = null;
-let featureHoverLeaveTimer: ReturnType<typeof setTimeout> | null = null;
-
-const clearFeatureHintTimers = () => {
-  if (featureCalloutShowTimer) {
-    clearTimeout(featureCalloutShowTimer);
-    featureCalloutShowTimer = null;
-  }
-  if (featureCalloutHideTimer) {
-    clearTimeout(featureCalloutHideTimer);
-    featureCalloutHideTimer = null;
-  }
-  if (featureCalloutRepositionTimer) {
-    clearTimeout(featureCalloutRepositionTimer);
-    featureCalloutRepositionTimer = null;
-  }
-};
-
-const clearFeatureHoverLeaveTimer = () => {
-  if (featureHoverLeaveTimer) {
-    clearTimeout(featureHoverLeaveTimer);
-    featureHoverLeaveTimer = null;
-  }
-};
-
-const updateFeatureCalloutPosition = () => {
-  const el = railRestoreBtnRef.value;
-  if (!el) return;
-  const rect = el.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return;
-  const left = Math.max(8, Math.round(rect.left - 2));
-  const top = Math.round(rect.bottom + 9);
-  const arrowLeft = Math.max(12, Math.round(rect.left + rect.width / 2 - left));
-  featureCalloutPos.value = { top, left, arrowLeft };
-};
-
-const scheduleFeatureCalloutCycle = (initialDelay = 360) => {
-  clearFeatureHintTimers();
-  if (!showSkippedModuleHint.value) {
-    isFeatureCalloutVisible.value = false;
-    return;
-  }
-  featureCalloutShowTimer = setTimeout(() => {
-    if (!showSkippedModuleHint.value) return;
-    if (isDropdownOpen.value) {
-      scheduleFeatureCalloutCycle(3000);
-      return;
-    }
-    updateFeatureCalloutPosition();
-    isFeatureCalloutVisible.value = true;
-    featureCalloutHideTimer = setTimeout(() => {
-      if (!isFeatureHintHovered.value) {
-        isFeatureCalloutVisible.value = false;
-        scheduleFeatureCalloutCycle(12000);
-      }
-    }, 4200);
-  }, initialDelay);
-};
-
-const handleFeatureHintEnter = () => {
-  if (!showSkippedModuleHint.value || isDropdownOpen.value) return;
-  clearFeatureHoverLeaveTimer();
-  isFeatureHintHovered.value = true;
-  clearFeatureHintTimers();
-  updateFeatureCalloutPosition();
-  isFeatureCalloutVisible.value = true;
-};
-
-const handleFeatureHintLeave = () => {
-  clearFeatureHoverLeaveTimer();
-  featureHoverLeaveTimer = setTimeout(() => {
-    isFeatureHintHovered.value = false;
-    if (!showSkippedModuleHint.value) {
-      isFeatureCalloutVisible.value = false;
-      return;
-    }
-    isFeatureCalloutVisible.value = false;
-    scheduleFeatureCalloutCycle(12000);
-  }, 160);
-};
-
-const dismissSkippedModuleHint = () => {
-  clearFeatureHintTimers();
-  clearFeatureHoverLeaveTimer();
-  isFeatureHintHovered.value = false;
-  isFeatureCalloutVisible.value = false;
-  if (isSkippedHintActive(MODULES_RAIL_TOUR_ID)) {
-    markSkippedHintSeen(MODULES_RAIL_TOUR_ID);
-  }
-};
-
-watch(
-  showSkippedModuleHint,
-  (active) => {
-    if (active) {
-      nextTick(() => {
-        updateFeatureCalloutPosition();
-        scheduleFeatureCalloutCycle(360);
-      });
-    } else {
-      clearFeatureHintTimers();
-      clearFeatureHoverLeaveTimer();
-      isFeatureHintHovered.value = false;
-      isFeatureCalloutVisible.value = false;
-    }
-  },
-  { immediate: true }
-);
-
-watch(isDropdownOpen, (open) => {
-  if (open && isFeatureCalloutVisible.value) {
-    isFeatureCalloutVisible.value = false;
-  }
-});
 
 watch(
   [activeTourId, () => activeStep.value?.id],
@@ -335,13 +219,12 @@ const activeModuleShortCode = computed(
 const toggleModuleRail = () => {
   const wasCollapsed = isModuleRailCollapsed.value;
   if (wasCollapsed) {
-    dismissSkippedModuleHint();
+    railFeatureHintRef.value?.dismiss();
   }
   isModuleRailCollapsed.value = !isModuleRailCollapsed.value;
 };
 
 const handleFeatureCalloutClick = () => {
-  dismissSkippedModuleHint();
   isModuleRailCollapsed.value = false;
 };
 
@@ -790,23 +673,9 @@ watch(
   () => props.collapsed,
   () => {
     closeCollapsedGroupMenu();
-    if (showSkippedModuleHint.value) {
-      nextTick(() => {
-        updateFeatureCalloutPosition();
-        if (featureCalloutRepositionTimer) clearTimeout(featureCalloutRepositionTimer);
-        featureCalloutRepositionTimer = setTimeout(() => {
-          updateFeatureCalloutPosition();
-        }, 260);
-      });
-    }
+    railFeatureHintRef.value?.reposition(260);
   }
 );
-
-const handleWindowResize = () => {
-  if (showSkippedModuleHint.value) {
-    updateFeatureCalloutPosition();
-  }
-};
 
 const handleKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
@@ -818,11 +687,6 @@ const handleKeydown = (e: KeyboardEvent) => {
 onMounted(() => {
   window.addEventListener('click', closeDropdown);
   window.addEventListener('keydown', handleKeydown);
-  window.addEventListener('resize', handleWindowResize);
-
-  if (showSkippedModuleHint.value) {
-    nextTick(() => updateFeatureCalloutPosition());
-  }
 
   if (sidebarNavRef.value) {
     const savedScroll = sessionStorage.getItem('erp_sidebar_scroll');
@@ -838,10 +702,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('click', closeDropdown);
   window.removeEventListener('keydown', handleKeydown);
-  window.removeEventListener('resize', handleWindowResize);
   cancelCloseCollapsedGroupMenu();
-  clearFeatureHintTimers();
-  clearFeatureHoverLeaveTimer();
   if (sidebarNavRef.value) {
     sidebarNavRef.value.removeEventListener('scroll', handleScroll);
   }
@@ -948,8 +809,6 @@ onUnmounted(() => {
               data-tour="modules-rail-expand"
               :title="`Show modules bar (${activeModule.name})`"
               aria-label="Show modules bar"
-              @mouseenter="handleFeatureHintEnter"
-              @mouseleave="handleFeatureHintLeave"
               @click.stop="toggleModuleRail"
             >
               <span
@@ -961,10 +820,15 @@ onUnmounted(() => {
               <span class="rail-restore-arrow-tile">
                 <ChevronRight :size="14" />
               </span>
-              <span
-                v-if="showSkippedModuleHint"
-                class="rail-feature-dot"
-                aria-hidden="true"
+              <NewFeatureHint
+                ref="railFeatureHintRef"
+                :feature-id="MODULES_RAIL_TOUR_ID"
+                :target="railRestoreBtnRef"
+                :active="showModulesRailFeatureHint"
+                :suppressed="isDropdownOpen"
+                label="New feature"
+                aria-label="New feature: open modules sidebar"
+                @click="handleFeatureCalloutClick"
               />
             </button>
 
@@ -1269,30 +1133,6 @@ onUnmounted(() => {
         </div>
       </div>
     </Teleport>
-
-    <!-- Skipped-onboarding floating "New feature" callout pointing to the collapsed modules icon -->
-    <Teleport to="body">
-      <Transition name="rail-feature-callout-fade">
-        <button
-          v-if="showSkippedModuleHint && isFeatureCalloutVisible"
-          type="button"
-          class="rail-feature-callout"
-          :style="{
-            top: `${featureCalloutPos.top}px`,
-            left: `${featureCalloutPos.left}px`,
-            '--callout-arrow-left': `${featureCalloutPos.arrowLeft}px`
-          }"
-          aria-label="New feature: open modules sidebar"
-          @mouseenter="handleFeatureHintEnter"
-          @mouseleave="handleFeatureHintLeave"
-          @click.stop="handleFeatureCalloutClick"
-        >
-          <span class="rail-feature-callout-arrow" aria-hidden="true" />
-          <span class="rail-feature-callout-dot" aria-hidden="true" />
-          <span class="rail-feature-callout-label">New feature</span>
-        </button>
-      </Transition>
-    </Teleport>
   </aside>
 </template>
 
@@ -1517,157 +1357,6 @@ onUnmounted(() => {
 .rail-restore-btn:focus-visible .rail-restore-arrow-tile {
   opacity: 1;
   transform: scale(1);
-}
-
-/* Skipped onboarding blinking red notification dot on collapsed modules icon */
-.rail-feature-dot {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background-color: var(--alias-color-icon-error, #e7000b);
-  box-shadow: 0 0 0 2px var(--alias-color-background-primary, #fafafa);
-  pointer-events: none;
-  z-index: 4;
-  animation: railFeatureDotBlink 3.2s ease-in-out infinite;
-}
-
-.rail-feature-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background-color: var(--alias-color-icon-error, #e7000b);
-  opacity: 0;
-  animation: railFeatureDotPing 3.2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-@keyframes railFeatureDotBlink {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  10% {
-    opacity: 0.35;
-    transform: scale(0.86);
-  }
-  20% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  30% {
-    opacity: 0.4;
-    transform: scale(0.9);
-  }
-  40%, 92% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes railFeatureDotPing {
-  0% {
-    transform: scale(1);
-    opacity: 0.65;
-  }
-  36% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-/* Floating "New feature" mini-popover (teleported so sidebar UI never shifts) */
-.rail-feature-callout {
-  position: fixed;
-  z-index: 1200;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: var(--alias-radius-lg, 8px);
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  box-shadow:
-    0 8px 20px -4px var(--qmt-color-shadow-subtle, rgba(10, 13, 18, 0.12)),
-    0 2px 6px -2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.06));
-  font-family: var(--qmt-font-family-sans);
-  font-size: var(--qmt-font-size-xs, 12px);
-  font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.rail-feature-callout:hover {
-  border-color: var(--alias-color-border-brand-primary, #0b529c);
-  box-shadow:
-    0 10px 24px -4px var(--qmt-color-shadow-subtle, rgba(10, 13, 18, 0.16)),
-    0 2px 6px -2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.08));
-}
-
-.rail-feature-callout:focus-visible {
-  outline: 2px solid var(--alias-color-border-brand-primary, #0b529c);
-  outline-offset: 2px;
-}
-
-.rail-feature-callout-arrow {
-  position: absolute;
-  top: -5px;
-  left: var(--callout-arrow-left, 19px);
-  width: 8px;
-  height: 8px;
-  transform: translateX(-50%) rotate(45deg);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border-top: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  border-left: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  pointer-events: none;
-  transition: border-color 0.15s ease;
-}
-
-.rail-feature-callout:hover .rail-feature-callout-arrow {
-  border-top-color: var(--alias-color-border-brand-primary, #0b529c);
-  border-left-color: var(--alias-color-border-brand-primary, #0b529c);
-}
-
-.rail-feature-callout-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background-color: var(--alias-color-icon-error, #e7000b);
-  flex-shrink: 0;
-}
-
-.rail-feature-callout-label {
-  background: transparent;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.rail-feature-callout-fade-enter-active,
-.rail-feature-callout-fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.rail-feature-callout-fade-enter-from,
-.rail-feature-callout-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.96);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rail-feature-dot,
-  .rail-feature-dot::after {
-    animation: none;
-  }
 }
 
 .collapsed-module-code-btn {

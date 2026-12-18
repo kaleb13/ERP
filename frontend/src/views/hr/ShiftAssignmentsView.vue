@@ -365,18 +365,8 @@ const paginatedAssignments = computed(() => {
       </template>
 
       <!-- Filter Controls Strip (Filter by Shift Window, Facility, State) -->
-      <template #filters>
+      <template #filter-panel>
         <div class="filter-controls-row">
-          <div class="filter-search-box">
-            <Search :size="14" class="search-icon" />
-            <input
-              type="text"
-              v-model="searchQuery"
-              class="search-input"
-              placeholder="Search shift assignment..."
-            />
-          </div>
-
           <!-- Shift Window Filter -->
           <div class="filter-select-item">
             <FormSelect
@@ -720,7 +710,6 @@ const paginatedAssignments = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -754,8 +743,8 @@ const paginatedAssignments = computed(() => {
 }
 
 .btn-create-assignment:hover {
-  background-color: #094380;
-  border-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
+  border-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   box-shadow: 0 2px 6px rgba(11, 82, 156, 0.2);
 }
 
@@ -832,7 +821,7 @@ const paginatedAssignments = computed(() => {
   height: 38px;
   padding: 8px 16px;
   font-size: var(--qmt-font-size-sm, 13px);
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .erp-table tbody tr:hover {
@@ -854,7 +843,7 @@ const paginatedAssignments = computed(() => {
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Identity Cell */
@@ -868,7 +857,7 @@ const paginatedAssignments = computed(() => {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+  background: var(--alias-color-background-info-subtle, #dff2fe);
   color: var(--alias-color-text-info, #0069a8);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
@@ -896,7 +885,7 @@ const paginatedAssignments = computed(() => {
 }
 
 .td-tertiary {
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-secondary, #404040);
   font-size: var(--qmt-font-size-xs, 11px);
 }
 

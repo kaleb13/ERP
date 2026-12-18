@@ -517,21 +517,6 @@ const paginatedRecords = computed(() => {
         </div>
       </template>
 
-      <!-- Filter Strip -->
-      <template #filters>
-        <div class="filter-controls-row">
-          <div class="filter-search-box">
-            <Search :size="14" class="search-icon" />
-            <input
-              v-model="searchQuery"
-              type="text"
-              class="filter-search-input"
-              placeholder="Search movements..."
-            />
-          </div>
-        </div>
-      </template>
-
       <!-- Table Rows (Rule 8, 9: Atomic Columns) -->
       <template #default>
         <table class="erp-table">
@@ -680,7 +665,6 @@ const paginatedRecords = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-bg-canvas, #f8fafc);
   min-height: 100vh;
 }
 
@@ -813,7 +797,7 @@ const paginatedRecords = computed(() => {
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Typography Hierarchy (Rule 5) */

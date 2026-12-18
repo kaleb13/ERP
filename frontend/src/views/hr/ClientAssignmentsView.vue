@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Eye,
@@ -361,12 +362,7 @@ const paginatedAssignments = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="isAllSelected"
-                    class="table-checkbox"
-                    @change="toggleSelectAll"
-                  />
+                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('employee')">Leased Worker & Code</th>
@@ -389,12 +385,7 @@ const paginatedAssignments = computed(() => {
               >
                 <!-- Selection Checkbox -->
                 <td class="td-checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="selectedIds.includes(item.id)"
-                    class="table-checkbox"
-                    @change="toggleSelectRow(item.id)"
-                  />
+                  <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -693,7 +684,6 @@ const paginatedAssignments = computed(() => {
 <style scoped>
 .client-assignments-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -751,7 +741,7 @@ const paginatedAssignments = computed(() => {
 }
 
 .btn-primary-add:hover {
-  background-color: #083e77;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Search Box */
@@ -825,7 +815,7 @@ const paginatedAssignments = computed(() => {
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: #0b529c;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
 /* Employee Column */
@@ -1197,6 +1187,6 @@ const paginatedAssignments = computed(() => {
 }
 
 .btn-modal-primary:hover {
-  background-color: #083e77;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 </style>

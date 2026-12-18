@@ -332,7 +332,6 @@ const handleSave = () => {
 <style scoped>
 .shift-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -483,7 +482,7 @@ const handleSave = () => {
 }
 
 .divider {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
 }
 
 .checkbox-align-container {

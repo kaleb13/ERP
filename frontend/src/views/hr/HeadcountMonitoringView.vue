@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { 
   ArrowDown, ArrowUp, MoreVertical, Eye
 } from 'lucide-vue-next';
@@ -340,13 +341,7 @@ const paginatedRecords = computed(() => {
         <thead>
           <tr>
             <th class="col-checkbox">
-              <input 
-                type="checkbox" 
-                class="custom-checkbox" 
-                :checked="isAllSelected" 
-                @change="toggleSelectAll"
-                aria-label="Select All" 
-              />
+              <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
             </th>
             <th class="th-row-num">#</th>
 
@@ -373,13 +368,7 @@ const paginatedRecords = computed(() => {
             :class="{ 'row-selected': selectedRows.includes(row.id) }"
           >
             <td class="col-checkbox" @click.stop>
-              <input 
-                type="checkbox" 
-                class="custom-checkbox" 
-                :checked="selectedRows.includes(row.id)" 
-                @change="toggleRowSelection(row.id)" 
-                aria-label="Select Row" 
-              />
+              <FormCheckbox :model-value="selectedRows.includes(row.id)" @update:model-value="toggleRowSelection(row.id)" aria-label="Select Row" />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -646,7 +635,7 @@ const paginatedRecords = computed(() => {
 .custom-checkbox {
   width: 16px;
   height: 16px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
   vertical-align: middle;
 }
@@ -706,7 +695,7 @@ const paginatedRecords = computed(() => {
 }
 
 .progress-bar-fill.fill-locked {
-  background-color: #94a3b8;
+  background-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 /* Action Dots & Menu */

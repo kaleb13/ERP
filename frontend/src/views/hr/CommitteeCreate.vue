@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Users, UserCheck, Plus, Calendar,
@@ -453,13 +454,7 @@ const handleSaveCommittee = () => {
             <thead>
               <tr class="child-table-header">
                 <th class="child-th child-th-check">
-                  <input 
-                    type="checkbox" 
-                    :checked="members.length > 0 && selectedMemberIds.length === members.length"
-                    @change="toggleSelectAllMembers"
-                    class="table-checkbox"
-                    aria-label="Select all members"
-                  />
+                  <FormCheckbox :model-value="members.length > 0 && selectedMemberIds.length === members.length" @update:model-value="toggleSelectAllMembers" aria-label="Select all members" />
                 </th>
                 <th class="child-th child-th-no">No.</th>
                 <th class="child-th" style="min-width: 260px;">Appointed Staff Member</th>
@@ -483,12 +478,7 @@ const handleSaveCommittee = () => {
               >
                 <!-- Row Checkbox -->
                 <td class="child-td child-td-check">
-                  <input 
-                    type="checkbox" 
-                    :checked="selectedMemberIds.includes(row.id)" 
-                    @change="toggleSelectMember(row.id)" 
-                    class="table-checkbox" 
-                  />
+                  <FormCheckbox :model-value="selectedMemberIds.includes(row.id)" @update:model-value="toggleSelectMember(row.id)" aria-label="Select row" />
                 </td>
 
                 <!-- Sequential No. -->
@@ -700,7 +690,6 @@ const handleSaveCommittee = () => {
 <style scoped>
 .committee-create-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
@@ -755,7 +744,7 @@ const handleSaveCommittee = () => {
 
 .btn-clear-form:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #94a3b8;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
 }
 
 .btn-save-primary {
@@ -772,7 +761,7 @@ const handleSaveCommittee = () => {
 }
 
 .btn-save-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Tabs Header ─── */
@@ -1051,7 +1040,7 @@ const handleSaveCommittee = () => {
 }
 
 .table-checkbox:hover:not(:checked) {
-  border-color: #94a3b8;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 

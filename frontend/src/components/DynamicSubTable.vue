@@ -299,22 +299,43 @@ const resolveNumericBound = (
   row: Record<string, any> | undefined
 ): number | undefined => {
   if (bound === undefined) return undefined;
-  return typeof bound === 'function' ? (row ? bound(row) : undefined) : bound;
+  if (typeof bound === 'function') {
+    if (!row) return undefined;
+    try {
+      return bound(row);
+    } catch {
+      return undefined;
+    }
+  }
+  return bound;
 };
 
 const resolveCellUnit = (col: DynamicTableColumn, row: Record<string, any>): string => {
   if (!col.unit) return '';
-  return typeof col.unit === 'function' ? col.unit(row) : col.unit;
+  if (typeof col.unit === 'function') {
+    try {
+      return col.unit(row) || '';
+    } catch {
+      return '';
+    }
+  }
+  return col.unit;
 };
 
 const resolveCellSubtitle = (col: DynamicTableColumn, row: Record<string, any>): string => {
-  if (typeof col.subtitle === 'function') return col.subtitle(row) || '';
-  if (col.subtitleKey && row[col.subtitleKey]) return String(row[col.subtitleKey]);
+  if (typeof col.subtitle === 'function') {
+    try {
+      return col.subtitle(row) || '';
+    } catch {
+      return '';
+    }
+  }
+  if (col.subtitleKey && row?.[col.subtitleKey]) return String(row[col.subtitleKey]);
   return '';
 };
 
 const getCellNumberWarning = (row: Record<string, any>, col: DynamicTableColumn): string => {
-  if (col.type !== 'number') return '';
+  if (col.type !== 'number' || !row) return '';
   const raw = row[col.key];
   if (raw === '' || raw === null || raw === undefined) return '';
   const val = Number(raw);
@@ -332,7 +353,14 @@ const getCellNumberWarning = (row: Record<string, any>, col: DynamicTableColumn)
 
 const isCellDisabled = (col: DynamicTableColumn, row: Record<string, any>): boolean => {
   if (col.disabled === undefined) return false;
-  return typeof col.disabled === 'function' ? Boolean(col.disabled(row)) : Boolean(col.disabled);
+  if (typeof col.disabled === 'function') {
+    try {
+      return Boolean(col.disabled(row));
+    } catch {
+      return false;
+    }
+  }
+  return Boolean(col.disabled);
 };
 
 // Strict Table Left-Alignment Law: ALL DynamicSubTable text/number/money columns align left (never right).
@@ -345,18 +373,39 @@ const resolveColumnAlign = (col: DynamicTableColumn): 'left' | 'center' => {
 
 const getCellDisabledTitle = (col: DynamicTableColumn, row: Record<string, any>): string | undefined => {
   if (!isCellDisabled(col, row) || !col.disabledTitle) return undefined;
-  return typeof col.disabledTitle === 'function' ? col.disabledTitle(row) : col.disabledTitle;
+  if (typeof col.disabledTitle === 'function') {
+    try {
+      return col.disabledTitle(row);
+    } catch {
+      return undefined;
+    }
+  }
+  return col.disabledTitle;
 };
 
 const getCellError = (row: Record<string, any>, col: DynamicTableColumn): string => {
-  const customErr = typeof col.error === 'function' ? col.error(row) : '';
+  let customErr = '';
+  if (typeof col.error === 'function') {
+    try {
+      customErr = col.error(row) || '';
+    } catch {
+      customErr = '';
+    }
+  }
   if (customErr) return customErr;
   return getCellNumberWarning(row, col);
 };
 
 const getCellWarning = (row: Record<string, any>, col: DynamicTableColumn): string => {
   if (getCellError(row, col)) return '';
-  return (typeof col.warning === 'function' ? col.warning(row) : '') || '';
+  if (typeof col.warning === 'function') {
+    try {
+      return col.warning(row) || '';
+    } catch {
+      return '';
+    }
+  }
+  return '';
 };
 
 const extractOptionValue = (opt: any): string => {
@@ -369,7 +418,16 @@ const extractOptionValue = (opt: any): string => {
 };
 
 const resolveSelectOptions = (col: DynamicTableColumn, row: Record<string, any>): Array<any> => {
-  const base = typeof col.rowOptions === 'function' ? col.rowOptions(row) : (col.options || []);
+  let base: Array<any> = [];
+  if (typeof col.rowOptions === 'function') {
+    try {
+      base = col.rowOptions(row) || [];
+    } catch {
+      base = col.options || [];
+    }
+  } else {
+    base = col.options || [];
+  }
   if (!col.unique || !row) return base;
   const currentVal = row[col.key] === null || row[col.key] === undefined ? '' : String(row[col.key]);
   const usedInOtherRows = new Set<string>();
@@ -2392,7 +2450,7 @@ const hideTooltip = () => {
 }
 
 .btn-modal-delete:hover {
-  background-color: #c9000a;
+  background-color: var(--alias-color-background-error-hover, #c10007);
 }
 
 .footer-center {
@@ -2591,7 +2649,7 @@ const hideTooltip = () => {
 }
 
 .btn-confirm-add:hover:not(:disabled) {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
   color: #ffffff;
 }
 
@@ -2604,7 +2662,7 @@ const hideTooltip = () => {
 .th-dark-tooltip {
   position: fixed;
   transform: translate(-50%, -100%);
-  background-color: #404040;
+  background-color: var(--alias-color-text-secondary, #404040);
   color: #ffffff;
   padding: 8px 12px;
   border-radius: var(--alias-radius-md, 8px);
@@ -2637,7 +2695,7 @@ const hideTooltip = () => {
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 5px solid #0f172a;
+  border-top: 5px solid var(--alias-color-background-inverse, #171717);
 }
 
 @media (max-width: 768px) {

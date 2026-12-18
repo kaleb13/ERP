@@ -323,7 +323,7 @@ const paginatedAllocations = computed(() => {
       :showPagination="true"
     >
       <!-- Filters Slot (Table Top Filter Section Standard) -->
-      <template #filters>
+      <template #filter-panel>
         <div class="filter-controls-cluster">
           <div class="filter-dropdown-wrap">
             <FormSelect
@@ -584,7 +584,6 @@ const paginatedAllocations = computed(() => {
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -635,7 +634,7 @@ const paginatedAllocations = computed(() => {
 }
 
 .btn-allocate-primary:hover {
-  background-color: #094380;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* Table styles */
@@ -680,7 +679,7 @@ const paginatedAllocations = computed(() => {
 .table-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 

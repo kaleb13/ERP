@@ -1091,7 +1091,6 @@ const formatDate = (val?: string | null) => {
   flex-direction: column;
   gap: 24px;
   padding: 0;
-  background-color: var(--color-background-primary, #fafafa);
   min-height: 100vh;
   width: 100%;
 }
@@ -1326,7 +1325,7 @@ const formatDate = (val?: string | null) => {
   align-items: flex-start;
   gap: 14px;
   background-color: var(--alias-color-background-accent-primary-surface-default, #faf5ff);
-  border: 1px solid #e9d5ff;
+  border: 1px solid var(--alias-color-background-accent-primary-subtle-default, #e9d4ff);
   border-radius: 16px;
   padding: 16px 20px;
 }
@@ -1351,13 +1350,13 @@ const formatDate = (val?: string | null) => {
 .callout-title {
   font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  color: #6b21a8;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   margin: 0;
 }
 
 .callout-text {
   font-size: var(--qmt-font-size-sm, 13px);
-  color: #7e22ce;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   margin: 0;
   line-height: 20px;
 }
@@ -1370,7 +1369,7 @@ const formatDate = (val?: string | null) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #7e22ce;
+  background-color: var(--alias-color-background-accent-primary-fill-active, #9810fa);
   color: #ffffff;
   border: none;
   border-radius: 6px;
@@ -1382,7 +1381,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .btn-forward-link:hover {
-  background-color: #6b21a8;
+  background-color: var(--alias-color-background-accent-primary-fill-hover, #8200db);
 }
 
 .predecessor-callout-card {
@@ -1398,7 +1397,7 @@ const formatDate = (val?: string | null) => {
 }
 
 .predecessor-link {
-  color: #7e22ce;
+  color: var(--alias-color-text-accent-primary-default, #8200db);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -1667,8 +1666,8 @@ const formatDate = (val?: string | null) => {
 
 .btn-sidebar-collapsed:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .focus-btn-row {
@@ -1696,8 +1695,8 @@ const formatDate = (val?: string | null) => {
 
 .btn-focus:hover {
   background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: #d0d5dd;
-  color: #1f242f;
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
 }
 
 .btn-focus-icon {
@@ -1780,7 +1779,7 @@ const formatDate = (val?: string | null) => {
 
 .form-label.required::after {
   content: ' *';
-  color: #e53333;
+  color: var(--alias-color-text-error, #e7000b);
 }
 
 .remark-textarea {
@@ -2348,7 +2347,7 @@ const formatDate = (val?: string | null) => {
 .sig-line {
   width: 100%;
   height: 1px;
-  background: #404040;
+  background: var(--alias-color-text-secondary, #404040);
   margin-bottom: 6px;
 }
 

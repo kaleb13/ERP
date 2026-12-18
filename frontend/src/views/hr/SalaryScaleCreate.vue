@@ -652,7 +652,6 @@ const breadcrumbItems = [
 .scale-create-page {
   min-height: 100vh;
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
 }
 
 /* â•â•â• TOP ACTION BAR â•â•â• */

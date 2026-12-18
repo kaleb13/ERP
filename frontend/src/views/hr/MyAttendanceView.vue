@@ -14,6 +14,9 @@ import FormInput from '../../components/FormInput.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import type { ColumnDef, SortOption } from '../../components/BaseTable.vue';
+import { useToast } from '../../composables/useToast';
+
+const { toast } = useToast();
 
 // ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3: Exact Sidebar Page Name Only) ───
 const breadcrumbItems = [
@@ -409,7 +412,7 @@ const closeJustifyModal = () => {
 const handleSubmitJustification = () => {
   if (!activeExceptionForJustification.value) return;
   if (!justificationForm.value.employee_note.trim()) {
-    alert('Please enter an operational reason or explanation.');
+    toast.warning('Please enter an operational reason or explanation.');
     return;
   }
 
@@ -579,6 +582,7 @@ const paginatedExceptions = computed(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-row-num">#</th>
               <th class="th-date">Date</th>
               <th>Rostered Shift</th>
               <th>First In</th>
@@ -587,11 +591,12 @@ const paginatedExceptions = computed(() => {
               <th>Worked</th>
               <th>Overtime</th>
               <th>Status</th>
-              <th class="th-action text-right">Action</th>
+              <th class="th-actions text-right">Action</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in paginatedTimesheet" :key="row.id">
+            <tr v-for="(row, rowIdx) in paginatedTimesheet" :key="row.id">
+              <td class="td-row-num tabular-nums">{{ ((timesheetPage - 1) * timesheetPerPage) + rowIdx + 1 }}</td>
               <!-- Name/Primary Column: Secondary Color (#404040, font-weight 500) -->
               <td class="td-primary">
                 <span class="cell-date-main">{{ row.date }}</span>
@@ -632,7 +637,7 @@ const paginatedExceptions = computed(() => {
               </td>
 
               <!-- Action Column -->
-              <td class="text-right">
+              <td class="td-actions text-right">
                 <button
                   v-if="row.has_exception"
                   type="button"
@@ -668,6 +673,7 @@ const paginatedExceptions = computed(() => {
         <table class="erp-table">
           <thead>
             <tr>
+              <th class="th-row-num">#</th>
               <th class="th-date">Date</th>
               <th>Rostered Shift</th>
               <th>Anomaly Type</th>
@@ -675,11 +681,12 @@ const paginatedExceptions = computed(() => {
               <th>Requested Punches</th>
               <th>My Justification</th>
               <th>State</th>
-              <th class="th-action text-right">Action</th>
+              <th class="th-actions text-right">Action</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="ex in paginatedExceptions" :key="ex.id">
+            <tr v-for="(ex, exIdx) in paginatedExceptions" :key="ex.id">
+              <td class="td-row-num tabular-nums">{{ ((exceptionPage - 1) * exceptionPerPage) + exIdx + 1 }}</td>
               <!-- First column in Secondary Color (#404040) -->
               <td class="td-primary">
                 <span class="cell-date-main">{{ ex.date }}</span>
@@ -719,7 +726,7 @@ const paginatedExceptions = computed(() => {
               </td>
 
               <!-- Actions (Rule 6: Rectangular button 8px radius, NEVER fully rounded) -->
-              <td class="text-right">
+              <td class="td-actions text-right">
                 <AppButton
                   v-if="ex.exception_state === 'open'"
                   variant="primary"
@@ -983,7 +990,7 @@ const paginatedExceptions = computed(() => {
   height: 38px;
   padding: 8px 16px;
   font-size: var(--qmt-font-size-sm, 13px);
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 .td-primary {

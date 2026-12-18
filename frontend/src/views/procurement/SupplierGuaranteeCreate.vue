@@ -206,7 +206,7 @@ const securedBaseValue = computed(() => {
     const fa = frameworkAgreementsStore.value.find(
       (x) => String(x.id) === form.value.framework_agreement_id
     );
-    return fa ? Number(fa.max_value || 0) : 0;
+    return fa ? Number(fa.ceiling_amount || 0) : 0;
   }
   return 0;
 });

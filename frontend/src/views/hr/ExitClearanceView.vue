@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, Check, X, AlertTriangle,
@@ -456,11 +457,7 @@ const paginatedItems = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="isAllSelected"
-                  @change="toggleSelectAll" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
               <th>Clearance Item &amp; Case</th>
@@ -484,11 +481,7 @@ const paginatedItems = computed(() => {
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
               <td class="td-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="selectedRowIds.includes(item.id)"
-                  @change="toggleSelectRow(item.id)" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -696,7 +689,6 @@ const paginatedItems = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--alias-spacing-3xl, 24px);
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -930,7 +922,7 @@ const paginatedItems = computed(() => {
   height: 32px;
   padding: 0 14px;
   border-radius: 6px;
-  background-color: #059669;
+  background-color: var(--alias-color-background-success-strong, #009966);
   color: #ffffff;
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
@@ -993,7 +985,7 @@ const paginatedItems = computed(() => {
 }
 
 .btn-primary-register:hover {
-  background-color: #083e76;
+  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
 }
 
 /* ─── Separation Case Filter Banner ─── */
@@ -1013,7 +1005,7 @@ const paginatedItems = computed(() => {
   align-items: center;
   gap: 8px;
   font-size: var(--qmt-font-size-sm, 13px);
-  color: #1e3a8a;
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .sep-filter-title {

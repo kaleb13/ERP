@@ -348,12 +348,7 @@ const paginatedHolidays = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <input 
-                    type="checkbox" 
-                    class="erp-checkbox"
-                    :checked="selectedRowIds.length === filteredHolidays.length && filteredHolidays.length > 0"
-                    @change="handleSelectAll(($event.target as HTMLInputElement).checked)"
-                  />
+                  <FormCheckbox :model-value="selectedRowIds.length === filteredHolidays.length && filteredHolidays.length > 0" @update:model-value="(val) => handleSelectAll(Boolean(val))" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="tableColumns.find(c => c.key === 'name')?.visible" class="th-name">Holiday Name</th>
@@ -376,12 +371,7 @@ const paginatedHolidays = computed(() => {
               >
                 <!-- Checkbox -->
                 <td class="td-checkbox">
-                  <input 
-                    type="checkbox" 
-                    class="erp-checkbox"
-                    :checked="selectedRowIds.includes(hol.id)"
-                    @change="handleToggleRow(hol.id)"
-                  />
+                  <FormCheckbox :model-value="selectedRowIds.includes(hol.id)" @update:model-value="handleToggleRow(hol.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -563,7 +553,6 @@ const paginatedHolidays = computed(() => {
 <style scoped>
 .holidays-page {
   padding: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
 }
 
@@ -679,7 +668,7 @@ const paginatedHolidays = computed(() => {
   height: 16px;
   border-radius: 4px;
   border: 1.5px solid var(--alias-color-border-primary, #d4d4d4);
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 

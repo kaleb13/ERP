@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   GraduationCap, Plus, Search, Filter,
@@ -369,7 +370,7 @@ const openEditModal = (field: FieldOfStudyRecord) => {
 
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.name.trim()) {
-    alert('Please enter a Field of Study name.');
+    toast.warning('Please enter a Field of Study name.');
     return;
   }
 
@@ -503,36 +504,22 @@ const paginatedFields = computed(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ═══ UNIFIED TABLE CARD: <AppDataTable /
-      :totalEntries="filteredFields.length"
-      v-model:currentPage="currentPage"
-      v-model:perPage="perPage"
-      :showPagination="true"
-    > (Rule 10.1 & Rule 9) ═══ -->
+    <!-- ═══ UNIFIED TABLE CARD ═══ -->
     <AppDataTable
       title="Fields of Study"
       subtitle="Shared academic disciplines and specialization hierarchy for qualification requirements, staffing, and candidate matching."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search fields of study..."
       :columns="tableColumns"
+      :filterCount="(filterParent !== 'All' ? 1 : 0) + (filterStatus !== 'All' ? 1 : 0) + (filterState !== 'All' ? 1 : 0)"
+      :totalEntries="filteredFields.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
       @toggleColumn="handleToggleColumn"
     >
       <!-- Toolbar Filter Controls -->
-      <template #filters>
-        <!-- Search Input -->
-        <div class="filter-search-box">
-          <Search :size="14" class="search-icon" />
-          <input 
-            type="text" 
-            v-model="searchQuery" 
-            placeholder="Search fields of study..." 
-            class="filter-search-input"
-          />
-          <button v-if="searchQuery" @click="searchQuery = ''" class="search-clear-btn" aria-label="Clear search">
-            <X :size="12" />
-          </button>
-        </div>
-
+      <template #filter-panel>
         <!-- Parent Hierarchy Filter -->
         <div class="filter-select-box">
           <FormSelect
@@ -598,12 +585,7 @@ const paginatedFields = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="isAllSelected" 
-                  @change="toggleSelectAll" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -636,12 +618,7 @@ const paginatedFields = computed(() => {
             >
               <!-- Checkbox Cell -->
               <td class="col-checkbox">
-                <input 
-                  type="checkbox" 
-                  :checked="selectedRowIds.includes(item.id)" 
-                  @change="toggleSelectRow(item.id)" 
-                  class="table-checkbox" 
-                />
+                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -980,7 +957,7 @@ const paginatedFields = computed(() => {
 .table-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #0B529C;
+  accent-color: var(--alias-color-background-brand-blue, #0b529c);
   cursor: pointer;
 }
 
@@ -1133,7 +1110,7 @@ const paginatedFields = computed(() => {
 }
 
 .empty-state-icon {
-  color: #cbd5e1;
+  color: var(--alias-color-text-disabled, #a1a1a1);
   margin-bottom: 12px;
 }
 

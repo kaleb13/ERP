@@ -396,7 +396,6 @@ const handleSave = () => {
 <style scoped>
 /* ─── Page Canvas ─── */
 .shift-pattern-create-view {
-  background-color: var(--alias-color-background-primary, #fafafa);
   min-height: 100vh;
   padding: 0 0 40px 0;
   display: flex;
