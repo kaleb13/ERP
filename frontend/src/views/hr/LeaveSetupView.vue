@@ -3,8 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Plus, MoreVertical, Eye, CheckCircle2,
-  ShieldCheck, AlertCircle, ListFilter
+  Plus, MoreVertical, Eye, ShieldCheck, AlertCircle, ListFilter
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

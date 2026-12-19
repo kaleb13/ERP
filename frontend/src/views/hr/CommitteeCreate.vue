@@ -3,9 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Users, UserCheck, Plus, Calendar,
-  ChevronDown, CheckCircle2, Expand, X,
-  ArrowDown, ArrowUp, Copy
+  Users, UserCheck, Plus, Expand, X, ArrowDown, ArrowUp, Copy
 } from 'lucide-vue-next';
 import IconColumnSolid from '../../components/IconColumnSolid.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
@@ -16,6 +14,7 @@ import FormTextarea from '../../components/FormTextarea.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -382,38 +381,24 @@ const handleSaveCommittee = () => {
             />
           </div>
 
-          <!-- Constituted Date (GC Calendar Badge) -->
+          <!-- Constituted Date -->
           <div class="field-item">
-            <div class="gc-date-field">
-              <label class="gc-field-label">Constituted Date <span class="required-star">*</span></label>
-              <div class="gc-date-input-wrap">
-                <Calendar :size="14" class="gc-cal-icon" />
-                <input
-                  type="date"
-                  v-model="form.start_date"
-                  class="gc-date-input"
-                  required
-                />
-                <span class="gc-pill-tag">GC</span>
-              </div>
-            </div>
+            <FormInput
+              v-model="form.start_date"
+              label="Constituted Date"
+              type="date"
+              required
+            />
           </div>
 
           <!-- Dissolution Date (Optional for standing panels) -->
           <div class="field-item">
-            <div class="gc-date-field">
-              <label class="gc-field-label">Dissolution Date (Optional)</label>
-              <div class="gc-date-input-wrap">
-                <Calendar :size="14" class="gc-cal-icon" />
-                <input
-                  type="date"
-                  v-model="form.end_date"
-                  class="gc-date-input"
-                />
-                <span class="gc-pill-tag">GC</span>
-              </div>
-              <p class="gc-hint-text">Leave blank for standing / permanent panel.</p>
-            </div>
+            <FormInput
+              v-model="form.end_date"
+              label="Dissolution Date (Optional)"
+              type="date"
+              hint="Leave blank for standing / permanent panel."
+            />
           </div>
 
           <!-- Panel Classification / Duration helper badge -->
@@ -563,19 +548,13 @@ const handleSaveCommittee = () => {
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- EXPAND ROW MODAL (Matching Employee Academic Qualification)   -->
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <Teleport to="body">
-      <div v-if="showRowModal && activeRowData" class="row-modal-overlay" @click="closeRowModal">
-        <div class="row-modal-container" @click.stop>
-          <!-- Header -->
-          <div class="row-modal-header">
-            <h3 class="row-modal-title">Committee Member (Row {{ activeRowIndex + 1 }})</h3>
-            <button type="button" class="btn-modal-close" @click="closeRowModal" title="Close">
-              <X :size="16" />
-            </button>
-          </div>
-
-          <!-- Body -->
-          <div class="row-modal-body">
+    <BaseModal
+      :show="!!(showRowModal && activeRowData)"
+      :title="`Committee Member (Row ${activeRowIndex + 1})`"
+      size="lg"
+      @close="closeRowModal"
+    >
+      <div v-if="activeRowData" class="row-modal-body">
             <div class="modal-grid-2">
               <!-- Employee (Col 1) -->
               <div class="modal-form-group">
@@ -601,32 +580,22 @@ const handleSaveCommittee = () => {
 
               <!-- Appointment Date (Col 1) -->
               <div class="modal-form-group">
-                <label class="modal-form-label">Appointment Date <span class="required-star">*</span></label>
-                <div class="gc-date-input-wrap">
-                  <Calendar :size="14" class="gc-cal-icon" />
-                  <input 
-                    type="date" 
-                    v-model="activeRowData.start_date" 
-                    class="gc-date-input tabular-nums" 
-                    required 
-                  />
-                  <span class="gc-pill-tag">GC</span>
-                </div>
+                <FormInput
+                  v-model="activeRowData.start_date"
+                  label="Appointment Date"
+                  type="date"
+                  required
+                />
               </div>
 
               <!-- Dissolution Date (Col 2) -->
               <div class="modal-form-group">
-                <label class="modal-form-label">Dissolution Date</label>
-                <div class="gc-date-input-wrap">
-                  <Calendar :size="14" class="gc-cal-icon" />
-                  <input 
-                    type="date" 
-                    v-model="activeRowData.end_date" 
-                    class="gc-date-input tabular-nums" 
-                  />
-                  <span class="gc-pill-tag">GC</span>
-                </div>
-                <p class="modal-form-hint">Leave blank for standing committee tenure.</p>
+                <FormInput
+                  v-model="activeRowData.end_date"
+                  label="Dissolution Date"
+                  type="date"
+                  hint="Leave blank for standing committee tenure."
+                />
               </div>
             </div>
           </div>
@@ -681,9 +650,7 @@ const handleSaveCommittee = () => {
               </button>
             </div>
           </div>
-        </div>
-      </div>
-    </Teleport>
+    </BaseModal>
   </div>
 </template>
 

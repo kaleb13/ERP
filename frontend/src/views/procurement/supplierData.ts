@@ -163,6 +163,7 @@ export interface SupplierPortalUserItem {
   id: number;
   full_name: string;
   email: string;
+  phone?: string;
   designation: string;
   is_primary_contact: boolean;
   portal_user_id?: string;

@@ -50,6 +50,10 @@ const emit = defineEmits<{
 }>();
 
 const wrapperRef = ref<HTMLElement | null>(null);
+const textareaRef = ref<HTMLTextAreaElement | null>(null);
+defineExpose({
+  focus: () => textareaRef.value?.focus()
+});
 const { notifyUserEdit } = useFormFieldSync({
   kind: 'textarea',
   getLabel: () => props.label || props.id || 'notes',
@@ -76,6 +80,7 @@ const handleInput = (e: Event) => {
     <!-- Textarea -->
     <div class="textarea-container">
       <textarea
+        ref="textareaRef"
         :id="id"
         :value="modelValue"
         :placeholder="placeholder"

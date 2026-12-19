@@ -5,8 +5,6 @@ import { Layers, ListChecks, MoreVertical, ChevronDown, ChevronRight, Save } fro
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';

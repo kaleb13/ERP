@@ -2,11 +2,11 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  ChevronLeft, ChevronRight, Wand2, CheckCircle2,
-  Save, X, RotateCcw
+  ChevronLeft, ChevronRight, Wand2, Save, RotateCcw
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -636,99 +636,91 @@ const handlePublishRoster = () => {
     </div>
 
     <!-- Modal: Pattern Auto-Fill Engine -->
-    <div v-if="showPatternModal" class="modal-backdrop" @click="showPatternModal = false">
-      <div class="modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Auto-Fill from Shift Pattern</span>
-          <button type="button" class="btn-close" @click="showPatternModal = false">
-            <X :size="16" />
-          </button>
-        </div>
+    <BaseModal
+      :show="showPatternModal"
+      title="Auto-Fill from Shift Pattern"
+      size="sm"
+      @close="showPatternModal = false"
+    >
+      <div class="modal-body-content">
+        <p class="modal-explainer">
+          Generate rotating schedules for all <strong>{{ scopedStaff.length }}</strong> employees in the selected scope across {{ weekLabel }}.
+        </p>
 
-        <div class="modal-body-content">
-          <p class="modal-explainer">
-            Generate rotating schedules for all <strong>{{ scopedStaff.length }}</strong> employees in the selected scope across {{ weekLabel }}.
-          </p>
+        <FormSelect
+          v-model="patternForm.pattern_id"
+          label="Shift Pattern Template"
+          :options="patternTemplates.map(p => ({ value: String(p.id), label: `${p.code} • ${p.name}` }))"
+          required
+        />
 
-          <FormSelect
-            v-model="patternForm.pattern_id"
-            label="Shift Pattern Template"
-            :options="patternTemplates.map(p => ({ value: String(p.id), label: `${p.code} • ${p.name}` }))"
-            required
-          />
-
-          <FormCheckbox
-            v-model="patternForm.overwrite_planned"
-            label="Overwrite Existing Draft Shifts"
-            description="Replaces uncommitted draft slots with the new pattern sequence while preserving published shifts."
-          />
-        </div>
-
-        <div class="modal-footer">
-          <AppButton variant="outline" size="sm" @click="showPatternModal = false">Cancel</AppButton>
-          <AppButton variant="primary" size="sm" @click="handleApplyPattern">Apply Pattern</AppButton>
-        </div>
+        <FormCheckbox
+          v-model="patternForm.overwrite_planned"
+          label="Overwrite Existing Draft Shifts"
+          description="Replaces uncommitted draft slots with the new pattern sequence while preserving published shifts."
+        />
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="showPatternModal = false">Cancel</AppButton>
+        <AppButton variant="primary" size="sm" @click="handleApplyPattern">Apply Pattern</AppButton>
+      </template>
+    </BaseModal>
 
     <!-- Modal: Single Slot Quick Edit -->
-    <div v-if="showSlotModal && activeEditingSlot" class="modal-backdrop" @click="showSlotModal = false">
-      <div class="modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Edit Shift Slot</span>
-          <button type="button" class="btn-close" @click="showSlotModal = false">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-body-content">
-          <div class="slot-target-info">
-            <div class="sti-row">
-              <span class="sti-label">Staff Member:</span>
-              <span class="sti-val">{{ activeEditingSlot.employee.name }} ({{ activeEditingSlot.employee.code }})</span>
-            </div>
-            <div class="sti-row">
-              <span class="sti-label">Date:</span>
-              <span class="sti-val">{{ activeEditingSlot.dayName }}, {{ activeEditingSlot.date }}</span>
-            </div>
+    <BaseModal
+      :show="!!(showSlotModal && activeEditingSlot)"
+      title="Edit Shift Slot"
+      size="sm"
+      @close="showSlotModal = false"
+    >
+      <div v-if="activeEditingSlot" class="modal-body-content">
+        <div class="slot-target-info">
+          <div class="sti-row">
+            <span class="sti-label">Staff Member:</span>
+            <span class="sti-val">{{ activeEditingSlot.employee.name }} ({{ activeEditingSlot.employee.code }})</span>
           </div>
-
-          <FormSelect
-            v-model="activeEditingSlot.shift_id"
-            label="Shift Window"
-            :options="[
-              { value: '1', label: 'Office Day (08:30 – 17:30 • 8.0h)' },
-              { value: '2', label: 'Retail Morning (07:00 – 15:00 • 7.5h)' },
-              { value: '3', label: 'Retail Evening (14:30 – 22:30 • 7.5h)' },
-              { value: '4', label: 'Night Guard (22:00 – 06:00 • 7.25h)' },
-              { value: '5', label: 'Shop Split (09:00 – 20:00 • 8.0h)' },
-              { value: 'rest', label: 'Rest Day (Off • 0.0h)' }
-            ]"
-            required
-          />
-
-          <FormSelect
-            v-model="activeEditingSlot.state"
-            label="Lifecycle State"
-            :options="[
-              { value: 'planned', label: 'Planned (Draft / Unpublished)' },
-              { value: 'published', label: 'Published (Active)' }
-            ]"
-            required
-          />
-
-          <FormInput
-            v-model="activeEditingSlot.notes"
-            label="Operational Notes"
-          />
+          <div class="sti-row">
+            <span class="sti-label">Date:</span>
+            <span class="sti-val">{{ activeEditingSlot.dayName }}, {{ activeEditingSlot.date }}</span>
+          </div>
         </div>
 
-        <div class="modal-footer">
-          <AppButton variant="outline" size="sm" @click="showSlotModal = false">Cancel</AppButton>
-          <AppButton variant="primary" size="sm" @click="handleSaveSlot">Save Slot</AppButton>
-        </div>
+        <FormSelect
+          v-model="activeEditingSlot.shift_id"
+          label="Shift Window"
+          :options="[
+            { value: '1', label: 'Office Day (08:30 – 17:30 • 8.0h)' },
+            { value: '2', label: 'Retail Morning (07:00 – 15:00 • 7.5h)' },
+            { value: '3', label: 'Retail Evening (14:30 – 22:30 • 7.5h)' },
+            { value: '4', label: 'Night Guard (22:00 – 06:00 • 7.25h)' },
+            { value: '5', label: 'Shop Split (09:00 – 20:00 • 8.0h)' },
+            { value: 'rest', label: 'Rest Day (Off • 0.0h)' }
+          ]"
+          required
+        />
+
+        <FormSelect
+          v-model="activeEditingSlot.state"
+          label="Lifecycle State"
+          :options="[
+            { value: 'planned', label: 'Planned (Draft / Unpublished)' },
+            { value: 'published', label: 'Published (Active)' }
+          ]"
+          required
+        />
+
+        <FormInput
+          v-model="activeEditingSlot.notes"
+          label="Operational Notes"
+        />
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="showSlotModal = false">Cancel</AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSaveSlot">Save Slot</AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

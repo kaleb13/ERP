@@ -536,6 +536,7 @@ const topMoreMenu: DropdownMenuItem[] = [
             label="Award Basis"
             placeholder="Select Basis"
             :options="awardBasisOptions"
+            :hint="form.award_basis_lookup_value_id !== 'lowest_evaluated' ? 'Written justification is required below before committee submission.' : ''"
             required
           />
           <FormSelect
@@ -547,14 +548,6 @@ const topMoreMenu: DropdownMenuItem[] = [
           <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
           <FormInput v-model="form.negotiated_at" type="date" label="Negotiated Date" />
         </div>
-
-        <BaseAlert
-          v-if="form.award_basis_lookup_value_id !== 'lowest_evaluated'"
-          type="subtle"
-          status="info"
-          title="Written Justification Mandatory"
-          description="Because the selected award basis is not Lowest Evaluated, a comprehensive written justification is required below before committee submission."
-        />
       </div>
 
       <!-- Collapsible Award Justification Accordion -->

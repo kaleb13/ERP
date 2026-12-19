@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  Info,
-  MoreVertical,
-  Settings,
-  Trash2,
-  Upload
-} from 'lucide-vue-next';
+import { Info, MoreVertical, Settings } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';

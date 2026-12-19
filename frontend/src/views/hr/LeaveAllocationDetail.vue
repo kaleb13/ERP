@@ -2,17 +2,16 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Award, Clock, CheckCircle2,
-  X, AlertCircle, ArrowRight, ShieldCheck,
-  RefreshCw, ArrowUpRight, Printer, CornerDownLeft,
-  Check, PanelLeft
+  Award, Clock, X, AlertCircle, ArrowRight, ShieldCheck, RefreshCw, ArrowUpRight, Printer, CornerDownLeft, Check, PanelLeft
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import PrintPreviewDrawer from '../../components/PrintPreviewDrawer.vue';
 import { useToast } from '../../composables/useToast';
@@ -604,13 +603,12 @@ const formatDate = (val?: string | null) => {
               </div>
 
               <div class="form-group">
-                <label class="form-label">Remark</label>
-                <textarea
+                <FormTextarea
                   ref="remarkTextareaRef"
                   v-model="approverRemarks"
-                  class="remark-textarea"
+                  label="Remark"
                   placeholder="Enter your decision reason..."
-                  rows="3"
+                  :rows="3"
                 />
               </div>
 
@@ -881,19 +879,14 @@ const formatDate = (val?: string | null) => {
     </div>
 
     <!-- ─── RESCHEDULE WINDOW MODAL ─── -->
-    <div v-if="isRescheduleModalOpen" class="modal-backdrop" @click="isRescheduleModalOpen = false">
-      <div class="reschedule-modal-card" @click.stop>
-        <div class="modal-header">
-          <div class="modal-title-block">
-            <h3 class="modal-title">Reschedule Allocation Window</h3>
-            <span class="modal-subtitle">Forward-chain {{ allocation?.code }} with formal statutory justification</span>
-          </div>
-          <button type="button" class="modal-close-btn" @click="isRescheduleModalOpen = false" aria-label="Close">
-            <X :size="18" />
-          </button>
-        </div>
-
-        <div class="modal-body">
+    <BaseModal
+      :show="isRescheduleModalOpen"
+      title="Reschedule Allocation Window"
+      :subtitle="`Forward-chain ${allocation?.code || ''} with formal statutory justification`"
+      size="md"
+      @close="isRescheduleModalOpen = false"
+    >
+      <div class="modal-body">
           <div class="alert-info-box">
             <AlertCircle :size="18" class="text-blue flex-shrink-0" />
             <p class="alert-text">
@@ -928,17 +921,16 @@ const formatDate = (val?: string | null) => {
           </div>
         </div>
 
-        <div class="modal-footer">
-          <AppButton variant="outline" size="sm" @click="isRescheduleModalOpen = false">
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" @click="submitReschedule">
-            <template #icon-left><RefreshCw :size="14" /></template>
-            Confirm &amp; Spawn Forward-Chain
-          </AppButton>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="isRescheduleModalOpen = false">
+          Cancel
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="submitReschedule">
+          <template #icon-left><RefreshCw :size="14" /></template>
+          Confirm &amp; Spawn Forward-Chain
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- ═══ BOTTOM DRAWER: PRINT PREVIEW (Figma Node 5005:78527) ═══ -->
     <PrintPreviewDrawer

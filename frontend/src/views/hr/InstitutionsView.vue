@@ -3,10 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  Building2, Plus, Search, Filter,
-  MoreVertical, Edit2, Trash2, Eye,
-  Copy, Check, CheckCircle2, X,
-  Globe, ExternalLink
+  Building2, Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, Copy, Check, Globe, ExternalLink
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

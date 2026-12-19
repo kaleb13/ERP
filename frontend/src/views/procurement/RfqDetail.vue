@@ -2,10 +2,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  ListChecks, Users, Megaphone, MessageSquare, Lock, Award,
-  MoreVertical, Filter, RotateCcw, Copy, ExternalLink, Plus,
-  CheckCircle2, XCircle, Send, ChevronDown, ChevronRight, ChevronLeft, Ban, Check, Receipt, RefreshCw, Paperclip,
-  BarChart3, FileText, FileX2, ArrowRight, Edit2, Globe, X, CornerUpLeft, Eye, Upload, ShieldAlert
+  ListChecks, Users, Megaphone, MessageSquare, Lock, Award, MoreVertical, Filter, RotateCcw, Copy, ExternalLink, Plus, CheckCircle2, XCircle, Send, ChevronRight, ChevronLeft, Ban, Check, Receipt, RefreshCw, Paperclip, BarChart3, FileText, ArrowRight, Edit2, Globe, X, CornerUpLeft, Eye, Upload, ShieldAlert
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -5855,17 +5852,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       @save="confirmChangeEvalCommittee"
     >
       <div class="modal-form-stack">
-        <BaseAlert
-          type="subtle"
-          status="info"
-          title="Mandated Default Overridable"
-          :description="`The committee was auto-selected from Committee Mandates (${activeStageMandatedEval.label}). You may reassign it before finalising the evaluation report.`"
-        />
         <FormSelect
           v-model="changeEvalCommitteeValue"
           label="Assigned Evaluation Committee"
           placeholder="Select Committee"
           :options="[{ value: '', label: 'Buyer Direct (No Committee)' }, ...sourcingCommitteeOptions]"
+          :hint="`Auto-selected from Committee Mandates (${activeStageMandatedEval.label}). You may reassign before finalising.`"
         />
       </div>
     </QuickCreateModal>

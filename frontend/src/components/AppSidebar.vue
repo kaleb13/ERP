@@ -2,21 +2,7 @@
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Box, ChevronLeft, ChevronRight, HelpCircle, LayoutDashboard,
-  FileText, Home, Settings, LogOut,
-  ShoppingBag, ShoppingCart, Building2, Users,
-  UserCheck, LayoutGrid, Database, User,
-  Sliders, BarChart3, Utensils, GitBranch,
-  ShieldCheck, Key, Briefcase, Layers,
-  Award, GitPullRequest, PanelLeft, FolderTree,
-  Network, GraduationCap, BadgeCheck, ClipboardList,
-  Activity, Calendar, Clock, Repeat,
-  CalendarRange, ArrowLeftRight, CalendarDays, Umbrella,
-  GitCommit, PieChart, Banknote, ListFilter,
-  Fingerprint, UserMinus, CheckSquare, Receipt,
-  ClipboardCheck, Calculator, Megaphone, LifeBuoy,
-  Tag, DollarSign, Check, Lock, Scale, Route, Globe,
-  Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
+  Box, ChevronLeft, ChevronRight, HelpCircle, LayoutDashboard, FileText, Home, Settings, LogOut, ShoppingBag, ShoppingCart, Building2, Users, UserCheck, LayoutGrid, Database, User, Sliders, BarChart3, Utensils, GitBranch, ShieldCheck, Key, Briefcase, Layers, Award, GitPullRequest, PanelLeft, FolderTree, Network, GraduationCap, BadgeCheck, ClipboardList, Activity, Calendar, Clock, Repeat, CalendarRange, ArrowLeftRight, CalendarDays, Umbrella, GitCommit, PieChart, Banknote, ListFilter, Fingerprint, UserMinus, CheckSquare, Receipt, ClipboardCheck, Calculator, Megaphone, LifeBuoy, Check, Lock, Scale, Route, Globe, Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
 import NewFeatureHint from './NewFeatureHint.vue';
@@ -594,6 +580,8 @@ const activeModule = computed(() => {
         { isHeader: true, label: 'Setup' },
         { to: '/pms/teams', label: 'Performance Teams', icon: 'Users' },
         { to: '/pms/stakeholder-groups', label: 'Stakeholder Groups', icon: 'Globe' },
+        { to: '/pms/rating-scales', label: 'Rating Scales', icon: 'Scale' },
+        { to: '/pms/rating-level-sets', label: 'Rating Level Sets', icon: 'Award' },
         { to: '/pms/monitoring-setup', label: 'Monitoring Setup', icon: 'Sliders' }
       ]
     };

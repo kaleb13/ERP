@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { 
-  MoreVertical, X, Calendar, CalendarDays, List, 
-  ChevronDown, Check, Save,
-  FileText, UploadCloud, Trash2, CheckCircle2
+import {
+  MoreVertical, Calendar, CalendarDays, List, Save, FileText
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

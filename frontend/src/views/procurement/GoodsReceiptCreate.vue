@@ -1030,18 +1030,6 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         </BaseAlert>
 
         <BaseAlert
-          v-else-if="selectedNotice"
-          type="subtle"
-          status="info"
-          :title="`Linked to ${selectedNotice.notice_number}`"
-          :description="`Pre-populated logistics and ${linesList.length} announced line(s) for ${selectedNotice.purchase_order_number}. Clear the Delivery Notice field to receive directly against a PO.`"
-        >
-          <template #title-badge>
-            <BaseBadge color="blue" size="sm">ASN Linked</BaseBadge>
-          </template>
-        </BaseAlert>
-
-        <BaseAlert
           v-if="hasOutOfTolerance"
           type="subtle"
           :status="hasBlockedTolerance ? 'error' : 'warning'"
@@ -1066,6 +1054,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             label="Delivery Notice (ASN)"
             :options="deliveryNoticeOptions"
             :disabled="isLockedReceipt"
+            :hint="selectedNotice ? `Pre-filled logistics and ${linesList.length} line(s) for ${selectedNotice.purchase_order_number}. Clear to receive directly against a PO.` : ''"
           />
           <FormSelect
             v-model="form.purchase_order_id"

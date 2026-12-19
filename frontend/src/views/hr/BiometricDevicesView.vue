@@ -3,9 +3,7 @@ import { ref, computed, watch } from 'vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  ShieldCheck, Fingerprint, Plus, Search,
-  Filter, CheckCircle2, Radio, Wifi,
-  RefreshCw
+  ShieldCheck, Fingerprint, Plus, Search, Filter, Radio, Wifi, RefreshCw
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

@@ -10,7 +10,6 @@ import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn, type CatalogItem } from '../../components/DynamicSubTable.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -363,35 +362,21 @@ onUnmounted(() => {
             ]"
           />
 
-          <!-- Effective From Date with [GC] Badge -->
-          <div class="gc-date-field">
-            <label class="gc-field-label">Effective From Date <span class="required-star">*</span></label>
-            <div class="gc-date-input-wrap">
-              <Calendar :size="15" class="gc-cal-icon" />
-              <input
-                type="date"
-                v-model="form.effective_from"
-                class="gc-date-input"
-                required
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <!-- Effective From Date -->
+          <FormInput
+            v-model="form.effective_from"
+            label="Effective From Date"
+            type="date"
+            required
+          />
 
-          <!-- Effective To Date with [GC] Badge -->
-          <div class="gc-date-field">
-            <label class="gc-field-label">Effective To Date <span class="required-star">*</span></label>
-            <div class="gc-date-input-wrap">
-              <Calendar :size="15" class="gc-cal-icon" />
-              <input
-                type="date"
-                v-model="form.effective_to"
-                class="gc-date-input"
-                required
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <!-- Effective To Date -->
+          <FormInput
+            v-model="form.effective_to"
+            label="Effective To Date"
+            type="date"
+            required
+          />
         </div>
 
         <!-- Strategic Description Rich Text Editor -->

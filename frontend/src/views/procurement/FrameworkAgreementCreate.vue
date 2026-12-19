@@ -676,18 +676,6 @@ watch([form, lines], () => {
           </template>
         </BaseAlert>
 
-        <BaseAlert
-          v-if="selectedAward"
-          type="subtle"
-          status="info"
-          :title="`Linked to ${selectedAward.recommendation_number}`"
-          :description="`Supplier, buying unit, category, and ${selectedAward.lines.length} awarded price book line(s) pre-filled from the Award Recommendation.`"
-        >
-          <template #title-badge>
-            <BaseBadge color="blue" size="sm">Award Source</BaseBadge>
-          </template>
-        </BaseAlert>
-
         <div class="form-grid-3">
           <!-- Row 1: Entity-First Order (Title -> Operating Entity -> Agreement Type) -->
           <FormInput
@@ -727,6 +715,7 @@ watch([form, lines], () => {
             placeholder="Select Award"
             :options="awardRecommendationOptions"
             :disabled="isLockedNonDraft"
+            :hint="selectedAward ? `Pre-filled supplier, buying unit, category, and ${selectedAward.lines.length} price book line(s) from ${selectedAward.recommendation_number}.` : ''"
             searchable
             :teleport="true"
             @update:model-value="(val) => applyAwardRecommendation(String(val || ''))"

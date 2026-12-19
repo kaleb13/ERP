@@ -26,6 +26,7 @@ import BaseDrawer from '../../components/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormColorPicker from '../../components/FormColorPicker.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import MetricCard from '../../components/MetricCard.vue';
@@ -1044,12 +1045,23 @@ function toggleColumnVisibility(cols: ColumnDef[], key: string) {
   }
 }
 
-function toggleSort(sortRef: typeof bandSort, orderRef: typeof bandSortOrder, key: string) {
-  if (sortRef.value === key) {
-    orderRef.value = orderRef.value === 'asc' ? 'desc' : 'asc';
+function toggleBandSort(key: string) {
+  if (bandSort.value === key) {
+    bandSortOrder.value = bandSortOrder.value === 'asc' ? 'desc' : 'asc';
   } else {
-    sortRef.value = key;
-    orderRef.value = 'asc';
+    bandSort.value = key;
+    bandSortOrder.value = 'asc';
+  }
+}
+
+type SelectionTarget = 'bands' | 'cadence' | 'templates' | 'scopes';
+
+function getSelectionRef(target: SelectionTarget) {
+  switch (target) {
+    case 'bands': return selectedBandIds;
+    case 'cadence': return selectedCadenceIds;
+    case 'templates': return selectedTplIds;
+    case 'scopes': return selectedScopeIds;
   }
 }
 
@@ -1064,9 +1076,10 @@ function isPagePartial(rows: Array<{ id: number }>, selectedIds: number[]): bool
 
 function setPageSelected(
   rows: Array<{ id: number }>,
-  selectedRef: typeof selectedBandIds,
+  target: SelectionTarget,
   checked: boolean
 ) {
+  const selectedRef = getSelectionRef(target);
   const ids = rows.map((r) => r.id);
   if (checked) {
     selectedRef.value = Array.from(new Set([...selectedRef.value, ...ids]));
@@ -1075,7 +1088,8 @@ function setPageSelected(
   }
 }
 
-function setRowSelected(selectedRef: typeof selectedBandIds, id: number, checked: boolean) {
+function setRowSelected(target: SelectionTarget, id: number, checked: boolean) {
+  const selectedRef = getSelectionRef(target);
   if (checked) {
     if (!selectedRef.value.includes(id)) selectedRef.value = [...selectedRef.value, id];
   } else {
@@ -1255,11 +1269,11 @@ async function handleActiveBulkDelete() {
             :clearable="true"
             :teleport="true"
           />
-          <FormSelect
+          <FormColorPicker
             v-model="bandColourFilter"
             label="Colour"
-            placeholder="Select Colour"
-            :options="[{ value: '', label: 'All Colours' }, ...bandColourOptions]"
+            placeholder="All Colours"
+            :options="bandColourOptions"
             :clearable="true"
             :teleport="true"
           />
@@ -1288,14 +1302,14 @@ async function handleActiveBulkDelete() {
                     :modelValue="isPageAllSelected(paginatedBands, selectedBandIds)"
                     :indeterminate="isPagePartial(paginatedBands, selectedBandIds)"
                     aria-label="Select all status bands on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedBands, selectedBandIds, Boolean(v))"
+                    @update:modelValue="(v) => setPageSelected(paginatedBands, 'bands', Boolean(v))"
                   />
               </th>
               <th class="th-row-num">#</th>
               <th v-if="isColVisible(bandColumns, 'band')" class="th-lead">
                 <div class="lead-cell-wrap">
 
-                  <button type="button" class="th-sort-btn" @click="toggleSort(bandSort, bandSortOrder, 'name')">
+                  <button type="button" class="th-sort-btn" @click="toggleBandSort('name')">
                     <span>Band</span>
                     <ArrowUp v-if="bandSort === 'name' && bandSortOrder === 'asc'" :size="16" class="th-sort-icon" />
                     <ArrowDown v-else-if="bandSort === 'name' && bandSortOrder === 'desc'" :size="16" class="th-sort-icon" />
@@ -1322,7 +1336,7 @@ async function handleActiveBulkDelete() {
                 <FormCheckbox
                     :modelValue="selectedBandIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => setRowSelected(selectedBandIds, row.id, Boolean(v))"
+                    @update:modelValue="(v) => setRowSelected('bands', row.id, Boolean(v))"
                   />
               </td>
               <td class="td-row-num tabular-nums">{{ ((bandPage - 1) * bandPerPage) + _rowIdx + 1 }}</td>
@@ -1458,7 +1472,7 @@ async function handleActiveBulkDelete() {
                     :modelValue="isPageAllSelected(paginatedCadenceRules, selectedCadenceIds)"
                     :indeterminate="isPagePartial(paginatedCadenceRules, selectedCadenceIds)"
                     aria-label="Select all cadence rules on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedCadenceRules, selectedCadenceIds, Boolean(v))"
+                    @update:modelValue="(v) => setPageSelected(paginatedCadenceRules, 'cadence', Boolean(v))"
                   />
               </th>
               <th class="th-row-num">#</th>
@@ -1496,7 +1510,7 @@ async function handleActiveBulkDelete() {
                 <FormCheckbox
                     :modelValue="selectedCadenceIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => setRowSelected(selectedCadenceIds, row.id, Boolean(v))"
+                    @update:modelValue="(v) => setRowSelected('cadence', row.id, Boolean(v))"
                   />
               </td>
               <td class="td-row-num tabular-nums">{{ ((cadencePage - 1) * cadencePerPage) + _rowIdx + 1 }}</td>
@@ -1644,7 +1658,7 @@ async function handleActiveBulkDelete() {
                     :modelValue="isPageAllSelected(paginatedTemplates, selectedTplIds)"
                     :indeterminate="isPagePartial(paginatedTemplates, selectedTplIds)"
                     aria-label="Select all form templates on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedTemplates, selectedTplIds, Boolean(v))"
+                    @update:modelValue="(v) => setPageSelected(paginatedTemplates, 'templates', Boolean(v))"
                   />
               </th>
               <th class="th-row-num">#</th>
@@ -1681,7 +1695,7 @@ async function handleActiveBulkDelete() {
                 <FormCheckbox
                     :modelValue="selectedTplIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => setRowSelected(selectedTplIds, row.id, Boolean(v))"
+                    @update:modelValue="(v) => setRowSelected('templates', row.id, Boolean(v))"
                   />
               </td>
               <td class="td-row-num tabular-nums">{{ ((tplPage - 1) * tplPerPage) + _rowIdx + 1 }}</td>
@@ -1823,7 +1837,7 @@ async function handleActiveBulkDelete() {
                     :modelValue="isPageAllSelected(paginatedScopes, selectedScopeIds)"
                     :indeterminate="isPagePartial(paginatedScopes, selectedScopeIds)"
                     aria-label="Select all scheme scopes on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedScopes, selectedScopeIds, Boolean(v))"
+                    @update:modelValue="(v) => setPageSelected(paginatedScopes, 'scopes', Boolean(v))"
                   />
               </th>
               <th class="th-row-num">#</th>
@@ -1854,7 +1868,7 @@ async function handleActiveBulkDelete() {
                 <FormCheckbox
                     :modelValue="selectedScopeIds.includes(row.id)"
                     :aria-label="`Select scope ${row.id}`"
-                    @update:modelValue="(v) => setRowSelected(selectedScopeIds, row.id, Boolean(v))"
+                    @update:modelValue="(v) => setRowSelected('scopes', row.id, Boolean(v))"
                   />
               </td>
               <td class="td-row-num tabular-nums">{{ ((scopePage - 1) * scopePerPage) + _rowIdx + 1 }}</td>
@@ -2199,7 +2213,7 @@ async function handleActiveBulkDelete() {
             required
             :teleport="true"
           />
-          <FormSelect
+          <FormColorPicker
             v-model="bandModal.colour"
             label="Colour"
             placeholder="Select Colour"

@@ -4,9 +4,7 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  GraduationCap, Plus, Search, Filter,
-  MoreVertical, Edit2, Trash2, Eye,
-  Copy, Check, CheckCircle2, X
+  GraduationCap, Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, Copy, Check
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

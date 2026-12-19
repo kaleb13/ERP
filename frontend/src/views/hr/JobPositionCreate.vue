@@ -15,6 +15,7 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -848,16 +849,13 @@ onMounted(() => {
     />
 
     <!-- EXPAND ROW MODAL (Standard Haleta ERP Pattern) -->
-    <div v-if="showReqModal && activeReqRow" class="row-modal-overlay" @click="closeReqModal">
-      <div class="row-modal-container" @click.stop>
-        <div class="row-modal-header">
-          <h3 class="row-modal-title">{{ reqModalTitle }}</h3>
-          <button type="button" class="btn-modal-close" @click="closeReqModal">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="row-modal-body">
+    <BaseModal
+      :show="!!(showReqModal && activeReqRow)"
+      :title="reqModalTitle"
+      size="lg"
+      @close="closeReqModal"
+    >
+      <div v-if="activeReqRow" class="row-modal-body">
           <div class="modal-form-grid">
             <!-- 1. Requirement Type (FK requirement_type_lookup_value_id: All 9 options from Schema line 1181) -->
             <div class="modal-form-group">
@@ -873,11 +871,10 @@ onMounted(() => {
 
             <!-- Scoring Weight -->
             <div class="modal-form-group">
-              <label class="modal-field-label">Scoring Weight (0–100%)</label>
-              <input 
-                type="number" 
-                v-model.number="activeReqRow.weight" 
-                class="child-inline-input"
+              <FormInput
+                v-model="activeReqRow.weight"
+                label="Scoring Weight (0–100%)"
+                type="number"
               />
             </div>
 
@@ -934,42 +931,28 @@ onMounted(() => {
 
             <!-- Specification / Description (description jsonb) -->
             <div class="modal-form-group col-span-2">
-              <label class="modal-field-label">Requirement Title / Specification (description jsonb) <span class="required-star">*</span></label>
-              <input 
-                type="text" 
-                v-model="activeReqRow.description" 
-                class="child-inline-input"
+              <FormInput
+                v-model="activeReqRow.description"
+                label="Requirement Title / Specification (description jsonb)"
+                type="text"
+                required
               />
             </div>
 
             <!-- Adaptive Thresholds (min_value & max_value) -->
             <div class="modal-form-group">
-              <label class="modal-field-label">
-                {{ 
-                  activeReqRow.requirement_type === 'experience_years' ? 'Minimum Experience (Years)' : 
-                  activeReqRow.requirement_type === 'age_min' ? 'Minimum Age (Years)' : 
-                  (activeReqRow.requirement_type === 'skill' || activeReqRow.requirement_type === 'language') ? 'Min Proficiency Level (1-4)' : 
-                  'Minimum Threshold (min_value)' 
-                }}
-              </label>
-              <input 
-                type="number" 
-                v-model="activeReqRow.min_value" 
-                class="child-inline-input"
+              <FormInput
+                v-model="activeReqRow.min_value"
+                :label="activeReqRow.requirement_type === 'experience_years' ? 'Minimum Experience (Years)' : activeReqRow.requirement_type === 'age_min' ? 'Minimum Age (Years)' : (activeReqRow.requirement_type === 'skill' || activeReqRow.requirement_type === 'language') ? 'Min Proficiency Level (1-4)' : 'Minimum Threshold (min_value)'"
+                type="number"
               />
             </div>
 
             <div class="modal-form-group">
-              <label class="modal-field-label">
-                {{ 
-                  activeReqRow.requirement_type === 'age_max' ? 'Maximum Age Threshold (Years)' : 
-                  'Maximum Threshold (max_value)' 
-                }}
-              </label>
-              <input 
-                type="number" 
-                v-model="activeReqRow.max_value" 
-                class="child-inline-input"
+              <FormInput
+                v-model="activeReqRow.max_value"
+                :label="activeReqRow.requirement_type === 'age_max' ? 'Maximum Age Threshold (Years)' : 'Maximum Threshold (max_value)'"
+                type="number"
               />
             </div>
 
@@ -1033,8 +1016,7 @@ onMounted(() => {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   </div>
 </template>
 

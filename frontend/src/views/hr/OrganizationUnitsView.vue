@@ -3,10 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  FolderTree, Plus, Search, Filter,
-  ArrowDown, ArrowUp, MoreVertical, Edit2, Eye,
-  CheckCircle2, AlertCircle, ChevronLeft, User,
-  Clock, Users, UserPlus
+  FolderTree, Plus, Search, Filter, ArrowDown, ArrowUp, MoreVertical, Edit2, Eye, AlertCircle, User, Clock, Users, UserPlus
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -17,7 +14,6 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 
@@ -1013,14 +1009,14 @@ const paginatedUnits = computed(() => {
             </p>
           </div>
 
-          <button 
-            type="button" 
-            class="btn-secondary-action"
+          <AppButton
+            variant="secondary-gray"
+            size="sm"
             @click="openAppointModal(selectedUnit)"
           >
             <UserPlus :size="13" />
             <span>+ Appoint New Head</span>
-          </button>
+          </AppButton>
         </div>
 
         <div class="subtable-container">

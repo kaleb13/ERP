@@ -3,9 +3,7 @@ import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, CalendarDays, Award, Clock,
-  AlertCircle, ExternalLink,
-  MoreVertical, Eye, Download, FileText
+  CalendarDays, Award, Clock, AlertCircle, ExternalLink, MoreVertical, Eye, FileText
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppDataTable from '../../components/AppDataTable.vue';

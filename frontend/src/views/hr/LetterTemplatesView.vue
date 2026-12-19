@@ -2,13 +2,13 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  FileText, Plus, CheckCircle2, MoreVertical, X, Tag,
-  ChevronDown, ChevronRight
+  FileText, Plus, MoreVertical, X, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -606,19 +606,18 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
     </div>
 
     <!-- Template Inspection Modal -->
-    <div v-if="isInspectionModalOpen && inspectingTemplate" class="modal-backdrop" @click="isInspectionModalOpen = false">
-      <div class="document-modal-content" @click.stop>
-        <div class="doc-modal-header">
-          <div class="doc-header-info">
-            <span class="doc-code-pill">{{ inspectingTemplate.code }}</span>
-            <h2 class="doc-title">{{ inspectingTemplate.name }}</h2>
-          </div>
-          <button class="btn-close-header" @click="isInspectionModalOpen = false">
-            <X :size="18" />
-          </button>
-        </div>
+    <BaseModal
+      :show="!!(isInspectionModalOpen && inspectingTemplate)"
+      :title="inspectingTemplate?.name || ''"
+      size="xl"
+      flush
+      @close="isInspectionModalOpen = false"
+    >
+      <template #badge>
+        <BaseBadge v-if="inspectingTemplate" color="blue" size="sm">{{ inspectingTemplate.code }}</BaseBadge>
+      </template>
 
-        <div class="document-paper-container">
+      <div v-if="inspectingTemplate" class="document-paper-container">
           <div class="figma-document-sheet modal-sheet">
             <div class="doc-header-row">
               <div class="doc-brand-block">
@@ -670,14 +669,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
           </div>
         </div>
 
-        <div class="drawer-footer">
-          <button class="btn-footer-close" @click="isInspectionModalOpen = false">
-            <X :size="14" />
-            <span>Close</span>
-          </button>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="isInspectionModalOpen = false">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <TableFloatingBar
       :show="selectedTemplateIds.length > 0"

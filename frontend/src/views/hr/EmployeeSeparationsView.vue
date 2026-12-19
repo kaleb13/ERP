@@ -3,9 +3,7 @@ import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Eye, CheckCircle2, Clock,
-  Calendar, Filter, MoreVertical, Check,
-  CheckSquare, X
+  Plus, Eye, CheckCircle2, Clock, Calendar, Filter, MoreVertical, Check, CheckSquare
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -13,6 +11,7 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -673,33 +672,19 @@ const paginatedSeparations = computed(() => {
           required
         />
 
-        <div class="date-field-group">
-          <label class="compact-field-label">Notice Date</label>
-          <div class="calendar-input-wrapper">
-            <Calendar :size="15" class="cal-left-icon" />
-            <input 
-              v-model="quickForm.notice_date" 
-              type="date" 
-              class="cal-input" 
-              required
-            />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="quickForm.notice_date"
+          label="Notice Date"
+          type="date"
+          required
+        />
 
-        <div class="date-field-group">
-          <label class="compact-field-label">Last Working Date</label>
-          <div class="calendar-input-wrapper">
-            <Calendar :size="15" class="cal-left-icon" />
-            <input 
-              v-model="quickForm.last_working_date" 
-              type="date" 
-              class="cal-input" 
-              required
-            />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="quickForm.last_working_date"
+          label="Last Working Date"
+          type="date"
+          required
+        />
 
         <!-- Rule 5 & 80: FormCheckbox with BOTH Label and Business Description -->
         <FormCheckbox
@@ -711,84 +696,84 @@ const paginatedSeparations = computed(() => {
     </QuickCreateModal>
 
     <!-- Case Inspector Modal / Drawer -->
-    <div v-if="isCaseInspectorOpen && selectedCase" class="modal-backdrop" @click="isCaseInspectorOpen = false">
-      <div class="inspector-card" @click.stop>
-        <div class="inspector-header">
-          <div class="inspector-title-group">
-            <span class="case-code-pill">{{ selectedCase.code }}</span>
-            <h3 class="inspector-title">{{ selectedCase.employee_name }}</h3>
-            <p class="inspector-sub">{{ selectedCase.position }} • {{ selectedCase.department }}</p>
-          </div>
-          <button type="button" class="btn-close-inspector" @click="isCaseInspectorOpen = false">✕</button>
-        </div>
+    <BaseModal
+      :show="!!(isCaseInspectorOpen && selectedCase)"
+      :title="selectedCase?.employee_name || ''"
+      :subtitle="selectedCase ? `${selectedCase.position} • ${selectedCase.department}` : ''"
+      size="lg"
+      @close="isCaseInspectorOpen = false"
+    >
+      <template #badge>
+        <BaseBadge v-if="selectedCase" color="gray" size="sm">{{ selectedCase.code }}</BaseBadge>
+      </template>
 
-        <div class="inspector-body">
-          <div class="inspector-section">
-            <span class="section-label">Exit Case Timeline</span>
-            <div class="timeline-row">
-              <div class="timeline-node">
-                <span class="node-label">Notice Given</span>
-                <span class="node-val">{{ formatDate(selectedCase.notice_date) }}</span>
-              </div>
-              <div class="timeline-node">
-                <span class="node-label">Last Working Date</span>
-                <span class="node-val">{{ formatDate(selectedCase.last_working_date) }}</span>
-              </div>
-              <div class="timeline-node">
-                <span class="node-label">Separation Mode</span>
-                <span class="node-val">{{ SEPARATION_TYPE_MAP[selectedCase.separation_type] }}</span>
-              </div>
-              <div class="timeline-node">
-                <span class="node-label">Lifecycle Status</span>
-                <BaseBadge :color="getSeparationStatusColor(selectedCase.separation_state)">
-                  {{ SEPARATION_STATUS_MAP[selectedCase.separation_state].label }}
-                </BaseBadge>
-              </div>
+      <div v-if="selectedCase" class="inspector-body">
+        <div class="inspector-section">
+          <span class="section-label">Exit Case Timeline</span>
+          <div class="timeline-row">
+            <div class="timeline-node">
+              <span class="node-label">Notice Given</span>
+              <span class="node-val">{{ formatDate(selectedCase.notice_date) }}</span>
             </div>
-          </div>
-
-          <div class="inspector-section">
-            <span class="section-label">Formal Exit Reason & Documentation</span>
-            <p class="narrative-text">{{ selectedCase.reason }}</p>
-          </div>
-
-          <div v-if="selectedCase.exit_interview_note" class="inspector-section">
-            <span class="section-label">Exit Interview Notes</span>
-            <p class="narrative-text">{{ selectedCase.exit_interview_note }}</p>
-          </div>
-
-          <div class="inspector-section">
-            <span class="section-label">Rehire Verdict & Approval</span>
-            <div class="meta-two-col">
-              <div>
-                <span class="meta-sub">Rehire Eligible:</span>
-                <span class="meta-val">{{ selectedCase.is_rehire_eligible ? 'Yes (Clear record)' : 'No (Restricted)' }}</span>
-              </div>
-              <div>
-                <span class="meta-sub">Approved By:</span>
-                <span class="meta-val">{{ selectedCase.approved_by_name || 'Pending Review' }}</span>
-              </div>
+            <div class="timeline-node">
+              <span class="node-label">Last Working Date</span>
+              <span class="node-val">{{ formatDate(selectedCase.last_working_date) }}</span>
+            </div>
+            <div class="timeline-node">
+              <span class="node-label">Separation Mode</span>
+              <span class="node-val">{{ SEPARATION_TYPE_MAP[selectedCase.separation_type] }}</span>
+            </div>
+            <div class="timeline-node">
+              <span class="node-label">Lifecycle Status</span>
+              <BaseBadge :color="getSeparationStatusColor(selectedCase.separation_state)">
+                {{ SEPARATION_STATUS_MAP[selectedCase.separation_state].label }}
+              </BaseBadge>
             </div>
           </div>
         </div>
 
-        <div class="inspector-footer">
-          <button 
-            type="button" 
-            class="btn-secondary-action" 
-            @click="isCaseInspectorOpen = false"
-          >
-            Close
-          </button>
-          <router-link
-            to="/hr/exit-clearance"
-            class="btn-primary-action"
-          >
-            View Departmental Clearance →
-          </router-link>
+        <div class="inspector-section">
+          <span class="section-label">Formal Exit Reason & Documentation</span>
+          <p class="narrative-text">{{ selectedCase.reason }}</p>
+        </div>
+
+        <div v-if="selectedCase.exit_interview_note" class="inspector-section">
+          <span class="section-label">Exit Interview Notes</span>
+          <p class="narrative-text">{{ selectedCase.exit_interview_note }}</p>
+        </div>
+
+        <div class="inspector-section">
+          <span class="section-label">Rehire Verdict & Approval</span>
+          <div class="meta-two-col">
+            <div>
+              <span class="meta-sub">Rehire Eligible:</span>
+              <span class="meta-val">{{ selectedCase.is_rehire_eligible ? 'Yes (Clear record)' : 'No (Restricted)' }}</span>
+            </div>
+            <div>
+              <span class="meta-sub">Approved By:</span>
+              <span class="meta-val">{{ selectedCase.approved_by_name || 'Pending Review' }}</span>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton
+          variant="secondary-gray"
+          size="sm"
+          @click="isCaseInspectorOpen = false"
+        >
+          Close
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          @click="router.push('/hr/exit-clearance')"
+        >
+          View Departmental Clearance →
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

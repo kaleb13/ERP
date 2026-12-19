@@ -4,10 +4,7 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  Users, Plus, Search, Filter,
-  MoreVertical, Edit2, Trash2, Eye,
-  Check, Calendar, CheckCircle2, X,
-  ShieldCheck, UserPlus
+  Users, Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, Check, ShieldCheck, UserPlus
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -1021,33 +1018,19 @@ const paginatedCommittees = computed(() => {
 
         <!-- Field 4: Constituted & Dissolution Dates (Schema columns: start_date, end_date) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="gc-date-field">
-            <label class="gc-field-label">Constituted Date <span class="required-star">*</span></label>
-            <div class="gc-date-input-wrap">
-              <Calendar :size="14" class="gc-cal-icon" />
-              <input
-                type="date"
-                v-model="quickForm.start_date"
-                class="gc-date-input"
-                required
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="quickForm.start_date"
+            label="Constituted Date"
+            type="date"
+            required
+          />
 
-          <div class="gc-date-field">
-            <label class="gc-field-label">Dissolution Date (Optional)</label>
-            <div class="gc-date-input-wrap">
-              <Calendar :size="14" class="gc-cal-icon" />
-              <input
-                type="date"
-                v-model="quickForm.end_date"
-                class="gc-date-input"
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-            <p class="gc-hint-text">Leave blank for standing / permanent panel.</p>
-          </div>
+          <FormInput
+            v-model="quickForm.end_date"
+            label="Dissolution Date (Optional)"
+            type="date"
+            hint="Leave blank for standing / permanent panel."
+          />
         </div>
       </div>
     </QuickCreateModal>

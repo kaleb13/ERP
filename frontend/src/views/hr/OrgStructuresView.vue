@@ -3,11 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Table, Network, Plus, Search,
-  Filter, ArrowDown, ArrowUp, MoreVertical, Edit2,
-  Trash2, Copy, Calendar, CheckCircle2,
-  FolderTree, ZoomIn, ZoomOut, RotateCcw,
-  PanelLeft, List
+  Table, Network, Plus, Search, Filter, ArrowDown, ArrowUp, MoreVertical, Edit2, Trash2, Copy, CheckCircle2, FolderTree, ZoomIn, ZoomOut, RotateCcw, PanelLeft, List
 } from 'lucide-vue-next';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
@@ -19,7 +15,6 @@ import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
@@ -1124,12 +1119,11 @@ const paginatedTableStructures = computed(() => {
         <!-- Search & Filter Row -->
         <div class="left-search-filter-row">
           <div class="input-search-wrapper">
-            <Search :size="14" class="icon-search" />
-            <input 
-              type="text" 
-              v-model="treeSearchQuery" 
-              placeholder="Search structure..." 
-              class="search-text-input"
+            <FormInput
+              v-model="treeSearchQuery"
+              type="text"
+              :icon="Search"
+              placeholder="Search structure..."
             />
           </div>
           <button type="button" class="btn-filter-toggle">
@@ -1230,14 +1224,14 @@ const paginatedTableStructures = computed(() => {
             </button>
 
             <!-- + Create Units Action Button -->
-            <button 
-              type="button" 
-              class="btn-secondary-create-units" 
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
               @click="handleOpenCreateUnitsGlobal"
             >
               <Plus :size="15" />
               <span>Create Units</span>
-            </button>
+            </AppButton>
           </div>
         </div>
 
@@ -1532,14 +1526,15 @@ const paginatedTableStructures = computed(() => {
               <p class="text-xs text-slate-500 mt-1 max-w-sm text-center">
                 This structure has no departments yet. Click below to add the root operational unit.
               </p>
-              <button 
-                type="button" 
-                class="btn-secondary-create-units mt-3" 
+              <AppButton
+                variant="secondary-gray"
+                size="sm"
+                class="mt-3"
                 @click="handleOpenCreateUnitsGlobal"
               >
                 <Plus :size="14" />
                 <span>Create Units</span>
-              </button>
+              </AppButton>
             </div>
           </div>
         </div>
@@ -1574,31 +1569,17 @@ const paginatedTableStructures = computed(() => {
             { label: 'Haleta Addis Ababa HQ', value: '4' }
           ]"
         />
-        <div class="gc-date-field">
-          <label class="gc-field-label">Effective From <span class="required-star">*</span></label>
-          <div class="gc-date-input-wrap">
-            <Calendar :size="14" class="gc-cal-icon" />
-            <input
-              type="date"
-              v-model="structureForm.effective_from"
-              class="gc-date-input"
-              required
-            />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
-        <div class="gc-date-field">
-          <label class="gc-field-label">Effective Until</label>
-          <div class="gc-date-input-wrap">
-            <Calendar :size="14" class="gc-cal-icon" />
-            <input
-              type="date"
-              v-model="structureForm.effective_to"
-              class="gc-date-input"
-            />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="structureForm.effective_from"
+          label="Effective From"
+          type="date"
+          required
+        />
+        <FormInput
+          v-model="structureForm.effective_to"
+          label="Effective Until"
+          type="date"
+        />
       </div>
     </QuickCreateModal>
 
@@ -1701,19 +1682,12 @@ const paginatedTableStructures = computed(() => {
             { label: 'Haleta Addis Ababa HQ', value: '4' }
           ]"
         />
-        <div class="gc-date-field">
-          <label class="gc-field-label">Effective From <span class="required-star">*</span></label>
-          <div class="gc-date-input-wrap">
-            <Calendar :size="14" class="gc-cal-icon" />
-            <input
-              type="date"
-              v-model="copyForm.effective_from"
-              class="gc-date-input"
-              required
-            />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="copyForm.effective_from"
+          label="Effective From"
+          type="date"
+          required
+        />
         <FormInput
           label="Lifecycle State"
           model-value="Draft (Restructuring Plan)"

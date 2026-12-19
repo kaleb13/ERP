@@ -2,8 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  CalendarRange, Clock, Save, X,
-  CheckCircle2, MoreVertical, User, Building2
+  CalendarRange, Clock, Save, X, MoreVertical, User, Building2
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

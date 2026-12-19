@@ -7,6 +7,7 @@ import {
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -767,15 +768,13 @@ const paginatedExceptions = computed(() => {
     </div>
 
     <!-- ═══ MODAL: Submit Attendance Justification (Rule 4 & 5) ═══ -->
-    <div v-if="showJustificationModal && activeExceptionForJustification" class="modal-backdrop" @click="closeJustifyModal">
-      <div class="modal-dialog" @click.stop>
-        <!-- Modal Header (Rule 4: Title ONLY, no subtitle, NO bottom divider line) -->
-        <div class="modal-header-clean">
-          <h3 class="modal-title-text">Submit Attendance Justification</h3>
-          <button type="button" class="btn-modal-close" @click="closeJustifyModal">&times;</button>
-        </div>
-
-        <div class="modal-body">
+    <BaseModal
+      :show="!!(showJustificationModal && activeExceptionForJustification)"
+      title="Submit Attendance Justification"
+      size="md"
+      @close="closeJustifyModal"
+    >
+      <div v-if="activeExceptionForJustification" class="modal-body">
           <!-- Anomaly Summary Card -->
           <div class="anomaly-summary-box">
             <div class="summary-item">
@@ -823,28 +822,25 @@ const paginatedExceptions = computed(() => {
           </div>
         </div>
 
-        <!-- Modal Footer Actions (Rule 6: Well-rounded rectangle 8px radius) -->
-        <div class="modal-footer-clean">
-          <AppButton variant="outline" size="sm" @click="closeJustifyModal">
-            Dismiss
-          </AppButton>
-          <AppButton variant="primary" size="sm" @click="handleSubmitJustification">
-            <template #icon-left><Send :size="14" /></template>
-            Submit to Supervisor
-          </AppButton>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="closeJustifyModal">
+          Dismiss
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="handleSubmitJustification">
+          <template #icon-left><Send :size="14" /></template>
+          Submit to Supervisor
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- ═══ MODAL: Audit & Review Detail View ═══ -->
-    <div v-if="showDetailModal && inspectingException" class="modal-backdrop" @click="closeDetailModal">
-      <div class="modal-dialog" @click.stop>
-        <div class="modal-header-clean">
-          <h3 class="modal-title-text">Exception Audit & Decision</h3>
-          <button type="button" class="btn-modal-close" @click="closeDetailModal">&times;</button>
-        </div>
-
-        <div class="modal-body">
+    <BaseModal
+      :show="!!(showDetailModal && inspectingException)"
+      title="Exception Audit & Decision"
+      size="md"
+      @close="closeDetailModal"
+    >
+      <div v-if="inspectingException" class="modal-body">
           <div class="audit-status-strip">
             <BaseBadge :color="getExceptionStateColor(inspectingException.exception_state)">
               {{ inspectingException.exception_state.toUpperCase() }}
@@ -877,13 +873,12 @@ const paginatedExceptions = computed(() => {
           </div>
         </div>
 
-        <div class="modal-footer-clean">
-          <AppButton variant="outline" size="sm" @click="closeDetailModal">
-            Close
-          </AppButton>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="closeDetailModal">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

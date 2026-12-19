@@ -2,20 +2,21 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  FileText, Plus, CheckCircle2, Filter,
-  MoreVertical, Printer, Download, X,
-  ChevronDown, ChevronRight, ArrowUpRight
+  FileText, Plus, Filter, MoreVertical, Printer, Download, X, ChevronDown, ChevronRight, ArrowUpRight
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormInput from '../../components/FormInput.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import AppButton from '../../components/AppButton.vue';
+import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import DynamicInfoFieldsCard, { type DynamicInfoField } from '../../components/hr/DynamicInfoFieldsCard.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
@@ -577,13 +578,26 @@ const handleIssueLetter = (letter: EmployeeLetterRecord) => {
   showToast(`Letter ${letter.code} officially issued with signed corporate seal.`);
 };
 
+const isRevokeModalOpen = ref(false);
+const revokeTargetLetter = ref<EmployeeLetterRecord | null>(null);
+const revokeReasonInput = ref('');
+
 const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
-  const reason = prompt('Please enter the revocation reason:');
-  if (reason) {
-    updateLetterStatus(letter.id, 'revoked');
-    letter.revoke_reason = reason;
-    showToast(`Letter ${letter.code} has been revoked.`);
-  }
+  revokeTargetLetter.value = letter;
+  revokeReasonInput.value = '';
+  isRevokeModalOpen.value = true;
+};
+
+const confirmRevokeLetter = () => {
+  const letter = revokeTargetLetter.value;
+  const reason = revokeReasonInput.value.trim();
+  if (!letter || !reason) return;
+  updateLetterStatus(letter.id, 'revoked');
+  letter.revoke_reason = reason;
+  isRevokeModalOpen.value = false;
+  revokeTargetLetter.value = null;
+  revokeReasonInput.value = '';
+  showToast(`Letter ${letter.code} has been revoked.`);
 };
 </script>
 
@@ -874,17 +888,11 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
                       />
                     </div>
                     <div class="form-grid-1 mt-3">
-                      <div class="form-field-wrapper">
-                        <label class="figma-field-label">Promotion Effective Date</label>
-                        <div class="date-input-with-badge">
-                          <input
-                            v-model="newLetterForm.effective_date"
-                            type="text"
-                            class="figma-date-input"
-                          />
-                          <span class="gc-badge">GC</span>
-                        </div>
-                      </div>
+                      <FormInput
+                        v-model="newLetterForm.effective_date"
+                        label="Promotion Effective Date"
+                        type="date"
+                      />
                     </div>
                   </div>
 
@@ -1269,25 +1277,24 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
     </div>
 
     <!-- Document Inspection Modal -->
-    <div v-if="isDocumentModalOpen && selectedLetter" class="modal-backdrop" @click="isDocumentModalOpen = false">
-      <div class="document-modal-content" @click.stop>
-        <div class="doc-modal-header">
-          <div class="doc-header-info">
-            <span class="doc-code-pill">{{ selectedLetter.code }}</span>
-            <h2 class="doc-title">{{ selectedLetter.template_name }}</h2>
-          </div>
-          <div class="doc-header-actions">
-            <AppButton variant="outline" size="sm" @click="window.print()">
-              <template #icon-left><Printer :size="14" /></template>
-              <span>Print</span>
-            </AppButton>
-            <button class="btn-close-header" @click="isDocumentModalOpen = false">
-              <X :size="18" />
-            </button>
-          </div>
-        </div>
+    <BaseModal
+      :show="!!(isDocumentModalOpen && selectedLetter)"
+      :title="selectedLetter?.template_name || ''"
+      size="xl"
+      flush
+      @close="isDocumentModalOpen = false"
+    >
+      <template #badge>
+        <BaseBadge v-if="selectedLetter" color="blue" size="sm">{{ selectedLetter.code }}</BaseBadge>
+      </template>
+      <template #header-actions>
+        <AppButton variant="outline" size="sm" @click="window.print()">
+          <template #icon-left><Printer :size="14" /></template>
+          <span>Print</span>
+        </AppButton>
+      </template>
 
-        <div class="document-paper-container">
+      <div v-if="selectedLetter" class="document-paper-container">
           <div class="figma-document-sheet modal-sheet">
             <div class="doc-header-row">
               <div class="doc-brand-block">
@@ -1338,30 +1345,28 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
           </div>
         </div>
 
-        <div class="drawer-footer">
-          <button class="btn-footer-close" @click="isDocumentModalOpen = false">
-            <X :size="14" />
-            <span>Close</span>
-          </button>
-          <div class="footer-right-buttons">
-            <button
-              v-if="selectedLetter.letter_state === 'pending_approval'"
-              class="btn-footer-save"
-              @click="handleApproveLetter(selectedLetter)"
-            >
-              Approve Letter
-            </button>
-            <button
-              v-if="selectedLetter.letter_state === 'approved'"
-              class="btn-footer-save"
-              @click="handleIssueLetter(selectedLetter)"
-            >
-              Issue & Seal Letter
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="isDocumentModalOpen = false">
+          Close
+        </AppButton>
+        <AppButton
+          v-if="selectedLetter && selectedLetter.letter_state === 'pending_approval'"
+          variant="primary"
+          size="sm"
+          @click="handleApproveLetter(selectedLetter)"
+        >
+          Approve Letter
+        </AppButton>
+        <AppButton
+          v-if="selectedLetter && selectedLetter.letter_state === 'approved'"
+          variant="primary"
+          size="sm"
+          @click="handleIssueLetter(selectedLetter)"
+        >
+          Issue &amp; Seal Letter
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <TableFloatingBar
       :show="selectedLetterIds.length > 0"
@@ -1376,6 +1381,25 @@ const handleRevokeLetter = (letter: EmployeeLetterRecord) => {
       @export="handleBulkExportLetters"
       @clear="selectedLetterIds = []"
     />
+
+    <!-- Revoke Letter Reason Modal -->
+    <QuickCreateModal
+      :show="isRevokeModalOpen"
+      title="Revoke Letter"
+      submit-label="Confirm Revocation"
+      :show-expand-button="false"
+      width="sm"
+      @close="isRevokeModalOpen = false"
+      @submit="confirmRevokeLetter"
+    >
+      <FormTextarea
+        v-model="revokeReasonInput"
+        label="Revocation Reason"
+        placeholder="Please enter the reason for revoking this letter..."
+        :rows="3"
+        required
+      />
+    </QuickCreateModal>
   </div>
 </template>
 

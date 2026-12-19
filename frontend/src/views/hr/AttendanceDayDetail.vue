@@ -2,14 +2,14 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import {
-  Lock, Unlock, MoreVertical, CheckCircle2,
-  XCircle, ArrowDownLeft, ArrowUpRight, AlertTriangle, X, Eye
+  Lock, Unlock, MoreVertical, CheckCircle2, XCircle, ArrowDownLeft, ArrowUpRight, AlertTriangle, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseAlert from '../../components/BaseAlert.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
@@ -530,70 +530,66 @@ onMounted(() => {
     </QuickCreateModal>
 
     <!-- Review / Regularize Exception Modal -->
-    <div v-if="reviewingException" class="modal-backdrop" @click="reviewingException = null">
-      <div class="details-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Attendance Exception Review</span>
-          <button type="button" class="btn-close-modal" aria-label="Close" @click="reviewingException = null">
-            <X :size="16" />
-          </button>
+    <BaseModal
+      :show="!!reviewingException"
+      title="Attendance Exception Review"
+      size="md"
+      @close="reviewingException = null"
+    >
+      <div v-if="reviewingException" class="modal-content-grid">
+        <div class="info-group">
+          <span class="info-label">Employee</span>
+          <span class="info-val-bold">{{ reviewingException.employee_name }}</span>
+          <span class="info-sub">{{ reviewingException.employee_code }} · {{ reviewingException.entity_name }}</span>
         </div>
-
-        <div class="modal-content-grid">
-          <div class="info-group">
-            <span class="info-label">Employee</span>
-            <span class="info-val-bold">{{ reviewingException.employee_name }}</span>
-            <span class="info-sub">{{ reviewingException.employee_code }} · {{ reviewingException.entity_name }}</span>
-          </div>
-          <div class="info-group">
-            <span class="info-label">Exception Type</span>
-            <div class="mt-1">
-              <BaseBadge type="pill-color" :color="getExceptionTypeColor(reviewingException.exception_type)" size="sm">
-                {{ formatExceptionType(reviewingException.exception_type) }}
-              </BaseBadge>
-            </div>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Scheduled Window</span>
-            <span class="info-val">{{ reviewingException.scheduled_time }}</span>
-          </div>
-          <div class="info-group">
-            <span class="info-label">Actual Punch</span>
-            <span class="info-val">{{ reviewingException.actual_time }}</span>
-          </div>
-
-          <div class="info-group full-width">
-            <span class="info-label">Justification Note</span>
-            <p class="info-justification">{{ reviewingException.employee_note || 'No explanation provided.' }}</p>
-          </div>
-
-          <div v-if="reviewingException.exception_state === 'open'" class="review-box full-width">
-            <div class="modal-grid-2">
-              <FormInput v-model="reviewForm.requested_in" label="Approved Clock-In Time" type="time" />
-              <FormInput v-model="reviewForm.requested_out" label="Approved Clock-Out Time" type="time" />
-            </div>
-            <div class="mt-3">
-              <FormTextarea v-model="reviewForm.reviewer_note" label="Supervisor Resolution Note" :rows="2" />
-            </div>
+        <div class="info-group">
+          <span class="info-label">Exception Type</span>
+          <div class="mt-1">
+            <BaseBadge type="pill-color" :color="getExceptionTypeColor(reviewingException.exception_type)" size="sm">
+              {{ formatExceptionType(reviewingException.exception_type) }}
+            </BaseBadge>
           </div>
         </div>
 
-        <div v-if="reviewingException.exception_state === 'open'" class="modal-footer-row">
-          <AppButton variant="destructive" size="sm" @click="submitReview('rejected')">
-            <template #icon-left><XCircle :size="14" /></template>
-            Reject
-          </AppButton>
-          <AppButton variant="outline" size="sm" @click="submitReview('justified')">
-            Mark Justified
-          </AppButton>
-          <AppButton variant="primary" size="sm" @click="submitReview('regularized')">
-            <template #icon-left><CheckCircle2 :size="14" /></template>
-            Regularize &amp; Apply
-          </AppButton>
+        <div class="info-group">
+          <span class="info-label">Scheduled Window</span>
+          <span class="info-val">{{ reviewingException.scheduled_time }}</span>
+        </div>
+        <div class="info-group">
+          <span class="info-label">Actual Punch</span>
+          <span class="info-val">{{ reviewingException.actual_time }}</span>
+        </div>
+
+        <div class="info-group full-width">
+          <span class="info-label">Justification Note</span>
+          <p class="info-justification">{{ reviewingException.employee_note || 'No explanation provided.' }}</p>
+        </div>
+
+        <div v-if="reviewingException.exception_state === 'open'" class="review-box full-width">
+          <div class="modal-grid-2">
+            <FormInput v-model="reviewForm.requested_in" label="Approved Clock-In Time" type="time" />
+            <FormInput v-model="reviewForm.requested_out" label="Approved Clock-Out Time" type="time" />
+          </div>
+          <div class="mt-3">
+            <FormTextarea v-model="reviewForm.reviewer_note" label="Supervisor Resolution Note" :rows="2" />
+          </div>
         </div>
       </div>
-    </div>
+
+      <template v-if="reviewingException && reviewingException.exception_state === 'open'" #footer>
+        <AppButton variant="destructive" size="sm" @click="submitReview('rejected')">
+          <template #icon-left><XCircle :size="14" /></template>
+          Reject
+        </AppButton>
+        <AppButton variant="outline" size="sm" @click="submitReview('justified')">
+          Mark Justified
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="submitReview('regularized')">
+          <template #icon-left><CheckCircle2 :size="14" /></template>
+          Regularize &amp; Apply
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

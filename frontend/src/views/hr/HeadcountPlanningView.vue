@@ -4,15 +4,15 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Edit2, Trash2, X,
-  CheckCircle2, ShieldCheck, ArrowDown, ArrowUp, User,
-  MoreVertical, Eye
+  Plus, Edit2, Trash2, ShieldCheck, ArrowDown, ArrowUp, User, MoreVertical, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
@@ -582,54 +582,49 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
     />
 
     <!-- Quick Sanction / Approval Dialog -->
-    <div v-if="isApproveModalOpen" class="modal-backdrop" @click="isApproveModalOpen = false">
-      <div class="modal-card" @click.stop>
-        <div class="modal-header">
-          <h3 class="modal-title">Sanction Headcount Budget Plan</h3>
-          <button type="button" class="btn-modal-close" @click="isApproveModalOpen = false">
-            <X :size="16" />
-          </button>
-        </div>
+    <BaseModal
+      :show="isApproveModalOpen"
+      title="Sanction Headcount Budget Plan"
+      size="sm"
+      @close="isApproveModalOpen = false"
+    >
+      <div v-if="planToApprove">
+        <p class="modal-guidance-text">
+          You are authorizing the official workforce headcount allocation and salary expenditure ceiling for
+          <strong>{{ planToApprove.unit_name }}</strong> for Fiscal Year <strong>{{ planToApprove.fiscal_year }}</strong>.
+        </p>
 
-        <div class="modal-body" v-if="planToApprove">
-          <p class="modal-guidance-text">
-            You are authorizing the official workforce headcount allocation and salary expenditure ceiling for 
-            <strong>{{ planToApprove.unit_name }}</strong> for Fiscal Year <strong>{{ planToApprove.fiscal_year }}</strong>.
-          </p>
-
-          <div class="modal-summary-panel">
-            <div class="summary-line">
-              <span class="line-label">Target Seat Capacity:</span>
-              <span class="line-val font-semibold">{{ planToApprove.approved_headcount }} Seats</span>
-            </div>
-            <div class="summary-line">
-              <span class="line-label">Annual Salary Pool:</span>
-              <span class="line-val tabular-nums font-semibold">{{ Number(planToApprove.annual_budget_amount).toLocaleString() }} {{ planToApprove.currency_id }}</span>
-            </div>
-            <div class="summary-line">
-              <span class="line-label">Owning Branch:</span>
-              <span class="line-val">{{ planToApprove.entity_name }}</span>
-            </div>
+        <div class="modal-summary-panel">
+          <div class="summary-line">
+            <span class="line-label">Target Seat Capacity:</span>
+            <span class="line-val font-semibold">{{ planToApprove.approved_headcount }} Seats</span>
           </div>
-
-          <div class="form-field-wrap mt-3">
-            <label class="field-label">Sanctioning Executive Authority</label>
-            <input 
-              type="text" 
-              v-model="approverNameInput" 
-              class="form-input-simple"
-            />
+          <div class="summary-line">
+            <span class="line-label">Annual Salary Pool:</span>
+            <span class="line-val tabular-nums font-semibold">{{ Number(planToApprove.annual_budget_amount).toLocaleString() }} {{ planToApprove.currency_id }}</span>
+          </div>
+          <div class="summary-line">
+            <span class="line-label">Owning Branch:</span>
+            <span class="line-val">{{ planToApprove.entity_name }}</span>
           </div>
         </div>
 
-        <div class="modal-footer">
-          <AppButton variant="outline" size="sm" @click="isApproveModalOpen = false">Cancel</AppButton>
-          <AppButton variant="primary" size="sm" @click="confirmApproval">
-            Confirm &amp; Sanction Budget
-          </AppButton>
+        <div class="form-field-wrap mt-3">
+          <FormInput
+            v-model="approverNameInput"
+            label="Sanctioning Executive Authority"
+            type="text"
+          />
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="isApproveModalOpen = false">Cancel</AppButton>
+        <AppButton variant="primary" size="sm" @click="confirmApproval">
+          Confirm &amp; Sanction Budget
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

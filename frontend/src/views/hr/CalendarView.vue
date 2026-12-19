@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import {
-  Calendar as CalendarIcon, Clock, ChevronLeft, ChevronRight, ChevronDown,
-  Monitor, FileText, ShieldCheck, Briefcase
+  Calendar as CalendarIcon, Clock, ChevronLeft, ChevronRight, Monitor, FileText, ShieldCheck, Briefcase
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';

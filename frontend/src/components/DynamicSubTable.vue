@@ -13,9 +13,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
-  Plus, Maximize2, ArrowUp, ArrowDown,
-  Copy, FileDown, FileUp, X,
-  Search, Info, ChevronUp, ChevronDown, AlertCircle, TableProperties
+  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, ChevronUp, ChevronDown, AlertCircle, TableProperties
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
 import BaseBadge from './BaseBadge.vue';

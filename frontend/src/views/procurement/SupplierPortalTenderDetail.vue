@@ -2,18 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
-  CheckCircle2,
-  MessageSquare,
-  Megaphone,
-  Upload,
-  Lock,
-  Award,
-  Paperclip,
-  Ban,
-  Send,
-  FileCheck2,
-  ShieldCheck,
-  ArrowRight
+  MessageSquare, Megaphone, Upload, Lock, Award, Paperclip, Ban, Send, ShieldCheck, ArrowRight
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

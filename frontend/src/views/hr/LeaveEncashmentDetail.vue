@@ -2,9 +2,7 @@
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Check, Clock, X, ShieldCheck, Printer, FileText,
-  AlertCircle, Calendar, Wallet, DollarSign,
-  PanelLeft
+  Check, Clock, X, ShieldCheck, Printer, FileText, Wallet, PanelLeft
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -12,6 +10,7 @@ import BaseBadge from '../../components/BaseBadge.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import PrintPreviewDrawer from '../../components/PrintPreviewDrawer.vue';
 import { useToast } from '../../composables/useToast';
@@ -493,13 +492,12 @@ onUnmounted(() => {
               </div>
 
               <div class="form-group">
-                <label class="form-label">Remark</label>
-                <textarea
+                <FormTextarea
                   ref="remarkTextareaRef"
                   v-model="decisionRemarks"
-                  class="remark-textarea"
+                  label="Remark"
                   :placeholder="resolution === 'reject' ? 'State operational workload or policy ceiling justification for rejection...' : 'Enter your decision reason or sign-off notes...'"
-                  rows="3"
+                  :rows="3"
                 />
               </div>
 

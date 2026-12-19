@@ -2,8 +2,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Building2, Briefcase, FileText,
-  DollarSign, MoreVertical, CheckCircle2
+  Building2, Briefcase, FileText, DollarSign, MoreVertical
 } from 'lucide-vue-next';
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';

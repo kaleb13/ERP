@@ -2,13 +2,9 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Search, ShieldCheck, CheckCircle2, Eye,
-  Check, X, ArrowUpRight, Briefcase,
-  Filter, Clock, GitPullRequest,
-  ShieldAlert, MoreVertical
+  Search, ShieldCheck, CheckCircle2, Eye, Check, X, ArrowUpRight, Briefcase, Filter, Clock, GitPullRequest, MoreVertical
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';

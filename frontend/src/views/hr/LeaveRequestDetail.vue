@@ -2,15 +2,14 @@
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import {
-  Check, Clock, Lock, CheckCircle2,
-  PanelLeft,
-  ShieldCheck, Printer, FileText, X, AlertCircle
+  Check, Clock, PanelLeft, ShieldCheck, Printer, FileText, X
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
 import FormToggle from '../../components/FormToggle.vue';
 import PrintPreviewDrawer from '../../components/PrintPreviewDrawer.vue';
 import { useToast } from '../../composables/useToast';
@@ -598,13 +597,12 @@ const handleDownloadPass = () => {
               </div>
 
               <div class="form-group">
-                <label class="form-label">Remark</label>
-                <textarea
+                <FormTextarea
                   ref="remarkTextareaRef"
                   v-model="decisionRemark"
-                  class="remark-textarea"
+                  label="Remark"
                   placeholder="Enter your decision reason..."
-                  rows="3"
+                  :rows="3"
                 />
               </div>
 

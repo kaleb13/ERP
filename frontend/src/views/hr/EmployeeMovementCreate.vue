@@ -2,8 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  MoreVertical, X, Calendar, User,
-  Info, ChevronDown, ChevronUp, Save
+  MoreVertical, X, User, Info, ChevronDown, ChevronUp, Save
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

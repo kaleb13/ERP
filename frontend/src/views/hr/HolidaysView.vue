@@ -3,9 +3,7 @@ import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Filter, MoreVertical, Edit2,
-  Trash2, Calendar, CheckCircle2, LayoutGrid,
-  List
+  Plus, Filter, MoreVertical, Edit2, Trash2, Calendar, LayoutGrid, List
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

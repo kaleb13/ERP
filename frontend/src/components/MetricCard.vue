@@ -312,7 +312,7 @@ const parsedSubtextMetric = computed<{
   sentiment: 'positive' | 'negative' | 'warning' | 'neutral';
   direction: 'up' | 'down' | 'none';
 } | null>(() => {
-  if (props.showChange !== undefined || props.trend || props.change) return null;
+  if (props.showChange !== undefined || props.showSupportingText === true || props.trend || props.change) return null;
   const raw = (props.supportingText ?? props.subtext ?? '').trim();
   if (!raw) return null;
 

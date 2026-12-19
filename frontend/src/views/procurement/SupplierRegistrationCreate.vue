@@ -7,7 +7,7 @@
      - Tab 1: Registration Details (SupplierRegistration — 3 collapsible cards)
      - Tab 2: Requested Categories (SupplierRegistrationCategory via <DynamicSubTable />)
      - Tab 3: Compliance Documents (SupplierQualificationDocument via <DynamicSubTable />)
-     - Tab 4: Portal Contacts (SupplierUser via <DynamicSubTable />)
+     - Tab 4: Portal Users (SupplierUser linked to Common Module User / UserDetail)
   2. DIRECT CREATE (Tier 3): > 5 required fields + 1:N child lines -> no QuickCreateModal.
   3. WORKFLOW CTA: status lookup includes `draft` -> primary action is "Submit";
      "Save as Draft" lives in the 3-dot menu left of "Clear Form".
@@ -34,6 +34,21 @@ import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import FormTextarea from '../../components/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import UserEmailLookup from '../../components/UserEmailLookup.vue';
+import {
+  composeFullName,
+  coreUserGenderOptions,
+  createCoreUser,
+  findCoreUserByEmail,
+  findCoreUserById,
+  findCoreUserByPhone,
+  formatCoreUserCode,
+  normalizeEmail,
+  normalizePhone,
+  splitFullName,
+  type CoreUserGender,
+  type CoreUserRecord
+} from '../../utils/coreUsersData';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { suppliersStore } from './supplierData';
@@ -122,7 +137,7 @@ const activeTab = ref<TabId>('details');
 const tabs = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'details', label: isSupplierUpdateMode.value ? 'Supplier Details' : 'Registration Details', icon: Building2 },
   { id: 'documents', label: 'Qualification', icon: FileCheck, count: documentRows.value.length },
-  { id: 'portal_users', label: 'Portal Contacts', icon: Users, count: portalUserRows.value.length }
+  { id: 'portal_users', label: 'Portal Users', icon: Users, count: portalUserRows.value.length }
 ]);
 
 // ─── Tab 1: Form State (SupplierRegistration) ────────────────────────────────
@@ -283,57 +298,210 @@ const documentColumns: DynamicTableColumn[] = [
   }
 ];
 
-// ─── Tab 4: Portal Contacts (SupplierUser) ───────────────────────────────────
+// ─── Tab 4: Portal Users (SupplierUser -> Common Module User / UserDetail) ───
 interface PortalUserRow {
   id?: number;
-  full_name: string;
+  portal_user_id: number | null;
   email: string;
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  full_name: string;
+  phone: string;
+  gender: CoreUserGender;
+  birth_date: string;
+  national_id: string;
   designation: string;
   is_primary_contact: boolean;
 }
 
-const createPortalUserRow = (): PortalUserRow => ({
-  full_name: '',
+const createPortalUserRow = (isFirst = false): PortalUserRow => ({
+  portal_user_id: null,
   email: '',
+  first_name: '',
+  middle_name: '',
+  last_name: '',
+  full_name: '',
+  phone: '',
+  gender: '',
+  birth_date: '',
+  national_id: '',
   designation: '',
-  is_primary_contact: portalUserRows.value.length === 0
+  is_primary_contact: isFirst
 });
 
-const portalUserRows = ref<PortalUserRow[]>([
-  {
-    full_name: '',
-    email: '',
-    designation: '',
-    is_primary_contact: true
-  }
-]);
+const portalUserRows = ref<PortalUserRow[]>([createPortalUserRow(true)]);
+const portalUserValidationActive = ref(false);
 
 const portalUserColumns: DynamicTableColumn[] = [
   {
-    key: 'full_name',
-    label: 'Contact Name',
-    type: 'text',
-    minWidth: '200px'
-  },
-  {
     key: 'email',
     label: 'Portal Email',
-    type: 'text',
-    minWidth: '220px'
+    type: 'custom',
+    minWidth: '250px',
+    tooltipTitle: 'Portal Email',
+    tooltipDesc: 'Search an existing User by email to autofill their profile, or enter a new email to create a User account.'
+  },
+  {
+    key: 'full_name',
+    label: 'Full Name',
+    type: 'custom',
+    minWidth: '190px'
+  },
+  {
+    key: 'phone',
+    label: 'Phone',
+    type: 'custom',
+    minWidth: '160px'
   },
   {
     key: 'designation',
     label: 'Designation',
     type: 'text',
-    minWidth: '180px'
+    minWidth: '175px',
+    tooltipTitle: 'Designation',
+    tooltipDesc: 'Job title at the supplier organization (e.g., Sales Manager, Export Manager, Owner).'
   },
   {
     key: 'is_primary_contact',
-    label: 'Primary Contact',
+    label: 'Primary',
     type: 'checkbox',
-    minWidth: '140px'
+    minWidth: '110px'
   }
 ];
+
+const isPortalRowEmpty = (row: PortalUserRow): boolean =>
+  ![
+    row.email,
+    row.full_name,
+    row.first_name,
+    row.last_name,
+    row.phone,
+    row.designation
+  ].some((val) => (val || '').trim().length > 0);
+
+const getExcludedPortalUserIds = (currentIndex: number): number[] =>
+  portalUserRows.value
+    .filter((r, i) => i !== currentIndex && r.portal_user_id !== null)
+    .map((r) => r.portal_user_id as number);
+
+const onPortalUserSelected = (row: PortalUserRow, user: CoreUserRecord) => {
+  row.portal_user_id = user.id;
+  row.email = user.email;
+  row.first_name = user.first_name;
+  row.middle_name = user.middle_name;
+  row.last_name = user.last_name;
+  row.full_name = user.full_name;
+  row.phone = user.phone;
+  row.gender = user.gender;
+  row.birth_date = user.birth_date;
+  row.national_id = user.national_id;
+};
+
+const onPortalUserCleared = (row: PortalUserRow) => {
+  row.portal_user_id = null;
+  row.first_name = '';
+  row.middle_name = '';
+  row.last_name = '';
+  row.full_name = '';
+  row.phone = '';
+  row.gender = '';
+  row.birth_date = '';
+  row.national_id = '';
+};
+
+const onPortalUserCreateNew = (row: PortalUserRow, email: string) => {
+  row.portal_user_id = null;
+  row.email = email.trim();
+};
+
+const onPortalFullNameInput = (row: PortalUserRow, value: string) => {
+  row.full_name = value;
+  const parts = splitFullName(value);
+  row.first_name = parts.first_name;
+  row.middle_name = parts.middle_name;
+  row.last_name = parts.last_name;
+};
+
+const syncPortalFullNameFromParts = (row: PortalUserRow) => {
+  row.full_name = composeFullName(row.first_name, row.middle_name, row.last_name);
+};
+
+const getPortalEmailHint = (row: PortalUserRow): string => {
+  if (row.portal_user_id) {
+    return `Linked to existing user ${formatCoreUserCode(row.portal_user_id)} — profile fields autofilled.`;
+  }
+  if (row.email.trim() && EMAIL_PATTERN.test(row.email.trim())) {
+    const existing = findCoreUserByEmail(row.email);
+    if (!existing) {
+      return 'No existing user found — fill required fields below to create a new User account.';
+    }
+  }
+  return 'Type an email to match an existing User, or enter a new email to create one.';
+};
+
+const getPortalEmailError = (row: PortalUserRow, index: number): string => {
+  const email = (row.email || '').trim();
+  const empty = isPortalRowEmpty(row);
+  if (empty) return '';
+  if (!email) {
+    return portalUserValidationActive.value ? 'Email is required.' : '';
+  }
+  if (!EMAIL_PATTERN.test(email)) {
+    return portalUserValidationActive.value ? 'Enter a valid email.' : '';
+  }
+  const norm = normalizeEmail(email);
+  const dupIdx = portalUserRows.value.findIndex(
+    (other, i) => i !== index && normalizeEmail(other.email) === norm
+  );
+  if (dupIdx >= 0) {
+    return 'Duplicate email in this registration.';
+  }
+  if (!row.portal_user_id) {
+    const existing = findCoreUserByEmail(email);
+    if (existing) {
+      return `Matches ${formatCoreUserCode(existing.id)} — select from dropdown.`;
+    }
+  }
+  return '';
+};
+
+const getPortalNameError = (row: PortalUserRow): string => {
+  if (row.portal_user_id || isPortalRowEmpty(row) || !portalUserValidationActive.value) return '';
+  if (!row.first_name.trim()) return 'First name is required.';
+  if (!row.last_name.trim()) return 'Last and first name required.';
+  return '';
+};
+
+const getPortalFirstNameError = (row: PortalUserRow): string => {
+  if (row.portal_user_id || isPortalRowEmpty(row) || !portalUserValidationActive.value) return '';
+  return !row.first_name.trim() ? 'First name is required.' : '';
+};
+
+const getPortalLastNameError = (row: PortalUserRow): string => {
+  if (row.portal_user_id || isPortalRowEmpty(row) || !portalUserValidationActive.value) return '';
+  return !row.last_name.trim() ? 'Last name is required.' : '';
+};
+
+const getPortalPhoneError = (row: PortalUserRow, index: number): string => {
+  if (row.portal_user_id || isPortalRowEmpty(row)) return '';
+  const phone = (row.phone || '').trim();
+  if (!phone) {
+    return portalUserValidationActive.value ? 'Phone is required.' : '';
+  }
+  const norm = normalizePhone(phone);
+  const dupIdx = portalUserRows.value.findIndex(
+    (other, i) => i !== index && normalizePhone(other.phone) === norm
+  );
+  if (dupIdx >= 0) {
+    return 'Duplicate phone in this registration.';
+  }
+  const existing = findCoreUserByPhone(phone);
+  if (existing) {
+    return `Phone belongs to ${formatCoreUserCode(existing.id)}.`;
+  }
+  return '';
+};
 
 // ─── Breadcrumbs ─────────────────────────────────────────────────────────────
 const editingNumber = computed(
@@ -460,13 +628,25 @@ const hydrateFromSupplier = () => {
   }
 
   if (s.portal_users.length > 0) {
-    portalUserRows.value = s.portal_users.map((u) => ({
-      id: u.id,
-      full_name: u.full_name,
-      email: u.email,
-      designation: u.designation,
-      is_primary_contact: u.is_primary_contact
-    }));
+    portalUserRows.value = s.portal_users.map((u) => {
+      const matched = findCoreUserByEmail(u.email);
+      const split = splitFullName(u.full_name);
+      return {
+        id: u.id,
+        portal_user_id: matched?.id ?? null,
+        email: u.email,
+        first_name: matched?.first_name ?? split.first_name,
+        middle_name: matched?.middle_name ?? split.middle_name,
+        last_name: matched?.last_name ?? split.last_name,
+        full_name: matched?.full_name ?? u.full_name,
+        phone: matched?.phone ?? u.phone ?? '',
+        gender: matched?.gender ?? '',
+        birth_date: matched?.birth_date ?? '',
+        national_id: matched?.national_id ?? '',
+        designation: u.designation,
+        is_primary_contact: u.is_primary_contact
+      };
+    });
   }
 
   nextTick(() => {
@@ -533,13 +713,25 @@ onMounted(() => {
 
   const existingPortalUsers = getRegistrationPortalUsers(existing.id);
   if (existingPortalUsers.length > 0) {
-    portalUserRows.value = existingPortalUsers.map((u) => ({
-      id: u.id,
-      full_name: u.full_name,
-      email: u.email,
-      designation: u.designation,
-      is_primary_contact: u.is_primary_contact
-    }));
+    portalUserRows.value = existingPortalUsers.map((u) => {
+      const matched = findCoreUserById(u.portal_user_id) ?? findCoreUserByEmail(u.email);
+      const split = splitFullName(u.full_name);
+      return {
+        id: u.id,
+        portal_user_id: u.portal_user_id ?? matched?.id ?? null,
+        email: u.email,
+        first_name: u.first_name || matched?.first_name || split.first_name,
+        middle_name: u.middle_name || matched?.middle_name || split.middle_name,
+        last_name: u.last_name || matched?.last_name || split.last_name,
+        full_name: u.full_name || matched?.full_name || '',
+        phone: u.phone || matched?.phone || '',
+        gender: u.gender || matched?.gender || '',
+        birth_date: u.birth_date || matched?.birth_date || '',
+        national_id: u.national_id || matched?.national_id || '',
+        designation: u.designation,
+        is_primary_contact: u.is_primary_contact
+      };
+    });
   }
 
   loadedStatus.value = existing.supplier_registration_status_lookup_value_id;
@@ -555,9 +747,8 @@ const clearForm = () => {
   selectedCategoryIds.value = [];
   existingCategoryMeta.clear();
   documentRows.value = [createDocumentRow()];
-  portalUserRows.value = [
-    { full_name: '', email: '', designation: '', is_primary_contact: true }
-  ];
+  portalUserRows.value = [createPortalUserRow(true)];
+  portalUserValidationActive.value = false;
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -664,12 +855,18 @@ const validateSubmit = (): boolean => {
     return false;
   }
 
-  const invalidPortalEmail = portalUserRows.value.some(
-    (u) => u.email.trim() && !EMAIL_PATTERN.test(u.email.trim())
-  );
-  if (invalidPortalEmail) {
+  portalUserValidationActive.value = true;
+  const hasPortalErrors = portalUserRows.value.some((row, idx) => {
+    if (isPortalRowEmpty(row)) return false;
+    return Boolean(
+      getPortalEmailError(row, idx) ||
+        getPortalNameError(row) ||
+        getPortalPhoneError(row, idx)
+    );
+  });
+  if (hasPortalErrors) {
     activeTab.value = 'portal_users';
-    toast.error('Enter a valid email address for each portal contact.');
+    toast.error('Please resolve the highlighted portal user fields.');
     return false;
   }
 
@@ -685,7 +882,7 @@ const hasBankDetails = () =>
     form.value.bank_account_number
   ].some((v) => v.trim());
 
-const persist = (status: SupplierRegistrationStatus): number => {
+const persist = (status: SupplierRegistrationStatus): { registrationId: number; createdUsersCount: number } => {
   const now = new Date();
   const timestamp = `${now.toISOString().split('T')[0]} ${now.toTimeString().slice(0, 5)}`;
   const isSubmitting = status !== 'draft';
@@ -812,8 +1009,9 @@ const persist = (status: SupplierRegistrationStatus): number => {
     })
   ];
 
-  // Persist Portal Contacts
-  const validUsers = portalUserRows.value.filter((u) => u.full_name.trim() || u.email.trim());
+  // Persist Portal Users (link existing User or create new Party + UserDetail + User)
+  const validUsers = portalUserRows.value.filter((u) => !isPortalRowEmpty(u));
+  let createdUsersCount = 0;
   let nextUserId = Math.max(0, ...supplierRegistrationPortalUsersStore.value.map((u) => u.id)) + 1;
   supplierRegistrationPortalUsersStore.value = [
     ...supplierRegistrationPortalUsersStore.value.filter(
@@ -821,20 +1019,53 @@ const persist = (status: SupplierRegistrationStatus): number => {
     ),
     ...validUsers.map((u) => {
       const id = u.id ?? nextUserId++;
+      let linkedUser = u.portal_user_id ? findCoreUserById(u.portal_user_id) : undefined;
+      if (!linkedUser && u.email.trim()) {
+        const existingByEmail = findCoreUserByEmail(u.email);
+        if (existingByEmail) {
+          linkedUser = existingByEmail;
+        } else {
+          linkedUser = createCoreUser({
+            first_name: u.first_name,
+            middle_name: u.middle_name,
+            last_name: u.last_name,
+            email: u.email,
+            phone: u.phone,
+            gender: u.gender,
+            birth_date: u.birth_date,
+            national_id: u.national_id
+          });
+          createdUsersCount += 1;
+        }
+      }
+      const first_name = linkedUser?.first_name ?? u.first_name.trim();
+      const middle_name = linkedUser?.middle_name ?? u.middle_name.trim();
+      const last_name = linkedUser?.last_name ?? u.last_name.trim();
+      const full_name = linkedUser?.full_name ?? composeFullName(first_name, middle_name, last_name);
       return {
         id,
         uuid: `srpu-${id}`,
         supplier_registration_id: registrationId,
-        full_name: u.full_name.trim(),
-        email: u.email.trim(),
+        portal_user_id: linkedUser?.id ?? u.portal_user_id,
+        first_name,
+        middle_name,
+        last_name,
+        full_name,
+        email: linkedUser?.email ?? u.email.trim(),
+        phone: linkedUser?.phone ?? u.phone.trim(),
+        gender: linkedUser?.gender ?? u.gender,
+        birth_date: linkedUser?.birth_date ?? u.birth_date,
+        national_id: linkedUser?.national_id ?? u.national_id.trim(),
         designation: u.designation.trim(),
         is_primary_contact: Boolean(u.is_primary_contact),
+        is_approved: null,
+        portal_account_status_lookup_value_id: 'pending' as const,
         state: 'active' as const
       };
     })
   ];
 
-  return registrationId;
+  return { registrationId, createdUsersCount };
 };
 
 const persistSupplierUpdate = () => {
@@ -964,18 +1195,37 @@ const persistSupplierUpdate = () => {
     });
   }
 
-  // 3. Sync Portal Contacts
-  const validUsers = portalUserRows.value.filter((u) => u.full_name.trim() || u.email.trim());
+  // 3. Sync Portal Users (link existing User or create new User + UserDetail)
+  const validUsers = portalUserRows.value.filter((u) => !isPortalRowEmpty(u));
   if (validUsers.length > 0) {
-    s.portal_users = validUsers.map((u, idx) => ({
-      id: u.id ?? Date.now() + idx,
-      full_name: u.full_name.trim(),
-      email: u.email.trim(),
-      designation: u.designation.trim() || 'Supplier Contact',
-      is_primary_contact: Boolean(u.is_primary_contact),
-      status: 'active',
-      portal_account_status_lookup_value_id: 'active'
-    }));
+    s.portal_users = validUsers.map((u, idx) => {
+      let linkedUser = u.portal_user_id ? findCoreUserById(u.portal_user_id) : undefined;
+      if (!linkedUser && u.email.trim()) {
+        linkedUser =
+          findCoreUserByEmail(u.email) ??
+          createCoreUser({
+            first_name: u.first_name,
+            middle_name: u.middle_name,
+            last_name: u.last_name,
+            email: u.email,
+            phone: u.phone,
+            gender: u.gender,
+            birth_date: u.birth_date,
+            national_id: u.national_id
+          });
+      }
+      return {
+        id: u.id ?? Date.now() + idx,
+        portal_user_id: formatCoreUserCode(linkedUser?.id ?? u.portal_user_id) || undefined,
+        full_name: linkedUser?.full_name ?? composeFullName(u.first_name, u.middle_name, u.last_name),
+        email: linkedUser?.email ?? u.email.trim(),
+        phone: linkedUser?.phone ?? u.phone.trim(),
+        designation: u.designation.trim() || 'Supplier Contact',
+        is_primary_contact: Boolean(u.is_primary_contact),
+        status: 'active',
+        portal_account_status_lookup_value_id: 'active'
+      };
+    });
   }
 
   isSaved.value = true;
@@ -1004,19 +1254,23 @@ const handleSubmit = () => {
     previous?.supplier_registration_status_lookup_value_id === 'returned'
       ? 'pending_review'
       : 'pending_verification';
-  const id = persist(nextStatus);
+  const { createdUsersCount } = persist(nextStatus);
   isSaved.value = true;
+  const userSuffix =
+    createdUsersCount > 0
+      ? ` ${createdUsersCount} new user account${createdUsersCount === 1 ? '' : 's'} created.`
+      : '';
   toast.success(
-    nextStatus === 'pending_review'
+    (nextStatus === 'pending_review'
       ? 'Registration resubmitted for review.'
-      : 'Registration submitted. Verification links sent to the supplier.'
+      : 'Registration submitted. Verification links sent to the supplier.') + userSuffix
   );
   router.push('/procurement/supplier-registrations');
 };
 
 const handleSaveDraft = () => {
   if (!validateDraft()) return;
-  const id = persist('draft');
+  persist('draft');
   isSaved.value = true;
   toast.success('Registration saved as draft.');
   router.push('/procurement/supplier-registrations');
@@ -1325,18 +1579,18 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
-    <!-- TAB 4: PORTAL CONTACTS (SupplierUser) -->
+    <!-- TAB 4: PORTAL USERS (SupplierUser -> Common Module User / UserDetail) -->
     <div v-show="activeTab === 'portal_users'" class="tab-panel-stack">
       <div class="clean-card subtable-card-container">
         <div class="subtable-header-row">
           <div class="subtable-heading">
-            <h3 class="subtable-title">Portal Contacts</h3>
+            <h3 class="subtable-title">Portal Users</h3>
             <p class="subtable-subtitle">
-              Authorized supplier representatives granted access to the Supplier Portal for RFQs, orders, and invoicing.
+              Search an existing User by email to autofill their profile, or enter a new email and required identity fields to create a User account.
             </p>
           </div>
           <div class="subtable-stat-outline">
-            <span class="subtable-stat-label">Contacts</span>
+            <span class="subtable-stat-label">Users</span>
             <span class="subtable-stat-value tabular-nums">{{ portalUserRows.length }}</span>
           </div>
         </div>
@@ -1344,20 +1598,151 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <DynamicSubTable
           v-model="portalUserRows"
           :columns="portalUserColumns"
-          entityName="Portal Contact"
-          entityNamePlural="Portal Contacts"
+          entityName="Portal User"
+          entityNamePlural="Portal Users"
           :defaultInitialRow="true"
-          :newRowFactory="createPortalUserRow"
+          :newRowFactory="() => createPortalUserRow(portalUserRows.length === 0)"
         >
-          <template #expand-modal="{ row }">
+          <!-- Column 1: Email-first lookup / inline create -->
+          <template #cell-email="{ row, index }">
+            <UserEmailLookup
+              v-model="row.email"
+              variant="cell"
+              :selected-user-id="row.portal_user_id"
+              :exclude-user-ids="getExcludedPortalUserIds(index)"
+              :error="getPortalEmailError(row, index)"
+              @select="(user) => onPortalUserSelected(row, user)"
+              @clear="() => onPortalUserCleared(row)"
+              @create-new="(email) => onPortalUserCreateNew(row, email)"
+            />
+          </template>
+
+          <!-- Column 2: Full Name (autofilled & locked when existing User selected) -->
+          <template #cell-full_name="{ row }">
+            <div
+              class="portal-cell-wrap"
+              :class="{
+                'is-locked': Boolean(row.portal_user_id),
+                'is-error': Boolean(getPortalNameError(row))
+              }"
+            >
+              <span v-if="row.portal_user_id" class="portal-cell-readonly">{{ row.full_name }}</span>
+              <input
+                v-else
+                type="text"
+                class="portal-cell-input"
+                :value="row.full_name"
+                @input="(e) => onPortalFullNameInput(row, (e.target as HTMLInputElement).value)"
+              />
+              <span v-if="getPortalNameError(row)" class="portal-cell-error">
+                {{ getPortalNameError(row) }}
+              </span>
+            </div>
+          </template>
+
+          <!-- Column 3: Phone (autofilled & locked when existing User selected) -->
+          <template #cell-phone="{ row, index }">
+            <div
+              class="portal-cell-wrap"
+              :class="{
+                'is-locked': Boolean(row.portal_user_id),
+                'is-error': Boolean(getPortalPhoneError(row, index))
+              }"
+            >
+              <span v-if="row.portal_user_id" class="portal-cell-readonly tabular-nums">{{ row.phone }}</span>
+              <input
+                v-else
+                type="tel"
+                v-model="row.phone"
+                class="portal-cell-input tabular-nums"
+              />
+              <span v-if="getPortalPhoneError(row, index)" class="portal-cell-error">
+                {{ getPortalPhoneError(row, index) }}
+              </span>
+            </div>
+          </template>
+
+          <!-- Expanded Row Modal: Full UserDetail + SupplierUser schema fields -->
+          <template #expand-modal="{ row, index }">
             <div class="modal-expand-grid">
+              <UserEmailLookup
+                v-model="row.email"
+                variant="default"
+                label="Portal Email"
+                required
+                :selected-user-id="row.portal_user_id"
+                :exclude-user-ids="getExcludedPortalUserIds(index)"
+                :error="getPortalEmailError(row, index)"
+                :hint="getPortalEmailHint(row)"
+                @select="(user) => onPortalUserSelected(row, user)"
+                @clear="() => onPortalUserCleared(row)"
+                @create-new="(email) => onPortalUserCreateNew(row, email)"
+              />
+
               <div class="form-grid-2">
-                <FormInput v-model="row.full_name" label="Contact Name" required />
-                <FormInput v-model="row.email" type="email" label="Portal Email" required />
+                <FormInput
+                  v-model="row.first_name"
+                  label="First Name"
+                  required
+                  :disabled="Boolean(row.portal_user_id)"
+                  :error="getPortalFirstNameError(row)"
+                  @update:model-value="() => syncPortalFullNameFromParts(row)"
+                />
+                <FormInput
+                  v-model="row.middle_name"
+                  label="Middle Name"
+                  :disabled="Boolean(row.portal_user_id)"
+                  @update:model-value="() => syncPortalFullNameFromParts(row)"
+                />
               </div>
 
               <div class="form-grid-2">
-                <FormInput v-model="row.designation" label="Designation" />
+                <FormInput
+                  v-model="row.last_name"
+                  label="Last Name"
+                  required
+                  :disabled="Boolean(row.portal_user_id)"
+                  :error="getPortalLastNameError(row)"
+                  @update:model-value="() => syncPortalFullNameFromParts(row)"
+                />
+                <FormInput
+                  v-model="row.phone"
+                  type="tel"
+                  label="Phone"
+                  required
+                  :disabled="Boolean(row.portal_user_id)"
+                  :error="getPortalPhoneError(row, index)"
+                />
+              </div>
+
+              <div class="form-grid-2">
+                <FormSelect
+                  v-model="row.gender"
+                  label="Gender"
+                  :options="coreUserGenderOptions"
+                  placeholder="Select Gender"
+                  :clearable="true"
+                  :disabled="Boolean(row.portal_user_id)"
+                />
+                <FormInput
+                  v-model="row.birth_date"
+                  type="date"
+                  label="Birth Date"
+                  :disabled="Boolean(row.portal_user_id)"
+                />
+              </div>
+
+              <div class="form-grid-2">
+                <FormInput
+                  v-model="row.national_id"
+                  label="National ID"
+                  :disabled="Boolean(row.portal_user_id)"
+                />
+                <FormInput
+                  v-model="row.designation"
+                  label="Designation"
+                  hint="Job title at the supplier organization."
+                />
               </div>
 
               <div class="modal-checkbox-grid">
@@ -1626,6 +2011,58 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   gap: 20px 16px;
   padding-top: 12px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.portal-cell-wrap {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.portal-cell-wrap.is-locked {
+  background-color: var(--alias-color-background-primary, #fafafa);
+  cursor: default;
+}
+
+.portal-cell-wrap.is-error {
+  background-color: var(--alias-color-background-error-surface, #fef2f2);
+  box-shadow: inset 0 0 0 1.5px var(--qmt-input-border-error, #ffa2a2);
+}
+
+.portal-cell-readonly {
+  padding: 8px 14px;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 18px;
+  color: var(--alias-color-text-secondary, #404040);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-cell-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 18px;
+  color: var(--alias-color-text-secondary, #404040);
+  box-sizing: border-box;
+}
+
+.portal-cell-error {
+  padding: 0 14px 6px 14px;
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: 16px;
+  color: var(--qmt-input-hint-error, #c10007);
 }
 
 @media (max-width: 960px) {

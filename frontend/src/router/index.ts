@@ -161,6 +161,10 @@ import StakeholderGroupsView from '../views/pms/StakeholderGroupsView.vue';
 import StakeholderGroupCreate from '../views/pms/StakeholderGroupCreate.vue';
 import StakeholderGroupDetail from '../views/pms/StakeholderGroupDetail.vue';
 import MonitoringSetupView from '../views/pms/MonitoringSetupView.vue';
+import RatingScalesView from '../views/pms/RatingScalesView.vue';
+import RatingScaleCreate from '../views/pms/RatingScaleCreate.vue';
+import RatingLevelSetsView from '../views/pms/RatingLevelSetsView.vue';
+import RatingLevelSetCreate from '../views/pms/RatingLevelSetCreate.vue';
 import CadenceRuleCreate from '../views/pms/CadenceRuleCreate.vue';
 import FormTemplateCreate from '../views/pms/FormTemplateCreate.vue';
 import RfqsView from '../views/procurement/RfqsView.vue';
@@ -1718,6 +1722,36 @@ const router = createRouter({
       path: '/pms/stakeholder-groups/:id/edit',
       name: 'pmsStakeholderGroupEdit',
       component: StakeholderGroupCreate
+    },
+    {
+      path: '/pms/rating-scales',
+      name: 'pmsRatingScales',
+      component: RatingScalesView
+    },
+    {
+      path: '/pms/rating-scales/create',
+      name: 'pmsRatingScaleCreate',
+      component: RatingScaleCreate
+    },
+    {
+      path: '/pms/rating-scales/:id/edit',
+      name: 'pmsRatingScaleEdit',
+      component: RatingScaleCreate
+    },
+    {
+      path: '/pms/rating-level-sets',
+      name: 'pmsRatingLevelSets',
+      component: RatingLevelSetsView
+    },
+    {
+      path: '/pms/rating-level-sets/create',
+      name: 'pmsRatingLevelSetCreate',
+      component: RatingLevelSetCreate
+    },
+    {
+      path: '/pms/rating-level-sets/:id/edit',
+      name: 'pmsRatingLevelSetEdit',
+      component: RatingLevelSetCreate
     },
     {
       path: '/pms/monitoring-setup',

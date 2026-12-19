@@ -15,6 +15,7 @@ import FormInput from '../../components/FormInput.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -607,69 +608,65 @@ const paginatedAssignments = computed(() => {
     </QuickCreateModal>
 
     <!-- View Record Inspection Modal -->
-    <div v-if="viewingRecord" class="modal-backdrop" @click="viewingRecord = null">
-      <div class="details-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Shift Assignment Details</span>
-          <button type="button" class="btn-close-modal" @click="viewingRecord = null">
-            <X :size="16" />
-          </button>
+    <BaseModal
+      :show="!!viewingRecord"
+      title="Shift Assignment Details"
+      size="md"
+      @close="viewingRecord = null"
+    >
+      <div v-if="viewingRecord" class="modal-content-grid">
+        <div class="info-group">
+          <span class="info-label">Employee</span>
+          <span class="info-val-bold">{{ viewingRecord.employee_name }}</span>
+          <span class="info-sub">{{ viewingRecord.employee_code }} &bull; {{ viewingRecord.employee_role }}</span>
         </div>
 
-        <div class="modal-content-grid">
-          <div class="info-group">
-            <span class="info-label">Employee</span>
-            <span class="info-val-bold">{{ viewingRecord.employee_name }}</span>
-            <span class="info-sub">{{ viewingRecord.employee_code }} &bull; {{ viewingRecord.employee_role }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Rostered Date</span>
-            <span class="info-val">{{ formatDate(viewingRecord.date) }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Shift Window</span>
-            <span class="info-val">{{ viewingRecord.shift_name || 'Rest Day' }}</span>
-            <span v-if="viewingRecord.start_time" class="info-sub">{{ viewingRecord.start_time }} – {{ viewingRecord.end_time }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Pattern Origin</span>
-            <span class="info-val">{{ viewingRecord.pattern_name || '—' }}</span>
-          </div>
-
-          <div v-if="viewingRecord.swapped_with_name" class="info-group">
-            <span class="info-label">Swapped With</span>
-            <span class="info-val">{{ viewingRecord.swapped_with_name }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Roster State</span>
-            <BaseBadge :color="getAssignmentStateColor(viewingRecord.assignment_state)">
-              {{ viewingRecord.assignment_state }}
-            </BaseBadge>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Facility &amp; Department</span>
-            <span class="info-val">{{ viewingRecord.entity_name }}</span>
-            <span class="info-sub">{{ viewingRecord.org_unit_name }}</span>
-          </div>
-
-          <div v-if="viewingRecord.notes" class="info-group full-width">
-            <span class="info-label">Notes</span>
-            <span class="info-val">{{ viewingRecord.notes }}</span>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Rostered Date</span>
+          <span class="info-val">{{ formatDate(viewingRecord.date) }}</span>
         </div>
 
-        <div class="modal-footer-row">
-          <AppButton variant="outline" size="sm" @click="viewingRecord = null">
-            Close
-          </AppButton>
+        <div class="info-group">
+          <span class="info-label">Shift Window</span>
+          <span class="info-val">{{ viewingRecord.shift_name || 'Rest Day' }}</span>
+          <span v-if="viewingRecord.start_time" class="info-sub">{{ viewingRecord.start_time }} – {{ viewingRecord.end_time }}</span>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Pattern Origin</span>
+          <span class="info-val">{{ viewingRecord.pattern_name || '—' }}</span>
+        </div>
+
+        <div v-if="viewingRecord.swapped_with_name" class="info-group">
+          <span class="info-label">Swapped With</span>
+          <span class="info-val">{{ viewingRecord.swapped_with_name }}</span>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Roster State</span>
+          <BaseBadge :color="getAssignmentStateColor(viewingRecord.assignment_state)">
+            {{ viewingRecord.assignment_state }}
+          </BaseBadge>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Facility &amp; Department</span>
+          <span class="info-val">{{ viewingRecord.entity_name }}</span>
+          <span class="info-sub">{{ viewingRecord.org_unit_name }}</span>
+        </div>
+
+        <div v-if="viewingRecord.notes" class="info-group full-width">
+          <span class="info-label">Notes</span>
+          <span class="info-val">{{ viewingRecord.notes }}</span>
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="viewingRecord = null">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

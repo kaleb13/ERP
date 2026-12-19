@@ -32,6 +32,8 @@ import {
   Image as ImageIcon, Undo2, Redo2, MoreVertical, Type, Palette
 } from 'lucide-vue-next';
 import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
+import FormInput from './FormInput.vue';
+import QuickCreateModal from './QuickCreateModal.vue';
 import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
 
 interface Props {
@@ -180,18 +182,51 @@ const insertTable = () => {
   exec('insertHTML', tableHtml);
 };
 
-const insertLink = () => {
-  const url = prompt('Enter link URL (e.g. https://haleta.com):', 'https://');
-  if (url && url.trim() !== '') {
-    exec('createLink', url.trim());
+const urlModalOpen = ref(false);
+const urlModalMode = ref<'link' | 'image'>('link');
+const urlModalValue = ref('https://');
+let savedSelectionRange: Range | null = null;
+
+const saveCurrentSelection = () => {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    savedSelectionRange = sel.getRangeAt(0).cloneRange();
+  } else {
+    savedSelectionRange = null;
   }
 };
 
-const insertImage = () => {
-  const url = prompt('Enter image URL:', 'https://');
-  if (url && url.trim() !== '') {
-    exec('insertImage', url.trim());
+const restoreSavedSelection = () => {
+  if (!savedSelectionRange || !editorRef.value) return;
+  editorRef.value.focus();
+  const sel = window.getSelection();
+  if (sel) {
+    sel.removeAllRanges();
+    sel.addRange(savedSelectionRange);
   }
+};
+
+const insertLink = () => {
+  saveCurrentSelection();
+  urlModalMode.value = 'link';
+  urlModalValue.value = 'https://';
+  urlModalOpen.value = true;
+};
+
+const insertImage = () => {
+  saveCurrentSelection();
+  urlModalMode.value = 'image';
+  urlModalValue.value = 'https://';
+  urlModalOpen.value = true;
+};
+
+const confirmUrlModal = () => {
+  const url = urlModalValue.value.trim();
+  urlModalOpen.value = false;
+  if (!url) return;
+  restoreSavedSelection();
+  exec(urlModalMode.value === 'link' ? 'createLink' : 'insertImage', url);
+  savedSelectionRange = null;
 };
 
 const handleInput = () => {
@@ -648,6 +683,24 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- Optional Help Text or Error Message -->
     <p v-if="error" class="qmt-field-error-text">{{ error }}</p>
     <p v-else-if="helpText" class="qmt-field-help-text">{{ helpText }}</p>
+
+    <QuickCreateModal
+      :show="urlModalOpen"
+      :title="urlModalMode === 'link' ? 'Insert Link URL' : 'Insert Image URL'"
+      :submit-label="urlModalMode === 'link' ? 'Insert Link' : 'Insert Image'"
+      :show-expand-button="false"
+      width="sm"
+      @close="urlModalOpen = false"
+      @submit="confirmUrlModal"
+    >
+      <FormInput
+        v-model="urlModalValue"
+        :label="urlModalMode === 'link' ? 'Link URL' : 'Image URL'"
+        type="url"
+        placeholder="https://haleta.com"
+        required
+      />
+    </QuickCreateModal>
   </div>
 </template>
 

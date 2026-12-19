@@ -5,6 +5,10 @@ import siemensLogo from '../../assets/Siemens.png';
 import queensLogo from '../../assets/Queens.png';
 import { suppliersStore } from './supplierData';
 import { setSupplierKpiGroup } from './supplierPerformanceData';
+import {
+  formatCoreUserCode,
+  type CoreUserGender
+} from '../../utils/coreUsersData';
 
 /**
  * Supplier Registration & Two-Stage Qualification data layer.
@@ -111,8 +115,19 @@ export interface SupplierRegistrationPortalUserRecord {
   id: number;
   uuid: string;
   supplier_registration_id: number;
+  /** SupplierUser.portal_user_id — XFK to Common Module User (null until linked or created) */
+  portal_user_id: number | null;
+  /** Common Module UserDetail / User identity fields */
+  first_name: string;
+  middle_name: string;
+  last_name: string;
   full_name: string;
   email: string;
+  phone: string;
+  gender?: CoreUserGender;
+  birth_date?: string;
+  national_id?: string;
+  /** SupplierUser.designation — job title at the supplier organization */
   designation: string;
   is_primary_contact: boolean;
   /** Stage 2 approver decision for SupplierUser portal access (NULL = pending) */
@@ -474,8 +489,10 @@ export function syncQualifiedSupplierToHub(
     .filter((u) => u.is_approved === true)
     .map((u, idx) => ({
       id: u.id || Date.now() + idx,
+      portal_user_id: formatCoreUserCode(u.portal_user_id) || undefined,
       full_name: u.full_name,
       email: u.email,
+      phone: u.phone || undefined,
       designation: u.designation || 'Supplier Contact',
       is_primary_contact: u.is_primary_contact,
       status: (u.portal_account_status_lookup_value_id === 'active'
@@ -988,8 +1005,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 1,
     uuid: 'srpu-0001',
     supplier_registration_id: 1,
-    full_name: 'Abebe Kebede',
+    portal_user_id: 1201,
+    first_name: 'Abebe',
+    middle_name: 'Girma',
+    last_name: 'Kebede',
+    full_name: 'Abebe Girma Kebede',
     email: 'enterprise@ethiotelecom.et',
+    phone: '+251 911 20 44 10',
+    gender: 'male',
+    birth_date: '1986-04-12',
+    national_id: 'FIN-4482-1901',
     designation: 'Enterprise Account Director',
     is_primary_contact: true,
     is_approved: true,
@@ -1002,8 +1027,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 2,
     uuid: 'srpu-0002',
     supplier_registration_id: 2,
-    full_name: 'Yonas Tadesse',
+    portal_user_id: 1202,
+    first_name: 'Yonas',
+    middle_name: 'Tesfaye',
+    last_name: 'Tadesse',
+    full_name: 'Yonas Tesfaye Tadesse',
     email: 'wholesale@shoasupermarket.example',
+    phone: '+251 911 33 18 02',
+    gender: 'male',
+    birth_date: '1989-09-03',
+    national_id: 'FIN-5510-2840',
     designation: 'Wholesale Manager',
     is_primary_contact: true,
     is_approved: null,
@@ -1016,8 +1049,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 5,
     uuid: 'srpu-0005',
     supplier_registration_id: 3,
-    full_name: 'Dawit Bekele',
+    portal_user_id: 1204,
+    first_name: 'Dawit',
+    middle_name: 'Mekonnen',
+    last_name: 'Bekele',
+    full_name: 'Dawit Mekonnen Bekele',
     email: 'bids@abyssiniapack.example',
+    phone: '+251 911 44 08 20',
+    gender: 'male',
+    birth_date: '1984-11-27',
+    national_id: 'FIN-7820-3105',
     designation: 'Commercial Director',
     is_primary_contact: true,
     is_approved: true,
@@ -1030,8 +1071,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 6,
     uuid: 'srpu-0006',
     supplier_registration_id: 3,
-    full_name: 'Selamawit Girma',
+    portal_user_id: 1205,
+    first_name: 'Selamawit',
+    middle_name: 'Alemu',
+    last_name: 'Girma',
+    full_name: 'Selamawit Alemu Girma',
     email: 'sales@abyssiniapack.example',
+    phone: '+251 911 44 08 25',
+    gender: 'female',
+    birth_date: '1993-07-08',
+    national_id: 'FIN-7820-3198',
     designation: 'Bid Coordinator',
     is_primary_contact: false,
     is_approved: null,
@@ -1044,8 +1093,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 3,
     uuid: 'srpu-0003',
     supplier_registration_id: 4,
+    portal_user_id: 1206,
+    first_name: 'Lukas',
+    middle_name: '',
+    last_name: 'Weber',
     full_name: 'Lukas Weber',
     email: 'export@siemens.example',
+    phone: '+49 89 636 4100',
+    gender: 'male',
+    birth_date: '1982-03-14',
+    national_id: 'DE-PASS-881240',
     designation: 'Export Manager',
     is_primary_contact: true,
     is_approved: null,
@@ -1058,8 +1115,16 @@ export const supplierRegistrationPortalUsersStore = ref<SupplierRegistrationPort
     id: 4,
     uuid: 'srpu-0004',
     supplier_registration_id: 4,
+    portal_user_id: 1207,
+    first_name: 'Hannah',
+    middle_name: '',
+    last_name: 'Klein',
     full_name: 'Hannah Klein',
     email: 'tenders@siemens.example',
+    phone: '+49 89 636 4120',
+    gender: 'female',
+    birth_date: '1990-06-22',
+    national_id: 'DE-PASS-884910',
     designation: 'Bid Coordinator',
     is_primary_contact: false,
     is_approved: null,

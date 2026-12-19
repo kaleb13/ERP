@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  Plus, Search, Filter, MoreVertical, 
-  PanelLeft,
-  CheckCircle2
+import {
+  Plus, Search, Filter, MoreVertical, PanelLeft
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -219,13 +217,11 @@ const handleSaveQuick = () => {
         <!-- Search & Filter Row (Figma Node 6106:153861) -->
         <div class="list-search-filter-row">
           <div class="search-input-box">
-            <Search :size="16" class="search-icon" />
-            <input 
-              v-model="searchQuery" 
-              type="text" 
-              class="search-input"
+            <FormInput
+              v-model="searchQuery"
+              type="text"
+              :icon="Search"
               placeholder="Search shift pattern..."
-              aria-label="Search patterns"
             />
           </div>
 

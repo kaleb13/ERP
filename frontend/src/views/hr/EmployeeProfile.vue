@@ -4,14 +4,7 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  Users, User, Plus, Search,
-  Filter, ArrowDown, ArrowUp, MapPin, Heart,
-  GraduationCap, Award, Briefcase, Sparkles,
-  Languages, MoreVertical, Edit2, Eye,
-  EyeOff, Copy, Check, Phone,
-  Mail, ShieldCheck, FileText, CheckCircle2,
-  Info, Landmark, Shield, Clock,
-  AlertTriangle, LayoutDashboard, CalendarDays, Clock4, TrendingUp
+  Users, User, Plus, Search, Filter, ArrowDown, ArrowUp, MapPin, Heart, GraduationCap, Award, Briefcase, Sparkles, Languages, MoreVertical, Edit2, Eye, EyeOff, Copy, Check, Phone, Mail, ShieldCheck, FileText, Info, Landmark, Shield, Clock, AlertTriangle, LayoutDashboard, CalendarDays, Clock4, TrendingUp
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

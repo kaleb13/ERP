@@ -2,10 +2,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  CheckCircle2, Clock, ShieldCheck, ArrowUpRight,
-  ArrowRight, User, Check, X, Info,
-  Share2, Printer, ShieldAlert,
-  PanelLeft, FileText
+  CheckCircle2, Clock, ShieldCheck, User, Check, X, Info, Printer, ShieldAlert, PanelLeft
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -732,13 +729,12 @@ const handleEffectMovement = () => {
               </div>
 
               <div class="form-group">
-                <label class="form-label">Remark</label>
-                <textarea
+                <FormTextarea
                   ref="remarkTextareaRef"
                   v-model="approverRemarks"
-                  class="remark-textarea"
+                  label="Remark"
                   :placeholder="resolution === 'reject' ? 'State operational workload or policy ceiling justification for rejection...' : 'Enter endorsement notes or rationale...'"
-                  rows="3"
+                  :rows="3"
                 />
               </div>
 

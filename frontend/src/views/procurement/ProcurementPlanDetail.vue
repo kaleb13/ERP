@@ -18,6 +18,7 @@ import BaseAvatar from '../../components/BaseAvatar.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
@@ -1932,26 +1933,20 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
       </div>
 
       <!-- Change Preview Modal (Current vs. Previous Version Comparison) -->
-      <div v-if="previewTargetVersion" class="preview-modal-backdrop" @click="closeChangePreview">
-        <div class="preview-modal-card" @click.stop>
-          <div class="preview-modal-header">
-            <div>
-              <h3 class="preview-modal-title">
-                Change Preview — Version v{{ previewTargetVersion.version_number }}
-                <span v-if="previewPreviousVersion" class="preview-modal-compare-tag">
-                  compared with v{{ previewPreviousVersion.version_number }}
-                </span>
-              </h3>
-              <p class="preview-modal-subtitle">
-                {{ previewTargetVersion.revised_by }} • {{ formatDisplayDate(previewTargetVersion.revised_at) }}
-                <span v-if="previewTargetVersion.reason"> • {{ previewTargetVersion.reason }}</span>
-              </p>
-            </div>
-            <button type="button" class="preview-close-btn" @click="closeChangePreview">
-              <X :size="18" />
-            </button>
-          </div>
-
+      <BaseModal
+        :show="!!previewTargetVersion"
+        :title="previewTargetVersion ? `Change Preview — Version v${previewTargetVersion.version_number}` : ''"
+        :subtitle="previewTargetVersion ? `${previewTargetVersion.revised_by} • ${formatDisplayDate(previewTargetVersion.revised_at)}${previewTargetVersion.reason ? ` • ${previewTargetVersion.reason}` : ''}` : ''"
+        size="xl"
+        flush
+        @close="closeChangePreview"
+      >
+        <template #badge>
+          <BaseBadge v-if="previewPreviousVersion" size="sm" color="blue">
+            compared with v{{ previewPreviousVersion.version_number }}
+          </BaseBadge>
+        </template>
+        <template v-if="previewTargetVersion">
           <div class="preview-summary-strip">
             <div class="preview-summary-item">
               <span class="preview-summary-label">Previous Baseline</span>
@@ -2039,14 +2034,14 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
               </tbody>
             </table>
           </div>
+        </template>
 
-          <div class="preview-modal-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="closeChangePreview">
-              Close
-            </AppButton>
-          </div>
-        </div>
-      </div>
+        <template #footer>
+          <AppButton variant="secondary-gray" size="sm" @click="closeChangePreview">
+            Close
+          </AppButton>
+        </template>
+      </BaseModal>
 
       <!-- Line Decision Modal (ProcurementPlanVersionLine.decision_note) -->
       <QuickCreateModal

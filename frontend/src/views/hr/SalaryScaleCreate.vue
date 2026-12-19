@@ -2,16 +2,16 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  X, Sliders, Plus, Trash2,
-  Calendar, Percent, CheckCircle2, ChevronDown,
-  ChevronRight, Maximize2, FileSpreadsheet
+  X, Sliders, Plus, Trash2, Percent, ChevronDown, ChevronRight, Maximize2, FileSpreadsheet
 } from 'lucide-vue-next';
 import IconColumnSolid from '../../components/IconColumnSolid.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
 
@@ -319,17 +319,14 @@ const breadcrumbItems = [
             placeholder="Select Entity"
           />
 
-          <div class="form-field-group">
-            <label class="form-field-label">Number of Steps <span class="required-star">*</span></label>
-            <input 
-              type="number" 
-              v-model.number="form.number_of_steps" 
-              class="form-input tabular-nums" 
-              min="1" 
-              max="50"
-              required 
-            />
-          </div>
+          <FormInput
+            v-model="form.number_of_steps"
+            label="Number of Steps"
+            type="number"
+            :min="1"
+            :max="50"
+            required
+          />
 
           <FormSelect
             v-model="form.currency_code"
@@ -344,25 +341,20 @@ const breadcrumbItems = [
           />
         </div>
 
-        <!-- Row 2: 2-column dates grid with [GC] pill -->
+        <!-- Row 2: 2-column dates grid -->
         <div class="form-grid-2">
-          <div class="form-field-group">
-            <label class="form-field-label">Effective From Date <span class="required-star">*</span></label>
-            <div class="date-input-wrap">
-              <Calendar :size="14" class="date-icon" />
-              <input type="date" v-model="form.effective_from" class="form-input date-input" required />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="form.effective_from"
+            label="Effective From Date"
+            type="date"
+            required
+          />
 
-          <div class="form-field-group">
-            <label class="form-field-label">Effective Until</label>
-            <div class="date-input-wrap">
-              <Calendar :size="14" class="date-icon" />
-              <input type="date" v-model="form.effective_to" class="form-input date-input" />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="form.effective_to"
+            label="Effective Until"
+            type="date"
+          />
         </div>
 
         <!-- Row 3: Standalone FormCheckbox with Title & Description -->
@@ -549,98 +541,82 @@ const breadcrumbItems = [
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- MODAL: APPLY GLOBAL SCALE ADJUSTMENT (Matching Image 2)        -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
-    <div v-if="showAdjustmentModal" class="modal-backdrop" @click="showAdjustmentModal = false">
-      <div class="modal-dialog-box" @click.stop>
-        <div class="modal-dialog-header">
-          <h3 class="modal-dialog-title">Apply Global Scale Adjestment</h3>
-          <button type="button" class="btn-modal-close" @click="showAdjustmentModal = false">
-            <X :size="16" />
-          </button>
-        </div>
+    <BaseModal
+      :show="showAdjustmentModal"
+      title="Apply Global Scale Adjustment"
+      size="sm"
+      @close="showAdjustmentModal = false"
+    >
+      <p class="modal-desc-text">
+        Apply a percentage increase or decrease across all grade rows and their step amounts. Useful for cost of living adjustments or fiscal-year scale revisions.
+      </p>
 
-        <div class="modal-dialog-body">
-          <p class="modal-desc-text">
-            Apply a percentage increase or decrease across all grade rows and their step amounts. Useful for cost of living adjustments or fiscal-year scale revisions.
-          </p>
-
-          <div class="modal-input-group">
-            <label class="modal-input-label">Adjustment Percentage (%)</label>
-            <input 
-              type="number" 
-              v-model.number="adjustmentPercent" 
-              class="modal-text-input tabular-nums" 
-              placeholder="0"
-            />
-          </div>
-        </div>
-
-        <div class="modal-dialog-footer">
-          <AppButton variant="primary" size="sm" @click="handleApplyAdjustment">
-            Apply Adjustment
-          </AppButton>
-        </div>
+      <div class="modal-input-group">
+        <FormInput
+          v-model="adjustmentPercent"
+          label="Adjustment Percentage (%)"
+          type="number"
+          placeholder="0"
+        />
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="primary" size="sm" @click="handleApplyAdjustment">
+          Apply Adjustment
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- MODAL: EXPAND STEP ROW MODAL (Rule 11 Expand Modal)            -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
-    <div v-if="showStepModal && activeStepData" class="modal-backdrop" @click="showStepModal = false">
-      <div class="modal-dialog-box" @click.stop>
-        <div class="modal-dialog-header">
-          <h3 class="modal-dialog-title">{{ activeStepData.gradeName }} — Step {{ activeStepData.stepNumber }}</h3>
-          <button type="button" class="btn-modal-close" @click="showStepModal = false">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-dialog-body">
-          <div class="form-grid-2">
-            <div class="form-field-group">
-              <label class="form-field-label">Monthly Amount ({{ form.currency_code }})</label>
-              <input 
-                type="number" 
-                v-model.number="activeStepData.amount" 
-                class="form-input tabular-nums" 
-              />
-            </div>
-            <div class="form-field-group">
-              <label class="form-field-label">Wait Years to Qualify</label>
-              <input 
-                v-if="activeStepData.stepNumber > 1"
-                type="number" 
-                v-model.number="activeStepData.incrementYears" 
-                class="form-input tabular-nums" 
-                min="1"
-                max="10"
-              />
-              <input 
-                v-else
-                type="text" 
-                value="Entry Baseline" 
-                class="form-input" 
-                disabled 
-              />
-            </div>
-          </div>
-
-          <div class="form-field-group mt-3">
-            <label class="form-field-label">Progression Description</label>
-            <input 
-              type="text" 
-              v-model="activeStepData.description" 
-              class="form-input" 
+    <BaseModal
+      :show="!!(showStepModal && activeStepData)"
+      :title="activeStepData ? `${activeStepData.gradeName} — Step ${activeStepData.stepNumber}` : ''"
+      size="md"
+      @close="showStepModal = false"
+    >
+      <template v-if="activeStepData">
+        <div class="form-grid-2">
+          <FormInput
+            v-model="activeStepData.amount"
+            :label="`Monthly Amount (${form.currency_code})`"
+            type="number"
+          />
+          <div>
+            <FormInput
+              v-if="activeStepData.stepNumber > 1"
+              v-model="activeStepData.incrementYears"
+              label="Wait Years to Qualify"
+              type="number"
+              :min="1"
+              :max="10"
+            />
+            <FormInput
+              v-else
+              model-value="Entry Baseline"
+              label="Wait Years to Qualify"
+              type="text"
+              disabled
             />
           </div>
         </div>
 
-        <div class="modal-dialog-footer">
-          <AppButton variant="primary" size="sm" @click="saveStepModal">
-            Save Details
-          </AppButton>
+        <div class="mt-3">
+          <FormInput
+            v-model="activeStepData.description"
+            label="Progression Description"
+            type="text"
+          />
         </div>
-      </div>
-    </div>
+      </template>
+
+      <template #footer>
+        <AppButton variant="primary" size="sm" @click="saveStepModal">
+          Save Details
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

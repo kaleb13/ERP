@@ -533,30 +533,6 @@ function submitForm(asDraft = false) {
       </BaseAlert>
 
       <BaseAlert
-        v-if="selectedParentPeriod"
-        type="subtle"
-        status="info"
-        :title="`Inherits Framework from ${selectedParentPeriod.code}`"
-        :description="`Child periods automatically carry their parent period's framework version (${inheritedFrameworkDisplay}).`"
-      >
-        <template #title-badge>
-          <BaseBadge color="blue" size="sm">Inherited</BaseBadge>
-        </template>
-      </BaseAlert>
-
-      <BaseAlert
-        v-if="hasInheritedStrategicDates && selectedStrategicPlan"
-        type="subtle"
-        status="info"
-        :title="`Dates Inherited from ${selectedStrategicPlan.code}`"
-        description="A strategic performance period automatically adopts the start and end horizon of its linked Strategic Plan."
-      >
-        <template #title-badge>
-          <BaseBadge color="blue" size="sm">Strategic Horizon</BaseBadge>
-        </template>
-      </BaseAlert>
-
-      <BaseAlert
         v-if="willLockFrameworkOnSave && selectedFramework"
         type="subtle"
         status="warning"
@@ -619,6 +595,7 @@ function submitForm(asDraft = false) {
           v-if="selectedParentPeriod"
           :model-value="inheritedFrameworkDisplay"
           label="Framework"
+          :hint="`Inherited from ${selectedParentPeriod.code}.`"
           disabled
         />
         <FormSelect
@@ -657,6 +634,7 @@ function submitForm(asDraft = false) {
           label="Start Date"
           type="date"
           :disabled="isClosedPeriod || hasInheritedStrategicDates"
+          :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_start"
           required
           @update:model-value="onPeriodDatesChanged"
@@ -667,6 +645,7 @@ function submitForm(asDraft = false) {
           label="End Date"
           type="date"
           :disabled="isClosedPeriod || hasInheritedStrategicDates"
+          :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_end"
           required
           @update:model-value="onPeriodDatesChanged"

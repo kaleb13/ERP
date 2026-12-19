@@ -41,6 +41,9 @@ import UnderlineTabs, { type UnderlineTabItem } from '../../components/Underline
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
+  formatCoreUserCode
+} from '../../utils/coreUsersData';
+import {
   supplierRegistrationsStore,
   type SupplierRegistrationStatus,
   type QualificationStatus,
@@ -1852,6 +1855,7 @@ const stage1HeaderBadgeLabel = computed(() => {
                     <th class="th-seq">No.</th>
                     <th>User</th>
                     <th>Email</th>
+                    <th>Phone</th>
                     <th>Role</th>
                     <th>Access</th>
                     <th v-if="!isPortalUsersApproved" class="th-actions">Actions</th>
@@ -1859,8 +1863,8 @@ const stage1HeaderBadgeLabel = computed(() => {
                 </thead>
                 <tbody>
                   <tr v-if="portalUsers.length === 0">
-                    <td :colspan="!isPortalUsersApproved ? 6 : 5" class="empty-lines-cell">
-                      No portal contacts listed.
+                    <td :colspan="!isPortalUsersApproved ? 7 : 6" class="empty-lines-cell">
+                      No portal users linked.
                     </td>
                   </tr>
                   <tr v-for="(user, index) in portalUsers" :key="user.id" class="erp-row">
@@ -1868,11 +1872,14 @@ const stage1HeaderBadgeLabel = computed(() => {
                     <td>
                       <div class="cell-stack">
                         <span class="cell-primary">{{ user.full_name }}</span>
-                        <span class="cell-sub">{{ user.designation || 'Supplier Contact' }}</span>
+                        <span class="cell-sub">{{ user.designation || 'Supplier Contact' }}<template v-if="user.portal_user_id"> · {{ formatCoreUserCode(user.portal_user_id) }}</template></span>
                       </div>
                     </td>
                     <td>
                       <span class="cell-primary">{{ user.email }}</span>
+                    </td>
+                    <td>
+                      <span class="cell-primary tabular-nums">{{ user.phone || '—' }}</span>
                     </td>
                     <td>
                       <BaseBadge size="sm" :color="user.is_primary_contact ? 'primary' : 'blue'">

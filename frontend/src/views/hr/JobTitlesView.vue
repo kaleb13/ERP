@@ -4,10 +4,7 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Search, Filter, ArrowDown, ArrowUp,
-  MoreVertical, Trash2, Check, CheckCircle2,
-  Briefcase, UserCheck, DollarSign, Calculator,
-  Truck, Building2, ShieldCheck, Award
+  Plus, Search, Filter, ArrowDown, ArrowUp, MoreVertical, Trash2, Check, Briefcase, UserCheck, DollarSign, Calculator, Truck, Building2, ShieldCheck, Award
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

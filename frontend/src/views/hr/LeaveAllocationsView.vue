@@ -2,9 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Search, CheckCircle2, Clock,
-  Check, Award, Repeat, TrendingUp,
-  MoreVertical, Eye
+  Plus, Search, Clock, Check, Award, Repeat, TrendingUp, MoreVertical, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';

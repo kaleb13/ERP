@@ -7,10 +7,10 @@ import {
   X, UserCheck, MoreVertical
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -589,17 +589,13 @@ const paginatedRecords = computed(() => {
     />
 
     <!-- ─── Review & Decision Modal (Rule 4 & 5) ─── -->
-    <div v-if="isDecisionModalOpen && activeReviewItem" class="modal-backdrop" @click="closeReviewModal">
-      <div class="modal-container review-modal-box" @click.stop>
-        <!-- Modal Header: Title ONLY, NO divider (Rule 4) -->
-        <div class="modal-header-clean">
-          <h3 class="modal-title-clean">Review Leave Application</h3>
-          <button type="button" class="btn-close-modal" @click="closeReviewModal">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-body-content">
+    <BaseModal
+      :show="!!(isDecisionModalOpen && activeReviewItem)"
+      title="Review Leave Application"
+      size="lg"
+      @close="closeReviewModal"
+    >
+      <div v-if="activeReviewItem" class="modal-body-content">
           <!-- Candidate & Request Dossier Card -->
           <div class="dossier-review-card">
             <div class="candidate-row">
@@ -658,28 +654,26 @@ const paginatedRecords = computed(() => {
           </div>
         </div>
 
-        <!-- Modal Actions Bar (Rule 4: Rectangular 8-10px buttons) -->
-        <div class="modal-footer-clean">
-          <button
-            type="button"
-            class="btn-reject-modal"
-            @click="handleReject"
-          >
-            <X :size="14" />
-            <span>Reject</span>
-          </button>
+      <template #footer>
+        <button
+          type="button"
+          class="btn-reject-modal"
+          @click="handleReject"
+        >
+          <X :size="14" />
+          <span>Reject</span>
+        </button>
 
-          <button
-            type="button"
-            class="btn-approve-modal"
-            @click="handleApprove"
-          >
-            <Check :size="14" />
-            <span>Approve</span>
-          </button>
-        </div>
-      </div>
-    </div>
+        <button
+          type="button"
+          class="btn-approve-modal"
+          @click="handleApprove"
+        >
+          <Check :size="14" />
+          <span>Approve</span>
+        </button>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

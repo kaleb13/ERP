@@ -2,11 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Clock, AlertTriangle, CheckCircle2, Plus,
-  Search, Filter, MoreVertical, Calendar,
-  X, ChevronLeft, ChevronRight, RotateCcw,
-  Fingerprint, ArrowDownLeft, ArrowUpRight, Lock,
-  Unlock, XCircle, Play, Eye
+  Clock, AlertTriangle, CheckCircle2, Plus, Search, Filter, MoreVertical, Calendar, ChevronLeft, ChevronRight, RotateCcw, Fingerprint, ArrowDownLeft, ArrowUpRight, Lock, Unlock, XCircle, Play, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -14,6 +10,7 @@ import BaseButton from '../../components/BaseButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import BadgeGroup from '../../components/BadgeGroup.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
@@ -1295,132 +1292,125 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
     </QuickCreateModal>
 
     <!-- Column Visibility Modal -->
-    <div v-if="showColumnsModal" class="modal-backdrop" @click="showColumnsModal = false">
-      <div class="columns-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Customize Table Columns</span>
-          <button type="button" class="btn-close-modal" @click="showColumnsModal = false">
-            <X :size="16" />
-          </button>
+    <BaseModal
+      :show="showColumnsModal"
+      title="Customize Table Columns"
+      size="sm"
+      @close="showColumnsModal = false"
+    >
+      <div class="columns-checklist">
+        <div
+          v-for="col in currentColumns"
+          :key="col.key"
+          class="column-check-item"
+        >
+          <FormCheckbox
+            :model-value="col.visible"
+            :label="col.label"
+            size="sm"
+            @change="() => handleToggleColumn(col.key)"
+          />
         </div>
-        <div class="columns-checklist">
-          <div 
-            v-for="col in currentColumns" 
-            :key="col.key"
-            class="column-check-item"
-          >
-            <FormCheckbox 
-              :model-value="col.visible" 
-              :label="col.label"
-              size="sm"
-              @change="() => handleToggleColumn(col.key)" 
+      </div>
+      <template #footer>
+        <AppButton variant="primary" size="sm" @click="showColumnsModal = false">
+          Done
+        </AppButton>
+      </template>
+    </BaseModal>
+
+    <!-- Exception Regularization Modal -->
+    <BaseModal
+      :show="!!inspectingException"
+      title="Attendance Exception Regularization"
+      size="md"
+      @close="inspectingException = null"
+    >
+      <div v-if="inspectingException" class="modal-content-grid">
+        <div class="info-group">
+          <span class="info-label">Employee</span>
+          <span class="info-val-bold">{{ inspectingException.employee_name }}</span>
+          <span class="info-sub">{{ inspectingException.employee_code }} • {{ inspectingException.entity_name }}</span>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Exception Anomaly</span>
+          <div class="mt-1">
+            <BaseBadge type="pill-color" :color="getExceptionTypeColor(inspectingException.exception_type)" :dot="true" size="sm">
+              {{ formatExceptionType(inspectingException.exception_type) }}
+            </BaseBadge>
+          </div>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Scheduled Time Window</span>
+          <span class="info-val">{{ inspectingException.scheduled_time }}</span>
+        </div>
+
+        <div class="info-group">
+          <span class="info-label">Actual Punch Stream</span>
+          <span class="info-val">{{ inspectingException.actual_time }}</span>
+        </div>
+
+        <div class="info-group full-width">
+          <span class="info-label">Employee Justification Note</span>
+          <p class="info-justification">{{ inspectingException.employee_note || 'No explanation submitted.' }}</p>
+        </div>
+
+        <div class="review-box full-width">
+          <h4 class="review-box-title">Apply Regularized Punch Overrides to Attendance Day</h4>
+          <div class="review-grid">
+            <FormInput
+              v-model="exceptionResolutionForm.requested_in"
+              label="Approved Clock-In Time"
+              type="time"
+            />
+            <FormInput
+              v-model="exceptionResolutionForm.requested_out"
+              label="Approved Clock-Out Time"
+              type="time"
+            />
+          </div>
+
+          <div class="full-width mt-3">
+            <FormTextarea
+              v-model="exceptionResolutionForm.reviewer_note"
+              label="Supervisor Resolution Note / Audit"
+              :rows="2"
             />
           </div>
         </div>
-        <div class="modal-footer-row">
-          <AppButton variant="primary" size="sm" @click="showColumnsModal = false">
-            Done
-          </AppButton>
-        </div>
       </div>
-    </div>
 
-    <!-- Exception Regularization Modal -->
-    <div v-if="inspectingException" class="modal-backdrop" @click="inspectingException = null">
-      <div class="details-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Attendance Exception Regularization</span>
-          <button type="button" class="btn-close-modal" @click="inspectingException = null">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-content-grid">
-          <div class="info-group">
-            <span class="info-label">Employee</span>
-            <span class="info-val-bold">{{ inspectingException.employee_name }}</span>
-            <span class="info-sub">{{ inspectingException.employee_code }} • {{ inspectingException.entity_name }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Exception Anomaly</span>
-            <div class="mt-1">
-              <BaseBadge type="pill-color" :color="getExceptionTypeColor(inspectingException.exception_type)" :dot="true" size="sm">
-                {{ formatExceptionType(inspectingException.exception_type) }}
-              </BaseBadge>
-            </div>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Scheduled Time Window</span>
-            <span class="info-val">{{ inspectingException.scheduled_time }}</span>
-          </div>
-
-          <div class="info-group">
-            <span class="info-label">Actual Punch Stream</span>
-            <span class="info-val">{{ inspectingException.actual_time }}</span>
-          </div>
-
-          <div class="info-group full-width">
-            <span class="info-label">Employee Justification Note</span>
-            <p class="info-justification">{{ inspectingException.employee_note || 'No explanation submitted.' }}</p>
-          </div>
-
-          <div class="review-box full-width">
-            <h4 class="review-box-title">Apply Regularized Punch Overrides to Attendance Day</h4>
-            <div class="review-grid">
-              <FormInput
-                v-model="exceptionResolutionForm.requested_in"
-                label="Approved Clock-In Time"
-                type="time"
-              />
-              <FormInput
-                v-model="exceptionResolutionForm.requested_out"
-                label="Approved Clock-Out Time"
-                type="time"
-              />
-            </div>
-
-            <div class="full-width mt-3">
-              <FormTextarea
-                v-model="exceptionResolutionForm.reviewer_note"
-                label="Supervisor Resolution Note / Audit"
-                :rows="2"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer-row">
-          <AppButton variant="outline" size="sm" @click="inspectingException = null">
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="destructive"
-            size="sm"
-            @click="handleResolveException(inspectingException, 'rejected')"
-          >
-            <template #icon-left><XCircle :size="14" /></template>
-            <span>Reject Justification</span>
-          </AppButton>
-          <AppButton
-            variant="outline"
-            size="sm"
-            @click="handleResolveException(inspectingException, 'justified')"
-          >
-            Mark Justified
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            @click="handleResolveException(inspectingException, 'regularized')"
-          >
-            <template #icon-left><CheckCircle2 :size="14" /></template>
-            <span>Regularize &amp; Apply</span>
-          </AppButton>
-        </div>
-      </div>
-    </div>
+      <template v-if="inspectingException" #footer>
+        <AppButton variant="outline" size="sm" @click="inspectingException = null">
+          Cancel
+        </AppButton>
+        <AppButton
+          variant="destructive"
+          size="sm"
+          @click="handleResolveException(inspectingException, 'rejected')"
+        >
+          <template #icon-left><XCircle :size="14" /></template>
+          <span>Reject Justification</span>
+        </AppButton>
+        <AppButton
+          variant="outline"
+          size="sm"
+          @click="handleResolveException(inspectingException, 'justified')"
+        >
+          Mark Justified
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          @click="handleResolveException(inspectingException, 'regularized')"
+        >
+          <template #icon-left><CheckCircle2 :size="14" /></template>
+          <span>Regularize &amp; Apply</span>
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar

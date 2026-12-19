@@ -17,8 +17,7 @@ import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2,
-  Scale, Layers
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2, Scale
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';

@@ -13,7 +13,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { X, FileSpreadsheet, Layers, MoreVertical, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';

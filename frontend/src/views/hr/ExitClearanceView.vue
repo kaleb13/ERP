@@ -17,6 +17,7 @@ import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
+import FormTextarea from '../../components/FormTextarea.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
@@ -644,14 +645,11 @@ const paginatedItems = computed(() => {
           required
         />
 
-        <div class="form-compact-group">
-          <label class="form-compact-label">Handover Instructions & Notes</label>
-          <textarea
-            v-model="registerForm.notes"
-            class="form-compact-textarea"
-            rows="2"
-          ></textarea>
-        </div>
+        <FormTextarea
+          v-model="registerForm.notes"
+          label="Handover Instructions & Notes"
+          :rows="2"
+        />
       </div>
     </QuickCreateModal>
   </div>

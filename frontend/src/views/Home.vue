@@ -9,6 +9,7 @@ import {
 import BaseTabs from '../components/BaseTabs.vue';
 import BaseBadge from '../components/BaseBadge.vue';
 import BaseAvatar from '../components/BaseAvatar.vue';
+import BaseModal from '../components/BaseModal.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
 import AppButton from '../components/AppButton.vue';
 import GlobalSearchPopover from '../components/GlobalSearchPopover.vue';
@@ -684,66 +685,54 @@ const handleModuleClick = (mod: any) => {
     </footer>
 
     <!-- LOCKED MODULE MODAL -->
-    <div v-if="isModalOpen" class="modal-overlay" @click.self="closeUpgradeModal">
-      <div class="modal-card">
-        <div class="modal-card-body">
-          <div class="modal-close-wrap">
-            <AppButton
-              variant="tertiary-gray"
-              size="sm"
-              :iconOnly="true"
-              title="Close"
-              aria-label="Close modal"
-              @click="closeUpgradeModal"
-            >
-              <X :size="16" />
-            </AppButton>
-          </div>
+    <BaseModal
+      :show="isModalOpen"
+      :title="`${selectedModule?.title || ''} is Not Subscribed`"
+      size="sm"
+      @close="closeUpgradeModal"
+    >
+      <template #badge>
+        <BaseBadge color="warning" size="sm">Enterprise Suite</BaseBadge>
+      </template>
 
-          <div class="modal-icon-header">
-            <div class="locked-badge-icon">
-              <Lock :size="24" class="lock-icon-warning" />
-            </div>
-          </div>
-
-          <div class="modal-body-content">
-            <h3 class="modal-title">{{ selectedModule?.title }} is Not Subscribed</h3>
-            <div class="modal-badge-wrap">
-              <BaseBadge color="warning" size="sm">Enterprise Suite</BaseBadge>
-            </div>
-            <p class="modal-description">
-              The <strong>{{ selectedModule?.title }}</strong> module is not subscribed in your deployment. Active operational modules include <strong>Inventory</strong>, <strong>Procurement</strong>, and <strong>Human Resources</strong>.
-            </p>
-
-            <div class="premium-features-list">
-              <div class="feature-item">
-                <Check :size="14" class="feature-check-icon" />
-                <span>Full read and write permissions for organizational staff</span>
-              </div>
-              <div class="feature-item">
-                <Check :size="14" class="feature-check-icon" />
-                <span>Dedicated audit trail, reporting, and data exports</span>
-              </div>
-              <div class="feature-item">
-                <Check :size="14" class="feature-check-icon" />
-                <span>Automated workflows and ERP system integration</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer-row">
-          <AppButton variant="secondary-gray" size="sm" @click="closeUpgradeModal">Cancel</AppButton>
-          <AppButton 
-            variant="primary" 
-            size="sm"
-            @click="showToast(`Request sent to unlock ${selectedModule?.title}!`, 'success'); closeUpgradeModal()"
-          >
-            Request Access
-          </AppButton>
+      <div class="modal-icon-header">
+        <div class="locked-badge-icon">
+          <Lock :size="24" class="lock-icon-warning" />
         </div>
       </div>
-    </div>
+
+      <div class="modal-body-content">
+        <p class="modal-description">
+          The <strong>{{ selectedModule?.title }}</strong> module is not subscribed in your deployment. Active operational modules include <strong>Inventory</strong>, <strong>Procurement</strong>, and <strong>Human Resources</strong>.
+        </p>
+
+        <div class="premium-features-list">
+          <div class="feature-item">
+            <Check :size="14" class="feature-check-icon" />
+            <span>Full read and write permissions for organizational staff</span>
+          </div>
+          <div class="feature-item">
+            <Check :size="14" class="feature-check-icon" />
+            <span>Dedicated audit trail, reporting, and data exports</span>
+          </div>
+          <div class="feature-item">
+            <Check :size="14" class="feature-check-icon" />
+            <span>Automated workflows and ERP system integration</span>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="closeUpgradeModal">Cancel</AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          @click="showToast(`Request sent to unlock ${selectedModule?.title}!`, 'success'); closeUpgradeModal()"
+        >
+          Request Access
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

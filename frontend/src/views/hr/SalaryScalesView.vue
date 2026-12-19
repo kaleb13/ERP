@@ -3,15 +3,14 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Search, Filter, MoreVertical,
-  Edit2, Trash2, Eye, Check,
-  Calendar, CheckCircle2, Grid
+  Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, Check
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
@@ -512,36 +511,28 @@ const paginatedScales = computed(() => {
         />
 
         <!-- Row 2: Number of Steps * (Left) & Effective From * (Right) -->
-        <div class="quick-field-group">
-          <label class="quick-field-label">Number of Steps <span class="required-star">*</span></label>
-          <input 
-            type="number" 
-            v-model.number="quickScaleForm.number_of_steps" 
-            class="quick-field-input tabular-nums" 
-            min="1" 
-            max="50"
-            required 
-          />
-        </div>
+        <FormInput
+          v-model="quickScaleForm.number_of_steps"
+          label="Number of Steps"
+          type="number"
+          :min="1"
+          :max="50"
+          required
+        />
 
-        <div class="quick-field-group">
-          <label class="quick-field-label">Effective From <span class="required-star">*</span></label>
-          <div class="quick-date-wrap">
-            <Calendar :size="14" class="date-icon" />
-            <input type="date" v-model="quickScaleForm.effective_from" class="quick-field-input-date" required />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="quickScaleForm.effective_from"
+          label="Effective From"
+          type="date"
+          required
+        />
 
         <!-- Row 3: Effective Until (Left) -->
-        <div class="quick-field-group">
-          <label class="quick-field-label">Effective Until</label>
-          <div class="quick-date-wrap">
-            <Calendar :size="14" class="date-icon" />
-            <input type="date" v-model="quickScaleForm.effective_to" class="quick-field-input-date" />
-            <span class="gc-pill-tag">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="quickScaleForm.effective_to"
+          label="Effective Until"
+          type="date"
+        />
 
         <!-- Row 4: Default Salary Scale Checkbox (Col span 2) -->
         <div class="quick-field-group col-span-2 mt-1">

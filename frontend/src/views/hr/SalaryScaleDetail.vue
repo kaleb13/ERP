@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { 
-  Printer, Calendar, Banknote, X, CheckCircle2
-} from 'lucide-vue-next';
+import { Printer, Calendar, Banknote } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import SalaryScalePrintModal from '../../components/SalaryScalePrintModal.vue';
 import { useToast } from '../../composables/useToast';
@@ -502,19 +501,14 @@ const tabs = computed(() => [
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- READ-ONLY VIEW DETAIL MODAL (No Inputs / No Editing)           -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
-    <div v-if="showViewModal && selectedGradeForView" class="modal-backdrop" @click="showViewModal = false">
-      <div class="modal-dialog-box modal-lg" @click.stop>
-        <div class="modal-dialog-header">
-          <div>
-            <h3 class="modal-dialog-title">{{ selectedGradeForView.name }}</h3>
-            <span class="modal-dialog-subtitle">Seniority Level {{ selectedGradeForView.level }} ({{ selectedGradeForView.roman_level }}) · Grade {{ selectedGradeForView.code }}</span>
-          </div>
-          <button type="button" class="btn-modal-close" @click="showViewModal = false">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="modal-dialog-body">
+    <BaseModal
+      :show="!!(showViewModal && selectedGradeForView)"
+      :title="selectedGradeForView?.name || ''"
+      :subtitle="selectedGradeForView ? `Seniority Level ${selectedGradeForView.level} (${selectedGradeForView.roman_level}) · Grade ${selectedGradeForView.code}` : ''"
+      size="lg"
+      @close="showViewModal = false"
+    >
+      <template v-if="selectedGradeForView">
           <!-- Read-Only Summary Grid -->
           <div class="view-summary-grid">
             <div class="summary-item">
@@ -559,15 +553,14 @@ const tabs = computed(() => [
               </tbody>
             </table>
           </div>
-        </div>
+      </template>
 
-        <div class="modal-dialog-footer">
-          <button type="button" class="btn-modal-close-action" @click="showViewModal = false">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="showViewModal = false">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- ═══ HIGH-FIDELITY PRINT SETTINGS & LIVE PREVIEW MODAL / DRAWER ═══ -->
     <SalaryScalePrintModal 

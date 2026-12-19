@@ -261,33 +261,19 @@ const saveRecord = (status: SeparationStatus) => {
         </div>
 
         <div class="form-grid-2col">
-          <div class="date-field-group">
-            <label class="compact-field-label">Notice Date</label>
-            <div class="calendar-input-wrapper">
-              <Calendar :size="15" class="cal-left-icon" />
-              <input 
-                v-model="formData.notice_date" 
-                type="date" 
-                class="cal-input" 
-                required
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="formData.notice_date"
+            label="Notice Date"
+            type="date"
+            required
+          />
 
-          <div class="date-field-group">
-            <label class="compact-field-label">Last Working Date</label>
-            <div class="calendar-input-wrapper">
-              <Calendar :size="15" class="cal-left-icon" />
-              <input 
-                v-model="formData.last_working_date" 
-                type="date" 
-                class="cal-input" 
-                required
-              />
-              <span class="gc-pill-tag">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="formData.last_working_date"
+            label="Last Working Date"
+            type="date"
+            required
+          />
         </div>
 
         <!-- Section Riser 3: Formal Reason & Notice Letter (AGENTS.md Rule 18 & 25) -->

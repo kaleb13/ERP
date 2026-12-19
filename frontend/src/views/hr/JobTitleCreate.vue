@@ -15,6 +15,7 @@ import FormRichText from '../../components/FormRichText.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -308,27 +309,21 @@ onMounted(() => {
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- ICON PICKER MODAL (Browse From Icon Library)                  -->
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-    <div v-if="showIconPickerModal" class="icon-modal-backdrop" @click="showIconPickerModal = false">
-      <div class="icon-modal-content" @click.stop>
-        <div class="icon-modal-header">
-          <div>
-            <h3 class="icon-modal-title">Role Icon Library</h3>
-            <p class="icon-modal-subtitle">Select a standard icon to visually represent this job title in directories and rosters.</p>
-          </div>
-          <button type="button" class="btn-modal-close" @click="showIconPickerModal = false">
-            <X :size="16" />
-          </button>
-        </div>
-
+    <BaseModal
+      :show="showIconPickerModal"
+      title="Role Icon Library"
+      subtitle="Select a standard icon to visually represent this job title in directories and rosters."
+      size="lg"
+      @close="showIconPickerModal = false"
+    >
         <!-- Search & Category Filters -->
         <div class="icon-modal-controls">
           <div class="icon-search-bar">
-            <Search :size="14" class="icon-search-icon" />
-            <input 
-              type="text" 
-              v-model="iconSearchQuery" 
+            <FormInput
+              v-model="iconSearchQuery"
+              type="text"
+              :icon="Search"
               placeholder="Search icons (e.g. HR, cashier, manager, truck)..."
-              class="icon-search-input" 
             />
           </div>
 
@@ -369,13 +364,12 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="icon-modal-footer">
-          <AppButton variant="outline" size="sm" @click="showIconPickerModal = false">
-            Cancel
-          </AppButton>
-        </div>
-      </div>
-    </div>
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="showIconPickerModal = false">
+          Cancel
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

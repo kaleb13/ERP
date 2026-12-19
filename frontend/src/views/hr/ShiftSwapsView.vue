@@ -3,9 +3,7 @@ import { ref, computed } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  ArrowLeftRight, Check, X, Clock,
-  CheckCircle2, Plus, Info, LayoutGrid,
-  Hand, List, MoreVertical
+  ArrowLeftRight, Check, X, Clock, Plus, Info, LayoutGrid, Hand, List, MoreVertical
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';

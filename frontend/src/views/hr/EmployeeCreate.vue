@@ -2,13 +2,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  ChevronRight, ChevronDown, X, Check,
-  Image as ImageIcon, User, Briefcase, Landmark,
-  GraduationCap, ShieldCheck, Heart, Calendar,
-  Upload, PenTool, Info, Plus,
-  Trash2, Table, Expand, Copy,
-  ArrowDown, ArrowUp, ShieldAlert, MapPin,
-  MoreVertical, FileText, HelpCircle
+  ChevronRight, ChevronDown, X, Check, Image as ImageIcon, User, Briefcase, Landmark, GraduationCap, ShieldCheck, Heart, Upload, PenTool, Info, Plus, Trash2, Table, Expand, ShieldAlert, MoreVertical, FileText
 } from 'lucide-vue-next';
 import BaseTabs from '../../components/BaseTabs.vue';
 import BaseButton from '../../components/BaseButton.vue';
@@ -24,7 +18,6 @@ import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
-import BadgeGroup from '../../components/BadgeGroup.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -2453,14 +2446,13 @@ onUnmounted(() => {
 
         <!-- National ID Verification Row -->
         <div class="national-id-row">
-          <label class="field-label">National ID</label>
           <div class="national-id-input-group">
             <div class="id-input-wrap">
-              <input 
-                type="text" 
-                v-model="form.fayda_id" 
-                class="standard-text-input" 
-                @input="isIdVerified = false"
+              <FormInput
+                v-model="form.fayda_id"
+                label="National ID"
+                type="text"
+                @update:model-value="isIdVerified = false"
               />
             </div>
             <AppButton 
@@ -2490,25 +2482,14 @@ onUnmounted(() => {
 
         <!-- Contact Channels 3-Column Grid -->
         <div class="form-grid-3 mt-4">
-          <!-- Phone Input Group (QMT 3345:3184 Leading Dropdown) -->
-          <div class="form-field-wrap">
-            <label class="field-label">Phone Number <span class="required-asterisk">*</span></label>
-            <div class="qmt-leading-dropdown-input">
-              <div class="leading-dropdown-select" title="Select Country Dial Code">
-                <span class="leading-code">ET</span>
-                <ChevronDown :size="14" class="leading-chevron" />
-              </div>
-              <input 
-                type="tel" 
-                v-model="form.phone" 
-                class="leading-text-input"
-                placeholder="+251 900 000 000"
-              />
-              <span class="trailing-help-wrap" title="Primary mobile phone number for authentication and notifications">
-                <HelpCircle :size="16" class="text-neutral-400" />
-              </span>
-            </div>
-          </div>
+          <FormInput
+            label="Phone Number"
+            type="tel"
+            v-model="form.phone"
+            leading-text="ET"
+            placeholder="+251 900 000 000"
+            required
+          />
 
           <FormInput label="Personal Email" type="email" v-model="form.personal_email" />
           <FormInput label="Work Email" type="email" v-model="form.work_email" />
@@ -3566,32 +3547,23 @@ onUnmounted(() => {
 
           <!-- Row 4: 3 columns (Dates) -->
           <div class="form-grid-3 mt-4">
-            <div class="form-field-wrap">
-              <label class="field-label">Letter Agreement Date</label>
-              <div class="date-composite-input">
-                <Calendar :size="15" class="date-cal-icon" />
-                <input type="text" v-model="form.letter_agreement_date" class="date-field-inner"  />
-                <span class="gc-badge">GC</span>
-              </div>
-            </div>
+            <FormInput
+              v-model="form.letter_agreement_date"
+              label="Letter Agreement Date"
+              type="date"
+            />
 
-            <div class="form-field-wrap">
-              <label class="field-label">Coverage Start Date</label>
-              <div class="date-composite-input">
-                <Calendar :size="15" class="date-cal-icon" />
-                <input type="text" v-model="form.coverage_start_date" class="date-field-inner"  />
-                <span class="gc-badge">GC</span>
-              </div>
-            </div>
+            <FormInput
+              v-model="form.coverage_start_date"
+              label="Coverage Start Date"
+              type="date"
+            />
 
-            <div class="form-field-wrap">
-              <label class="field-label">Coverage End Date</label>
-              <div class="date-composite-input">
-                <Calendar :size="15" class="date-cal-icon" />
-                <input type="text" v-model="form.coverage_end_date" class="date-field-inner"  />
-                <span class="gc-badge">GC</span>
-              </div>
-            </div>
+            <FormInput
+              v-model="form.coverage_end_date"
+              label="Coverage End Date"
+              type="date"
+            />
           </div>
 
           <!-- Row 5: Signed Guarantee Letter (QMT Dropzone 3345:4137) -->

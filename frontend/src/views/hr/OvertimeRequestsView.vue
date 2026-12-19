@@ -2,8 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, CheckCircle2, XCircle, Search,
-  Eye, X
+  Plus, CheckCircle2, XCircle, Search, Eye
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -11,6 +10,8 @@ import AppDataTable from '../../components/AppDataTable.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
@@ -491,123 +492,118 @@ const paginatedRequests = computed(() => {
     />
 
     <!-- ═══ Overtime Inspection & Approval Modal ═══ -->
-    <div v-if="inspectingRequest" class="modal-backdrop" @click="inspectingRequest = null">
-      <div class="details-modal-box" @click.stop>
-        <div class="modal-header">
-          <span class="modal-title">Overtime Request Authorization &bull; {{ inspectingRequest.code }}</span>
-          <button type="button" class="btn-close-modal" @click="inspectingRequest = null">
-            <X :size="16" />
-          </button>
+    <BaseModal
+      :show="!!inspectingRequest"
+      :title="inspectingRequest ? `Overtime Request Authorization • ${inspectingRequest.code}` : ''"
+      size="lg"
+      @close="inspectingRequest = null"
+    >
+      <div v-if="inspectingRequest" class="modal-content-grid">
+        <div class="info-group">
+          <span class="info-label">Employee</span>
+          <span class="info-val-bold">{{ inspectingRequest.employee_name }}</span>
+          <span class="info-sub">{{ inspectingRequest.employee_code }} &bull; {{ inspectingRequest.employee_role }}</span>
         </div>
 
-        <div class="modal-content-grid">
-          <div class="info-group">
-            <span class="info-label">Employee</span>
-            <span class="info-val-bold">{{ inspectingRequest.employee_name }}</span>
-            <span class="info-sub">{{ inspectingRequest.employee_code }} &bull; {{ inspectingRequest.employee_role }}</span>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Work Date &amp; Overtime Type</span>
+          <span class="info-val">{{ inspectingRequest.date }}</span>
+          <span class="info-sub">{{ OVERTIME_TYPE_MAP[inspectingRequest.overtime_type]?.label }}</span>
+        </div>
 
-          <div class="info-group">
-            <span class="info-label">Work Date &amp; Overtime Type</span>
-            <span class="info-val">{{ inspectingRequest.date }}</span>
-            <span class="info-sub">{{ OVERTIME_TYPE_MAP[inspectingRequest.overtime_type]?.label }}</span>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Evidence Attendance Day</span>
+          <span class="info-val">
+            {{ inspectingRequest.attendance_day_id ? `Attendance Day #${inspectingRequest.attendance_day_id}` : 'None (Pre-approved / Advance)' }}
+          </span>
+          <span class="info-sub">{{ inspectingRequest.attendance_day_id ? 'Linked to validated daily punch log' : 'Pre-approved extra duty hours' }}</span>
+        </div>
 
-          <div class="info-group">
-            <span class="info-label">Evidence Attendance Day</span>
-            <span class="info-val">
-              {{ inspectingRequest.attendance_day_id ? `Attendance Day #${inspectingRequest.attendance_day_id}` : 'None (Pre-approved / Advance)' }}
-            </span>
-            <span class="info-sub">{{ inspectingRequest.attendance_day_id ? 'Linked to validated daily punch log' : 'Pre-approved extra duty hours' }}</span>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Statutory Multiplier</span>
+          <span class="info-val font-bold text-blue-700">
+            {{ OVERTIME_TYPE_MAP[inspectingRequest.overtime_type]?.multiplier }}× Base Hourly Rate
+          </span>
+          <span class="info-sub">Ethiopian Labour Proclamation statutory schedule</span>
+        </div>
 
-          <div class="info-group">
-            <span class="info-label">Statutory Multiplier</span>
-            <span class="info-val font-bold text-blue-700">
-              {{ OVERTIME_TYPE_MAP[inspectingRequest.overtime_type]?.multiplier }}× Base Hourly Rate
-            </span>
-            <span class="info-sub">Ethiopian Labour Proclamation statutory schedule</span>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Current Approval Lifecycle</span>
+          <BaseBadge class="mt-1" :color="getOvertimeStatusColor(inspectingRequest.request_state)">
+            {{ inspectingRequest.request_state.toUpperCase() }}
+          </BaseBadge>
+        </div>
 
-          <div class="info-group">
-            <span class="info-label">Current Approval Lifecycle</span>
-            <BaseBadge class="mt-1" :color="getOvertimeStatusColor(inspectingRequest.request_state)">
-              {{ inspectingRequest.request_state.toUpperCase() }}
-            </BaseBadge>
-          </div>
+        <div class="info-group">
+          <span class="info-label">Compensation Method</span>
+          <span class="info-val">
+            {{ inspectingRequest.compensation === 'paid' ? 'Monetary Payout' : 'Compensatory Leave' }}
+          </span>
+          <span class="info-sub">
+            {{ inspectingRequest.compensation === 'paid' ? 'Disbursed via PayrollInput' : 'Credits LeaveTransaction balance' }}
+          </span>
+        </div>
 
-          <div class="info-group">
-            <span class="info-label">Compensation Method</span>
-            <span class="info-val">
-              {{ inspectingRequest.compensation === 'paid' ? 'Monetary Payout' : 'Compensatory Leave' }}
-            </span>
-            <span class="info-sub">
-              {{ inspectingRequest.compensation === 'paid' ? 'Disbursed via PayrollInput' : 'Credits LeaveTransaction balance' }}
-            </span>
-          </div>
+        <div class="info-group" v-if="inspectingRequest.approver_name">
+          <span class="info-label">Authorized / Reviewed By</span>
+          <span class="info-val">{{ inspectingRequest.approver_name }}</span>
+          <span class="info-sub" v-if="inspectingRequest.approved_at">{{ inspectingRequest.approved_at.slice(0, 10) }}</span>
+        </div>
 
-          <div class="info-group" v-if="inspectingRequest.approver_name">
-            <span class="info-label">Authorized / Reviewed By</span>
-            <span class="info-val">{{ inspectingRequest.approver_name }}</span>
-            <span class="info-sub" v-if="inspectingRequest.approved_at">{{ inspectingRequest.approved_at.slice(0, 10) }}</span>
-          </div>
+        <div class="info-group full-width">
+          <span class="info-label">Operational Reason</span>
+          <p class="info-justification">{{ inspectingRequest.reason || 'No justification entered.' }}</p>
+        </div>
 
-          <div class="info-group full-width">
-            <span class="info-label">Operational Reason</span>
-            <p class="info-justification">{{ inspectingRequest.reason || 'No justification entered.' }}</p>
-          </div>
+        <!-- Review & Modification Controls (If Pending or Draft) -->
+        <div v-if="inspectingRequest.request_state === 'pending' || inspectingRequest.request_state === 'draft'" class="review-box full-width">
+          <h4 class="review-box-title">Supervisor Authorization Adjustments</h4>
+          <div class="review-grid">
+            <div class="form-group">
+              <FormInput
+                v-model="approvalForm.approved_minutes"
+                label="Authorized Overtime (Minutes)"
+                type="number"
+                :step="15"
+                :min="0"
+                :max="inspectingRequest.requested_minutes"
+                :hint="`Approver may trim minutes (Requested: ${inspectingRequest.requested_minutes} mins / ${(inspectingRequest.requested_minutes / 60).toFixed(1)}h)`"
+              />
+            </div>
 
-          <!-- Review & Modification Controls (If Pending or Draft) -->
-          <div v-if="inspectingRequest.request_state === 'pending' || inspectingRequest.request_state === 'draft'" class="review-box full-width">
-            <h4 class="review-box-title">Supervisor Authorization Adjustments</h4>
-            <div class="review-grid">
-              <div class="form-group">
-                <label class="form-label">Authorized Overtime (Minutes)</label>
-                <input
-                  type="number"
-                  step="15"
-                  v-model.number="approvalForm.approved_minutes"
-                  class="modal-input"
-                  min="0"
-                  :max="inspectingRequest.requested_minutes"
-                />
-                <span class="input-hint">Approver may trim minutes (Requested: {{ inspectingRequest.requested_minutes }} mins / {{ (inspectingRequest.requested_minutes / 60).toFixed(1) }}h)</span>
-              </div>
-
-              <div class="form-group">
-                <FormSelect
-                  v-model="approvalForm.compensation"
-                  label="Compensation Method"
-                  :options="[
-                    { value: 'paid', label: 'Monetary Payout (Transferred to PayrollInput)' },
-                    { value: 'compensatory_leave', label: 'Compensatory Rest (Credits LeaveTransaction)' }
-                  ]"
-                  placeholder="Select Compensation"
-                  hint="Choose monetary payroll bonus or additional compensatory rest day"
-                />
-              </div>
+            <div class="form-group">
+              <FormSelect
+                v-model="approvalForm.compensation"
+                label="Compensation Method"
+                :options="[
+                  { value: 'paid', label: 'Monetary Payout (Transferred to PayrollInput)' },
+                  { value: 'compensatory_leave', label: 'Compensatory Rest (Credits LeaveTransaction)' }
+                ]"
+                placeholder="Select Compensation"
+                hint="Choose monetary payroll bonus or additional compensatory rest day"
+              />
             </div>
           </div>
         </div>
-
-        <div class="modal-footer-row">
-          <AppButton variant="outline" size="sm" @click="inspectingRequest = null">
-            Cancel
-          </AppButton>
-
-          <template v-if="inspectingRequest.request_state === 'pending' || inspectingRequest.request_state === 'draft'">
-            <AppButton variant="destructive" size="sm" @click="handleReject">
-              <template #icon-left><XCircle :size="14" /></template>
-              <span>Reject Request</span>
-            </AppButton>
-            <AppButton variant="primary" size="sm" @click="handleApprove">
-              <template #icon-left><CheckCircle2 :size="14" /></template>
-              <span>Approve Overtime</span>
-            </AppButton>
-          </template>
-        </div>
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="inspectingRequest = null">
+          Cancel
+        </AppButton>
+
+        <template v-if="inspectingRequest && (inspectingRequest.request_state === 'pending' || inspectingRequest.request_state === 'draft')">
+          <AppButton variant="destructive" size="sm" @click="handleReject">
+            <template #icon-left><XCircle :size="14" /></template>
+            <span>Reject Request</span>
+          </AppButton>
+          <AppButton variant="primary" size="sm" @click="handleApprove">
+            <template #icon-left><CheckCircle2 :size="14" /></template>
+            <span>Approve Overtime</span>
+          </AppButton>
+        </template>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

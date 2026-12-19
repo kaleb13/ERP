@@ -15,27 +15,7 @@
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick, h, defineComponent, type PropType } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Plus,
-  Bell,
-  FileSpreadsheet,
-  FileText,
-  Truck,
-  Receipt,
-  MoreVertical,
-  Check,
-  CheckCircle2,
-  MessageSquare,
-  Edit2,
-  AlertTriangle,
-  FileCheck2,
-  Calendar,
-  RefreshCw,
-  Building2,
-  LayoutDashboard,
-  Upload,
-  Eye,
-  Filter,
-  X
+  Plus, Bell, FileSpreadsheet, FileText, Truck, Receipt, MoreVertical, Check, CheckCircle2, MessageSquare, Edit2, AlertTriangle, FileCheck2, Calendar, RefreshCw, Building2, LayoutDashboard, Upload, Eye, Filter
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
@@ -46,6 +26,7 @@ import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
 import BaseCollapsible from '../../components/BaseCollapsible.vue';
 import BaseDrawer from '../../components/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseStepper, { type BaseStepperItem } from '../../components/BaseStepper.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import BaseTooltip from '../../components/BaseTooltip.vue';
@@ -2963,40 +2944,19 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
     </template>
 
     <!-- ═══════════════ CONCISE RECORD DETAIL MODAL (Surface Escalation Law) ═══════════════ -->
-    <Teleport to="body">
-      <div
-        v-if="showDetailModal && detailView"
-        class="detail-modal-backdrop"
-        @click.self="closeDetail"
-      >
-        <div
-          class="detail-modal-card"
-          :class="detailView.modalWidth === 'lg' ? 'detail-modal-card--lg' : 'detail-modal-card--md'"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div class="detail-modal-header">
-            <div class="detail-modal-heading">
-              <div class="title-with-badge">
-                <h3 class="detail-modal-title">{{ detailView.title }}</h3>
-                <BaseBadge v-if="detailView.badge" size="sm" :color="detailView.badge.color">{{ detailView.badge.label }}</BaseBadge>
-              </div>
-              <span v-if="detailView.subtitle" class="ov-sub">{{ detailView.subtitle }}</span>
-            </div>
-            <AppButton
-              variant="tertiary-gray"
-              size="sm"
-              :iconOnly="true"
-              title="Close (Esc)"
-              aria-label="Close"
-              @click="closeDetail"
-            >
-              <X :size="17" />
-            </AppButton>
-          </div>
+    <BaseModal
+      :show="!!(showDetailModal && detailView)"
+      :title="detailView?.title || ''"
+      :subtitle="detailView?.subtitle || ''"
+      :size="detailView?.modalWidth === 'lg' ? 'lg' : 'md'"
+      @close="closeDetail"
+    >
+      <template #badge>
+        <BaseBadge v-if="detailView?.badge" size="sm" :color="detailView.badge.color">{{ detailView.badge.label }}</BaseBadge>
+      </template>
 
-          <div class="detail-modal-body">
-            <div class="detail-fields">
+      <template v-if="detailView">
+        <div class="detail-fields">
               <div v-for="f in detailView.fields" :key="f.label" class="kv-item">
                 <span class="kv-label">{{ f.label }}</span>
                 <span class="kv-val">{{ f.value }}</span>
@@ -3061,33 +3021,31 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 </table>
               </div>
             </div>
-          </div>
+      </template>
 
-          <div class="detail-modal-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="closeDetail">Close</AppButton>
-            <div class="detail-modal-footer-right">
-              <AppButton
-                v-if="shipmentDetail"
-                variant="primary"
-                size="sm"
-                @click="openDetail('shipment', shipmentDetail.id, 'drawer')"
-              >
-                Manage Documents
-              </AppButton>
-              <AppButton
-                v-for="a in detailView.actions"
-                :key="a.label"
-                :variant="a.variant"
-                size="sm"
-                @click="runDetailAction(a)"
-              >
-                {{ a.label }}
-              </AppButton>
-            </div>
-          </div>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="closeDetail">Close</AppButton>
+        <div class="detail-modal-footer-right">
+          <AppButton
+            v-if="shipmentDetail"
+            variant="primary"
+            size="sm"
+            @click="openDetail('shipment', shipmentDetail.id, 'drawer')"
+          >
+            Manage Documents
+          </AppButton>
+          <AppButton
+            v-for="a in detailView?.actions || []"
+            :key="a.label"
+            :variant="a.variant"
+            size="sm"
+            @click="runDetailAction(a)"
+          >
+            {{ a.label }}
+          </AppButton>
         </div>
-      </div>
-    </Teleport>
+      </template>
+    </BaseModal>
 
     <!-- ═══════════════ RICH RECORD INSPECTION RIGHT DRAWER (Badge beside title, primary tables first, 3-col metadata collapsed) ═══════════════ -->
     <BaseDrawer

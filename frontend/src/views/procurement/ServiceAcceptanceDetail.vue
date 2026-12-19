@@ -2,13 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Download,
-  Edit2,
-  ExternalLink,
-  Filter,
-  MoreVertical,
-  Printer,
-  ShoppingCart
+  Download, Edit2, ExternalLink, Filter, MoreVertical, Printer
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';

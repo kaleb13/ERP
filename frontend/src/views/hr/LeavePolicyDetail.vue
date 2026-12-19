@@ -3,14 +3,12 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  ShieldCheck, Calendar, Clock, Building2,
-  CheckCircle2, AlertCircle, X,
-  Check, Scale, Edit3, Calculator, MoreVertical,
-  Eye, Copy
+  ShieldCheck, Calendar, Clock, Building2, AlertCircle, X, Check, Scale, Edit3, Calculator, MoreVertical, Eye, Copy
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import { useToast } from '../../composables/useToast';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
 import MetricCard from '../../components/MetricCard.vue';
 import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
@@ -696,20 +694,14 @@ const simProgressionRows = computed(() => {
     </div>
 
     <!-- RULE INSPECTION MODAL SYSTEM -->
-    <Teleport to="body">
-      <div v-if="selectedInspectRule" class="modal-backdrop" @click.self="closeInspectModal">
-        <div class="rule-modal-card">
-          <div class="modal-header">
-            <div>
-              <h3 class="modal-title">{{ selectedInspectRule.leave_type_name }}</h3>
-              <span class="modal-subtitle">Parameter Specification • {{ selectedInspectRule.leave_type_code }}</span>
-            </div>
-            <button class="modal-close-btn" @click="closeInspectModal" aria-label="Close modal">
-              <X :size="18" />
-            </button>
-          </div>
-
-          <div class="modal-body">
+    <BaseModal
+      :show="!!selectedInspectRule"
+      :title="selectedInspectRule?.leave_type_name || ''"
+      :subtitle="selectedInspectRule ? `Parameter Specification • ${selectedInspectRule.leave_type_code}` : ''"
+      size="lg"
+      @close="closeInspectModal"
+    >
+      <template v-if="selectedInspectRule">
             <!-- Primary Specifications Grid -->
             <div class="inspect-details-grid">
               <div class="inspect-item">
@@ -788,16 +780,14 @@ const simProgressionRows = computed(() => {
                 </div>
               </div>
             </div>
-          </div>
+      </template>
 
-          <div class="modal-footer">
-            <AppButton variant="primary" size="sm" @click="closeInspectModal">
-              Dismiss
-            </AppButton>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+      <template #footer>
+        <AppButton variant="primary" size="sm" @click="closeInspectModal">
+          Dismiss
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

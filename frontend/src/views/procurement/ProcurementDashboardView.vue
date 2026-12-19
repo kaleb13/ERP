@@ -2,31 +2,29 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Bell,
-  Building2,
-  Calendar,
-  ChevronDown,
-  MoreVertical,
-  Filter,
-  Check,
-  Copy,
-  Download,
-  RotateCcw,
-  ExternalLink,
-  X
+  Bell, Calendar, ChevronDown, MoreVertical, Filter, Copy, Download, RotateCcw, ExternalLink,
+  Banknote, FileSearch, Clock, ShieldCheck
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import MetricCard from '../../components/MetricCard.vue';
-import BadgeGroup from '../../components/BadgeGroup.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import BaseTabs from '../../components/BaseTabs.vue';
+import InsightsCarouselCard, { type DashboardInsightItem } from '../../components/InsightsCarouselCard.vue';
+import RfqSpotlightBanner, { type RfqSpotlightItem } from '../../components/RfqSpotlightBanner.vue';
+import { LineChart, type LineChartSeries } from '../../components/charts';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 
 import { procurementPlansStore } from './procurementPlanData';
-import { purchaseRequisitionsStore } from './purchaseRequisitionData';
-import { rfqsStore, awardRecommendationsStore as sourcingAwardsStore } from './sourcingData';
+import { employeeProfiles, purchaseRequisitionsStore } from './purchaseRequisitionData';
+import {
+  rfqsStore,
+  rfqLinesStore,
+  rfqSuppliersStore,
+  awardRecommendationsStore as sourcingAwardsStore
+} from './sourcingData';
 import { purchaseOrdersStore } from './purchaseOrderData';
 import { goodsReceiptsStore } from './goodsReceiptData';
 import {
@@ -56,8 +54,8 @@ const selectedCategoryFilter = ref<string>('all');
 const spendSort = ref<'default' | 'desc' | 'asc'>('default');
 const activityFilter = ref<ActivityCategory>('all');
 
-const hoveredStatusKey = ref<StatusBucketKey | null>(null);
 const hoveredBar = ref<number | null>(null);
+const selectedFlowSeries = ref<'all' | 'Orders' | 'Invoices' | 'Receipts'>('all');
 const showAllAlertsModal = ref(false);
 const alertsModalTab = ref<AttentionBucket>('all');
 
@@ -139,6 +137,125 @@ const activeRfqs = computed(() =>
     (r) => r.state === 'active' && r.rfq_status_lookup_value_id !== 'cancelled'
   )
 );
+
+// ─── Below-KPI Spotlight: Approved / Live RFQs (dismissible via ×) ───────────
+
+const DISMISSED_RFQS_STORAGE_KEY = 'haleta-dismissed-rfq-spotlights-v1';
+
+const loadDismissedRfqIds = (): number[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DISMISSED_RFQS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'number') : [];
+  } catch {
+    return [];
+  }
+};
+
+const dismissedRfqIds = ref<number[]>(loadDismissedRfqIds());
+
+const BUYER_DIRECTORY: Record<string, string> = {
+  'EMP-88': 'Hanna Girma',
+  'EMP-90': 'Amanuel Tesfaye',
+  'EMP-92': 'Marta Tadesse',
+  'EMP-97': 'Tigist Hailu'
+};
+
+const USER_AVATAR_BY_NAME: Record<string, string> = {
+  ...Object.fromEntries(employeeProfiles.map((p) => [p.label.toLowerCase(), p.avatar])),
+  'marta tadesse': 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=160&h=160&fit=crop&crop=faces',
+  'amanuel tesfaye': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=160&h=160&fit=crop&crop=faces',
+  'tigist hailu': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces'
+};
+
+const resolveCreatorAvatar = (name: string, empId: string): string | undefined => {
+  const byName = USER_AVATAR_BY_NAME[(name || '').trim().toLowerCase()];
+  if (byName) return byName;
+  return employeeProfiles.find((p) => p.value === empId)?.avatar;
+};
+
+const RFQ_STAGE_META: Record<
+  string,
+  { eyebrow: string; label: string; step: number; pct: number }
+> = {
+  approved: { eyebrow: 'Approved RFQ', label: 'Approved', step: 1, pct: 20 },
+  issued: { eyebrow: 'Issued RFQ', label: 'Issued', step: 2, pct: 40 },
+  open: { eyebrow: 'Open RFQ', label: 'Bidding Open', step: 3, pct: 60 },
+  closed: { eyebrow: 'Closed RFQ', label: 'Ready for Opening', step: 4, pct: 75 },
+  under_evaluation: { eyebrow: 'Evaluation in Progress', label: 'Under Evaluation', step: 4, pct: 88 }
+};
+
+const spotlightRfqItems = computed<RfqSpotlightItem[]>(() => {
+  const hidden = new Set(dismissedRfqIds.value);
+  return activeRfqs.value
+    .filter(
+      (r) =>
+        ['approved', 'issued', 'open', 'closed', 'under_evaluation'].includes(
+          r.rfq_status_lookup_value_id
+        ) && !hidden.has(r.id)
+    )
+    .sort((a, b) => (b.issued_at || b.publish_at || b.closing_at).localeCompare(a.issued_at || a.publish_at || a.closing_at))
+    .map((rfq) => {
+      const stage = RFQ_STAGE_META[rfq.rfq_status_lookup_value_id] || RFQ_STAGE_META.approved;
+      const parts = (rfq.contact_information || '')
+        .split('·')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const unitName = parts[0] && !parts[0].includes('@') ? parts[0] : '';
+      const parsedCreator = parts[1] && !parts[1].includes('@') ? parts[1] : '';
+      const creatorName = parsedCreator || BUYER_DIRECTORY[rfq.buyer_employee_id] || 'Procurement Desk';
+      const linesCount = rfqLinesStore.value.filter((l) => l.rfq_id === rfq.id && l.state === 'active').length;
+      const invitedRows = rfqSuppliersStore.value.filter((s) => s.rfq_id === rfq.id && s.state === 'active');
+      const respondedCount = invitedRows.filter((s) =>
+        Boolean(s.responded_at) || s.rfq_supplier_status_lookup_value_id === 'responded'
+      ).length;
+
+      return {
+        id: rfq.id,
+        rfqNumber: rfq.rfq_number,
+        eyebrow: rfq.is_public ? stage.eyebrow.replace('RFQ', 'Tender') : stage.eyebrow,
+        title: rfq.title,
+        description: rfq.scope_description,
+        stageLabel: stage.label,
+        stageStep: stage.step,
+        stageTotal: 5,
+        progressPct: stage.pct,
+        creatorName,
+        creatorAvatar: resolveCreatorAvatar(creatorName, rfq.buyer_employee_id),
+        unitName,
+        issuedDate: rfq.issued_at || rfq.publish_at || rfq.closing_at,
+        closingDate: rfq.closing_at,
+        linesCount,
+        invitedCount: invitedRows.length,
+        respondedCount,
+        estimatedValue: rfq.estimated_value,
+        currencyCode: rfq.currency_id || 'ETB',
+        to: `/procurement/rfqs/${rfq.id}`
+      };
+    });
+});
+
+const handleDismissRfqSpotlight = (id: number) => {
+  if (dismissedRfqIds.value.includes(id)) return;
+  dismissedRfqIds.value = [...dismissedRfqIds.value, id];
+  try {
+    window.localStorage.setItem(DISMISSED_RFQS_STORAGE_KEY, JSON.stringify(dismissedRfqIds.value));
+  } catch {
+    // Ignore storage write errors
+  }
+};
+
+const restoreDismissedRfqSpotlights = () => {
+  dismissedRfqIds.value = [];
+  try {
+    window.localStorage.removeItem(DISMISSED_RFQS_STORAGE_KEY);
+  } catch {
+    // Ignore storage removal errors
+  }
+  toast.info('Approved RFQ spotlight cards restored.');
+};
 
 const activeReceipts = computed(() =>
   goodsReceiptsStore.value.filter(
@@ -244,44 +361,100 @@ const statusData = computed(() => {
   }));
 });
 
-const centerTarget = computed(() => {
-  if (hoveredStatusKey.value) {
-    const found = statusData.value.find((s) => s.key === hoveredStatusKey.value);
-    if (found) {
-      return {
-        pct: found.pct,
-        label: found.label.toUpperCase()
-      };
-    }
+// ─── Row 2 Left: Cumulative Procurement Flow (Figma 5678:400 Area Line Chart) ─
+
+const TREND_MONTHS: Array<{ key: string; label: string }> = [
+  { key: '2026-07', label: 'Jul' },
+  { key: '2026-08', label: 'Aug' },
+  { key: '2026-09', label: 'Sep' },
+  { key: '2026-10', label: 'Oct' },
+  { key: '2026-11', label: 'Nov' },
+  { key: '2026-12', label: 'Dec' }
+];
+
+const visibleTrendMonths = computed(() => {
+  if (selectedHorizon.value === 'month') return TREND_MONTHS.slice(3);
+  if (selectedHorizon.value === 'quarter') return TREND_MONTHS.slice(2);
+  return TREND_MONTHS;
+});
+
+const procurementTrendCategories = computed(() =>
+  visibleTrendMonths.value.map((m) => m.label)
+);
+
+const procurementTrendSeries = computed<LineChartSeries[]>(() => {
+  const ordersByMonth: number[] = [];
+  const invoicesByMonth: number[] = [];
+  const receiptsByMonth: number[] = [];
+
+  for (const m of visibleTrendMonths.value) {
+    const cutoff = `${m.key}-31`;
+
+    const orders = activeOrders.value.filter(
+      (po) => po.status !== 'draft' && (po.order_date || '').slice(0, 10) <= cutoff
+    ).length;
+
+    const invoices = activeInvoices.value.filter(
+      (inv) => (inv.supplier_invoice_date || '').slice(0, 10) <= cutoff
+    ).length;
+
+    const receipts = activeReceipts.value.filter(
+      (grn) => (grn.received_at || '').slice(0, 10) <= cutoff
+    ).length;
+
+    ordersByMonth.push(orders);
+    invoicesByMonth.push(invoices);
+    receiptsByMonth.push(receipts);
   }
-  const total = statusData.value.reduce((a, b) => a + b.count, 0) || 1;
-  const activeCount =
-    (statusData.value.find((s) => s.key === 'approved')?.count || 0) +
-    (statusData.value.find((s) => s.key === 'issued')?.count || 0);
-  return {
-    pct: Math.round((activeCount / total) * 100),
-    label: 'ON TRACK'
-  };
+
+  const allSeries: LineChartSeries[] = [
+    { name: 'Orders', data: ordersByMonth },
+    { name: 'Invoices', data: invoicesByMonth },
+    { name: 'Receipts', data: receiptsByMonth }
+  ];
+
+  if (selectedFlowSeries.value === 'all') return allSeries;
+  return allSeries.filter((s) => s.name === selectedFlowSeries.value);
 });
 
-const RADIUS = 70;
-const CIRC = 2 * Math.PI * RADIUS;
+const flowFilterItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-flow-series', sectionLabel: 'Series' },
+  {
+    key: 'fs-all',
+    label: 'All Series',
+    selected: selectedFlowSeries.value === 'all',
+    onClick: () => {
+      selectedFlowSeries.value = 'all';
+    }
+  },
+  ...(['Orders', 'Invoices', 'Receipts'] as const).map((name) => ({
+    key: `fs-${name.toLowerCase()}`,
+    label: name,
+    selected: selectedFlowSeries.value === name,
+    onClick: () => {
+      selectedFlowSeries.value = name;
+    }
+  })),
+  { key: 'div-flow-hz', divider: true },
+  { key: 'sec-flow-hz', sectionLabel: 'Period' },
+  ...(['fy', 'quarter', 'month'] as HorizonKey[]).map((key) => ({
+    key: `fhz-${key}`,
+    label: horizonLabels[key],
+    selected: selectedHorizon.value === key,
+    onClick: () => {
+      selectedHorizon.value = key;
+    }
+  }))
+]);
 
-const donutSegments = computed(() => {
-  const total = statusData.value.reduce((sum, s) => sum + s.count, 0) || 1;
-  let offset = 0;
-  return statusData.value.map((s) => {
-    const len = (s.count / total) * CIRC;
-    const seg = {
-      key: s.key,
-      color: s.color,
-      dashArray: `${len} ${Math.max(0, CIRC - len)}`,
-      dashOffset: -offset
-    };
-    offset += len;
-    return seg;
-  });
+const trendAxisMax = computed(() => {
+  const allVals = procurementTrendSeries.value.flatMap((s) => s.data);
+  const peak = Math.max(4, ...allVals);
+  return Math.ceil(peak / 4) * 4;
 });
+
+const formatTrendValue = (v: number): string =>
+  `${Math.round(v).toLocaleString('en-US')}`;
 
 // ─── Row 2 Right: Procurement Alerts (Hover-Reveal Review Buttons) ────────────
 
@@ -463,6 +636,104 @@ const spendAxisMax = computed(() => {
   return Math.ceil((maxVal * 1.15) / magnitude) * magnitude;
 });
 
+// ─── Row 3 Right: Live Executive Insights Carousel ───────────────────────────
+
+const dashboardInsights = computed<DashboardInsightItem[]>(() => {
+  const totalOrders = activeOrders.value.length;
+  const onTrackCount =
+    (statusData.value.find((s) => s.key === 'approved')?.count || 0) +
+    (statusData.value.find((s) => s.key === 'issued')?.count || 0);
+  const pendingOrdersCount = statusData.value.find((s) => s.key === 'pending')?.count || 0;
+  const onTrackPct = totalOrders > 0 ? Math.round((onTrackCount / totalOrders) * 100) : 0;
+
+  const totalInvoices = activeInvoices.value.length;
+  const cleanInvoicesCount = activeInvoices.value.filter((i) =>
+    ['matched', 'approved', 'handed_over'].includes(i.status)
+  ).length;
+  const firstPassPct = totalInvoices > 0 ? Math.round((cleanInvoicesCount / totalInvoices) * 100) : 100;
+
+  const topCat = rawCategoryBars.value[0];
+  const totalCatSpend = rawCategoryBars.value.reduce((sum, c) => sum + c.value, 0) || 1;
+  const topCatPct = topCat ? Math.round((topCat.value / totalCatSpend) * 100) : 0;
+
+  const matchExceptionsCount = activeMatches.value.filter(
+    (m) => m.result === 'exception' || m.result === 'failed'
+  ).length;
+  const pendingApprovalsCount = allAttentionItems.value.filter((i) => i.bucket === 'approvals').length;
+  const pendingComplianceCount = allAttentionItems.value.filter((i) => i.bucket === 'compliance').length;
+
+  return [
+    {
+      id: 'po-on-track',
+      value: `${onTrackPct}%`,
+      direction: onTrackPct >= 60 ? 'up' : 'down',
+      tone: onTrackPct >= 60 ? 'success' : 'warning',
+      highlight: 'of purchase orders are on track',
+      textAfter: `for ${horizonLabels[selectedHorizon.value]}`,
+      description: `${onTrackCount} of ${totalOrders} active orders in ${selectedEntityLabel.value} are approved, issued, or received, with ${pendingOrdersCount} awaiting approval.`,
+      to: '/procurement/orders',
+      actionLabel: 'Open Purchase Orders'
+    },
+    {
+      id: 'invoice-match-rate',
+      value: `${firstPassPct}%`,
+      direction: firstPassPct >= 75 ? 'up' : 'down',
+      tone: firstPassPct >= 75 ? 'brand' : 'warning',
+      highlight: 'matched invoices cleared',
+      textAfter: 'without variance holds',
+      description: `${formatCompactETB(apHandoverEtb.value)} is cleared across ${activeHandovers.value.length} verified AP handover packages (${cleanInvoicesCount} of ${totalInvoices} active invoices).`,
+      to: '/procurement/invoice-matches',
+      actionLabel: 'Open Invoice Matches'
+    },
+    {
+      id: 'category-concentration',
+      value: `${topCatPct}%`,
+      direction: 'up',
+      tone: topCatPct >= 55 ? 'warning' : 'brand',
+      highlight: 'of committed spend',
+      textAfter: topCat ? `is concentrated in ${topCat.label}` : 'is evenly distributed',
+      description: topCat
+        ? `${formatCompactETB(topCat.value)} of ${formatCompactETB(committedSpendEtb.value)} committed spend sits in ${topCat.label}. Consider framework pricing for volume leverage.`
+        : 'No committed category spend recorded for the selected entity and horizon.',
+      to: '/procurement/orders',
+      actionLabel: 'Review Spend'
+    },
+    {
+      id: 'open-sourcing',
+      value: String(openSourcingCount.value),
+      direction: openSourcingCount.value > 0 ? 'up' : 'flat',
+      tone: 'warning',
+      highlight: 'active sourcing events',
+      textAfter: 'are moving toward award',
+      description: `${activeAwardReviewsCount.value} award recommendation(s) are currently active across open RFQs and tenders awaiting evaluation or final award.`,
+      to: '/procurement/rfqs',
+      actionLabel: 'Open Sourcing Events'
+    },
+    {
+      id: 'attention-queue',
+      value: String(pendingActionTotalCount.value),
+      direction: pendingActionTotalCount.value > 0 ? 'down' : 'flat',
+      tone: pendingActionTotalCount.value > 0 ? 'error' : 'success',
+      highlight: pendingActionTotalCount.value > 0 ? 'items need review' : 'queue is clear',
+      textAfter: pendingActionTotalCount.value > 0 ? 'across approvals and holds' : 'across procurement desks',
+      description:
+        pendingActionTotalCount.value > 0
+          ? `${pendingApprovalsCount} pending approvals, ${matchExceptionsCount} invoice match exceptions, and ${pendingComplianceCount} onboarding or compliance reviews require action.`
+          : 'All requisitions, purchase orders, invoice matches, and compliance tasks are up to date.',
+      to: '/procurement/requisitions',
+      actionLabel: 'Review Queue'
+    }
+  ];
+});
+
+const handleInsightNavigate = (item: DashboardInsightItem) => {
+  if (item.to) router.push(item.to);
+};
+
+const handleInsightCopy = () => {
+  toast.info('Insight copied to clipboard.');
+};
+
 const axisTicks = computed(() => {
   const max = spendAxisMax.value;
   return [
@@ -540,11 +811,12 @@ const horizonMenuItems = computed<DropdownMenuItem[]>(() =>
   }))
 );
 
-const entityMenuItems = computed<DropdownMenuItem[]>(() => [
+const dashboardMenuItems = computed<DropdownMenuItem[]>(() => [
+  { key: 'sec-ent', sectionLabel: 'Entity Scope' },
   {
     key: 'ent-all',
     label: 'All Entities',
-    icon: selectedEntity.value === 'all' ? Check : undefined,
+    selected: selectedEntity.value === 'all',
     onClick: () => {
       selectedEntity.value = 'all';
     }
@@ -552,11 +824,50 @@ const entityMenuItems = computed<DropdownMenuItem[]>(() => [
   ...entityChoices.value.map((name) => ({
     key: `ent-${name}`,
     label: name,
-    icon: selectedEntity.value === name ? Check : undefined,
+    selected: selectedEntity.value === name,
     onClick: () => {
       selectedEntity.value = name;
     }
-  }))
+  })),
+  { key: 'div-hz', divider: true },
+  { key: 'sec-hz', sectionLabel: 'Period' },
+  ...(['fy', 'quarter', 'month'] as HorizonKey[]).map((key) => ({
+    key: `top-hz-${key}`,
+    label: horizonLabels[key],
+    selected: selectedHorizon.value === key,
+    onClick: () => {
+      selectedHorizon.value = key;
+    }
+  })),
+  { key: 'div-act', divider: true },
+  {
+    key: 'top-export-csv',
+    label: 'Export Spend CSV',
+    icon: Download,
+    onClick: exportDashboardCsv
+  },
+  ...(dismissedRfqIds.value.length > 0
+    ? [
+        {
+          key: 'top-restore-rfq-spotlights',
+          label: 'Show RFQ Updates',
+          icon: RotateCcw,
+          onClick: restoreDismissedRfqSpotlights
+        }
+      ]
+    : []),
+  {
+    key: 'top-reset',
+    label: 'Reset Filters',
+    icon: RotateCcw,
+    onClick: () => {
+      selectedEntity.value = 'all';
+      selectedCategoryFilter.value = 'all';
+      spendSort.value = 'default';
+      selectedHorizon.value = 'fy';
+      toast.info('Procurement dashboard filters reset.');
+    }
+  }
 ]);
 
 const spendMoreItems = computed<DropdownMenuItem[]>(() => [
@@ -743,26 +1054,23 @@ onUnmounted(() => {
 
 <template>
   <div class="procurement-dashboard-page">
-    <!-- Transparent Breadcrumb + Right-Edge Feature Badge Group (Matches StockSummary.vue) -->
+    <!-- Transparent Breadcrumb + Single 3-Dot Menu -->
     <AppBreadcrumb :items="[{ label: 'Dashboard' }]">
       <template #extra>
-        <BaseDropdownMenu :items="entityMenuItems" align="right" minWidth="200px">
+        <BaseDropdownMenu :items="dashboardMenuItems" align="right" minWidth="216px">
           <template #trigger="{ toggle, isOpen }">
-            <button type="button" class="btn-select" :class="{ active: isOpen }" @click="toggle">
-              <Building2 :size="14" />
-              <span>{{ selectedEntityLabel }}</span>
-              <ChevronDown :size="14" />
+            <button
+              type="button"
+              class="btn-icon-square"
+              :class="{ active: isOpen }"
+              title="Dashboard options"
+              aria-label="Dashboard options"
+              @click="toggle"
+            >
+              <MoreVertical :size="16" />
             </button>
           </template>
         </BaseDropdownMenu>
-
-        <BadgeGroup
-          badgeLabel="Procurement"
-          :message="`${selectedEntityLabel} · ${horizonLabels[selectedHorizon]}`"
-          color="success"
-          size="md"
-          :dot="true"
-        />
       </template>
     </AppBreadcrumb>
 
@@ -771,94 +1079,205 @@ onUnmounted(() => {
       <MetricCard
         label="COMMITTED SPEND"
         :value="formatCompactETB(committedSpendEtb)"
+        :trailing-icon="true"
+        :icon="Banknote"
+        icon-tone="purple"
         :show-change="true"
         change="11.8%"
         direction="Up"
         sentiment="Positive"
         :comparison="`${activeOrders.length} active orders`"
-        :show-menu="false"
+        :clickable="true"
+        @click="router.push('/procurement/orders')"
       />
       <MetricCard
         label="OPEN SOURCING"
         :value="openSourcingCount"
+        :trailing-icon="true"
+        :icon="FileSearch"
+        icon-tone="info"
         :show-supporting-text="true"
         :supporting-text="`${activeAwardReviewsCount} award reviews`"
-        :show-menu="false"
+        :clickable="true"
+        @click="router.push('/procurement/rfqs')"
       />
       <MetricCard
         label="NEEDS APPROVAL"
         :value="pendingActionTotalCount"
-        :show-menu="true"
-        @menu-click="alertsModalTab = 'all'; showAllAlertsModal = true"
+        :trailing-icon="true"
+        :icon="Clock"
+        icon-tone="warning"
+        :show-supporting-text="true"
+        supporting-text="Awaiting review"
+        :clickable="true"
+        @click="alertsModalTab = 'all'; showAllAlertsModal = true"
       />
       <MetricCard
         label="AP HANDOVER"
         :value="formatCompactETB(apHandoverEtb)"
+        :trailing-icon="true"
+        :icon="ShieldCheck"
+        icon-tone="success"
         :show-change="true"
         change="96.4%"
         direction="Up"
         sentiment="Positive"
         :comparison="`${activeHandovers.length} verified handovers`"
-        :show-menu="false"
+        :clickable="true"
+        @click="router.push('/procurement/ap-handovers')"
       />
     </div>
 
-    <!-- ROW 2: ORDER STATUS DISTRIBUTION + PROCUREMENT ALERTS -->
-    <div class="split-grid">
-      <!-- Left: Status Distribution Donut (Emerald-Led Palette) -->
-      <div class="card status-card">
-        <div class="status-card-header">
-          <span class="status-card-title">Purchase Order Status</span>
-          <span class="status-card-scope">{{ horizonLabels[selectedHorizon] }}</span>
+    <!-- APPROVED / ACTIVE RFQ SPOTLIGHT (appears automatically below KPI cards) -->
+    <RfqSpotlightBanner
+      :items="spotlightRfqItems"
+      @open="(item) => router.push(item.to)"
+      @dismiss="handleDismissRfqSpotlight"
+    />
+
+    <!-- ROW 2: WIDE PROCUREMENT FLOW LINE CHART + INSIGHTS CAROUSEL -->
+    <div class="analytics-split-grid">
+      <!-- Left (wide): QMT Line Chart Base (Area gradient fade, 1.5px strokes, fixed height, top legend, filter button) -->
+      <LineChart
+        title="Procurement Flow"
+        :subtitle="`Cumulative orders, invoices, and receipts · ${horizonLabels[selectedHorizon]}`"
+        :categories="procurementTrendCategories"
+        :series="procurementTrendSeries"
+        variant="area"
+        palette="categorical"
+        :min-value="0"
+        :max-value="trendAxisMax"
+        :show-end-labels="false"
+        :show-legend="true"
+        :show-dots="false"
+        :stroke-width="1.5"
+        :area-gradient="true"
+        tooltip-placement="side"
+        :value-formatter="formatTrendValue"
+        :tick-formatter="formatTrendValue"
+        :height="224"
+        :show-table-toggle="true"
+        class="flow-line-chart-card"
+      >
+        <template #actions>
+          <BaseDropdownMenu :items="flowFilterItems" align="right" minWidth="190px">
+            <template #trigger="{ toggle, isOpen }">
+              <button
+                type="button"
+                class="flow-filter-btn"
+                :class="{ 'is-active': isOpen || selectedFlowSeries !== 'all' }"
+                title="Filter flow chart"
+                aria-label="Filter flow chart"
+                @click.stop="toggle"
+              >
+                <Filter :size="15" />
+              </button>
+            </template>
+          </BaseDropdownMenu>
+        </template>
+      </LineChart>
+
+      <!-- Right: Calm Editorial Insights Carousel Card -->
+      <InsightsCarouselCard
+        title="Insights"
+        :items="dashboardInsights"
+        :interval-ms="6500"
+        @navigate="handleInsightNavigate"
+        @copy="handleInsightCopy"
+      />
+    </div>
+
+    <!-- ROW 3: PROCUREMENT SPEND ANALYSIS + PROCUREMENT ALERTS -->
+    <div class="spend-alerts-grid">
+      <div class="card spend-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">PROCUREMENT SPEND ANALYSIS</h3>
+            <p class="card-subtitle">Breakdown of {{ formatETB(committedSpendEtb) }} committed spend</p>
+          </div>
+          <div class="header-controls">
+            <BaseDropdownMenu :items="spendFilterItems" align="right" min-width="210px">
+              <template #trigger="{ toggle, isOpen }">
+                <button
+                  type="button"
+                  class="btn-icon-square"
+                  :class="{ active: isOpen || selectedCategoryFilter !== 'all' || spendSort !== 'default' }"
+                  title="Filter categories"
+                  @click="toggle"
+                >
+                  <Filter :size="16" />
+                </button>
+              </template>
+            </BaseDropdownMenu>
+
+            <BaseDropdownMenu :items="horizonMenuItems" align="right" min-width="156px">
+              <template #trigger="{ toggle, isOpen }">
+                <button
+                  type="button"
+                  class="btn-select"
+                  :class="{ active: isOpen }"
+                  @click="toggle"
+                >
+                  <Calendar :size="14" />
+                  <span>{{ horizonLabels[selectedHorizon] }}</span>
+                  <ChevronDown :size="14" />
+                </button>
+              </template>
+            </BaseDropdownMenu>
+
+            <BaseDropdownMenu :items="spendMoreItems" align="right" min-width="190px">
+              <template #trigger="{ toggle, isOpen }">
+                <button
+                  type="button"
+                  class="btn-more"
+                  :class="{ active: isOpen }"
+                  title="More options"
+                  @click="toggle"
+                >
+                  <MoreVertical :size="16" />
+                </button>
+              </template>
+            </BaseDropdownMenu>
+          </div>
         </div>
-        <div class="distribution-body">
-          <div class="donut-wrap">
-            <svg class="donut" viewBox="0 0 208 208">
-              <circle class="donut-track" cx="104" cy="104" :r="RADIUS" />
-              <circle
-                v-for="seg in donutSegments"
-                :key="seg.key"
-                cx="104"
-                cy="104"
-                :r="RADIUS"
-                :stroke="seg.color"
-                :stroke-dasharray="seg.dashArray"
-                :stroke-dashoffset="seg.dashOffset"
-                class="donut-segment"
-                :class="{
-                  'is-dimmed': hoveredStatusKey !== null && hoveredStatusKey !== seg.key,
-                  'is-hovered': hoveredStatusKey === seg.key
-                }"
-                @mouseenter="hoveredStatusKey = seg.key"
-                @mouseleave="hoveredStatusKey = null"
-              />
-            </svg>
-            <div class="donut-center">
-              <span class="donut-pct">{{ centerTarget.pct }}%</span>
-              <span class="donut-pct-label">{{ centerTarget.label }}</span>
+
+        <div class="chart-body">
+          <div class="chart-y-axis">
+            <span v-for="tick in axisTicks" :key="tick">{{ formatAxisTick(tick) }}</span>
+          </div>
+          <div class="chart-plot">
+            <div class="chart-gridlines">
+              <span v-for="tick in axisTicks" :key="tick"></span>
+            </div>
+            <div class="bars">
+              <div
+                v-for="(bar, i) in categorySpendBars"
+                :key="bar.key"
+                class="bar-col"
+                @mouseenter="hoveredBar = i"
+                @mouseleave="hoveredBar = null"
+              >
+                <div class="bar-area">
+                  <div
+                    class="bar"
+                    :class="{ 'bar-active': hoveredBar === i }"
+                    :style="{ height: barHeightPct(bar.value) + '%' }"
+                  >
+                    <div v-if="hoveredBar === i" class="bar-tooltip">
+                      <span class="tip-cat">{{ bar.label }}</span>
+                      <span class="tip-val">{{ formatETB(bar.value) }}</span>
+                      <span class="tip-label">Committed Spend</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="bar-label">{{ bar.label }}</span>
+              </div>
             </div>
           </div>
-
-          <ul class="legend">
-            <li
-              v-for="s in statusData"
-              :key="s.key"
-              class="legend-item"
-              :class="{ 'is-hovered': hoveredStatusKey === s.key }"
-              @mouseenter="hoveredStatusKey = s.key"
-              @mouseleave="hoveredStatusKey = null"
-            >
-              <div class="legend-item-left">
-                <span class="legend-dot" :style="{ backgroundColor: s.color }"></span>
-                <span class="legend-label">{{ s.label }}</span>
-              </div>
-              <span class="legend-value">{{ s.count.toLocaleString() }} - {{ s.pct }}%</span>
-            </li>
-          </ul>
         </div>
       </div>
 
-      <!-- Right: Procurement Alerts (Action Button Appears on Hover) -->
+      <!-- Right: Procurement Alerts (Moved below; Action Button Appears on Hover) -->
       <div class="card">
         <div class="card-header">
           <h3 class="card-title alert-title">
@@ -875,7 +1294,7 @@ onUnmounted(() => {
         </div>
         <ul class="alert-list">
           <li
-            v-for="item in allAttentionItems.slice(0, 3)"
+            v-for="item in allAttentionItems.slice(0, 5)"
             :key="item.key"
             class="alert-item"
             @click="router.push(item.to)"
@@ -901,95 +1320,6 @@ onUnmounted(() => {
             </div>
           </li>
         </ul>
-      </div>
-    </div>
-
-    <!-- ROW 3: PROCUREMENT SPEND ANALYSIS (Brand-Blue Bars + Hover Tooltip) -->
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">PROCUREMENT SPEND ANALYSIS</h3>
-          <p class="card-subtitle">Breakdown of {{ formatETB(committedSpendEtb) }} committed spend</p>
-        </div>
-        <div class="header-controls">
-          <BaseDropdownMenu :items="spendFilterItems" align="right" min-width="210px">
-            <template #trigger="{ toggle, isOpen }">
-              <button
-                type="button"
-                class="btn-icon-square"
-                :class="{ active: isOpen || selectedCategoryFilter !== 'all' || spendSort !== 'default' }"
-                title="Filter categories"
-                @click="toggle"
-              >
-                <Filter :size="16" />
-              </button>
-            </template>
-          </BaseDropdownMenu>
-
-          <BaseDropdownMenu :items="horizonMenuItems" align="right" min-width="156px">
-            <template #trigger="{ toggle, isOpen }">
-              <button
-                type="button"
-                class="btn-select"
-                :class="{ active: isOpen }"
-                @click="toggle"
-              >
-                <Calendar :size="14" />
-                <span>{{ horizonLabels[selectedHorizon] }}</span>
-                <ChevronDown :size="14" />
-              </button>
-            </template>
-          </BaseDropdownMenu>
-
-          <BaseDropdownMenu :items="spendMoreItems" align="right" min-width="190px">
-            <template #trigger="{ toggle, isOpen }">
-              <button
-                type="button"
-                class="btn-more"
-                :class="{ active: isOpen }"
-                title="More options"
-                @click="toggle"
-              >
-                <MoreVertical :size="16" />
-              </button>
-            </template>
-          </BaseDropdownMenu>
-        </div>
-      </div>
-
-      <div class="chart-body">
-        <div class="chart-y-axis">
-          <span v-for="tick in axisTicks" :key="tick">{{ formatAxisTick(tick) }}</span>
-        </div>
-        <div class="chart-plot">
-          <div class="chart-gridlines">
-            <span v-for="tick in axisTicks" :key="tick"></span>
-          </div>
-          <div class="bars">
-            <div
-              v-for="(bar, i) in categorySpendBars"
-              :key="bar.key"
-              class="bar-col"
-              @mouseenter="hoveredBar = i"
-              @mouseleave="hoveredBar = null"
-            >
-              <div class="bar-area">
-                <div
-                  class="bar"
-                  :class="{ 'bar-active': hoveredBar === i }"
-                  :style="{ height: barHeightPct(bar.value) + '%' }"
-                >
-                  <div v-if="hoveredBar === i" class="bar-tooltip">
-                    <span class="tip-cat">{{ bar.label }}</span>
-                    <span class="tip-val">{{ formatETB(bar.value) }}</span>
-                    <span class="tip-label">Committed Spend</span>
-                  </div>
-                </div>
-              </div>
-              <span class="bar-label">{{ bar.label }}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -1058,62 +1388,50 @@ onUnmounted(() => {
     </div>
 
     <!-- ALL PROCUREMENT ALERTS MODAL -->
-    <Teleport to="body">
-      <div
-        v-if="showAllAlertsModal"
-        class="qmt-modal-backdrop"
-        @click.self="showAllAlertsModal = false"
-      >
-        <div class="qmt-modal-card" role="dialog" aria-modal="true">
-          <div class="qmt-modal-header">
-            <h3 class="qmt-modal-title">Procurement Alerts</h3>
-            <button
-              type="button"
-              class="btn-modal-close"
-              aria-label="Close"
-              @click="showAllAlertsModal = false"
+    <BaseModal
+      :show="showAllAlertsModal"
+      title="Procurement Alerts"
+      :subtitle="`${modalFilteredAlerts.length} item${modalFilteredAlerts.length === 1 ? '' : 's'} awaiting review`"
+      size="lg"
+      :flush="true"
+      @close="showAllAlertsModal = false"
+    >
+      <div class="modal-alerts-tabs-bar">
+        <BaseTabs v-model="alertsModalTab" :tabs="alertsModalTabs" type="rounded" />
+      </div>
+      <ul class="alert-list modal-alert-list">
+        <li
+          v-for="item in modalFilteredAlerts"
+          :key="item.key"
+          class="alert-item"
+          @click="showAllAlertsModal = false; router.push(item.to)"
+        >
+          <div class="alert-text">
+            <p class="alert-main">{{ item.title }}</p>
+            <p class="alert-sub">{{ item.sub }}</p>
+          </div>
+          <div class="hover-action-slot" @click.stop>
+            <AppButton
+              variant="secondary-gray"
+              size="xs"
+              @click="showAllAlertsModal = false; router.push(item.to)"
             >
-              <X :size="16" />
-            </button>
-          </div>
-          <div class="qmt-modal-body">
-            <BaseTabs v-model="alertsModalTab" :tabs="alertsModalTabs" type="rounded" />
-            <ul class="alert-list modal-alert-border">
-              <li
-                v-for="item in modalFilteredAlerts"
-                :key="item.key"
-                class="alert-item"
-                @click="showAllAlertsModal = false; router.push(item.to)"
-              >
-                <div class="alert-text">
-                  <p class="alert-main">{{ item.title }}</p>
-                  <p class="alert-sub">{{ item.sub }}</p>
-                </div>
-                <div class="hover-action-slot" @click.stop>
-                  <AppButton
-                    variant="secondary-gray"
-                    size="xs"
-                    @click="showAllAlertsModal = false; router.push(item.to)"
-                  >
-                    {{ item.actionLabel }}
-                  </AppButton>
-                </div>
-              </li>
-              <li v-if="modalFilteredAlerts.length === 0" class="alert-item">
-                <div class="alert-text">
-                  <p class="alert-sub">No alerts in this category.</p>
-                </div>
-              </li>
-            </ul>
-          </div>
-          <div class="qmt-modal-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="showAllAlertsModal = false">
-              Close
+              {{ item.actionLabel }}
             </AppButton>
           </div>
-        </div>
-      </div>
-    </Teleport>
+        </li>
+        <li v-if="modalFilteredAlerts.length === 0" class="alert-item modal-alert-empty">
+          <div class="alert-text">
+            <p class="alert-sub">No alerts in this category.</p>
+          </div>
+        </li>
+      </ul>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="showAllAlertsModal = false">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -1131,12 +1449,17 @@ onUnmounted(() => {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Generic Card (Aligned 1:1 with StockSummary.vue) */
+/* Generic Card (Aligned 1:1 with StockSummary.vue, elevated calm surface) */
 .card {
   background: var(--alias-color-background-surface-elevated, #ffffff);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  border-radius: var(--alias-radius-2xl, 16px);
+  box-shadow: 0 1px 2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.04));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  box-shadow: 0 4px 14px -4px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.08));
 }
 .card-header {
   display: flex;
@@ -1186,154 +1509,67 @@ onUnmounted(() => {
 @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
 
-/* Split row */
+/* Split rows */
 .split-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
+  align-items: stretch;
 }
 @media (max-width: 1024px) { .split-grid { grid-template-columns: 1fr; } }
 
-/* Distribution Card (Thick-Ring Donut) */
-.status-card {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.analytics-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: stretch;
 }
-.status-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+.spend-alerts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: stretch;
 }
-.status-card-title {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  text-transform: uppercase;
-  color: var(--alias-color-text-secondary, #404040);
-  letter-spacing: 0;
-}
-.status-card-scope {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  text-transform: uppercase;
-  color: var(--alias-color-text-tertiary, #737373);
-  letter-spacing: 0;
-}
-.distribution-body {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
-}
-.donut-wrap {
-  position: relative;
-  width: 208px;
-  height: 208px;
-  flex-shrink: 0;
-}
-.donut {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.donut-track {
-  fill: none;
-  stroke: var(--alias-color-border-subtle, #e5e5e5);
-  stroke-width: 34;
-}
-.donut-segment {
-  fill: none;
-  stroke-width: 34;
-  stroke-linecap: butt;
-  cursor: pointer;
-  transition:
-    stroke-dasharray 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    stroke-width 0.25s ease,
-    opacity 0.25s ease;
-}
-.donut-segment.is-hovered {
-  stroke-width: 38;
-}
-.donut-segment.is-dimmed {
-  opacity: 0.3;
-}
-.donut-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.donut-pct {
-  font-size: var(--qmt-font-size-3xl, 26px);
-  font-weight: 700;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 1;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-}
-.donut-pct-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--alias-color-text-tertiary, #737373);
-  text-transform: uppercase;
-  margin-top: 4px;
+@media (max-width: 1120px) {
+  .analytics-split-grid,
+  .spend-alerts-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-.legend {
-  list-style: none;
-  flex: 1;
+.spend-card {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 0;
-  margin: 0;
 }
-.legend-item {
-  display: flex;
+
+.flow-line-chart-card {
+  box-shadow: 0 1px 2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.04));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  height: 100%;
+  box-sizing: border-box;
+}
+.flow-line-chart-card:hover {
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  box-shadow: 0 4px 14px -4px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.08));
+}
+.flow-filter-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-icon-tertiary, #737373);
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: var(--qmt-font-size-sm, 13px);
-  line-height: 20px;
+  justify-content: center;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
-.legend-item.is-hovered {
-  transform: translateX(2px);
-}
-.legend-item.is-hovered .legend-label,
-.legend-item.is-hovered .legend-value {
-  color: var(--alias-color-text-secondary, #404040);
-}
-.legend-item-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.legend-label {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 400;
-  transition: color 0.15s ease;
-}
-.legend-value {
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.15s ease;
+.flow-filter-btn:hover,
+.flow-filter-btn.is-active {
+  background-color: var(--alias-color-background-hover, #f5f5f5);
+  border-color: var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-icon-secondary, #404040);
 }
 
 /* Alerts (Action Button Hidden Until Row Hover) */
@@ -1436,8 +1672,10 @@ onUnmounted(() => {
 .chart-body {
   display: flex;
   gap: 12px;
-  padding: 28px 24px 16px 24px;
-  height: 360px;
+  padding: 24px 24px 16px 24px;
+  flex: 1;
+  min-height: 296px;
+  height: 312px;
 }
 .chart-y-axis {
   display: flex;
@@ -1684,10 +1922,20 @@ onUnmounted(() => {
   display: flex;
   justify-content: flex-end;
 }
-.modal-alert-border {
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  overflow: hidden;
+.modal-alerts-tabs-bar {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  overflow-x: auto;
+}
+.modal-alert-list .alert-item {
+  padding: 16px 24px;
+}
+.modal-alert-empty {
+  cursor: default;
+}
+.modal-alert-empty:hover {
+  background-color: transparent;
 }
 
 @media (max-width: 768px) {

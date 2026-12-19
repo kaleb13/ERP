@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  Calendar, ShieldCheck, User,
-  CheckCircle2, FileText, Clock
-} from 'lucide-vue-next';
+import { ShieldCheck, User, FileText, Clock } from 'lucide-vue-next';
 import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import FormRichText from '../../components/FormRichText.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
@@ -282,62 +280,37 @@ onMounted(() => {
 
       <!-- Row 2: Effective Dates & Fiscal Year (3 cols) -->
       <div class="form-grid-3col">
-        <!-- Effective From Date * -->
-        <div class="form-field-wrap">
-          <label class="field-label">Effective From Date <span class="required-star">*</span></label>
-          <div class="date-composite-input">
-            <Calendar :size="15" class="date-cal-icon" />
-            <input 
-              type="date" 
-              v-model="form.period_start" 
-              class="date-field-inner"
-              required 
-            />
-            <span class="gc-badge">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="form.period_start"
+          label="Effective From Date"
+          type="date"
+          required
+        />
 
-        <!-- Effective Until Date * -->
-        <div class="form-field-wrap">
-          <label class="field-label">Effective Until Date <span class="required-star">*</span></label>
-          <div class="date-composite-input">
-            <Calendar :size="15" class="date-cal-icon" />
-            <input 
-              type="date" 
-              v-model="form.period_end" 
-              class="date-field-inner"
-              required 
-            />
-            <span class="gc-badge">GC</span>
-          </div>
-        </div>
+        <FormInput
+          v-model="form.period_end"
+          label="Effective Until Date"
+          type="date"
+          required
+        />
 
-        <!-- Fiscal Year with helper subtext -->
-        <div class="form-field-wrap">
-          <label class="field-label">Fiscal Year</label>
-          <input 
-            type="text" 
-            v-model="form.fiscal_year"
-            class="standard-text-input"
-          />
-          <p class="field-helper-hint">
-            This section takes the Fiscal year text Two starting letters FY and mentions the year that the effecting date will be on.
-          </p>
-        </div>
+        <FormInput
+          v-model="form.fiscal_year"
+          label="Fiscal Year"
+          type="text"
+          hint="This section takes the Fiscal year text Two starting letters FY and mentions the year that the effecting date will be on."
+        />
       </div>
 
       <!-- Row 3: Targeted Headcount Capacity (Seats) * (3 cols grid with col 1 populated) -->
       <div class="form-grid-3col">
-        <div class="form-field-wrap">
-          <label class="field-label">Targeted Headcount Capacity (Seats) <span class="required-star">*</span></label>
-          <input 
-            type="number" 
-            v-model.number="form.approved_headcount" 
-            class="standard-text-input tabular-nums"
-            min="0"
-            required 
-          />
-        </div>
+        <FormInput
+          v-model="form.approved_headcount"
+          label="Targeted Headcount Capacity (Seats)"
+          type="number"
+          :min="0"
+          required
+        />
         <div></div>
         <div></div>
       </div>
@@ -351,16 +324,13 @@ onMounted(() => {
           required
         />
 
-        <div class="form-field-wrap">
-          <label class="field-label">Annual Rolled-up Salary Budget <span class="required-star">*</span></label>
-          <input 
-            type="number" 
-            v-model.number="form.annual_budget_amount" 
-            class="standard-text-input tabular-nums"
-            min="0"
-            required 
-          />
-        </div>
+        <FormInput
+          v-model="form.annual_budget_amount"
+          label="Annual Rolled-up Salary Budget"
+          type="number"
+          :min="0"
+          required
+        />
 
         <div class="form-field-wrap">
           <label class="field-label">Est. Monthly Payroll Cap (Derived)</label>
@@ -451,60 +421,38 @@ onMounted(() => {
 
         <!-- Row 1: Effective From Date *, Effective Until Date *, Fiscal Year * -->
         <div class="form-grid-3col">
-          <div class="form-field-wrap">
-            <label class="field-label">Effective From Date <span class="required-star">*</span></label>
-            <div class="date-composite-input">
-              <Calendar :size="15" class="date-cal-icon" />
-              <input 
-                type="date" 
-                v-model="form.period_start" 
-                class="date-field-inner"
-                required 
-              />
-              <span class="gc-badge">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="form.period_start"
+            label="Effective From Date"
+            type="date"
+            required
+          />
 
-          <div class="form-field-wrap">
-            <label class="field-label">Effective Until Date <span class="required-star">*</span></label>
-            <div class="date-composite-input">
-              <Calendar :size="15" class="date-cal-icon" />
-              <input 
-                type="date" 
-                v-model="form.period_end" 
-                class="date-field-inner"
-                required 
-              />
-              <span class="gc-badge">GC</span>
-            </div>
-          </div>
+          <FormInput
+            v-model="form.period_end"
+            label="Effective Until Date"
+            type="date"
+            required
+          />
 
-          <div class="form-field-wrap">
-            <label class="field-label">Fiscal Year <span class="required-star">*</span></label>
-            <input 
-              type="text" 
-              v-model="form.fiscal_year"
-              class="standard-text-input"
-              required 
-            />
-            <p class="field-helper-hint">
-              This section takes the Fiscal year text Two starting letters FY and mentions the year that the effecting date will be on.
-            </p>
-          </div>
+          <FormInput
+            v-model="form.fiscal_year"
+            label="Fiscal Year"
+            type="text"
+            required
+            hint="This section takes the Fiscal year text Two starting letters FY and mentions the year that the effecting date will be on."
+          />
         </div>
 
         <!-- Row 2: Targeted Headcount Capacity (Seats) *, Currency *, Annual Rolled-up Salary Budget * -->
         <div class="form-grid-3col mt-3">
-          <div class="form-field-wrap">
-            <label class="field-label">Targeted Headcount Capacity (Seats) <span class="required-star">*</span></label>
-            <input 
-              type="number" 
-              v-model.number="form.approved_headcount" 
-              class="standard-text-input tabular-nums"
-              min="0"
-              required 
-            />
-          </div>
+          <FormInput
+            v-model="form.approved_headcount"
+            label="Targeted Headcount Capacity (Seats)"
+            type="number"
+            :min="0"
+            required
+          />
 
           <FormSelect
             label="Currency *"
@@ -513,16 +461,13 @@ onMounted(() => {
             required
           />
 
-          <div class="form-field-wrap">
-            <label class="field-label">Annual Rolled-up Salary Budget <span class="required-star">*</span></label>
-            <input 
-              type="number" 
-              v-model.number="form.annual_budget_amount" 
-              class="standard-text-input tabular-nums"
-              min="0"
-              required 
-            />
-          </div>
+          <FormInput
+            v-model="form.annual_budget_amount"
+            label="Annual Rolled-up Salary Budget"
+            type="number"
+            :min="0"
+            required
+          />
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
 
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/SaveStateBadge.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
@@ -1158,25 +1159,14 @@ const handleClear = () => {
     />
 
     <!-- EXPAND ROW MODAL (Standard Haleta ERP Pattern) -->
-    <div
-      v-if="showAllocModal && activeAllocRow"
-      class="row-modal-overlay"
-      @click="closeAllocModal"
+    <BaseModal
+      :show="!!(showAllocModal && activeAllocRow)"
+      title="Edit Payslip Cost Allocation Line"
+      :subtitle="activeAllocRow ? `Inspect or adjust the destination bucket and accounting share for line order #${activeAllocRow.order}.` : ''"
+      size="lg"
+      @close="closeAllocModal"
     >
-      <div class="row-modal-container" @click.stop>
-        <div class="row-modal-header">
-          <div class="row-modal-header-text">
-            <h3 class="row-modal-title">Edit Payslip Cost Allocation Line</h3>
-            <p class="row-modal-subtitle">
-              Inspect or adjust the destination bucket and accounting share for line order #{{ activeAllocRow.order }}.
-            </p>
-          </div>
-          <button type="button" class="btn-modal-close" @click="closeAllocModal">
-            <X :size="16" />
-          </button>
-        </div>
-
-        <div class="row-modal-body">
+      <div v-if="activeAllocRow" class="row-modal-body">
           <div class="modal-form-grid">
             <!-- Target Destination Type -->
             <div class="modal-form-group">
@@ -1227,37 +1217,33 @@ const handleClear = () => {
               </div>
 
               <div class="modal-form-group">
-                <label class="modal-label">
-                  {{ activeAllocRow.split_type === 'percent' ? 'Split Percentage (%)' : 'Fixed Amount (ETB)' }}
-                </label>
-                <input
+                <FormInput
                   v-if="activeAllocRow.split_type === 'percent'"
-                  v-model.number="activeAllocRow.percent"
+                  v-model="activeAllocRow.percent"
+                  label="Split Percentage (%)"
                   type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  class="modal-input"
+                  :step="0.01"
+                  :min="0"
+                  :max="100"
                 />
-                <input
+                <FormInput
                   v-else
-                  v-model.number="activeAllocRow.amount"
+                  v-model="activeAllocRow.amount"
+                  label="Fixed Amount (ETB)"
                   type="number"
-                  step="0.01"
-                  min="0"
-                  class="modal-input"
+                  :step="0.01"
+                  :min="0"
                 />
               </div>
             </div>
 
             <div class="modal-form-grid-2">
               <div class="modal-form-group">
-                <label class="modal-label">Evaluation Order</label>
-                <input
-                  v-model.number="activeAllocRow.order"
+                <FormInput
+                  v-model="activeAllocRow.order"
+                  label="Evaluation Order"
                   type="number"
-                  min="1"
-                  class="modal-input"
+                  :min="1"
                 />
               </div>
 
@@ -1274,18 +1260,17 @@ const handleClear = () => {
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="row-modal-footer">
-          <AppButton variant="outline" size="sm" @click="closeAllocModal">
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" @click="saveAllocModal">
-            Apply Changes
-          </AppButton>
-        </div>
       </div>
-    </div>
+
+      <template #footer>
+        <AppButton variant="outline" size="sm" @click="closeAllocModal">
+          Cancel
+        </AppButton>
+        <AppButton variant="primary" size="sm" @click="saveAllocModal">
+          Apply Changes
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

@@ -38,6 +38,7 @@ import BaseBadge from '../../components/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
 import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormInput from '../../components/FormInput.vue';
 import FormSelect from '../../components/FormSelect.vue';
 import TableFloatingBar from '../../components/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
@@ -517,11 +518,10 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 
         <div v-if="viewMode === 'cards'" class="cards-controls-row">
           <div class="cards-search-box">
-            <Search :size="16" class="search-icon" />
-            <input
+            <FormInput
               v-model="searchQuery"
               type="text"
-              class="cards-search-input"
+              :icon="Search"
               placeholder="Search supplier..."
             />
           </div>

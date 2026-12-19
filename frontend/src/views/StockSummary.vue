@@ -2,24 +2,14 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  MoreVertical,
-  Bell,
-  Filter,
-  Calendar,
-  ChevronDown,
-  ExternalLink,
-  ScrollText,
-  X,
-  Pause,
-  Play,
-  Download,
-  RotateCcw
+  MoreVertical, Bell, Filter, Calendar, ChevronDown, ExternalLink, ScrollText, Pause, Play, Download, RotateCcw
 } from 'lucide-vue-next';
 import MetricCard from '../components/MetricCard.vue';
 import AppBreadcrumb from '../components/AppBreadcrumb.vue';
 import AppButton from '../components/AppButton.vue';
 import BadgeGroup from '../components/BadgeGroup.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
+import BaseModal from '../components/BaseModal.vue';
 import BaseTabs from '../components/BaseTabs.vue';
 import { useToast } from '../composables/useToast';
 import { formatDisplayDate } from '../utils/dateFormat';
@@ -889,142 +879,112 @@ const ledgerMoreItems = computed<DropdownMenuItem[]>(() => [
     </div>
 
     <!-- STOCK OPERATION DOCUMENT MODAL (Opens on clicking hover button) -->
-    <Teleport to="body">
-      <div
-        v-if="inspectingOperation"
-        class="qmt-modal-backdrop"
-        @click.self="inspectingOperation = null"
-      >
-        <div class="qmt-modal-card" role="dialog" aria-modal="true">
-          <div class="qmt-modal-header">
-            <h3 class="qmt-modal-title">{{ inspectingOperation.docNumber }}</h3>
-            <button
-              type="button"
-              class="btn-modal-close"
-              aria-label="Close"
-              @click="inspectingOperation = null"
-            >
-              <X :size="16" />
-            </button>
+    <BaseModal
+      :show="!!inspectingOperation"
+      :title="inspectingOperation?.docNumber || ''"
+      size="lg"
+      @close="inspectingOperation = null"
+    >
+      <template v-if="inspectingOperation">
+        <div class="doc-meta-grid">
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Warehouse</span>
+            <span class="doc-meta-val">{{ inspectingOperation.warehouseName }}</span>
           </div>
-          <div class="qmt-modal-body">
-            <div class="doc-meta-grid">
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Warehouse</span>
-                <span class="doc-meta-val">{{ inspectingOperation.warehouseName }}</span>
-              </div>
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Posted By</span>
-                <span class="doc-meta-val">{{ inspectingOperation.actor }}</span>
-              </div>
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Date</span>
-                <span class="doc-meta-val">{{ formatDisplayDate(inspectingOperation.isoDate) }}</span>
-              </div>
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Reference</span>
-                <span class="doc-meta-val">{{ inspectingOperation.referenceDoc }}</span>
-              </div>
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Category</span>
-                <span class="doc-meta-val">{{ inspectingOperation.categoryLabel }}</span>
-              </div>
-              <div class="doc-meta-item">
-                <span class="doc-meta-label">Value Impact</span>
-                <span class="doc-meta-val">
-                  {{ inspectingOperation.valueDelta >= 0 ? '+' : '-' }}{{ formatETB(Math.abs(inspectingOperation.valueDelta)) }}
-                </span>
-              </div>
-            </div>
-
-            <div class="doc-lines-wrap">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th>SKU</th>
-                    <th>Item</th>
-                    <th>Qty Delta</th>
-                    <th>Unit Cost</th>
-                    <th>Line Impact</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="line in inspectingOperation.lines" :key="line.sku">
-                    <td>{{ line.sku }}</td>
-                    <td>{{ line.itemName }}</td>
-                    <td>{{ line.qtyDelta >= 0 ? `+${line.qtyDelta}` : line.qtyDelta }} {{ line.uom }}</td>
-                    <td>{{ formatETB(line.unitCost) }}</td>
-                    <td>{{ line.lineValue >= 0 ? '+' : '-' }}{{ formatETB(Math.abs(line.lineValue)) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p v-if="inspectingOperation.notes" class="doc-notes">{{ inspectingOperation.notes }}</p>
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Posted By</span>
+            <span class="doc-meta-val">{{ inspectingOperation.actor }}</span>
           </div>
-          <div class="qmt-modal-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="inspectingOperation = null">
-              Close
-            </AppButton>
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Date</span>
+            <span class="doc-meta-val">{{ formatDisplayDate(inspectingOperation.isoDate) }}</span>
+          </div>
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Reference</span>
+            <span class="doc-meta-val">{{ inspectingOperation.referenceDoc }}</span>
+          </div>
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Category</span>
+            <span class="doc-meta-val">{{ inspectingOperation.categoryLabel }}</span>
+          </div>
+          <div class="doc-meta-item">
+            <span class="doc-meta-label">Value Impact</span>
+            <span class="doc-meta-val">
+              {{ inspectingOperation.valueDelta >= 0 ? '+' : '-' }}{{ formatETB(Math.abs(inspectingOperation.valueDelta)) }}
+            </span>
           </div>
         </div>
-      </div>
-    </Teleport>
+
+        <div class="doc-lines-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Item</th>
+                <th>Qty Delta</th>
+                <th>Unit Cost</th>
+                <th>Line Impact</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="line in inspectingOperation.lines" :key="line.sku">
+                <td>{{ line.sku }}</td>
+                <td>{{ line.itemName }}</td>
+                <td>{{ line.qtyDelta >= 0 ? `+${line.qtyDelta}` : line.qtyDelta }} {{ line.uom }}</td>
+                <td>{{ formatETB(line.unitCost) }}</td>
+                <td>{{ line.lineValue >= 0 ? '+' : '-' }}{{ formatETB(Math.abs(line.lineValue)) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="inspectingOperation.notes" class="doc-notes">{{ inspectingOperation.notes }}</p>
+      </template>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="inspectingOperation = null">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
 
     <!-- ALL ALERTS MODAL (Opens on clicking View All) -->
-    <Teleport to="body">
-      <div
-        v-if="showAllAlertsModal"
-        class="qmt-modal-backdrop"
-        @click.self="showAllAlertsModal = false"
-      >
-        <div class="qmt-modal-card" role="dialog" aria-modal="true">
-          <div class="qmt-modal-header">
-            <h3 class="qmt-modal-title">Inventory Alerts</h3>
-            <button
-              type="button"
-              class="btn-modal-close"
-              aria-label="Close"
-              @click="showAllAlertsModal = false"
-            >
-              <X :size="16" />
-            </button>
+    <BaseModal
+      :show="showAllAlertsModal"
+      title="Inventory Alerts"
+      size="md"
+      @close="showAllAlertsModal = false"
+    >
+      <BaseTabs v-model="alertsModalTab" :tabs="alertsModalTabs" type="rounded" />
+      <ul class="alert-list modal-alert-border">
+        <li
+          v-for="alert in alertsModalTab === 'active' ? activeAlerts : resolvedAlerts"
+          :key="alert.id"
+          class="alert-item"
+        >
+          <div class="alert-text">
+            <p class="alert-main">{{ alert.title }}</p>
+            <p class="alert-sub">{{ alert.sub }}</p>
           </div>
-          <div class="qmt-modal-body">
-            <BaseTabs v-model="alertsModalTab" :tabs="alertsModalTabs" type="rounded" />
-            <ul class="alert-list modal-alert-border">
-              <li
-                v-for="alert in alertsModalTab === 'active' ? activeAlerts : resolvedAlerts"
-                :key="alert.id"
-                class="alert-item"
-              >
-                <div class="alert-text">
-                  <p class="alert-main">{{ alert.title }}</p>
-                  <p class="alert-sub">{{ alert.sub }}</p>
-                </div>
-                <div v-if="!alert.resolved" class="hover-action-slot">
-                  <AppButton variant="secondary-gray" size="xs" @click="handleAlertAction(alert)">
-                    {{ alert.actionLabel || 'Review' }}
-                  </AppButton>
-                </div>
-              </li>
-              <li
-                v-if="(alertsModalTab === 'active' ? activeAlerts : resolvedAlerts).length === 0"
-                class="alert-item"
-              >
-                <div class="alert-text">
-                  <p class="alert-sub">No alerts in this tab.</p>
-                </div>
-              </li>
-            </ul>
-          </div>
-          <div class="qmt-modal-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="showAllAlertsModal = false">
-              Close
+          <div v-if="!alert.resolved" class="hover-action-slot">
+            <AppButton variant="secondary-gray" size="xs" @click="handleAlertAction(alert)">
+              {{ alert.actionLabel || 'Review' }}
             </AppButton>
           </div>
-        </div>
-      </div>
-    </Teleport>
+        </li>
+        <li
+          v-if="(alertsModalTab === 'active' ? activeAlerts : resolvedAlerts).length === 0"
+          class="alert-item"
+        >
+          <div class="alert-text">
+            <p class="alert-sub">No alerts in this tab.</p>
+          </div>
+        </li>
+      </ul>
+      <template #footer>
+        <AppButton variant="secondary-gray" size="sm" @click="showAllAlertsModal = false">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 

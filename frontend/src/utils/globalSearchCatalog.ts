@@ -363,6 +363,50 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     keywords: 'new stakeholder group external party chair member'
   },
   {
+    id: 'pms-rating-scales',
+    label: 'Rating Scales',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/rating-scales',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'rating scales points criteria survey impact achievement level'
+  },
+  {
+    id: 'pms-rating-scales-create',
+    label: 'Create Scale',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/rating-scales/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new rating scale point value score percent'
+  },
+  {
+    id: 'pms-rating-level-sets',
+    label: 'Rating Level Sets',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/rating-level-sets',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'rating level sets bands guide percent min score reward underperformance'
+  },
+  {
+    id: 'pms-rating-level-sets-create',
+    label: 'Create Level Set',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/rating-level-sets/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new rating level set band score'
+  },
+  {
     id: 'pms-monitoring-setup',
     label: 'Monitoring Setup',
     module: 'Performance Management',

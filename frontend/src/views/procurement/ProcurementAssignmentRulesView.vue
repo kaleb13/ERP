@@ -3,9 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2,
-  GitPullRequest, ShieldCheck, Building2, Globe, ChevronDown, ChevronRight,
-  Layers, Check
+  Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, GitPullRequest, ShieldCheck, Building2, Globe, Layers, Check
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';

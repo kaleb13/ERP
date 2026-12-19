@@ -3,14 +3,13 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Search, Filter, ArrowDown, ArrowUp,
-  MoreVertical, Edit2, Trash2, Eye,
-  Check, CheckCircle2, X
+  Plus, Search, Filter, ArrowDown, ArrowUp, MoreVertical, Edit2, Trash2, Eye, Check
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
 import AppButton from '../../components/AppButton.vue';
 import AppDataTable from '../../components/AppDataTable.vue';
 import BaseBadge from '../../components/BaseBadge.vue';
+import BaseModal from '../../components/BaseModal.vue';
 import { type ColumnDef } from '../../components/BaseTable.vue';
 import QuickCreateModal from '../../components/QuickCreateModal.vue';
 import FormInput from '../../components/FormInput.vue';
@@ -806,97 +805,83 @@ const paginatedJobPositions = computed(() => {
     </QuickCreateModal>
 
     <!-- POSITION PROFILE / REQUIREMENTS INSPECTION MODAL -->
-    <div v-if="showDetailModal && selectedPositionForDetail" class="position-modal-backdrop" @click="showDetailModal = false">
-      <div class="position-modal-content" @click.stop>
-        <div class="modal-header">
-          <div>
-            <h2 class="modal-title">{{ selectedPositionForDetail.full_name }}</h2>
-            <div class="modal-submeta">
-              <span class="tabular-nums text-neutral-500">{{ selectedPositionForDetail.code }}</span>
-              <span class="meta-dot">•</span>
-              <span>{{ selectedPositionForDetail.organization_unit_name }}</span>
-              <span class="meta-dot">•</span>
-              <span>{{ selectedPositionForDetail.job_grade_name }}</span>
-              <span class="meta-dot">•</span>
-              <span class="font-medium text-slate-700">Headcount: {{ selectedPositionForDetail.authorized_headcount }} Seats ({{ selectedPositionForDetail.filled_headcount }} Filled)</span>
-            </div>
+    <BaseModal
+      :show="!!(showDetailModal && selectedPositionForDetail)"
+      :title="selectedPositionForDetail?.full_name || ''"
+      :subtitle="selectedPositionForDetail ? `${selectedPositionForDetail.code} • ${selectedPositionForDetail.organization_unit_name} • ${selectedPositionForDetail.job_grade_name} • Headcount: ${selectedPositionForDetail.authorized_headcount} Seats (${selectedPositionForDetail.filled_headcount} Filled)` : ''"
+      size="lg"
+      @close="showDetailModal = false"
+    >
+      <template v-if="selectedPositionForDetail">
+        <!-- Placement & Governance Overview Cards -->
+        <div class="overview-grid mb-4">
+          <div class="overview-card">
+            <span class="overview-label">Reports To</span>
+            <span class="overview-val">{{ selectedPositionForDetail.reports_to_title || 'Executive Leadership' }}</span>
           </div>
-          <button type="button" class="btn-close-modal" @click="showDetailModal = false">
-            <X :size="18" />
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <!-- Placement & Governance Overview Cards -->
-          <div class="overview-grid mb-4">
-            <div class="overview-card">
-              <span class="overview-label">Reports To</span>
-              <span class="overview-val">{{ selectedPositionForDetail.reports_to_title || 'Executive Leadership' }}</span>
-            </div>
-            <div class="overview-card">
-              <span class="overview-label">Surety / Guarantee</span>
-              <span class="overview-val tabular-nums">
-                {{ selectedPositionForDetail.guarantee_required_amount ? `${formatETB(selectedPositionForDetail.guarantee_required_amount)} ETB` : 'None Required' }}
-              </span>
-            </div>
-            <div class="overview-card">
-              <span class="overview-label">Key Position Status</span>
-              <span class="overview-val">{{ selectedPositionForDetail.is_key_position ? 'Yes (Critical)' : 'No (Standard)' }}</span>
-            </div>
+          <div class="overview-card">
+            <span class="overview-label">Surety / Guarantee</span>
+            <span class="overview-val tabular-nums">
+              {{ selectedPositionForDetail.guarantee_required_amount ? `${formatETB(selectedPositionForDetail.guarantee_required_amount)} ETB` : 'None Required' }}
+            </span>
           </div>
-
-          <!-- Position Requirements Sub-table (JobPositionRequirement lines 1177–1201) -->
-          <div class="requirements-box">
-            <div class="requirements-header">
-              <span class="req-title">Position Qualification & Skill Requirements (JobPositionRequirement)</span>
-              <span class="req-count">{{ selectedPositionForDetail.requirements.length }} Requirements</span>
-            </div>
-
-            <table class="req-table">
-              <thead>
-                <tr>
-                  <th style="width: 150px;">Requirement Type</th>
-                  <th>Specification & Catalogue Link</th>
-                  <th style="width: 110px;">Mandatory</th>
-                  <th style="width: 110px;">Weight (%)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in selectedPositionForDetail.requirements" :key="r.id">
-                  <td class="req-type tabular-nums">{{ r.requirement_type }}</td>
-                  <td class="req-desc">
-                    <div class="desc-stack">
-                      <span class="desc-main">{{ r.description }}</span>
-                      <span v-if="r.catalogue_code" class="catalogue-badge tabular-nums">{{ r.catalogue_code }}</span>
-                      <span v-else-if="r.field_of_study_id" class="catalogue-badge tabular-nums">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
-                      <span v-else-if="r.min_value" class="catalogue-badge tabular-nums">Min Threshold: {{ r.min_value }}</span>
-                    </div>
-                  </td>
-                  <td class="req-mand">
-                    <span class="mand-text" :class="r.is_mandatory ? 'mand-yes' : 'mand-no'">
-                      {{ r.is_mandatory ? 'Must Have' : 'Preferred' }}
-                    </span>
-                  </td>
-                  <td class="req-weight tabular-nums">{{ r.weight || '--' }}%</td>
-                </tr>
-                <tr v-if="selectedPositionForDetail.requirements.length === 0">
-                  <td colspan="4" class="req-empty">No recruitment requirements configured for this seat.</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="overview-card">
+            <span class="overview-label">Key Position Status</span>
+            <span class="overview-val">{{ selectedPositionForDetail.is_key_position ? 'Yes (Critical)' : 'No (Standard)' }}</span>
           </div>
         </div>
 
-        <div class="modal-footer">
-          <div class="footer-hint">
-            <span>* Requirements drive candidate matching in JobRequisition and succession coverage scoring.</span>
+        <!-- Position Requirements Sub-table (JobPositionRequirement lines 1177–1201) -->
+        <div class="requirements-box">
+          <div class="requirements-header">
+            <span class="req-title">Position Qualification & Skill Requirements (JobPositionRequirement)</span>
+            <span class="req-count">{{ selectedPositionForDetail.requirements.length }} Requirements</span>
           </div>
-          <AppButton variant="primary" size="sm" @click="showDetailModal = false">
-            Close
-          </AppButton>
+
+          <table class="req-table">
+            <thead>
+              <tr>
+                <th style="width: 150px;">Requirement Type</th>
+                <th>Specification & Catalogue Link</th>
+                <th style="width: 110px;">Mandatory</th>
+                <th style="width: 110px;">Weight (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in selectedPositionForDetail.requirements" :key="r.id">
+                <td class="req-type tabular-nums">{{ r.requirement_type }}</td>
+                <td class="req-desc">
+                  <div class="desc-stack">
+                    <span class="desc-main">{{ r.description }}</span>
+                    <span v-if="r.catalogue_code" class="catalogue-badge tabular-nums">{{ r.catalogue_code }}</span>
+                    <span v-else-if="r.field_of_study_id" class="catalogue-badge tabular-nums">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
+                    <span v-else-if="r.min_value" class="catalogue-badge tabular-nums">Min Threshold: {{ r.min_value }}</span>
+                  </div>
+                </td>
+                <td class="req-mand">
+                  <span class="mand-text" :class="r.is_mandatory ? 'mand-yes' : 'mand-no'">
+                    {{ r.is_mandatory ? 'Must Have' : 'Preferred' }}
+                  </span>
+                </td>
+                <td class="req-weight tabular-nums">{{ r.weight || '--' }}%</td>
+              </tr>
+              <tr v-if="selectedPositionForDetail.requirements.length === 0">
+                <td colspan="4" class="req-empty">No recruitment requirements configured for this seat.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
+      </template>
+
+      <template #footer>
+        <div class="footer-hint">
+          <span>* Requirements drive candidate matching in JobRequisition and succession coverage scoring.</span>
+        </div>
+        <AppButton variant="primary" size="sm" @click="showDetailModal = false">
+          Close
+        </AppButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
