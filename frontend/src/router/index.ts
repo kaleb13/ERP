@@ -10,7 +10,7 @@ import {
   shouldBypassUnsavedGuard
 } from '../composables/useUnsavedFormGuard';
 import Home from '../views/Home.vue';
-import StockSummary from '../views/StockSummary.vue';
+import StockSummary from '../views/inventory/StockSummary.vue';
 import EmployeeProfile from '../views/hr/EmployeeProfile.vue';
 import EmployeeCreate from '../views/hr/EmployeeCreate.vue';
 import OrgStructuresView from '../views/hr/OrgStructuresView.vue';

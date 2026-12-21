@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import {
   getEligiblePlanningNeedLines,
   mapPlanningNeedToPlanLine,

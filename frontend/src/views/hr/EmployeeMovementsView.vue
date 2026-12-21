@@ -6,15 +6,15 @@ import {
   CheckCircle2, Eye, Check, X,
   Clock, GitPullRequest, Briefcase
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import { type ColumnDef } from '../../components/BaseTable.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 

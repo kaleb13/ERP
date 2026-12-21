@@ -4,13 +4,13 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   MoreVertical, RotateCcw, Ban, CheckCircle2, Send, XCircle, ShoppingCart
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {

@@ -4,13 +4,13 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   CheckCircle2, Clock, ShieldCheck, User, Check, X, Info, Printer, ShieldAlert, PanelLeft
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import FormToggle from '../../components/FormToggle.vue';
-import PrintPreviewDrawer from '../../components/PrintPreviewDrawer.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
+import PrintPreviewDrawer from '../../components/common/overlays/PrintPreviewDrawer.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

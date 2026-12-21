@@ -4,17 +4,17 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Users, UserCheck, Target, ClipboardCheck, MoreVertical, ArrowLeftRight, Power, Printer, Filter, Copy, Plus, XCircle
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Undo2, X } from 'lucide-vue-next';
-import AppButton from './AppButton.vue';
-import type { ButtonSize } from './BaseButton.vue';
+import AppButton from '../ui/AppButton.vue';
+import type { ButtonSize } from '../ui/BaseButton.vue';
 
 interface Props {
   isUndo?: boolean;

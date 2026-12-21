@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
 import { pmsEntitiesCatalog, performancePeriodsStore } from './performancePeriodData';
 import {

@@ -46,7 +46,7 @@ import {
 import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
 import BaseButton from './BaseButton.vue';
 import MoneyValue from './MoneyValue.vue';
-import { splitCurrencyValue } from '../utils/currencyFormat';
+import { splitCurrencyValue } from '../../../utils/currencyFormat';
 
 export type MetricCardSize = 'Small' | 'Medium' | 'Large' | 'sm' | 'md' | 'lg';
 export type MetricCardState = 'Default' | 'Hover' | 'Focused' | 'Loading' | 'Empty' | 'Error';

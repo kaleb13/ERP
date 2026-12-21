@@ -12,8 +12,8 @@ import {
   Bell,
   ArrowLeftRight
 } from 'lucide-vue-next';
-import BaseBadge from '../components/BaseBadge.vue';
-import FormSelect from '../components/FormSelect.vue';
+import BaseBadge from '../components/common/ui/BaseBadge.vue';
+import FormSelect from '../components/common/forms/FormSelect.vue';
 import {
   portalUserProfile,
   activePortalSupplierId,

@@ -16,17 +16,17 @@ import {
   Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, ChevronUp, ChevronDown, AlertCircle, TableProperties
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
-import BaseBadge from './BaseBadge.vue';
-import BaseButton from './BaseButton.vue';
-import FormCheckbox from './FormCheckbox.vue';
-import FormInput from './FormInput.vue';
-import FormSelect from './FormSelect.vue';
-import IconColumnSolid from './IconColumnSolid.vue';
+import BaseBadge from '../ui/BaseBadge.vue';
+import BaseButton from '../ui/BaseButton.vue';
+import FormCheckbox from '../forms/FormCheckbox.vue';
+import FormInput from '../forms/FormInput.vue';
+import FormSelect from '../forms/FormSelect.vue';
+import IconColumnSolid from '../ui/IconColumnSolid.vue';
 import DynamicTableModal from './DynamicTableModal.vue';
-import MoneyValue from './MoneyValue.vue';
-import { useConfirmDelete } from '../composables/useConfirmDelete';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
-import { splitCurrencyValue } from '../utils/currencyFormat';
+import MoneyValue from '../ui/MoneyValue.vue';
+import { useConfirmDelete } from '../../../composables/useConfirmDelete';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
+import { splitCurrencyValue } from '../../../utils/currencyFormat';
 
 const { confirmDelete } = useConfirmDelete();
 

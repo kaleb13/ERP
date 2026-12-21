@@ -5,15 +5,15 @@ import {
   Bell, Calendar, ChevronDown, MoreVertical, Filter, Copy, Download, RotateCcw, ExternalLink,
   Banknote, FileSearch, Clock, ShieldCheck
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import InsightsCarouselCard, { type DashboardInsightItem } from '../../components/InsightsCarouselCard.vue';
-import RfqSpotlightBanner, { type RfqSpotlightItem } from '../../components/RfqSpotlightBanner.vue';
-import { LineChart, type LineChartSeries } from '../../components/charts';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import InsightsCarouselCard, { type DashboardInsightItem } from '../../components/common/ui/InsightsCarouselCard.vue';
+import RfqSpotlightBanner, { type RfqSpotlightItem } from '../../components/procurement/RfqSpotlightBanner.vue';
+import { LineChart, type LineChartSeries } from '../../components/common/charts';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 

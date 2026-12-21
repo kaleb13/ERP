@@ -6,15 +6,15 @@ import {
   Settings, Sliders, Building2, Search, Maximize, Minimize, Moon, Sun, Contrast, CalendarDays, Globe,
   Bell, ChevronDown, Check, Lock, X, Gauge
 } from 'lucide-vue-next';
-import BaseTabs from '../components/BaseTabs.vue';
-import BaseBadge from '../components/BaseBadge.vue';
-import BaseAvatar from '../components/BaseAvatar.vue';
-import BaseModal from '../components/BaseModal.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
-import AppButton from '../components/AppButton.vue';
-import GlobalSearchPopover from '../components/GlobalSearchPopover.vue';
-import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
-import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
+import BaseTabs from '../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../components/common/ui/BaseBadge.vue';
+import BaseAvatar from '../components/common/ui/BaseAvatar.vue';
+import BaseModal from '../components/common/overlays/BaseModal.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../components/common/overlays/BaseDropdownMenu.vue';
+import AppButton from '../components/common/ui/AppButton.vue';
+import GlobalSearchPopover from '../components/common/navigation/GlobalSearchPopover.vue';
+import TopbarNotificationMenu from '../components/common/navigation/TopbarNotificationMenu.vue';
+import TopbarProfileMenu from '../components/common/navigation/TopbarProfileMenu.vue';
 import { useTheme } from '../composables/useTheme';
 import { useFullscreen, useLocale } from '../composables/useFullscreen';
 import { useToast } from '../composables/useToast';

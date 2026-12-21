@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import HaletaLoader from './HaletaLoader.vue';
-import { useAppLoader } from '../composables/useAppLoader';
+import { useAppLoader } from '../../../composables/useAppLoader';
 
 const { isAppLoading, loadingLabel, hideLoader } = useAppLoader();
 

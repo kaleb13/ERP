@@ -1,21 +1,21 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
   Clock, Plus, Filter, MoreVertical, Edit2, Trash2, Copy, Moon, LayoutGrid, List
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import { type ColumnDef } from '../../components/BaseTable.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

@@ -4,18 +4,18 @@ import { useRouter } from 'vue-router';
 import {
   Plus, CheckCircle2, XCircle, Search, Eye
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import { type ColumnDef } from '../../components/BaseTable.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { 

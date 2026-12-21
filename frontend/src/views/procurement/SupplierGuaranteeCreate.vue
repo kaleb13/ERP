@@ -3,16 +3,16 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
 import {
   supplierGuaranteesStore,
   procurementContractsStore,

@@ -2,13 +2,13 @@
 import { ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Printer, Calendar, Banknote } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import SalaryScalePrintModal from '../../components/SalaryScalePrintModal.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import SalaryScalePrintModal from '../../components/hr/SalaryScalePrintModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const route = useRoute();

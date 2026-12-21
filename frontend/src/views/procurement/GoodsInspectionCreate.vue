@@ -11,21 +11,21 @@ import {
 } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import {
   goodsInspectionsStore,
   goodsReceiptsStore,

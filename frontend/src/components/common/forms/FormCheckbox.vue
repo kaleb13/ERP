@@ -17,7 +17,7 @@
 -->
 <script setup lang="ts">
 import { Comment, Fragment, Text, computed, onMounted, ref, useSlots, watch, type VNode } from 'vue';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 type CheckboxValue = string | number;
 

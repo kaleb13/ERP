@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 // ─── Lookup Enums (procurement-v4.sql #0.4 & #4) ─────────────────────────────
 export type RequisitionType = 'planning_need' | 'purchase';

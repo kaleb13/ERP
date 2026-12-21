@@ -2,7 +2,7 @@
 import { computed, getCurrentInstance, onDeactivated, onUnmounted, useSlots, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Maximize2, X } from 'lucide-vue-next';
-import AppButton from './AppButton.vue';
+import AppButton from '../ui/AppButton.vue';
 
 export type DrawerPosition = 'right' | 'bottom';
 

@@ -10,7 +10,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { AlertCircle, Check, ChevronDown, Pipette, X } from 'lucide-vue-next';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 export interface ColorPickerOption {
   value: string;

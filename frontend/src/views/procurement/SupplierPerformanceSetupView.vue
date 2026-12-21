@@ -4,15 +4,15 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Plus, Sliders, Award, MoreVertical, Edit2, Check, X, Trash2
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';

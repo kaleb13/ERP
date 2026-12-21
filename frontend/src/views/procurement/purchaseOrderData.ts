@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import { suppliersStore, resolveSupplierRecord, getSupplierLogoUrl } from './supplierData';
 import { procurementUnitsStore } from './procurementUnitData';
 import { procurementCategoriesStore, type SpendClass } from './procurementCategoryData';

@@ -6,16 +6,16 @@
 import { ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ExternalLink } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
 import ApprovalWorkflowRail, {
   type ApprovalWorkflowStep,
   type ApprovalStatusSummary
-} from '../../components/ApprovalWorkflowRail.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
+} from '../../components/common/workflow/ApprovalWorkflowRail.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {

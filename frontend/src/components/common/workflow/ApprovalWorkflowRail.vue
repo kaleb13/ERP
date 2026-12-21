@@ -25,10 +25,10 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { PanelLeft, Check, Clock, X, ShieldCheck, AlertCircle } from 'lucide-vue-next';
-import AppButton from './AppButton.vue';
-import BaseTooltip from './BaseTooltip.vue';
-import FormSelect from './FormSelect.vue';
-import FormTextarea from './FormTextarea.vue';
+import AppButton from '../ui/AppButton.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
+import FormSelect from '../forms/FormSelect.vue';
+import FormTextarea from '../forms/FormTextarea.vue';
 
 export type ApprovalStepState = 'done' | 'active' | 'queued' | 'error';
 

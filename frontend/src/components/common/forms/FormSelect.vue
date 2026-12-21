@@ -15,7 +15,7 @@
 import type { Component } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import { AlertCircle, Check, ChevronDown, Loader2, Search, X } from 'lucide-vue-next';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 export interface SelectOption {
   value: string | number | boolean;

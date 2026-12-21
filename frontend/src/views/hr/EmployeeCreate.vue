@@ -4,20 +4,20 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   ChevronRight, ChevronDown, X, Check, Image as ImageIcon, User, Briefcase, Landmark, GraduationCap, ShieldCheck, Heart, Upload, PenTool, Info, Plus, Trash2, Table, Expand, ShieldAlert, MoreVertical, FileText
 } from 'lucide-vue-next';
-import BaseTabs from '../../components/BaseTabs.vue';
-import BaseButton from '../../components/BaseButton.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/FormFileUpload.vue';
-import FormCombobox, { type ComboboxOption } from '../../components/FormCombobox.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import BaseButton from '../../components/common/ui/BaseButton.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/common/forms/FormFileUpload.vue';
+import FormCombobox, { type ComboboxOption } from '../../components/common/forms/FormCombobox.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 
 const router = useRouter();
 const route = useRoute();

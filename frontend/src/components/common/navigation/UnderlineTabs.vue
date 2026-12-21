@@ -15,8 +15,8 @@
 <script setup lang="ts" generic="T extends string | number">
 import { ref, onMounted, onUnmounted, watch, nextTick, computed, type Component } from 'vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
-import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
-import { useCardBleed } from '../composables/useCardBleed';
+import BaseBadge, { type BadgeColor } from '../ui/BaseBadge.vue';
+import { useCardBleed } from '../../../composables/useCardBleed';
 
 export interface UnderlineTabItem<IdType = T> {
   id: IdType;

@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from 'vue';
 import { X } from 'lucide-vue-next';
-import { captureStatusMenuAnchor } from '../composables/useStatusTransitionModal';
+import { captureStatusMenuAnchor } from '../../../composables/useStatusTransitionModal';
 
 export type BadgeType =
   | 'pill-color'

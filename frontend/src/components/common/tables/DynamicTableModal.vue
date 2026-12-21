@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
 import { X, ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-vue-next';
-import BaseButton from './BaseButton.vue';
+import BaseButton from '../ui/BaseButton.vue';
 
 interface Props {
   /** Controls modal visibility. Supports v-model:show or :show */

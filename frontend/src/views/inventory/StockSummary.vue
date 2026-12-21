@@ -4,15 +4,15 @@ import { useRouter } from 'vue-router';
 import {
   MoreVertical, Bell, Filter, Calendar, ChevronDown, ExternalLink, ScrollText, Pause, Play, Download, RotateCcw
 } from 'lucide-vue-next';
-import MetricCard from '../components/MetricCard.vue';
-import AppBreadcrumb from '../components/AppBreadcrumb.vue';
-import AppButton from '../components/AppButton.vue';
-import BadgeGroup from '../components/BadgeGroup.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
-import BaseModal from '../components/BaseModal.vue';
-import BaseTabs from '../components/BaseTabs.vue';
-import { useToast } from '../composables/useToast';
-import { formatDisplayDate } from '../utils/dateFormat';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BadgeGroup from '../../components/common/ui/BadgeGroup.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import { useToast } from '../../composables/useToast';
+import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   warehousesStore,
   alertsStore,

@@ -9,9 +9,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { ChevronLeft, ChevronRight, Megaphone, X } from 'lucide-vue-next';
-import BaseAvatar from './BaseAvatar.vue';
-import MoneyValue from './MoneyValue.vue';
-import { formatDisplayDate } from '../utils/dateFormat';
+import BaseAvatar from '../common/ui/BaseAvatar.vue';
+import MoneyValue from '../common/ui/MoneyValue.vue';
+import { formatDisplayDate } from '../../utils/dateFormat';
 
 export interface RfqSpotlightItem {
   id: number;

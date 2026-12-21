@@ -4,17 +4,17 @@ import {
   Clock, AlertTriangle, AlertCircle, CheckCircle2,
   Send, Eye
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import type { ColumnDef, SortOption } from '../../components/BaseTable.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import type { ColumnDef, SortOption } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
 
 const { toast } = useToast();

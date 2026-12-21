@@ -4,11 +4,11 @@ import { useRouter } from 'vue-router';
 import {
   Plus, Search, Filter, MoreVertical, PanelLeft
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

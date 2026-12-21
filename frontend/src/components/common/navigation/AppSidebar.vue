@@ -5,12 +5,12 @@ import {
   Box, ChevronLeft, ChevronRight, HelpCircle, LayoutDashboard, FileText, Home, Settings, LogOut, ShoppingBag, ShoppingCart, Building2, Users, UserCheck, LayoutGrid, Database, User, Sliders, BarChart3, Utensils, GitBranch, ShieldCheck, Key, Briefcase, Layers, Award, GitPullRequest, PanelLeft, FolderTree, Network, GraduationCap, BadgeCheck, ClipboardList, Activity, Calendar, Clock, Repeat, CalendarRange, ArrowLeftRight, CalendarDays, Umbrella, GitCommit, PieChart, Banknote, ListFilter, Fingerprint, UserMinus, CheckSquare, Receipt, ClipboardCheck, Calculator, Megaphone, LifeBuoy, Check, Lock, Scale, Route, Globe, Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
-import NewFeatureHint from './NewFeatureHint.vue';
-import haletaLogoUrl from '../assets/haleta-logo.svg';
-import { useConfirmModal } from '../composables/useConfirmDelete';
-import { useToast } from '../composables/useToast';
-import { getModuleTargetRoute } from '../composables/useModuleState';
-import { useGuidedTour } from '../composables/useGuidedTour';
+import NewFeatureHint from '../feedback/NewFeatureHint.vue';
+import haletaLogoUrl from '../../../assets/haleta-logo.svg';
+import { useConfirmModal } from '../../../composables/useConfirmDelete';
+import { useToast } from '../../../composables/useToast';
+import { getModuleTargetRoute } from '../../../composables/useModuleState';
+import { useGuidedTour } from '../../../composables/useGuidedTour';
 
 interface ERPModuleItem {
   id: string;

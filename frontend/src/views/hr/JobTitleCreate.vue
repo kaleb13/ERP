@@ -9,13 +9,13 @@ import {
   HeartPulse, FileText, ShoppingBag, Target,
   BookOpen, Wrench, GraduationCap
 } from 'lucide-vue-next';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

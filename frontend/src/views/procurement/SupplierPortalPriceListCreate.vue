@@ -11,16 +11,16 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { X, FileSpreadsheet, Layers, MoreVertical, Save } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useToast } from '../../composables/useToast';
 import type { SupplierPriceListItemRow } from './supplierData';
 import {

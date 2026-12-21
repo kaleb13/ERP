@@ -4,15 +4,15 @@ import { useRouter } from 'vue-router';
 import {
   MoreVertical, X, User, Info, ChevronDown, ChevronUp, Save
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormCheckboxCard from '../../components/FormCheckboxCard.vue';
-import FormRichText from '../../components/FormRichText.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormCheckboxCard from '../../components/common/forms/FormCheckboxCard.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

@@ -10,13 +10,13 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Plus } from 'lucide-vue-next';
-import AppButton from '../../components/AppButton.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseDrawer from '../../components/BaseDrawer.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {

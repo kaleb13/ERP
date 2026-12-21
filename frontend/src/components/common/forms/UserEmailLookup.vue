@@ -15,7 +15,7 @@ import {
   normalizeEmail,
   searchCoreUsersByEmail,
   type CoreUserRecord
-} from '../utils/coreUsersData';
+} from '../../../utils/coreUsersData';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -2,17 +2,17 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Info, ListFilter } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormRichText from '../../components/FormRichText.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {

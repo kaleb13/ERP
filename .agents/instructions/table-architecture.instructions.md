@@ -145,7 +145,7 @@ In Figma, tables MUST ALWAYS be constructed vertically by **Columns**, NEVER hor
 ---
 
 ## 3. Mandatory Component Architecture: `<AppDataTable />`
-- Always use `<AppDataTable />` (`frontend/src/components/AppDataTable.vue`) or `<BaseTable />` (`frontend/src/components/BaseTable.vue`).
+- Always use `<AppDataTable />` (`frontend/src/components/common/tables/AppDataTable.vue`) or `<BaseTable />` (`frontend/src/components/common/tables/BaseTable.vue`).
 - Define the column configuration using `ColumnDef[]`:
 
 ```typescript

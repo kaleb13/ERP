@@ -6,7 +6,7 @@ import {
   ArrowLeftRight, ChevronLeft, ChevronRight, Coffee,
   Sparkles
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 
 const router = useRouter();
 

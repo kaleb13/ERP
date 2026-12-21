@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ShieldCheck, Calendar, Clock, Building2, AlertCircle, X, Check, Scale, Edit3, Calculator, MoreVertical, Eye, Copy
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import { useToast } from '../../composables/useToast';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
-import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import { type ColumnDef } from '../../components/BaseTable.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { 
   getPolicyById, 
   leavePoliciesData, 

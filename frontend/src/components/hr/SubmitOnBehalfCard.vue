@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import BaseAvatar from '../BaseAvatar.vue';
-import BaseBadge from '../BaseBadge.vue';
-import FormSelect, { type SelectOption } from '../FormSelect.vue';
-import FormToggle from '../FormToggle.vue';
+import BaseAvatar from '../common/ui/BaseAvatar.vue';
+import BaseBadge from '../common/ui/BaseBadge.vue';
+import FormSelect, { type SelectOption } from '../common/forms/FormSelect.vue';
+import FormToggle from '../common/forms/FormToggle.vue';
 
 export interface BehalfEmployeePreview {
   id: number | string;

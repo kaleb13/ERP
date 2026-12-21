@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Users, User, Plus, Search, Filter, ArrowDown, ArrowUp, MapPin, Heart, GraduationCap, Award, Briefcase, Sparkles, Languages, MoreVertical, Edit2, Eye, EyeOff, Copy, Check, Phone, Mail, ShieldCheck, FileText, Info, Landmark, Shield, Clock, AlertTriangle, LayoutDashboard, CalendarDays, Clock4, TrendingUp
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
-import { type ColumnDef } from '../../components/BaseTable.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import BaseBadge, { type BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 

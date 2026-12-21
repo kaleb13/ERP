@@ -5,8 +5,8 @@ import {
   ChevronRight,
   ChevronDown
 } from 'lucide-vue-next';
-import ellipseDarkerUrl from '../assets/ellipse-darker.svg';
-import ellipseLightUrl from '../assets/ellipse-light.svg';
+import ellipseDarkerUrl from '../../assets/ellipse-darker.svg';
+import ellipseLightUrl from '../../assets/ellipse-light.svg';
 
 export interface CalendarEventItem {
   id?: string;

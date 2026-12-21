@@ -23,10 +23,10 @@ import {
   UserCircle
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
-import upgradeCrownUrl from '../assets/upgrade-crown.svg';
-import { useConfirmModal } from '../composables/useConfirmDelete';
-import { useTheme, type ThemePreference } from '../composables/useTheme';
-import { useToast } from '../composables/useToast';
+import upgradeCrownUrl from '../../../assets/upgrade-crown.svg';
+import { useConfirmModal } from '../../../composables/useConfirmDelete';
+import { useTheme, type ThemePreference } from '../../../composables/useTheme';
+import { useToast } from '../../../composables/useToast';
 
 const props = withDefaults(
   defineProps<{

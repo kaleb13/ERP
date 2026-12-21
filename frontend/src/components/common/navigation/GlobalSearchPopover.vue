@@ -20,10 +20,10 @@ import {
   HelpCircle,
   Zap
 } from 'lucide-vue-next';
-import BaseBadge from './BaseBadge.vue';
-import type { GlobalSearchItem } from '../utils/globalSearchCatalog';
-import type { SearchPaletteSection } from '../composables/useCommandPalette';
-import type { CalculationResult } from '../utils/quickCalculator';
+import BaseBadge from '../ui/BaseBadge.vue';
+import type { GlobalSearchItem } from '../../../utils/globalSearchCatalog';
+import type { SearchPaletteSection } from '../../../composables/useCommandPalette';
+import type { CalculationResult } from '../../../utils/quickCalculator';
 
 const props = defineProps<{
   query: string;

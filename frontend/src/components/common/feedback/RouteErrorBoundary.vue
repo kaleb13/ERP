@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onErrorCaptured, ref, watch } from 'vue';
 import { AlertTriangle, RotateCw } from 'lucide-vue-next';
-import BaseButton from './BaseButton.vue';
+import BaseButton from '../ui/BaseButton.vue';
 
 const props = defineProps<{
   resetKey: string;

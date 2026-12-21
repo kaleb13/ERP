@@ -7,10 +7,10 @@ import {
   ArrowRight, Banknote, DollarSign, Plus,
   Zap
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import TerminationNoticeModal, { type TerminationNoticePayload } from '../../components/hr/TerminationNoticeModal.vue';
 import { useToast } from '../../composables/useToast';
 import {

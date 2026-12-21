@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../components/BaseBadge.vue';
+import type { BadgeColor } from '../components/common/ui/BaseBadge.vue';
 
 export type ConfirmModalTone = 'error' | 'success' | 'warning' | 'info' | 'primary';
 export type ConfirmModalMode = 'delete' | 'deactivate' | 'activate' | 'custom';

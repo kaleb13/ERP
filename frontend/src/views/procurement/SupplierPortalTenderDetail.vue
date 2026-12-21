@@ -4,20 +4,20 @@ import { useRoute } from 'vue-router';
 import {
   MessageSquare, Megaphone, Upload, Lock, Award, Paperclip, Ban, Send, ShieldCheck, ArrowRight
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseBadge, { type BadgeColor } from '../../components/BaseBadge.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import BaseStepper, { type BaseStepperItem } from '../../components/BaseStepper.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormFileUpload from '../../components/FormFileUpload.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge, { type BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseStepper, { type BaseStepperItem } from '../../components/common/workflow/BaseStepper.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {

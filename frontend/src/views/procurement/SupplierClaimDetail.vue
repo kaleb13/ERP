@@ -12,23 +12,23 @@ import {
   Download
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDrawer from '../../components/BaseDrawer.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import ApprovalWorkflowRail, {
   type ApprovalWorkflowStep,
   type ApprovalResolutionOption
-} from '../../components/ApprovalWorkflowRail.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
+} from '../../components/common/workflow/ApprovalWorkflowRail.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierClaimsStore,

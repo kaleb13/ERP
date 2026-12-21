@@ -5,15 +5,15 @@ import {
   X, GitBranch, FolderTree, Calendar,
   ChevronDown, MoreVertical, FileText
 } from 'lucide-vue-next';
-import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import DynamicSubTable, { type DynamicTableColumn, type CatalogItem } from '../../components/DynamicSubTable.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
+import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import DynamicSubTable, { type DynamicTableColumn, type CatalogItem } from '../../components/common/tables/DynamicSubTable.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

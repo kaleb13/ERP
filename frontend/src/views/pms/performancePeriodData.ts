@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // HR SECTION 14.5 — PERFORMANCE PERIODS (`PerformancePeriod` [DIST])

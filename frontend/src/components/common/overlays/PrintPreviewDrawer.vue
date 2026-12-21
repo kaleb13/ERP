@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { X, Download, Printer } from 'lucide-vue-next';
-import FormToggle from './FormToggle.vue';
-import AppButton from './AppButton.vue';
-import defaultLogoUrl from '../assets/Logo.png';
+import FormToggle from '../forms/FormToggle.vue';
+import AppButton from '../ui/AppButton.vue';
+import defaultLogoUrl from '../../../assets/Logo.png';
 
 interface CustomToggle {
   id: string;

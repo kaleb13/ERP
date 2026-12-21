@@ -10,19 +10,19 @@ import {
   Plus,
   Printer
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import ApprovalWorkflowRail, {
   type ApprovalResolutionOption,
   type ApprovalWorkflowStep
-} from '../../components/ApprovalWorkflowRail.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseAlert, { type AlertStatus } from '../../components/BaseAlert.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDrawer from '../../components/BaseDrawer.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/UnderlineTabs.vue';
+} from '../../components/common/workflow/ApprovalWorkflowRail.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAlert, { type AlertStatus } from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
 import { getSupplierLogoUrl } from './supplierData';

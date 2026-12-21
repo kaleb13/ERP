@@ -14,7 +14,7 @@
 <script setup lang="ts" generic="T extends string | number">
 import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { Check, Clock, Lock, X } from 'lucide-vue-next';
-import BaseTooltip from './BaseTooltip.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
 
 export type StepperStepState = 'done' | 'active' | 'queued' | 'error';
 

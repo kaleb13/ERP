@@ -21,20 +21,20 @@ import {
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import { type ColumnDef, type SortOption } from '../../components/BaseTable.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import QuickCreateModal from '../../components/QuickCreateModal.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import { type ColumnDef, type SortOption } from '../../components/common/tables/BaseTable.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { getSupplierLogoUrl } from './supplierData';
 import {
   supplierClaimsStore,

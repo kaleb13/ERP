@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import qmtStarFilled from '../assets/qmt-star-filled.svg';
-import qmtStarEmpty from '../assets/qmt-star-empty.svg';
+import qmtStarFilled from '../../../assets/qmt-star-filled.svg';
+import qmtStarEmpty from '../../../assets/qmt-star-empty.svg';
 
 interface Props {
   /** Rating value from 0 to 5 (supports 0.5 half-star increments) */

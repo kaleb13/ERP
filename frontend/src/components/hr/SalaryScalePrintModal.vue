@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import FormToggle from './FormToggle.vue';
-import FormRadio from './FormRadio.vue';
-import PrintPreviewDrawer from './PrintPreviewDrawer.vue';
-import type { ScaleDetailData } from '../views/hr/SalaryScaleDetail.vue';
+import FormToggle from '../common/forms/FormToggle.vue';
+import FormRadio from '../common/forms/FormRadio.vue';
+import PrintPreviewDrawer from '../common/overlays/PrintPreviewDrawer.vue';
+import type { ScaleDetailData } from '../../views/hr/SalaryScaleDetail.vue';
 
 const props = defineProps<{
   show: boolean;

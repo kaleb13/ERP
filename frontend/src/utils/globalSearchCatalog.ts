@@ -1,4 +1,4 @@
-import type { BadgeColor } from '../components/BaseBadge.vue';
+import type { BadgeColor } from '../components/common/ui/BaseBadge.vue';
 import { purchaseRequisitionsStore } from '../views/procurement/purchaseRequisitionData';
 import { procurementPlansStore } from '../views/procurement/procurementPlanData';
 import { rfqsStore } from '../views/procurement/sourcingData';

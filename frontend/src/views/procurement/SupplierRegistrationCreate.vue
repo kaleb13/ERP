@@ -23,18 +23,18 @@ import {
   FileCheck, Users, ChevronDown, ChevronRight,
   Image as ImageIcon, Upload
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
-import UserEmailLookup from '../../components/UserEmailLookup.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import UserEmailLookup from '../../components/common/forms/UserEmailLookup.vue';
 import {
   composeFullName,
   coreUserGenderOptions,

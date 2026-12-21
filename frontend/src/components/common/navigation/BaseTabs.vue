@@ -14,8 +14,8 @@
 -->
 <script setup lang="ts" generic="T extends string | number">
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch, type Component } from 'vue';
-import BaseBadge, { type BadgeColor } from './BaseBadge.vue';
-import { useCardBleed } from '../composables/useCardBleed';
+import BaseBadge, { type BadgeColor } from '../ui/BaseBadge.vue';
+import { useCardBleed } from '../../../composables/useCardBleed';
 
 export type TabType = 'rounded' | 'underline' | 'segmented' | 'button' | 'outline';
 export type TabColor = 'light' | 'brand';

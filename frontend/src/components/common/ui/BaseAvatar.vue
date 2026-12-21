@@ -21,7 +21,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, type Component } from 'vue';
 import { User } from 'lucide-vue-next';
-import defaultCompanyBadgeSvg from '../assets/qmt-company-badge.svg';
+import defaultCompanyBadgeSvg from '../../../assets/qmt-company-badge.svg';
 
 export type AvatarSize =
   | 'xs'

@@ -20,9 +20,9 @@ import {
   ToggleRight,
   X
 } from 'lucide-vue-next';
-import AppButton from './AppButton.vue';
-import BaseBadge from './BaseBadge.vue';
-import type { ButtonVariant } from './BaseButton.vue';
+import AppButton from '../ui/AppButton.vue';
+import BaseBadge from '../ui/BaseBadge.vue';
+import type { ButtonVariant } from '../ui/BaseButton.vue';
 import {
   ACTIVATE_TRANSITION,
   DEACTIVATE_TRANSITION,
@@ -30,7 +30,7 @@ import {
   type ConfirmModalMode,
   type ConfirmModalTone,
   type ConfirmStatusTransition
-} from '../composables/useConfirmDelete';
+} from '../../../composables/useConfirmDelete';
 
 interface Props {
   show?: boolean;

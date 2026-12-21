@@ -14,7 +14,7 @@ import {
   formatMoneyParts,
   splitCurrencyValue,
   type ParsedMoneyParts
-} from '../utils/currencyFormat';
+} from '../../../utils/currencyFormat';
 
 interface Props {
   /** Pre-formatted money string (e.g. "ETB 12,500.00", "ETB 7.75M"). */

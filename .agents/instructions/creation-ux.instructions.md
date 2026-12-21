@@ -58,7 +58,7 @@ When an entity fundamentally requires more than 5 complex inputs or full informa
 
 ## 2. Standardized Modal Component Reference: `<QuickCreateModal />`
 
-Located at: `frontend/src/components/QuickCreateModal.vue`
+Located at: `frontend/src/components/common/overlays/QuickCreateModal.vue`
 
 ### **Component API:**
 ```typescript
@@ -215,7 +215,7 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
 
 ## 7. Conditional Expandable Checkbox Cards (`<FormCheckboxCard />`) — Strict Real-Boolean Law
 
-**Component**: `frontend/src/components/FormCheckboxCard.vue`  
+**Component**: `frontend/src/components/common/forms/FormCheckboxCard.vue`  
 **Figma Reference**: `10415:37682` (Collapsed) & `10415:37687` (Expanded) in `Haleta-ERP---Procurement-Module`.
 
 ### Mandatory Rule: Real SQL `bool` Column Only (Zero Phantom Booleans)

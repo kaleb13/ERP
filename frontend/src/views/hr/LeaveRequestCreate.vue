@@ -4,18 +4,18 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   MoreVertical, Calendar, CalendarDays, List, Save, FileText
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect, { type SelectOption } from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormFileUpload, { type UploadedDocumentFile } from '../../components/FormFileUpload.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
 

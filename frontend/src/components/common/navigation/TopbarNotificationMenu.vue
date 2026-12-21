@@ -26,18 +26,18 @@ import {
   ShoppingCart,
   Users
 } from 'lucide-vue-next';
-import AppButton from './AppButton.vue';
-import BaseBadge from './BaseBadge.vue';
-import BaseDrawer from './BaseDrawer.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
-import FormInput from './FormInput.vue';
-import FormTextarea from './FormTextarea.vue';
+import AppButton from '../ui/AppButton.vue';
+import BaseBadge from '../ui/BaseBadge.vue';
+import BaseDrawer from '../overlays/BaseDrawer.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
+import FormInput from '../forms/FormInput.vue';
+import FormTextarea from '../forms/FormTextarea.vue';
 import {
   useNotifications,
   type NotificationItem,
   type NotificationModule
-} from '../composables/useNotifications';
-import { useToast } from '../composables/useToast';
+} from '../../../composables/useNotifications';
+import { useToast } from '../../../composables/useToast';
 
 type ModuleFilterKey = 'all' | NotificationModule;
 type ScopeFilterKey = 'all' | 'approvals' | 'unread' | 'pinned' | 'dismissed';

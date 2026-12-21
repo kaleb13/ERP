@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { getEmployeeRefById } from './scorecardData';
 import {

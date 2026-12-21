@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Building2, Briefcase, Users,
@@ -9,16 +9,16 @@ import {
   Maximize2, Percent, Layers
 } from 'lucide-vue-next';
 
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormRichText from '../../components/FormRichText.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { useConfirmModal } from '../../composables/useConfirmDelete';

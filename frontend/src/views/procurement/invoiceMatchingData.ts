@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
-import type { UploadedDocumentFile } from '../../components/FormFileUpload.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import type { UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
 import {
   purchaseOrdersStore,
   poAmendmentsStore,

@@ -6,16 +6,16 @@ import {
   Trash2, ChevronDown, Table, Maximize2,
   ArrowUp, ArrowDown, Copy
 } from 'lucide-vue-next';
-import IconColumnSolid from '../../components/IconColumnSolid.vue';
-import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
+import IconColumnSolid from '../../components/common/ui/IconColumnSolid.vue';
+import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

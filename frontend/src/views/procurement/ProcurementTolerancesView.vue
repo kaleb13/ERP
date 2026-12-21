@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, onActivated, onDeactivated } from 'vue';
-import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, Copy, Check, X, Sliders,
@@ -9,18 +9,18 @@ import {
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import { type ColumnDef, type SortOption } from '../../components/BaseTable.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import { type ColumnDef, type SortOption } from '../../components/common/tables/BaseTable.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import { getSupplierLogoUrl } from './supplierData';
 import {
   receiptToleranceRulesStore,

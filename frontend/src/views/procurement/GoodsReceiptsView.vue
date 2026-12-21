@@ -16,16 +16,16 @@ import {
   Trash2,
   X
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import AppDataTable, { type ColumnDef, type SortOption } from '../../components/AppDataTable.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';

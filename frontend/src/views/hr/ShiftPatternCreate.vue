@@ -2,13 +2,13 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Repeat, RotateCw, X, Info } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

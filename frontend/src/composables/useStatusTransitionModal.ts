@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import type { BadgeColor } from '../components/BaseBadge.vue';
+import type { BadgeColor } from '../components/common/ui/BaseBadge.vue';
 import { useToast } from './useToast';
 
 export type TransitionPresetKey =

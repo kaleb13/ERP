@@ -2,11 +2,11 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { RotateCcw, Send } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppButton from '../../components/AppButton.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormSelect from '../../components/FormSelect.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

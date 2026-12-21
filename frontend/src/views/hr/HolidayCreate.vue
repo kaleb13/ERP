@@ -2,14 +2,14 @@
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Save, X, Info } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppButton from '../../components/AppButton.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
 
 const router = useRouter();
 const route = useRoute();

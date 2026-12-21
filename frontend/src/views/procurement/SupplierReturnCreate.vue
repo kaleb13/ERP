@@ -4,20 +4,20 @@ import { useRouter, useRoute } from 'vue-router';
 import { FileText, List, MoreVertical, Save } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import FormClearUndoButton from '../../components/FormClearUndoButton.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormFileUpload from '../../components/FormFileUpload.vue';
-import DynamicSubTable, { type DynamicTableColumn } from '../../components/DynamicSubTable.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
+import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import {
   supplierReturnsStore,
   goodsReceiptsStore,

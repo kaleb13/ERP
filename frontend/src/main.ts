@@ -9,9 +9,9 @@ import '@fontsource/jetbrains-mono/600.css';
 import './style.css';
 import App from './App.vue';
 import router from './router';
-import AppButton from './components/AppButton.vue';
-import BaseButton from './components/BaseButton.vue';
-import MoneyValue from './components/MoneyValue.vue';
+import AppButton from './components/common/ui/AppButton.vue';
+import BaseButton from './components/common/ui/BaseButton.vue';
+import MoneyValue from './components/common/ui/MoneyValue.vue';
 
 const app = createApp(App);
 app.config.errorHandler = (err, _instance, info) => {

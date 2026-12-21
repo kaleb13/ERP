@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 /**
  * Supplier Performance data layer — FULL Section #11 [PRMS01-13].

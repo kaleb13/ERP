@@ -7,13 +7,13 @@ import {
   ChevronRight
 } from 'lucide-vue-next';
 import haletaLogoUrl from '../assets/haleta-logo.svg';
-import AppSidebar from '../components/AppSidebar.vue';
-import BaseAvatar from '../components/BaseAvatar.vue';
-import BaseDrawer from '../components/BaseDrawer.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../components/BaseDropdownMenu.vue';
-import GlobalSearchPopover from '../components/GlobalSearchPopover.vue';
-import TopbarNotificationMenu from '../components/TopbarNotificationMenu.vue';
-import TopbarProfileMenu from '../components/TopbarProfileMenu.vue';
+import AppSidebar from '../components/common/navigation/AppSidebar.vue';
+import BaseAvatar from '../components/common/ui/BaseAvatar.vue';
+import BaseDrawer from '../components/common/overlays/BaseDrawer.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../components/common/overlays/BaseDropdownMenu.vue';
+import GlobalSearchPopover from '../components/common/navigation/GlobalSearchPopover.vue';
+import TopbarNotificationMenu from '../components/common/navigation/TopbarNotificationMenu.vue';
+import TopbarProfileMenu from '../components/common/navigation/TopbarProfileMenu.vue';
 import { useTheme } from '../composables/useTheme';
 import { useFullscreen, useLocale } from '../composables/useFullscreen';
 import { useToast } from '../composables/useToast';

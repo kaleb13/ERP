@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { AlertCircle } from 'lucide-vue-next';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: string;

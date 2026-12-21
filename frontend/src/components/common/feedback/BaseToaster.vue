@@ -7,7 +7,7 @@
 -->
 <script setup lang="ts">
 import BaseToast from './BaseToast.vue';
-import { useToast } from '../composables/useToast';
+import { useToast } from '../../../composables/useToast';
 
 const { toasts, dismissToast } = useToast();
 </script>

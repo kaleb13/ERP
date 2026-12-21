@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Users, UserCheck, Plus, Expand, X, ArrowDown, ArrowUp, Copy
 } from 'lucide-vue-next';
-import IconColumnSolid from '../../components/IconColumnSolid.vue';
-import BaseTabs, { type TabItem } from '../../components/BaseTabs.vue';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
+import IconColumnSolid from '../../components/common/ui/IconColumnSolid.vue';
+import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { HelpCircle, Keyboard, MessageCircleQuestion } from 'lucide-vue-next';
-import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
-import { useToast } from '../composables/useToast';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
+import { useToast } from '../../../composables/useToast';
 
 const { toast } = useToast();
 

@@ -4,15 +4,15 @@ import { useRouter } from 'vue-router';
 import {
   X, Sliders, Plus, Trash2, Percent, ChevronDown, ChevronRight, Maximize2, FileSpreadsheet
 } from 'lucide-vue-next';
-import IconColumnSolid from '../../components/IconColumnSolid.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import BaseModal from '../../components/BaseModal.vue';
-import SaveStateBadge from '../../components/SaveStateBadge.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormSelect from '../../components/FormSelect.vue';
+import IconColumnSolid from '../../components/common/ui/IconColumnSolid.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();

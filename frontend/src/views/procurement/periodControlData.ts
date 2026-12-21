@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MODULE #12: PROCUREMENT PERIOD CONTROL (PRMS01-14)

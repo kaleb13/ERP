@@ -9,15 +9,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Check, MessageSquareText } from 'lucide-vue-next';
-import type { BadgeColor } from './BaseBadge.vue';
-import BaseButton, { type ButtonVariant } from './BaseButton.vue';
-import FormTextarea from './FormTextarea.vue';
+import type { BadgeColor } from '../ui/BaseBadge.vue';
+import BaseButton, { type ButtonVariant } from '../ui/BaseButton.vue';
+import FormTextarea from '../forms/FormTextarea.vue';
 import {
   applySelectedTransition,
   closeStatusTransitionModal,
   selectTransitionOption,
   statusTransitionModalState
-} from '../composables/useStatusTransitionModal';
+} from '../../../composables/useStatusTransitionModal';
 
 const menuRef = ref<HTMLElement | null>(null);
 const menuCoords = ref<{ top: number; left: number }>({ top: 80, left: 80 });

@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 // ─── Lookup Enums (Designer 1 - Procurement-v4.sql L146–149 & #6 ProcurementPolicyException) ───
 export type PolicyExceptionType =

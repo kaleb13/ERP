@@ -31,8 +31,8 @@ Reference URLs:
 - **Dynamic Table Structure**: [Figma Frame 6095:96580](https://www.figma.com/design/Zo2sdiJUDpOdTRMjnswMXw/Haleta-ERP---HR-Module?node-id=6095-96580)
 - **Dynamic Table Modal & Actions**: [Figma Frame 6095:96369](https://www.figma.com/design/Zo2sdiJUDpOdTRMjnswMXw/Haleta-ERP---HR-Module?node-id=6095-96369) & [Figma Frame 6095:96370](https://www.figma.com/design/Zo2sdiJUDpOdTRMjnswMXw/Haleta-ERP---HR-Module?node-id=6095-96370)
 - **QMT Table Cells Library**: [Figma Frame 3345:71204](https://www.figma.com/design/EVkNwnkJXcHROkdv2QqXoU/QMT-team-library?node-id=3345-71204)
-- **Authoritative Shared Component**: `<DynamicSubTable />` (`frontend/src/components/DynamicSubTable.vue`). This is the single unified dynamic table component across all modules in Haleta ERP. Never construct ad-hoc custom table templates or fork separate sub-table logic.
-- **Zero Bespoke Modals**: Never build custom row modal overlays or bypass `<DynamicSubTable />` with ad-hoc `:use-custom-modal="true"`. Always use the native `<DynamicTableModal />` (`frontend/src/components/DynamicTableModal.vue`) row expansion engine built into `<DynamicSubTable />`.
+- **Authoritative Shared Component**: `<DynamicSubTable />` (`frontend/src/components/common/tables/DynamicSubTable.vue`). This is the single unified dynamic table component across all modules in Haleta ERP. Never construct ad-hoc custom table templates or fork separate sub-table logic.
+- **Zero Bespoke Modals**: Never build custom row modal overlays or bypass `<DynamicSubTable />` with ad-hoc `:use-custom-modal="true"`. Always use the native `<DynamicTableModal />` (`frontend/src/components/common/tables/DynamicTableModal.vue`) row expansion engine built into `<DynamicSubTable />`.
 
 1. **Compact Cell Standard & ERPNext Grid Cell Pattern (QMT `3345:71204`)**:
    - **Cell-As-Input Paradigm (ERPNext Grid Pattern)**:
@@ -89,7 +89,7 @@ Reference URLs:
        - Checkboxes inside lead cells MUST have wrapper padding/margins neutralized (`padding: 0 !important; margin: 0 !important; width: 16px; height: 16px;`).
        - This guarantees both the header checkbox and row checkboxes start at the exact same horizontal coordinate (`x = 11px`), and the header text (`No.`) and sequence numbers (`1`, `2`) start on the exact same vertical guide (`x = 40px`), perfectly matching Figma `7009:114120`.
      - Table header row background is always `#FAFAFA` (`var(--color-background-primary, #fafafa)`).
-   - **Mandatory Product Checkbox Component**: Row checkboxes and Select-All header checkbox MUST use the authoritative product checkbox component (`<FormCheckbox />`) from QMT (`3345:24771` / `frontend/src/components/FormCheckbox.vue`). Never use raw `<input type="checkbox">`.
+   - **Mandatory Product Checkbox Component**: Row checkboxes and Select-All header checkbox MUST use the authoritative product checkbox component (`<FormCheckbox />`) from QMT (`3345:24771` / `frontend/src/components/common/forms/FormCheckbox.vue`). Never use raw `<input type="checkbox">`.
    - Both header ("select all") and row checkboxes, as well as the column visibility popover checklist and catalog selection checklist, use `<FormCheckbox />`.
    - To delete rows from the dynamic table, users check the row checkbox(es), which displays the bottom-anchored floating pill bar (`<TableFloatingBar />`):
      - Drag grip handle (`⠿` 6 dots).
@@ -102,7 +102,7 @@ Reference URLs:
    - Triggered by clicking the `↗` expand icon (`<Maximize2 :size="13" />`) on any row.
    - Secondary attributes (effectivity dates, calculations, certificates, attachments, notes, rollover rules) belong in this modal.
    - **Authoritative Modal Standard (`<DynamicTableModal />`)**:
-     - MUST use the authoritative `<DynamicTableModal />` component (`frontend/src/components/DynamicTableModal.vue`).
+     - MUST use the authoritative `<DynamicTableModal />` component (`frontend/src/components/common/tables/DynamicTableModal.vue`).
      - **Header**: Titled `[Action/Entity]` with `(Row [Index])` in tertiary text (`#737373`), and circular `(X)` close button on the top right.
      - **Body Representation**:
        - 2-column input grid (`display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;`) on a clean white background (`#ffffff`).

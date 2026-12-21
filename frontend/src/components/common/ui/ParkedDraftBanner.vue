@@ -15,7 +15,7 @@ import {
   removeParkedDraft,
   resumeParkedDraft,
   type ParkedDraftEntry
-} from '../composables/useUnsavedFormGuard';
+} from '../../../composables/useUnsavedFormGuard';
 
 const route = useRoute();
 const router = useRouter();

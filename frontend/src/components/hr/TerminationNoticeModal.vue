@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { AlertTriangle, X, ArrowRight } from 'lucide-vue-next';
-import AppButton from '../AppButton.vue';
-import BaseAlert from '../BaseAlert.vue';
+import AppButton from '../common/ui/AppButton.vue';
+import BaseAlert from '../common/ui/BaseAlert.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 
 export interface TerminationNoticePayload {

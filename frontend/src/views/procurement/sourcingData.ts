@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import ethioTelecomLogo from '../../assets/Ethiotelecom.png';
 import shoaLogo from '../../assets/Shoa.png';

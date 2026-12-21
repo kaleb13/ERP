@@ -31,10 +31,10 @@ import {
   Strikethrough, Code, Table as TableIcon, Link2,
   Image as ImageIcon, Undo2, Redo2, MoreVertical, Type, Palette
 } from 'lucide-vue-next';
-import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
 import FormInput from './FormInput.vue';
-import QuickCreateModal from './QuickCreateModal.vue';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import QuickCreateModal from '../overlays/QuickCreateModal.vue';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 interface Props {
   modelValue?: string;

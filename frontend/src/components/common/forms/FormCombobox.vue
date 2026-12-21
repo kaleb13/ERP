@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { Search, ChevronDown, Plus, AlertCircle } from 'lucide-vue-next';
-import { useFormFieldSync } from '../composables/useUnsavedFormGuard';
+import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 export interface ComboboxOption {
   id: number | string;

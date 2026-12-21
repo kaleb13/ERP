@@ -31,7 +31,7 @@ Used for transactional entities subject to multi-stage human approval, review, o
   4. **Granular Breakdown / Sub-table**:
      * Embedded child table (e.g. `Daily Attendance Schedule`) structured cleanly with `No.`, `Date`, `Day of the Week`, `Shift Portion`.
 * **Right Approval Rail (`ApprovalWorkflowRail` — `360px` default, collapsible to `68px`)**:
-  * **Mandatory Shared Component**: ALWAYS reuse `<ApprovalWorkflowRail />` (`frontend/src/components/ApprovalWorkflowRail.vue`, Figma `7009:114669`, `9066:90379`, `10944:42263`) for every Archetype 1 workflow detail page. NEVER hand-roll bare `<ol>` step lists without card surfaces.
+  * **Mandatory Shared Component**: ALWAYS reuse `<ApprovalWorkflowRail />` (`frontend/src/components/common/workflow/ApprovalWorkflowRail.vue`, Figma `7009:114669`, `9066:90379`, `10944:42263`) for every Archetype 1 workflow detail page. NEVER hand-roll bare `<ol>` step lists without card surfaces.
   1. **Focus Toggle Button (`.btn-focus` / `.btn-sidebar-collapsed`)**:
      * **Authoritative Library Icon (`PanelLeft`)**: ALWAYS use **`PanelLeft`** (`sidebar open` in QMT Team Library / `DashboardLayout.vue`) for BOTH the expanded `Focus` button and the collapsed rail expand button. **NEVER** use `PanelRightClose`, `PanelRightOpen`, `PanelLeftClose`, or `PanelLeftOpen` (those chevron-arrow icons are NOT in the QMT Team Library).
      * Expanded: White rounded `8px` button (`padding: 8px 14px; border: 1px solid #d4d4d4; box-shadow: 0 1px 2px rgba(10,13,18,0.05); font-semibold 14px text-[#404040]`) with `<PanelLeft :size="18" />` and text `Focus`.
@@ -114,7 +114,7 @@ Used for structural, policy, or budgetary master plans where an authorized direc
 2. **Key High-Level Indicators Before Granular Tabs**:
    * Metrics, quotas, and high-level variances MUST be presented in prominent cards immediately below the identity banner before drilling into detailed tabs or sub-tables.
 3. **Strict Approval Rail Positioning & Shared Component Law**:
-   * For workflow-driven entities (Archetype 1), ALWAYS use `<ApprovalWorkflowRail />` (`frontend/src/components/ApprovalWorkflowRail.vue`) in the **Right Column** (`360px`).
+   * For workflow-driven entities (Archetype 1), ALWAYS use `<ApprovalWorkflowRail />` (`frontend/src/components/common/workflow/ApprovalWorkflowRail.vue`) in the **Right Column** (`360px`).
    * NEVER place the approval sidebar on the left side (as in legacy `EmployeeSeparationDetail.vue`).
    * The Focus collapse/expand button MUST use the QMT library icon **`PanelLeft`** (`sidebar open`) — NEVER `PanelRightClose`, `PanelRightOpen`, `PanelLeftClose`, or `PanelLeftOpen`.
    * Every workflow step MUST sit inside a `.step-card` background surface (`#fafafa`, `1px solid #e5e5e5`, `16px` radius) with dynamically centered `44px` circles and dual linear-gradient connector lines.

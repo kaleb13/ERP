@@ -1,5 +1,5 @@
 import { readonly, ref } from 'vue';
-import type { ToastStatus, ToastType } from '../components/BaseToast.vue';
+import type { ToastStatus, ToastType } from '../components/common/feedback/BaseToast.vue';
 
 export interface ToastItem {
   id: number;

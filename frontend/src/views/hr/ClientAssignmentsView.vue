@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import BaseDropdownMenu from '../../components/BaseDropdownMenu.vue';
-import FormCheckbox from '../../components/FormCheckbox.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, Search, MoreVertical, Eye,
   Edit, Users, CheckCircle2
 } from 'lucide-vue-next';
 
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
-import MetricCard from '../../components/MetricCard.vue';
-import BaseTabs from '../../components/BaseTabs.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import AppDataTable from '../../components/AppDataTable.vue';
-import TableFloatingBar from '../../components/TableFloatingBar.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import MetricCard from '../../components/common/ui/MetricCard.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
@@ -197,7 +197,7 @@ const toggleSelectRow = (id: number) => {
   }
 };
 
-import { type ColumnDef } from '../../components/BaseTable.vue';
+import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 
 // ─── TABLE COLUMNS (Non-scrollable: Important columns only) ───────────────
 const tableColumns = ref<ColumnDef[]>([

@@ -10,15 +10,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
 import { AlertTriangle, Bookmark, Check, Trash2, X } from 'lucide-vue-next';
-import BaseButton from './BaseButton.vue';
-import BaseBadge from './BaseBadge.vue';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseBadge from '../ui/BaseBadge.vue';
 import {
   cancelUnsavedModal,
   confirmDiscardAndLeave,
   confirmParkAndLeave,
   confirmSaveAndLeave,
   unsavedModalState
-} from '../composables/useUnsavedFormGuard';
+} from '../../../composables/useUnsavedFormGuard';
 
 const onKeydown = (e: KeyboardEvent) => {
   if (!unsavedModalState.show) return;

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { ChevronDown, ChevronRight, Tag } from 'lucide-vue-next';
-import BaseBadge from '../BaseBadge.vue';
-import FormCheckbox from '../FormCheckbox.vue';
+import BaseBadge from '../common/ui/BaseBadge.vue';
+import FormCheckbox from '../common/forms/FormCheckbox.vue';
 
 export interface DynamicInfoField {
   key: string;

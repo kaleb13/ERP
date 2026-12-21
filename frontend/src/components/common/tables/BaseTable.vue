@@ -16,12 +16,12 @@ import {
   Search, Filter, ArrowUpDown, ChevronDown,
   Maximize, RotateCcw, MoreVertical, X
 } from 'lucide-vue-next';
-import BaseBadge from './BaseBadge.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
+import BaseBadge from '../ui/BaseBadge.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
 import BasePagination from './BasePagination.vue';
-import FormCheckbox from './FormCheckbox.vue';
-import IconColumnSolid from './IconColumnSolid.vue';
-import ParkedDraftBanner from './ParkedDraftBanner.vue';
+import FormCheckbox from '../forms/FormCheckbox.vue';
+import IconColumnSolid from '../ui/IconColumnSolid.vue';
+import ParkedDraftBanner from '../ui/ParkedDraftBanner.vue';
 
 export interface ColumnDef {
   key: string;

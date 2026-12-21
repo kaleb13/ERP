@@ -10,22 +10,22 @@ import {
   Filter, MoreVertical, Layers, Send, ShoppingCart, ClipboardList,
   UserCheck, ChevronDown, ChevronRight, RotateCcw, Copy, ExternalLink, ShieldAlert, Plus
 } from 'lucide-vue-next';
-import AppBreadcrumb, { type BreadcrumbItem } from '../../components/AppBreadcrumb.vue';
-import AppButton from '../../components/AppButton.vue';
+import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
 import ApprovalWorkflowRail, {
   type ApprovalWorkflowStep,
   type ApprovalStatusSummary
-} from '../../components/ApprovalWorkflowRail.vue';
-import BaseAlert from '../../components/BaseAlert.vue';
-import BaseAvatar from '../../components/BaseAvatar.vue';
-import BaseBadge from '../../components/BaseBadge.vue';
-import BaseCollapsible from '../../components/BaseCollapsible.vue';
-import BaseDrawer from '../../components/BaseDrawer.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/BaseDropdownMenu.vue';
-import FormInput from '../../components/FormInput.vue';
-import FormRichText from '../../components/FormRichText.vue';
-import FormSelect from '../../components/FormSelect.vue';
-import FormTextarea from '../../components/FormTextarea.vue';
+} from '../../components/common/workflow/ApprovalWorkflowRail.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
+import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { demandConsolidationsStore } from './demandConsolidationData';

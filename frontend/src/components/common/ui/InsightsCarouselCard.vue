@@ -23,7 +23,7 @@ import {
   Pause,
   Play
 } from 'lucide-vue-next';
-import BaseDropdownMenu, { type DropdownMenuItem } from './BaseDropdownMenu.vue';
+import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
 
 export type InsightTone = 'success' | 'brand' | 'warning' | 'error';
 export type InsightDirection = 'up' | 'down' | 'flat';

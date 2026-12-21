@@ -3,10 +3,10 @@ import { ref, computed } from 'vue';
 import {
   Calendar as CalendarIcon, Clock, ChevronLeft, ChevronRight, Monitor, FileText, ShieldCheck, Briefcase
 } from 'lucide-vue-next';
-import AppBreadcrumb from '../../components/AppBreadcrumb.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/BaseTabs.vue';
-import CalendarSidebar from '../../components/CalendarSidebar.vue';
-import FormSelect from '../../components/FormSelect.vue';
+import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import CalendarSidebar from '../../components/hr/CalendarSidebar.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
 
 // ─── Breadcrumbs (Aligned with Figma 6328:119446: Monitor icon > Work Calendar) ───
 const breadcrumbItems = [

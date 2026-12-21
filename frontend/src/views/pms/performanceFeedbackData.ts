@@ -9,7 +9,7 @@ import {
   getPeriodRefById
 } from './scorecardData';
 import { getEntityById, performancePeriodsStore } from './performancePeriodData';
-import type { BadgeColor } from '../../components/BaseBadge.vue';
+import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 export type FeedbackAudienceType =
   | 'employee'
