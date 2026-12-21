@@ -228,7 +228,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
       measurement_id: (r.measurement_id || '').trim() || 'unit',
       unit_price: Number(r.unit_price) || 0,
       minimum_quantity: Number(r.minimum_quantity) || 0,
-      lead_time_days: r.lead_time_days !== null ? Number(r.lead_time_days) : null,
+      lead_time_days: r.lead_time_days !== null ? Number(r.lead_time_days) : 0,
       is_available: Boolean(r.is_available)
     }));
 

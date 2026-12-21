@@ -110,7 +110,7 @@ const toggleSelectAllLetters = (checked: boolean) => {
   if (checked) {
     selectedLetterIds.value = Array.from(new Set([...selectedLetterIds.value, ...pageIds]));
   } else {
-    selectedLetterIds.value = selectedLetterIds.value.filter((id) => !pageIds.includes(id));
+    selectedLetterIds.value = selectedLetterIds.value.filter((id) => !pageIds.includes(Number(id)));
   }
 };
 const toggleSelectLetter = (id: string | number, checked: boolean) => {
@@ -147,6 +147,10 @@ const showToast = (msg: string) => {
   toast.success(msg);
 };
 
+const handlePrintDocument = () => {
+  window.print();
+};
+
 // ─── Metric Cards Computed (Matches Figma 7454:138268 exactly) ───
 const metrics = computed(() => {
   const total = employeeLettersData.value.length;
@@ -161,16 +165,6 @@ const metrics = computed(() => {
     separationReminders
   };
 });
-
-// ─── Tabs Configuration ───
-const underlineTabs = computed<UnderlineTabItem<LetterTabKey>[]>(() => [
-  { id: 'all', label: 'All Letters', count: employeeLettersData.value.length },
-  { id: 'pending_approval', label: 'Pending Approval', count: employeeLettersData.value.filter(l => l.letter_state === 'pending_approval').length, badgeVariant: 'warning' },
-  { id: 'approved', label: 'Approved', count: employeeLettersData.value.filter(l => l.letter_state === 'approved').length, badgeVariant: 'primary' },
-  { id: 'issued', label: 'Issued & Active', count: employeeLettersData.value.filter(l => l.letter_state === 'issued').length, badgeVariant: 'success' },
-  { id: 'draft', label: 'Draft', count: employeeLettersData.value.filter(l => l.letter_state === 'draft').length },
-  { id: 'revoked', label: 'Revoked', count: employeeLettersData.value.filter(l => l.letter_state === 'revoked').length, badgeVariant: 'danger' }
-]);
 
 // ─── Filtered Dataset ───
 const onlyExitReviews = ref(false);
@@ -1267,7 +1261,7 @@ const confirmRevokeLetter = () => {
               <template #icon-left><Download :size="14" /></template>
               <span>PDF</span>
             </AppButton>
-            <AppButton variant="primary" size="sm" @click="window.print()">
+            <AppButton variant="primary" size="sm" @click="handlePrintDocument">
               <template #icon-left><Printer :size="14" /></template>
               <span>Print</span>
             </AppButton>
@@ -1288,7 +1282,7 @@ const confirmRevokeLetter = () => {
         <BaseBadge v-if="selectedLetter" color="blue" size="sm">{{ selectedLetter.code }}</BaseBadge>
       </template>
       <template #header-actions>
-        <AppButton variant="outline" size="sm" @click="window.print()">
+        <AppButton variant="outline" size="sm" @click="handlePrintDocument">
           <template #icon-left><Printer :size="14" /></template>
           <span>Print</span>
         </AppButton>

@@ -500,7 +500,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllPageSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -534,7 +534,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedIds.includes(supplier.id)"
-                  @update:modelValue="(v: boolean) => toggleSelectRow(supplier.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectRow(supplier.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

@@ -149,7 +149,7 @@ const showPreviewCard = computed(
 
 .behalf-desc {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -205,7 +205,7 @@ const showPreviewCard = computed(
 
 .behalf-emp-code,
 .behalf-emp-sep {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

@@ -194,7 +194,7 @@ const isSelected = (token: string) => props.selectedTokens.includes(token);
 
 .dyn-helper {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
   line-height: 1.45;
 }
@@ -212,7 +212,7 @@ const isSelected = (token: string) => props.selectedTokens.includes(token);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;

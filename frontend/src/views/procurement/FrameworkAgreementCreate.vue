@@ -513,6 +513,7 @@ function handleSave(asDraft = false) {
     approvals: [
       {
         id: 1,
+        document_id: 88000 + nextId,
         step_order: 1,
         step_name: 'Procurement Directorate Review',
         approver_name: 'Yonas Alemu',

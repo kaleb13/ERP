@@ -561,7 +561,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllPageSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -636,7 +636,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                     :modelValue="selectedRowIds.includes(row.id)"
-                    @update:modelValue="(checked: boolean) => toggleSelectRow(row.id, Boolean(checked))"
+                    @update:modelValue="(checked) => toggleSelectRow(row.id, Boolean(checked))"
                   />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

@@ -1034,7 +1034,7 @@ const paginatedTableStructures = computed(() => {
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="name-cell-stack">
                   <span class="table-name-primary">{{ item.name }}</span>
-                  <span class="table-code-subtext font-mono">{{ item.code }}</span>
+                  <span class="table-code-subtext tabular-nums">{{ item.code }}</span>
                 </div>
               </td>
 

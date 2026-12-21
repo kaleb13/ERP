@@ -72,6 +72,9 @@ const showQuickCreate = ref(false);
 const editingInstitutionId = ref<number | null>(null);
 const inspectingInstitution = ref<InstitutionRecord | null>(null);
 const { toast } = useToast();
+const openWebsite = (url: string) => {
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
 
 // ─── Table Columns (Strict Schema Alignment & Name-First Hierarchy: Rule 9 & Rule 14) ───
 const tableColumns = ref<ColumnDef[]>([
@@ -756,7 +759,7 @@ const paginatedInstitutions = computed(() => {
                   :items="[
                     { key: 'view', label: 'View Details', icon: Eye, onClick: () => handleInspect(item) },
                     { key: 'edit', label: 'Edit Institution', icon: Edit2, onClick: () => openEditModal(item) },
-                    ...(item.website ? [{ key: 'website', label: 'Visit Website', icon: ExternalLink, onClick: () => window.open(item.website!, '_blank', 'noopener,noreferrer') }] : []),
+                    ...(item.website ? [{ key: 'website', label: 'Visit Website', icon: ExternalLink, onClick: () => openWebsite(item.website!) }] : []),
                     { key: 'duplicate', label: 'Duplicate', icon: Copy, onClick: () => handleDuplicate(item) },
                     { key: 'toggle-state', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: Check, onClick: () => handleToggleState(item) },
                     { key: 'delete', label: 'Delete', icon: Trash2, destructive: true, onClick: () => handleDelete(item.id) }
@@ -873,7 +876,7 @@ const paginatedInstitutions = computed(() => {
       <div class="inspect-details-grid">
         <div class="inspect-item">
           <span class="inspect-label">Institution Code</span>
-          <span class="inspect-val font-mono">{{ inspectingInstitution.code }}</span>
+          <span class="inspect-val tabular-nums">{{ inspectingInstitution.code }}</span>
         </div>
         <div class="inspect-item">
           <span class="inspect-label">Institution Name</span>

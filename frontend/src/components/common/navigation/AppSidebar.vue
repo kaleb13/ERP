@@ -1000,7 +1000,7 @@ onUnmounted(() => {
                   v-else-if="!item.isGroup"
                   type="collapsed"
                   :to="item.to"
-                  :icon="iconsMap[item.icon] || LayoutDashboard"
+                  :icon="(item.icon && iconsMap[item.icon]) || LayoutDashboard"
                   :label="item.label"
                   :active="isChildActive(item.to)"
                 />
@@ -1013,7 +1013,7 @@ onUnmounted(() => {
                   v-if="!item.isGroup"
                   type="sidebar"
                   :to="item.to"
-                  :icon="iconsMap[item.icon] || LayoutDashboard"
+                  :icon="(item.icon && iconsMap[item.icon]) || LayoutDashboard"
                   :label="item.label"
                   :active="isChildActive(item.to)"
                 />
@@ -1355,10 +1355,10 @@ onUnmounted(() => {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
   font-family: var(--qmt-font-family-sans);
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1391,9 +1391,9 @@ onUnmounted(() => {
   border-color: transparent;
 }
 .sidebar-panel :deep(.module-title-trigger .qmt-nav-item__title) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--qmt-line-height-md, 20px);
 }
 
 .sidebar-panel :deep(.qmt-nav-item--sidebar) {
@@ -1414,8 +1414,14 @@ onUnmounted(() => {
 }
 
 .sidebar-panel :deep(.qmt-nav-item__label) {
-  font-size: var(--qmt-font-size-xs, 12px);
-  line-height: 18px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
+}
+
+.sidebar-panel :deep(.qmt-nav-item__supporting),
+.sidebar-panel :deep(.qmt-nav-item__badge) {
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .sidebar-panel :deep(.qmt-nav-item svg) {
@@ -1617,9 +1623,9 @@ onUnmounted(() => {
 }
 
 .submenu-module-name {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: 18px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
   overflow: hidden;
@@ -1632,9 +1638,9 @@ onUnmounted(() => {
 }
 
 .submenu-module-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
-  line-height: 1.2;
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .submenu-module-check {
@@ -1677,9 +1683,9 @@ onUnmounted(() => {
 
 /* Section Header Titles */
 .nav-section-title { 
-  font-size: var(--qmt-font-size-xs, 12px); 
+  font-size: var(--qmt-font-size-sm, 13px); 
   font-weight: 500; 
-  line-height: 18px; 
+  line-height: var(--qmt-line-height-sm, 18px); 
   color: var(--alias-color-text-tertiary, #737373); 
   padding: 6px 10px 4px; 
   text-transform: none;
@@ -1730,9 +1736,9 @@ onUnmounted(() => {
 
 .collapsed-group-popover-title {
   padding: 6px 10px 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -1749,8 +1755,14 @@ onUnmounted(() => {
 }
 
 .collapsed-group-popover-list :deep(.qmt-nav-item__label) {
-  font-size: var(--qmt-font-size-xs, 12px);
-  line-height: 18px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
+}
+
+.collapsed-group-popover-list :deep(.qmt-nav-item__supporting),
+.collapsed-group-popover-list :deep(.qmt-nav-item__badge) {
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: var(--qmt-line-height-sm, 18px);
 }
 
 .collapsed-group-popover-list :deep(.qmt-nav-item svg) {
@@ -1948,9 +1960,9 @@ onUnmounted(() => {
 }
 
 .sidebar-brand-name {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-secondary, #404040);
   text-decoration: none;
   white-space: nowrap;
@@ -1959,9 +1971,9 @@ onUnmounted(() => {
 }
 
 .sidebar-brand-sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
-  line-height: 16px;
+  line-height: var(--qmt-line-height-sm, 18px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;

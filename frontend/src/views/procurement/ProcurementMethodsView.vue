@@ -959,7 +959,7 @@ onUnmounted(() => {
                 <FormCheckbox
                     :model-value="isAllSelected"
                     :indeterminate="isPartiallySelected" size="sm"
-                    @update:model-value="toggleSelectAll"
+                    @update:model-value="(v) => toggleSelectAll(Boolean(v))"
                   >
                     <span class="sr-only">Select all methods on this page</span>
                   </FormCheckbox>
@@ -1065,7 +1065,7 @@ onUnmounted(() => {
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox
                     :model-value="selectedRowIds.includes(row.id)" size="sm"
-                    @update:model-value="(checked: boolean) => toggleSelectRow(row.id, checked)"
+                    @update:model-value="(checked) => toggleSelectRow(row.id, Boolean(checked))"
                   >
                     <span class="sr-only">Select {{ row.name }}</span>
                   </FormCheckbox>

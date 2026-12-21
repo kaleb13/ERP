@@ -318,7 +318,7 @@ const dimensions = computed(() => {
 
 .haleta-loader-label {
   font-family: var(--qmt-font-family-sans);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }

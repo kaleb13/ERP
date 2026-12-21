@@ -401,7 +401,7 @@ onUnmounted(() => {
 }
 
 .picker-hex-meta {
-  font-size: 11.5px;
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -516,7 +516,7 @@ onUnmounted(() => {
 }
 
 .swatch-name {
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 1.2;
@@ -569,7 +569,7 @@ onUnmounted(() => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-primary, #fafafa);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .custom-hex-input:focus {

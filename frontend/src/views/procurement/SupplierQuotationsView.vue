@@ -359,7 +359,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
                 <FormCheckbox
                     :model-value="allSelected"
                     :indeterminate="isPartiallySelected" size="sm"
-                    @update:model-value="toggleAll"
+                    @update:model-value="(v) => toggleAll(Boolean(v))"
                   >
                     <span class="sr-only">Select all quotations</span>
                   </FormCheckbox>
@@ -400,7 +400,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox
                     :model-value="selectedIds.includes(row.id)" size="sm"
-                    @update:model-value="(v) => toggleRow(row.id, v)"
+                    @update:model-value="(v) => toggleRow(row.id, Boolean(v))"
                   >
                     <span class="sr-only">Select {{ row.quotation_number }}</span>
                   </FormCheckbox>

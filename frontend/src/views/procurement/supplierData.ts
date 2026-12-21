@@ -191,6 +191,7 @@ export interface SupplierChangeRequestItem {
 export interface SupplierScoreHistoryPoint {
   period: string;
   overall_score: number;
+  scorecard_number?: string;
 }
 
 export interface SupplierScorecardSummary {

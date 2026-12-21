@@ -1,0 +1,24 @@
+# Haleta ERP — GitLab CI Guardrails
+# Runs fast design-system audit + production Vite bundle check on MRs and protected branches.
+
+stages:
+  - verify
+
+frontend_verify:
+  stage: verify
+  image: node:20-alpine
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"'
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/.npm/
+  script:
+    - cd frontend
+    - npm ci --cache .npm --prefer-offline
+    - npm run audit:ui
+    - npm test
+    - npm run build

@@ -96,6 +96,7 @@ export interface CommitteeMemberDraft {
   role: CommitteeRole;
   start_date: string;
   end_date: string;
+  notes?: string;
 }
 
 const members = ref<CommitteeMemberDraft[]>([

@@ -449,7 +449,7 @@ export function getForeignSupplierProfile(id: number | string | null | undefined
   if (supplementalForeignProfiles[num]) {
     return {
       ...supplementalForeignProfiles[num],
-      logoUrl: getSupplierLogoUrl(supplementalForeignProfiles[num].supplier_id, supplementalForeignProfiles[num].name) || meta?.logoUrl
+      logoUrl: getSupplierLogoUrl(supplementalForeignProfiles[num].supplier_id, supplementalForeignProfiles[num].name) || meta?.logoUrl || undefined
     };
   }
   return {
@@ -458,7 +458,7 @@ export function getForeignSupplierProfile(id: number | string | null | undefined
     country: 'International',
     tin: meta?.tin || '—',
     vat: meta?.vatNumber || '—',
-    logoUrl: getSupplierLogoUrl(num, meta?.name) || meta?.logoUrl,
+    logoUrl: getSupplierLogoUrl(num, meta?.name) || meta?.logoUrl || undefined,
     defaultUnit: 'Foreign Procurement & Import Desk'
   };
 }
@@ -571,7 +571,7 @@ export function getLiveImportPoCatalog(): UpstreamForeignPo[] {
         label: `${po.order_number} — ${po.supplier_name} (${formatImportCurrency(po.grand_total, po.currency_code)} ${validIncoterm.toUpperCase()})`,
         supplier_id: po.supplier_id,
         supplier_name: po.supplier_name,
-        currency_id: po.currency_id,
+        currency_id: po.currency_id ?? 1,
         currency_code: po.currency_code,
         incoterm: validIncoterm,
         fob_value: Number(po.grand_total || 0),

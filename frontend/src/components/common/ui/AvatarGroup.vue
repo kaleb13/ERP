@@ -334,7 +334,7 @@ onUnmounted(() => {
 }
 
 .qmt-avatar-roster-menu__title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;

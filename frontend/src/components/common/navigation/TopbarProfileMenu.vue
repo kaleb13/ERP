@@ -662,7 +662,7 @@ onUnmounted(() => {
 }
 
 .nav-group-children :deep(.nav-branch-item.profile-sub-nav-item .qmt-nav-item__label) {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
 }
 

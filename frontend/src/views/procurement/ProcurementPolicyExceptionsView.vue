@@ -368,7 +368,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -412,7 +412,7 @@ const goToCreate = () => router.push('/procurement/policy-exceptions/create');
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
-                  @update:modelValue="(v: boolean) => toggleRow(row.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleRow(row.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

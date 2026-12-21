@@ -1,0 +1,11 @@
+# Haleta Design — Code Owners
+# Maintainer review for shared design tokens, common components, CI guardrails, and agent rules.
+
+[Design System & Agent Guardrails]
+/AGENTS.md @muluken.zemed
+/.agents/ @muluken.zemed
+/.gitlab-ci.yml @muluken.zemed
+/.gitlab/CODEOWNERS @muluken.zemed
+/frontend/scripts/ @muluken.zemed
+/frontend/src/style.css @muluken.zemed
+/frontend/src/components/common/ @muluken.zemed

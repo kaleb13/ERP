@@ -18,7 +18,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import BaseBadge, { type BadgeColor } from '../ui/BaseBadge.vue';
 import { useCardBleed } from '../../../composables/useCardBleed';
 
-export interface UnderlineTabItem<IdType = T> {
+export interface UnderlineTabItem<IdType = string | number> {
   id: IdType;
   label: string;
   count?: number | string;
@@ -484,7 +484,7 @@ watch(
 
 /* Text Badges */
 .qmt-tab-text-badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1.5px 6px;
   border-radius: 9999px;

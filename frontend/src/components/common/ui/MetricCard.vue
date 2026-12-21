@@ -901,7 +901,7 @@ function handleCardKeydown(event: KeyboardEvent) {
 
 .metric-value {
   font-family: var(--qmt-font-family-sans);
-  font-size: 22px;
+  font-size: var(--qmt-font-size-2xl, 21px);
   font-weight: var(--qmt-font-weight-semibold, 600);
   line-height: 28px;
   letter-spacing: -0.02em;
@@ -919,7 +919,7 @@ function handleCardKeydown(event: KeyboardEvent) {
 }
 
 .metric-card--lg .metric-value {
-  font-size: 28px;
+  font-size: var(--qmt-font-size-3xl, 26px);
   line-height: 36px;
 }
 
@@ -1202,7 +1202,7 @@ function handleCardKeydown(event: KeyboardEvent) {
   }
 
   .metric-label {
-    font-size: 11.5px;
+    font-size: var(--qmt-font-size-xs, 11px);
     line-height: 15px;
   }
 

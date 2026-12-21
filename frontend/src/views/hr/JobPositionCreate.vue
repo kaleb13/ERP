@@ -452,18 +452,13 @@ const insertReqRowAbove = () => {
   const idx = activeReqIndex.value;
   const newRow: PositionRequirementRow = {
     id: Date.now(),
-    position_id: 0,
     requirement_type: 'skill',
     required_lookup_value_id: 1,
-    min_score: 3.0,
+    min_value: 3.0,
     is_mandatory: true,
     weight: 10.0,
     description: '',
-    min_qualification_level: '',
-    field_of_study_id: null,
-    min_gpa: null,
-    awarding_institution_id: null,
-    validity_years: null
+    field_of_study_id: null
   };
   requirementsList.value.splice(idx, 0, newRow);
   activeReqIndex.value = idx;
@@ -475,18 +470,13 @@ const insertReqRowBelow = () => {
   const idx = activeReqIndex.value;
   const newRow: PositionRequirementRow = {
     id: Date.now(),
-    position_id: 0,
     requirement_type: 'skill',
     required_lookup_value_id: 1,
-    min_score: 3.0,
+    min_value: 3.0,
     is_mandatory: true,
     weight: 10.0,
     description: '',
-    min_qualification_level: '',
-    field_of_study_id: null,
-    min_gpa: null,
-    awarding_institution_id: null,
-    validity_years: null
+    field_of_study_id: null
   };
   requirementsList.value.splice(idx + 1, 0, newRow);
   activeReqIndex.value = idx + 1;
@@ -865,7 +855,7 @@ onMounted(() => {
                 required
                 :options="requirementTypeOptions"
                 placeholder="Select Type"
-                @update:model-value="() => onReqTypeChange(activeReqRow)"
+                @update:model-value="() => activeReqRow && onReqTypeChange(activeReqRow)"
               />
             </div>
 
@@ -887,7 +877,7 @@ onMounted(() => {
                 :options="skillCatalogOptions"
                 placeholder="Select Skill from SKILL_CATALOG"
                 hint="Joins PartySkill.skill_lookup_value_id for candidate matching and talent gap analysis."
-                @update:model-value="() => syncCatalogueDescription(activeReqRow)"
+                @update:model-value="() => activeReqRow && syncCatalogueDescription(activeReqRow)"
               />
             </div>
 
@@ -900,7 +890,7 @@ onMounted(() => {
                 :options="certCatalogOptions"
                 placeholder="Select Certification / License from CERTIFICATION_CATALOG"
                 hint="Joins PartyCertification.certification_lookup_value_id for applicant credential verification."
-                @update:model-value="() => syncCatalogueDescription(activeReqRow)"
+                @update:model-value="() => activeReqRow && syncCatalogueDescription(activeReqRow)"
               />
             </div>
 
@@ -913,7 +903,7 @@ onMounted(() => {
                 :options="languageCatalogOptions"
                 placeholder="Select Language from LANGUAGE_CATALOG"
                 hint="Joins PartyLanguage.language_lookup_value_id for linguistic proficiency evaluation."
-                @update:model-value="() => syncCatalogueDescription(activeReqRow)"
+                @update:model-value="() => activeReqRow && syncCatalogueDescription(activeReqRow)"
               />
             </div>
 
@@ -925,7 +915,7 @@ onMounted(() => {
                 :options="fieldOfStudyOptions"
                 placeholder="Select Academic Field of Study"
                 hint="Joins PartyQualification.field_of_study_id for educational qualification matching."
-                @update:model-value="() => syncCatalogueDescription(activeReqRow)"
+                @update:model-value="() => activeReqRow && syncCatalogueDescription(activeReqRow)"
               />
             </div>
 

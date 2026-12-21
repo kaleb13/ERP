@@ -502,7 +502,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAll(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -554,7 +554,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedIds.includes(row.id)"
-                  @update:modelValue="(v: boolean) => toggleSelectRow(row.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

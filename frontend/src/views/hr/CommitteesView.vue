@@ -1052,7 +1052,7 @@ const paginatedCommittees = computed(() => {
           <div class="roster-info-row">
             <div class="info-pill-item">
               <span class="info-pill-label">Code:</span>
-              <span class="info-pill-val font-mono">{{ activeCommitteeForMembers.code }}</span>
+              <span class="info-pill-val tabular-nums">{{ activeCommitteeForMembers.code }}</span>
             </div>
             <div class="info-pill-item">
               <span class="info-pill-label">Entity:</span>

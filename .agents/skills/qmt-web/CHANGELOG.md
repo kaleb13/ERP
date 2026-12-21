@@ -1,5 +1,53 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.5.2 — 2026-12-21
+- **Merge & Sync Guardrails (Incoming-Diff Audit + 3-Way Skill Merge Protocol)**:
+  - Added `.agents/instructions/merge-and-sync.instructions.md` documenting how agents handle incoming component violations and 3-way `SKILL.md` / `AGENTS.md` / `CHANGELOG.md` conflicts (additive vs contradictory stop-and-ask, upward version bumping, mechanical vs design triage, and 2-MR split strategy).
+  - Added read-only `frontend/scripts/audit-diff.mjs` (`npm run audit:diff -- [incomingRef] [--base <ref>]`) to inspect rule/skill versions side by side and audit hard design-system errors + newly added debt inside incoming files *before* merging.
+  - Linked the merge runbook in root `AGENTS.md`.
+
+## 1.5.1 — 2026-12-21
+- **Zero TypeScript Errors & Blocking CI Gate (`860 → 261 → 0`)**:
+  - Burned down all remaining `261` `vue-tsc` errors across `src/views/` and data modules to **`0` errors** (`VUE_TSC_EXIT: 0`), catching and fixing real runtime bugs along the way (`ProcurementPeriodLocksView` transition payload, `LeavePoliciesView` `openStateModal` API, `OvertimeRequestsView` string passed into `approvedMinutes`, `EmployeeProfile` `NaN%` KPI denominators and `item.full_name` → `item.employee_name`, `EmployeeLettersView` & `InstitutionsView` `window.*` template crashes, `OrgStructureCreate` draft badge & `clearForm()`, `PerformanceFeedbackView` `title` → `name`, missing `#expand-modal` `onChange` prop in `DynamicSubTable.vue`, orphaned inspector modal in `EmployeeSeparationsView.vue`, Print Preview field mismatches in `LeaveEncashmentDetail.vue` & `LeaveRequestDetail.vue`, `AwardBasis`/`QuotationStatus`/`PoAmendmentType` alignment, `MeasureActualCreate` `monthly`/`weekly` → `month`/`week`, `FormInput`/`FormTextarea`/`FormSelect` prop typing, and 43 `FormCheckbox` handler casts).
+  - Enabled `npm run build` (`vue-tsc && vite build`) as a blocking gate in `.gitlab-ci.yml` and updated `AGENTS.md`.
+  - Extended `frontend/scripts/audit-ui.mjs` to scan extracted `views/**/*.css` for bare hex debt and slate/blue violations, and mocked `vue-router` in `input-family.spec.ts` to eliminate test injection warnings.
+
+## 1.5.0 — 2026-12-21
+- **Phases 2–4 Complete (Debt Cleanup, Type-Checker + Smoke Tests, `RfqDetail` CSS Split)**:
+  - Phase 2: Eliminated all 11 off-scale font sizes (`FormColorPicker`, `BaseTabs`, `TableFloatingBar`, `MetricCard`, `SaveStateBadge`; `MAX_OFFSCALE_FONTS: 0`), replaced 15 ERP `.font-mono` usages with `tabular-nums` (`MAX_FONT_MONO: 3`), and upgraded `audit-ui.mjs` multi-line `<input>` parsing (`MAX_RAW_INPUTS: 23`).
+  - Phase 3: Upgraded `vue-tsc` to `^3.4.4` (now runs cleanly on `typescript@5.9.3`), eliminated `599` errors in Batch 1 (`860 → 261`, **`0` errors across all 65 common components** — fixed `ColumnDef`, `BaseTabs`, `UnderlineTabs`, `BaseStepper`, `LineChart`, `AppSidebar`, `DynamicSubTable`, `ApprovalResolutionOption`, `StatusTransitionOption`, `OpenStateModalConfig`, `quickCalculator.ts`, `SupplierScoreHistoryPoint`, and the `letter_argument_date` typo in `EmployeeCreate.vue`). Added `vitest@^3.2.4`, `@vue/test-utils@^2.6.0`, `happy-dom`, `vitest.config.ts`, and 12 passing smoke tests in `src/components/common/__tests__/input-family.spec.ts` wired into `npm test` and `.gitlab-ci.yml`.
+  - Phase 4: Extracted `3,088` lines of scoped CSS from `RfqDetail.vue` (`10,682 → 7,594` lines) into `frontend/src/views/procurement/rfqDetail.css` via `<style scoped src="./rfqDetail.css"></style>`.
+
+## 1.4.4 — 2026-12-21
+- **Phase 1 Automated Guardrails (CI, Stop Hook, Catalog Gate & Ratchets)**:
+  - Added `.gitlab-ci.yml` running `npm ci`, `npm run audit:ui`, and `npx vite build` on MRs and `dev`/`main`.
+  - Added `.agents/hooks.json` + `.agents/hooks/check-ui-on-stop.mjs` to auto-run `audit-ui.mjs` when `AGENTS.md` or `frontend/` changes (guarded by `continuationActive`).
+  - Upgraded `frontend/scripts/audit-ui.mjs` with the common-component catalog & barrel registration gate, forbidden generic slate/blue hex check, `Back to` button check, and ratchet caps for `raw-input` (`26`), `bare-hex` (`9181`), `font-mono` (`18`), and `offscale-fonts` (`11`).
+  - Added historical archive notice at the top of `.agents/instructions/haleta-complete-rules.md`.
+
+## 1.4.3 — 2026-12-21
+- **AI-Readiness & Guardrail Hardening**:
+  - Archived full 111 KB `AGENTS.md` losslessly to `.agents/instructions/haleta-complete-rules.md` and compacted root `AGENTS.md` to `8.9 KB` (`< 20 KB` limit) so rules never truncate in agent context.
+  - Added canonical `frontend/src/components/common/COMPONENT_CATALOG.md` (including explicit Figma ↔ Web scale mapping and mega-view decomposition roadmap) and barrel export `frontend/src/components/common/index.ts`.
+  - Fixed 89 stale `var(--qmt-font-size-xs, 12px)` / `var(--qmt-font-size-sm, 14px)` CSS fallbacks across 29 components and added `--alias-color-background-surface` alias alongside legacy `--alias-color-background-surfae` in `style.css`.
+  - Added `frontend/scripts/audit-ui.mjs` (`npm run audit:ui`) enforcing hard design-system rules and reporting baseline metrics.
+
+## 1.4.2 — 2026-12-21
+- **Sidebar Font Floor & Ceiling (`13px` min / `14px` max)**:
+  - Updated `AppSidebar.vue` so the module title trigger uses `--qmt-font-size-md` (`14px` SemiBold) and all remaining sidebar sections (nav item labels/sub-items, badges/supporting text, section headers, collapsed popover titles/items, collapsed module code badge, module switcher, and footer brand text) use `--qmt-font-size-sm` (`13px`).
+
+## 1.4.1 — 2026-12-21
+- **Set Default Input Size to `md` (`44px` / `14px` px)**:
+  - Switched the default `size` prop and CSS fallback variables from `sm` (`40px`) to `md` (`44px` height, `14px` horizontal padding) across `FormInput.vue`, `FormSelect.vue`, `FormCombobox.vue`, `FormTextarea.vue`, and `UserEmailLookup.vue` (matching `FormFileUpload.vue`, which already defaults to `md`).
+
+## 1.4.0 — 2026-12-21
+- **Figma `QMT · Input family` (`5274:6434`) Exact Size & Behavior Parity**:
+  - Updated input-scoped light/dark tokens in `frontend/src/style.css` (`--qmt-input-sm-height: 40px`, `--qmt-input-md-height: 44px`, `--qmt-input-lg-height: 48px`, `--qmt-input-lg-padding-x: 16px`, `--qmt-input-icon-size: 20px`, `--qmt-input-bg-readonly`, `--qmt-input-addon-bg`/`-fg`, `--qmt-input-textarea-padding-y: 12px`, `--qmt-input-textarea-min-height: 120px`, and input-scoped `Label/md` `14/20 600`, `Body/md` `16/24 400`, `Caption/sm` `12/18 400`) while keeping `#404040` darkest text rule and leaving global `--qmt-font-size-*` untouched.
+  - Upgraded `FormInput.vue` (`size="sm|md|lg"`, `optional`/`requiredIndicator`, `:read-only` `#f5f5f5` no shadow, `loading` spinner + `aria-busy`, `password` show/hide + `aria-pressed` + Caps Lock notice, `number` `stepper="chevrons|split"` + `role="spinbutton"` + Shift×10 / PageUp/Down / Home/End).
+  - Upgraded `FormSelect.vue` (`size`, `optional`/`requiredIndicator`, `readonly`, `loading` trigger spinner + `aria-busy`, `helpIcon`, APG `role="combobox"`, `aria-controls`, `aria-activedescendant`, `Home`/`End`, type-ahead jump to match).
+  - Upgraded `FormCombobox.vue` (`size`, `optional`/`requiredIndicator`, `readonly`, `loading`, `helpIcon`, `filter={false}` server search + `search` emit, APG `ArrowDown`/`ArrowUp`/`Home`/`End`/`Enter`/`Escape` + `aria-activedescendant`).
+  - Upgraded `FormTextarea.vue` (`size`, `rows=4`, `min-height: 120px`, `autoResize`, `maxLength` counter with `aria-live="polite"` near limit, `optional`/`requiredIndicator`, `helpIcon`, `:read-only`) and aligned `UserEmailLookup.vue` default variant.
+
 ## 1.3.5 — 2026-12-17
 - **Uniform Compact `DynamicSubTable` Empty State**:
   - Updated `DynamicSubTable.vue` `.empty-state-row` to render an identical compact (`padding: 14px 16px`) inline layout across all dynamic tables featuring a `TableProperties` icon (`15px`, `icon-tertiary`) and `"No data added yet. Click + Add Row to start adding."` in `13px` (`--qmt-font-size-sm`) copy.

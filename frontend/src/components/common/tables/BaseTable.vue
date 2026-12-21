@@ -28,6 +28,8 @@ export interface ColumnDef {
   label: string;
   visible?: boolean;
   hideable?: boolean;
+  sortable?: boolean;
+  align?: 'left' | 'right' | 'center';
   width?: string;
   cellType?: 'lead-checkbox' | 'single-badge' | 'multiple-badge' | 'text' | 'currency' | 'toggle' | 'progress' | 'trending' | 'avatar' | 'actions';
 }
@@ -801,7 +803,7 @@ onUnmounted(() => {
 
 .qmt-table-dropdown-section {
   padding: 6px var(--qmt-dropdown-item-padding-x, 10px) 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0;
@@ -851,7 +853,7 @@ onUnmounted(() => {
 
 .sort-option-dir {
   flex: 0 0 auto;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0;
@@ -894,7 +896,7 @@ onUnmounted(() => {
 }
 
 .column-option-item :deep(.qmt-checkbox-label) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 400;
 }
@@ -1364,7 +1366,7 @@ onUnmounted(() => {
   :deep(.erp-table th),
   :deep(.erp-table td) {
     padding: 7px 10px;
-    font-size: var(--qmt-font-size-xs, 12px);
+    font-size: var(--qmt-font-size-xs, 11px);
   }
 }
 

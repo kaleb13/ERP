@@ -44,6 +44,7 @@ export interface ApprovalWorkflowStep {
 export interface ApprovalResolutionOption {
   value: string;
   label: string;
+  requiresRemark?: boolean;
   disabled?: boolean;
 }
 
@@ -698,7 +699,7 @@ onUnmounted(() => {
 }
 
 .seal-heading {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -716,7 +717,7 @@ onUnmounted(() => {
 }
 
 .seal-meta-date {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -734,13 +735,13 @@ onUnmounted(() => {
 }
 
 .signatory-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
 }
 
 .signatory-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

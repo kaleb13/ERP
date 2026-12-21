@@ -715,7 +715,7 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 }
 
 .qmt-rich-text-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
@@ -793,7 +793,7 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   border-radius: var(--alias-radius-sm, 4px);
   background: transparent;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -845,7 +845,7 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   border-radius: var(--alias-radius-sm, 4px);
   background: transparent;
   border: none;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
   width: 100%;

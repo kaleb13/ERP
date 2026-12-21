@@ -87,7 +87,7 @@ const displayLabel = computed(() => {
   .save-state-badge {
     height: 18px;
     padding: 1px 6px !important;
-    font-size: 10px !important;
+    font-size: var(--qmt-font-size-xs, 11px) !important;
     line-height: 14px !important;
   }
 }

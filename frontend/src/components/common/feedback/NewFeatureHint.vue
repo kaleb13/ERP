@@ -337,7 +337,7 @@ defineExpose({
     0 8px 20px -4px var(--qmt-color-shadow-subtle, rgba(10, 13, 18, 0.12)),
     0 2px 6px -2px var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.06));
   font-family: var(--qmt-font-family-sans);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0;

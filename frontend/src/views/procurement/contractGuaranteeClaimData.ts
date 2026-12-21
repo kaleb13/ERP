@@ -1103,7 +1103,7 @@ export function getSupplierProfile(supplierId: number | string | null | undefine
     name: sup?.trade_name || sup?.legal_name || meta.name,
     tin: sup?.tin || meta.tin || '—',
     vatNumber: sup?.vat_registration_number || meta.vatNumber || '—',
-    logoUrl: meta.logoUrl
+    logoUrl: meta.logoUrl || undefined
   };
 }
 

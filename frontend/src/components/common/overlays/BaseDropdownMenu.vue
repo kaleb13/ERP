@@ -327,7 +327,7 @@ defineExpose({ open, close, toggle, isOpen });
 
 .qmt-dropdown-section {
   padding: 6px var(--qmt-dropdown-item-padding-x, 10px) 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--qmt-dropdown-section-fg, #737373);
   user-select: none;
@@ -343,7 +343,7 @@ defineExpose({ open, close, toggle, isOpen });
   border-radius: var(--qmt-dropdown-item-radius, 8px);
   background: transparent;
   color: var(--qmt-dropdown-item-fg, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   line-height: 20px;
   text-align: left;

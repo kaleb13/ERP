@@ -1126,7 +1126,7 @@ onUnmounted(() => {
   padding: var(--alias-spacing-md, 8px) var(--alias-spacing-xl, 16px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0;

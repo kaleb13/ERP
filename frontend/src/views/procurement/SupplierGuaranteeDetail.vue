@@ -148,18 +148,24 @@ const resolutionOptions: ApprovalResolutionOption[] = [
   {
     value: 'return',
     label: 'Request Bank Re-Verification',
-    requiresRemark: true,
-    remarkLabel: 'Re-check Note',
-    remarkPlaceholder: 'Explain what needs verification with the issuing bank...'
+    requiresRemark: true
   },
   {
     value: 'reject',
     label: 'Reject & Cancel Instrument',
-    requiresRemark: true,
-    remarkLabel: 'Rejection Reason',
-    remarkPlaceholder: 'Enter mandatory reason for rejecting this guarantee...'
+    requiresRemark: true
   }
 ];
+
+const approvalRemarkPlaceholder = computed(() => {
+  if (approvalResolution.value === 'return') {
+    return 'Explain what needs verification with the issuing bank...';
+  }
+  if (approvalResolution.value === 'reject') {
+    return 'Enter mandatory reason for rejecting this guarantee...';
+  }
+  return 'Optional bank verification note...';
+});
 
 const workflowSteps = computed<ApprovalWorkflowStep[]>(() => {
   if (!guarantee.value) return [];
@@ -811,6 +817,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           decision-description="Confirm authenticity with the issuing bank before placing this guarantee In Force."
           submit-label="Submit Verification"
           :can-decide="showApprovalRail"
+          :remark-placeholder="approvalRemarkPlaceholder"
           :remark-error="remarkError"
           @submit="handleApprovalSubmit"
         />

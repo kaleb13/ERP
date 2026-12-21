@@ -113,7 +113,7 @@ const evaluateTokens = (tokens: Token[]): number | null => {
         ? left.val * right.val
         : right.val;
 
-      const nextVal = op === '+' ? left.val + rightAmount : left.val - rightAmount;
+      const nextVal: number = op === '+' ? left.val + rightAmount : left.val - rightAmount;
       if (!Number.isFinite(nextVal)) return null;
       left = { val: nextVal, isPercentLiteral: false };
     }
@@ -131,7 +131,7 @@ const evaluateTokens = (tokens: Token[]): number | null => {
       if (!right) return null;
 
       if (op === '/' && right.val === 0) return null;
-      const nextVal = op === '*' ? left.val * right.val : left.val / right.val;
+      const nextVal: number = op === '*' ? left.val * right.val : left.val / right.val;
       if (!Number.isFinite(nextVal)) return null;
       left = { val: nextVal, isPercentLiteral: false };
     }

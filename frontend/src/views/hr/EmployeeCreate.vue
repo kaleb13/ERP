@@ -1626,7 +1626,7 @@ watch(() => form.value.job_title, (val) => {
     const data = gradeScaleTable[form.value.job_grade];
     if (data && data.steps.length > 0) {
       form.value.job_grade_step = `Step 1 (Entry - ${data.steps[0].toLocaleString()} ETB)`;
-      form.value.basic_amount = data.steps[0];
+      form.value.basic_amount = String(data.steps[0]);
     }
   }
 });
@@ -1681,7 +1681,7 @@ watch(() => form.value.job_grade_step, (stepVal) => {
     const g = form.value.job_grade || 'Grade B2';
     const data = gradeScaleTable[g];
     if (data && data.steps[stepNum - 1] !== undefined) {
-      form.value.basic_amount = data.steps[stepNum - 1];
+      form.value.basic_amount = String(data.steps[stepNum - 1]);
     }
   }
 });
@@ -1697,7 +1697,7 @@ const salaryStructures: Record<string, { basic: number; transport: number; housi
 watch(() => form.value.salary_structure, (val) => {
   if (val && salaryStructures[val]) {
     const template = salaryStructures[val];
-    form.value.basic_amount = template.basic;
+    form.value.basic_amount = String(template.basic);
     salaryComponentsList.value = [
       {
         id: Date.now() + 1,
@@ -2263,6 +2263,7 @@ const clearForm = () => {
     currency: 'ETB',
     payroll_group: 'Standard Monthly Payroll',
     salary_effective_date: '',
+    salary_effective_until: '',
     transport_allowance: '',
     housing_allowance: '',
     compensation_supervisor: '',
@@ -2288,10 +2289,11 @@ const clearForm = () => {
     guarantor_employer: '',
     guarantor_monthly_income: '',
     guarantee_letter_ref_no: '',
-    letter_argument_date: '',
+    letter_agreement_date: '',
     coverage_start_date: '',
     coverage_end_date: '',
     guarantee_attachment: '',
+    guarantor_notes: '',
     has_accessibility: false,
     disability_category: '',
     disability_severity: '',
@@ -2300,6 +2302,7 @@ const clearForm = () => {
     is_confidential: true,
     is_verified: false,
     medical_certificate_ref: '',
+    medical_cert_attachment: '',
     accommodation_notes: ''
   };
   isIdVerified.value = false;

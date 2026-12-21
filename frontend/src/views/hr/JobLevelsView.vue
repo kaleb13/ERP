@@ -480,7 +480,7 @@ const paginatedLevels = computed(() => {
               <td v-if="isColumnVisible('name')" class="col-name">
                 <div class="level-name-cell">
                   <span class="table-name-primary">{{ item.name }}</span>
-                  <span class="table-code-subtext font-mono">{{ item.code }}</span>
+                  <span class="table-code-subtext tabular-nums">{{ item.code }}</span>
                 </div>
               </td>
 

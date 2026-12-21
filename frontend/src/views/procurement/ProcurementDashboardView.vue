@@ -531,7 +531,7 @@ const allAttentionItems = computed<AttentionQueueItem[]>(() => {
         key: `pex-${pex.id}`,
         bucket: 'compliance',
         title: `${pex.exception_number} · ${pex.source_document_title}`,
-        sub: `Policy exception waiver · ${formatCompactETB(pex.requested_amount)}`,
+        sub: `Policy exception waiver · ${formatCompactETB(pex.requested_amount ?? 0)}`,
         actionLabel: 'Review',
         to: `/procurement/policy-exceptions/${pex.id}`
       });

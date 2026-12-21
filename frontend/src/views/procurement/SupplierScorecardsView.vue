@@ -298,7 +298,7 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="sm" @update:model-value="toggleAll">
+              <FormCheckbox :model-value="allSelected" :indeterminate="isPartiallySelected" size="sm" @update:model-value="(v) => toggleAll(Boolean(v))">
                   <span class="sr-only">Select all scorecards</span>
                 </FormCheckbox>
             </th>
@@ -331,7 +331,7 @@ const getRowActions = (row: SupplierScorecardRecord): DropdownMenuItem[] => [
             @click="router.push(`/procurement/scorecards/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox :model-value="selectedIds.includes(row.id)" size="sm" @update:model-value="(v) => toggleRow(row.id, v)">
+              <FormCheckbox :model-value="selectedIds.includes(row.id)" size="sm" @update:model-value="(v) => toggleRow(row.id, Boolean(v))">
                   <span class="sr-only">Select {{ row.scorecard_number }}</span>
                 </FormCheckbox>
             </td>

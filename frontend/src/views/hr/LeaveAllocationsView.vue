@@ -65,11 +65,11 @@ const allocationStateOptions: Array<{
   { value: 'submitted', label: 'Submitted', color: 'blue' },
   { value: 'approved', label: 'Approved', color: 'success' },
   { value: 'consumed', label: 'Consumed', color: 'gray' },
-  { value: 'rejected', label: 'Rejected', color: 'error', requiresReason: true, reasonLabel: 'Rejection Reason', reasonPlaceholder: 'Explain why this allocation is rejected...' }
+  { value: 'cancelled', label: 'Cancelled', color: 'error', requiresReason: true, reasonLabel: 'Cancellation Reason', reasonPlaceholder: 'Explain why this allocation is cancelled...' }
 ];
 
 const handleOpenAllocationStatusTransition = (item: LeaveAllocationRecord) => {
-  const currentColor = item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'rejected' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning';
+  const currentColor = item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'cancelled' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning';
   openStatusModal({
     entityType: 'Leave Allocation',
     entityName: `${item.employee_name} (${item.code})`,
@@ -433,7 +433,7 @@ const paginatedAllocations = computed(() => {
               <td>
                 <BaseBadge
                   clickable
-                  :color="item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'rejected' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning'"
+                  :color="item.allocation_state === 'approved' ? 'success' : item.allocation_state === 'cancelled' ? 'error' : item.allocation_state === 'consumed' ? 'gray' : 'warning'"
                   size="sm"
                   title="Click to change allocation status"
                   @click="handleOpenAllocationStatusTransition(item)"

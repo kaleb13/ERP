@@ -162,13 +162,14 @@ const goToEdit = (id: number) => {
   router.push({ path: '/hr/leave-policies/create', query: { editId: id } });
 };
 
-const openPolicyStatePicker = (item: LeavePolicyRecord, ev?: MouseEvent) => {
+const openPolicyStatePicker = (item: LeavePolicyRecord, _ev?: MouseEvent) => {
   openStateModal({
+    entityType: 'Leave Policy',
+    entityName: `${item.name} (${item.code})`,
     title: `Update Policy State · ${item.code}`,
-    currentValue: item.state,
-    anchorEl: (ev?.currentTarget as HTMLElement) || null,
-    onSelect: (next) => {
-      item.state = next as 'active' | 'inactive';
+    current: item.state,
+    onApply: (next) => {
+      item.state = next;
       showToast(`Policy "${item.code}" marked as ${next}.`);
     }
   });

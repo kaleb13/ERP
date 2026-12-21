@@ -393,7 +393,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllPageSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAllPage(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAllPage(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -438,7 +438,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedIds.includes(reg.id)"
-                  @update:modelValue="(v: boolean) => toggleSelectRow(reg.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectRow(reg.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

@@ -236,14 +236,6 @@ const allPendingCount = computed(() => requests.value.filter(r => r.request_stat
 const approvedCount = computed(() => requests.value.filter(r => r.request_state === 'approved').length);
 const onLeaveCount = computed(() => requests.value.filter(r => r.is_currently_on_leave).length);
 
-const subTabs = computed<UnderlineTabItem[]>(() => [
-  { id: 'all', label: 'All Requests' },
-  { id: 'pending_decision', label: 'Pending My Decision', count: pendingDecisionCount.value },
-  { id: 'all_pending', label: 'All Pending Queue', count: allPendingCount.value },
-  { id: 'approved', label: 'Approved' },
-  { id: 'rejected', label: 'Rejected' }
-]);
-
 // ─── Filtering & Selection ───
 const searchQuery = ref('');
 const selectedRowIds = ref<number[]>([]);

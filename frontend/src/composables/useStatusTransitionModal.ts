@@ -20,6 +20,7 @@ export interface StatusTransitionOption {
   description?: string;
   requiresReason?: boolean;
   reasonLabel?: string;
+  reasonPlaceholder?: string;
   disabled?: boolean;
 }
 
@@ -27,6 +28,7 @@ export interface OpenStateModalConfig {
   entityType: string;
   entityName: string;
   current: string;
+  title?: string;
   inactiveRequiresReason?: boolean;
   onApply: (nextState: 'active' | 'inactive', reason: string) => void | Promise<void>;
 }

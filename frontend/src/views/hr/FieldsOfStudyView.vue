@@ -761,7 +761,7 @@ const paginatedFields = computed(() => {
       <div class="inspect-details-grid">
         <div class="inspect-item">
           <span class="inspect-label">Discipline Code</span>
-          <span class="inspect-val font-mono">{{ inspectingField.code }}</span>
+          <span class="inspect-val tabular-nums">{{ inspectingField.code }}</span>
         </div>
         <div class="inspect-item">
           <span class="inspect-label">Discipline Name</span>

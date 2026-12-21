@@ -666,12 +666,12 @@ const paginatedEnrollments = computed(() => {
 
                   <!-- IP Address -->
                   <td v-if="terminalColumns.find(c => c.key === 'ip_address')?.visible">
-                    <span class="td-tertiary font-mono">{{ dev.ip_address }}</span>
+                    <span class="td-tertiary tabular-nums">{{ dev.ip_address }}</span>
                   </td>
 
                   <!-- Serial Number -->
                   <td v-if="terminalColumns.find(c => c.key === 'serial')?.visible">
-                    <span class="td-tertiary font-mono">{{ dev.serial_number }}</span>
+                    <span class="td-tertiary tabular-nums">{{ dev.serial_number }}</span>
                   </td>
 
                   <!-- Connection Heartbeat -->
@@ -816,7 +816,7 @@ const paginatedEnrollments = computed(() => {
 
                   <!-- Slot ID / Serial -->
                   <td v-if="enrollmentColumns.find(c => c.key === 'credential_ref')?.visible">
-                    <span class="td-tertiary font-mono font-medium">{{ enr.credential_ref }}</span>
+                    <span class="td-tertiary tabular-nums font-medium">{{ enr.credential_ref }}</span>
                   </td>
 
                   <!-- Enrolled Date -->

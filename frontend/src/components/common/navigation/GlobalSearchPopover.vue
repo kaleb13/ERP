@@ -437,7 +437,7 @@ defineExpose({
 }
 
 .calc-expression {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;
   overflow: hidden;
@@ -598,7 +598,7 @@ defineExpose({
 
 .search-result-empty {
   padding: 18px 12px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -611,7 +611,7 @@ defineExpose({
 }
 
 .help-section-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0;
@@ -639,7 +639,7 @@ defineExpose({
 }
 
 .help-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-secondary, #404040);
 }
 
@@ -658,7 +658,7 @@ defineExpose({
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   font-family: inherit;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   display: inline-flex;

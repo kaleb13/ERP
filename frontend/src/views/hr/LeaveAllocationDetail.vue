@@ -971,8 +971,8 @@ const formatDate = (val?: string | null) => {
             <span class="print-meta-val">{{ allocation.employee_name }} ({{ allocation.employee_code }})</span>
           </div>
           <div class="print-meta-item">
-            <span class="print-meta-lbl">Department &amp; Branch</span>
-            <span class="print-meta-val">{{ allocation.department_name }} • {{ allocation.branch_name }}</span>
+            <span class="print-meta-lbl">Position &amp; Branch</span>
+            <span class="print-meta-val">{{ allocation.job_position }} • {{ allocation.entity_name }}</span>
           </div>
           <div class="print-meta-item">
             <span class="print-meta-lbl">Entitlement Pool</span>

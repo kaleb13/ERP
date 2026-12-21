@@ -153,8 +153,7 @@ const sourceReissueTender = reissueFromId ? getRfqTenderDetail(reissueFromId) : 
 const form = ref({
   title:
     existingRfq.value?.title ??
-    (sourceReissueRfq ? `${sourceReissueRfq.title} (Re-issue)` : '') ??
-    '',
+    (sourceReissueRfq ? `${sourceReissueRfq.title} (Re-issue)` : ''),
   purchase_method_id:
     existingRfq.value?.purchase_method_id ??
     sourceReissueRfq?.purchase_method_id ??

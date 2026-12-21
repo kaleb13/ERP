@@ -63,11 +63,15 @@ const handleOpenPeriodLockStatusTransition = (l: ProcurementPeriodLockRecord) =>
       reasonPlaceholder: `Enter audit justification for ${opt.label.toLowerCase()}...`
     })),
     onApply: (nextStatus, reason) => {
-      const ok = transitionPeriodLockStatus(l.id, nextStatus as PeriodLockStatus, reason);
-      if (ok) {
-        toast.success(
-          `Period lock (${l.accounting_period_label || l.fiscal_year_label}) updated to ${formatPeriodEnum(nextStatus as PeriodLockStatus)}${reason ? ` (${reason})` : ''}.`
-        );
+      const res = transitionPeriodLockStatus({
+        lockId: l.id,
+        toStatus: nextStatus as PeriodLockStatus,
+        reason
+      });
+      if (res.ok) {
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
       }
     }
   });

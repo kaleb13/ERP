@@ -626,7 +626,7 @@ const handleSelectYear = (year: number) => {
 }
 
 .sidebar-picker-toggle-pill--days .pill-label-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: var(--qmt-line-height-xs, 18px);
   letter-spacing: 0;
@@ -690,7 +690,7 @@ const handleSelectYear = (year: number) => {
   flex: 1 0 0;
   min-width: 1px;
   text-align: center;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: var(--qmt-line-height-xs, 18px);
   font-weight: 400;
 }

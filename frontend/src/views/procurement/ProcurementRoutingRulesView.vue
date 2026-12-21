@@ -318,8 +318,8 @@ const filteredApprovalRoutes = computed(() => {
         valB = b.workflow_name.toLowerCase();
         break;
       case 'floor_amount':
-        valA = a.minimum_amount;
-        valB = b.minimum_amount;
+        valA = a.minimum_amount ?? 0;
+        valB = b.minimum_amount ?? 0;
         break;
       case 'ceiling_amount':
         valA = a.maximum_amount ?? Number.MAX_SAFE_INTEGER;
@@ -507,8 +507,8 @@ const filteredAssignmentRules = computed(() => {
         valB = (b.buyer_name || '').toLowerCase();
         break;
       case 'floor_amount':
-        valA = a.minimum_amount;
-        valB = b.minimum_amount;
+        valA = a.minimum_amount ?? 0;
+        valB = b.minimum_amount ?? 0;
         break;
       case 'ceiling_amount':
         valA = a.maximum_amount ?? Number.MAX_SAFE_INTEGER;

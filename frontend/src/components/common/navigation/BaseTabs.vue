@@ -22,7 +22,7 @@ export type TabColor = 'light' | 'brand';
 export type TabSize = 'sm' | 'md' | 'lg';
 export type TabOrientation = 'horizontal' | 'vertical';
 
-export interface BaseTabItem<IdType = T> {
+export interface BaseTabItem<IdType = string | number> {
   id: IdType;
   label: string;
   icon?: Component;
@@ -424,7 +424,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   height: 32px;
   padding: 0 12px;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 18px;
 }
 
@@ -874,7 +874,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
 /* Text Badges */
 .qmt-tab__badge {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -934,7 +934,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   .qmt-tab--rounded.qmt-tab--md {
     height: 32px;
     padding: 0 11px;
-    font-size: 12.5px;
+    font-size: var(--qmt-font-size-sm, 13px);
     gap: 6px;
   }
 
@@ -948,7 +948,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
   .qmt-tab--underline.qmt-tab--md {
     height: 32px;
     padding: 0 10px;
-    font-size: 12.5px;
+    font-size: var(--qmt-font-size-sm, 13px);
     gap: 6px;
   }
 

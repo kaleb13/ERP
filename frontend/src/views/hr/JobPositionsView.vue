@@ -40,9 +40,9 @@ export interface JobPositionRecord {
   id: number;
   uuid: string;
   code: string;
-  job_title_id: number;
+  job_title_id?: number;
   title_name: string;
-  job_level_id: number;
+  job_level_id?: number;
   level_name: string;
   full_name: string;
   tenant_id: number;

@@ -267,10 +267,9 @@ const selectedCategoryMeta = computed(() =>
 const selectedCategoryClassLabel = computed(() => {
   const code = selectedCategoryMeta.value?.class_code;
   if (!code) return '—';
-  if (code === 'goods') return 'Goods';
-  if (code === 'service') return 'Service';
-  if (code === 'work') return 'Works';
   if (code === 'project') return 'Project';
+  if (code === 'capital_asset') return 'Capital Asset';
+  if (code === 'non_stock') return 'Non-Stock';
   return code;
 });
 

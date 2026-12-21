@@ -382,7 +382,7 @@ const simProgressionRows = computed(() => {
 
                     <!-- Extra / Service Year -->
                     <td v-if="isColVisible('increment')">
-                      <span class="table-text-tertiary font-mono">
+                      <span class="table-text-tertiary tabular-nums">
                         {{ rule.extra_days_per_service_year > 0 ? `+${rule.extra_days_per_service_year.toFixed(1)} d/yr` : '—' }}
                       </span>
                     </td>
@@ -482,7 +482,7 @@ const simProgressionRows = computed(() => {
               </div>
               <div class="bp-meta-row">
                 <span class="bp-lbl">Multi-lingual Identifiers:</span>
-                <span class="bp-val font-mono text-xs">en: {{ policy.name }}</span>
+                <span class="bp-val tabular-nums text-xs">en: {{ policy.name }}</span>
               </div>
               <div class="bp-meta-row">
                 <span class="bp-lbl">Subtree Application:</span>
@@ -710,7 +710,7 @@ const simProgressionRows = computed(() => {
               </div>
               <div class="inspect-item">
                 <span class="inspect-label">Increment / Service Year</span>
-                <span class="inspect-value font-mono">
+                <span class="inspect-value tabular-nums">
                   {{ selectedInspectRule.extra_days_per_service_year > 0 ? `+${selectedInspectRule.extra_days_per_service_year} Days` : 'None' }}
                 </span>
               </div>
@@ -770,13 +770,6 @@ const simProgressionRows = computed(() => {
                     <X v-else :size="12" />
                   </span>
                   <span class="perm-text">Supporting Document Mandatory</span>
-                </div>
-                <div class="perm-row">
-                  <span :class="['perm-icon-wrap', selectedInspectRule.is_compensatory ? 'perm-yes' : 'perm-no']">
-                    <Check v-if="selectedInspectRule.is_compensatory" :size="12" />
-                    <X v-else :size="12" />
-                  </span>
-                  <span class="perm-text">Compensatory Off-In-Lieu</span>
                 </div>
               </div>
             </div>

@@ -25,7 +25,12 @@ interface Props {
   excludeUserIds?: number[];
   label?: string;
   required?: boolean;
+  optional?: boolean;
+  optionalText?: string;
+  requiredIndicator?: 'default' | 'asterisk' | 'optional';
+  size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
+  readonly?: boolean;
   error?: string;
   hint?: string;
   variant?: 'default' | 'cell';
@@ -38,11 +43,23 @@ const props = withDefaults(defineProps<Props>(), {
   excludeUserIds: () => [],
   label: '',
   required: false,
+  optional: false,
+  optionalText: '(Optional)',
+  requiredIndicator: undefined,
+  size: 'md',
   disabled: false,
+  readonly: false,
   error: '',
   hint: '',
   variant: 'default',
   maxSuggestions: 4
+});
+
+const resolvedRequiredIndicator = computed<'default' | 'asterisk' | 'optional'>(() => {
+  if (props.requiredIndicator) return props.requiredIndicator;
+  if (props.required) return 'asterisk';
+  if (props.optional) return 'optional';
+  return 'default';
 });
 
 const emit = defineEmits<{
@@ -103,7 +120,7 @@ const updatePopoverPosition = () => {
 };
 
 const openDropdown = () => {
-  if (props.disabled) return;
+  if (props.disabled || props.readonly) return;
   isOpen.value = true;
   activeIndex.value = 0;
   nextTick(updatePopoverPosition);
@@ -159,6 +176,7 @@ const totalActionableItems = computed(
 );
 
 const handleKeyDown = (event: KeyboardEvent) => {
+  if (props.disabled || props.readonly) return;
   if (!isOpen.value) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -235,16 +253,19 @@ const statusSubtext = computed(() => {
     class="user-email-lookup"
     :class="[
       `is-variant-${variant}`,
+      `is-size-${size}`,
       {
         'has-error': Boolean(error),
         'is-disabled': disabled,
+        'is-readonly': readonly && !disabled,
         'is-linked': Boolean(selectedUserId)
       }
     ]"
   >
     <label v-if="label && variant === 'default'" class="lookup-label">
-      {{ label }}
-      <span v-if="required" class="lookup-required">*</span>
+      <span>{{ label }}</span>
+      <span v-if="resolvedRequiredIndicator === 'asterisk'" class="lookup-required" aria-hidden="true">*</span>
+      <span v-else-if="resolvedRequiredIndicator === 'optional'" class="lookup-optional">{{ optionalText }}</span>
     </label>
 
     <div ref="wrapRef" class="lookup-input-box">
@@ -255,6 +276,7 @@ const statusSubtext = computed(() => {
         class="lookup-input"
         :value="modelValue"
         :disabled="disabled"
+        :readonly="readonly"
         @input="handleInput"
         @focus="handleFocus"
         @keydown="handleKeyDown"
@@ -346,6 +368,8 @@ const statusSubtext = computed(() => {
 
 <style scoped>
 .user-email-lookup {
+  --_input-height: var(--qmt-input-md-height, 44px);
+  --_input-padding-x: var(--qmt-input-md-padding-x, 14px);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -353,8 +377,18 @@ const statusSubtext = computed(() => {
   letter-spacing: 0;
 }
 
+.user-email-lookup.is-size-sm {
+  --_input-height: var(--qmt-input-sm-height, 40px);
+  --_input-padding-x: var(--qmt-input-sm-padding-x, 12px);
+}
+
+.user-email-lookup.is-size-lg {
+  --_input-height: var(--qmt-input-lg-height, 48px);
+  --_input-padding-x: var(--qmt-input-lg-padding-x, 16px);
+}
+
 .is-variant-default {
-  gap: 4px;
+  gap: var(--qmt-input-field-gap, 6px);
 }
 
 .is-variant-cell {
@@ -364,18 +398,23 @@ const statusSubtext = computed(() => {
 }
 
 .lookup-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  line-height: 16px;
+  font-size: var(--qmt-input-label-size, 14px);
+  font-weight: var(--qmt-input-label-weight, 600);
+  line-height: var(--qmt-input-label-line-height, 20px);
   color: var(--qmt-input-label, #404040);
   display: inline-flex;
   align-items: center;
+  gap: var(--qmt-input-label-gap, 2px);
 }
 
 .lookup-required {
-  color: var(--qmt-input-error-icon, #e7000b);
+  color: var(--qmt-input-required, #c10007);
   font-weight: 600;
-  margin-left: 3px;
+}
+
+.lookup-optional {
+  color: var(--qmt-input-optional-fg, #737373);
+  font-weight: 400;
 }
 
 .lookup-input-box {
@@ -387,12 +426,17 @@ const statusSubtext = computed(() => {
 
 /* Default form / modal input styling */
 .is-variant-default .lookup-input-box {
-  height: var(--qmt-input-sm-height, 36px);
+  height: var(--_input-height);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
   background-color: var(--qmt-input-bg, #ffffff);
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.is-variant-default.is-readonly .lookup-input-box {
+  background-color: var(--qmt-input-bg-readonly, #f5f5f5);
+  box-shadow: none;
 }
 
 .is-variant-default .lookup-input-box:hover {
@@ -437,7 +481,9 @@ const statusSubtext = computed(() => {
 
 .is-variant-default .lookup-input {
   height: 100%;
-  padding: 0 32px 0 12px;
+  padding: 0 36px 0 var(--_input-padding-x);
+  font-size: var(--qmt-input-value-size, 16px);
+  line-height: var(--qmt-input-value-line-height, 24px);
 }
 
 .is-variant-cell .lookup-input {
@@ -518,8 +564,8 @@ const statusSubtext = computed(() => {
 
 .lookup-hint {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 11px);
-  line-height: 16px;
+  font-size: var(--qmt-input-hint-size, 12px);
+  line-height: var(--qmt-input-hint-line-height, 18px);
   color: var(--qmt-input-hint, #737373);
 }
 

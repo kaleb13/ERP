@@ -365,7 +365,7 @@ const paginatedSummaries = computed(() => {
 });
 
 // ─── Table Row Selection & Bulk Actions ─────────────────────────────────────
-const selectedIds = ref<string[]>([]);
+const selectedIds = ref<number[]>([]);
 
 const isAllPageSelected = computed(
   () =>
@@ -389,7 +389,7 @@ const toggleSelectAll = (checked: boolean) => {
   }
 };
 
-const toggleSelectRow = (id: string, checked: boolean) => {
+const toggleSelectRow = (id: number, checked: boolean) => {
   if (checked) {
     if (!selectedIds.value.includes(id)) selectedIds.value.push(id);
   } else {

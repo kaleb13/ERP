@@ -744,7 +744,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
               class="objective-link"
               @click="closeDrawer"
             >
-              {{ inspectedObjective.title }}
+              {{ inspectedObjective.name }}
             </router-link>
           </div>
         </section>

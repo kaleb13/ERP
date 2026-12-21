@@ -172,7 +172,18 @@ watch(
     const m = scorecardMeasuresStore.value.find((row) => String(row.id) === nextMeasureId);
     if (!m) return;
     if (!form.bucket) {
-      form.bucket = m.frequency === 'half_yearly' ? 'half_year' : m.frequency === 'yearly' ? 'year' : m.frequency === 'quarterly' ? 'quarter' : m.frequency;
+      form.bucket =
+        m.frequency === 'half_yearly'
+          ? 'half_year'
+          : m.frequency === 'yearly'
+            ? 'year'
+            : m.frequency === 'quarterly'
+              ? 'quarter'
+              : m.frequency === 'monthly'
+                ? 'month'
+                : m.frequency === 'weekly'
+                  ? 'week'
+                  : m.frequency;
     }
     const matchingTarget = scorecardMeasureTargetsStore.value.find(
       (t) => t.scorecard_measure_id === m.id && (!form.bucket || t.bucket === form.bucket)

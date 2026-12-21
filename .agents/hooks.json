@@ -1,0 +1,11 @@
+{
+  "haleta-ui-audit": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/check-ui-on-stop.mjs",
+        "timeout": 15
+      }
+    ]
+  }
+}

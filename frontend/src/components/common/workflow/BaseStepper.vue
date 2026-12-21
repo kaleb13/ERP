@@ -18,7 +18,7 @@ import BaseTooltip from '../ui/BaseTooltip.vue';
 
 export type StepperStepState = 'done' | 'active' | 'queued' | 'error';
 
-export interface BaseStepperItem<IdType = T> {
+export interface BaseStepperItem<IdType = string | number> {
   id: IdType;
   label: string;
   subtitle?: string;
@@ -519,7 +519,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper__mini-num {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   line-height: 1;
 }
@@ -666,7 +666,7 @@ const handleSelect = (step: BaseStepperItem<T>) => {
 }
 
 .qmt-stepper__sub {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.3;
   color: var(--alias-color-text-tertiary, #737373);
   white-space: nowrap;

@@ -66,7 +66,7 @@ const entityOptions: SelectOption[] = [
   { value: 15, label: 'Gurd Shola Branch' }
 ];
 
-const workCalendarOptions: SelectOption[] = [
+const workCalendarOptions: Array<SelectOption & { weeklyHours: number }> = [
   { value: 1, label: 'Office Calendar', weeklyHours: 40 },
   { value: 2, label: 'Retail Calendar', weeklyHours: 48 },
   { value: 3, label: 'Regional Hub Calendar', weeklyHours: 48 }
@@ -459,10 +459,8 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     Object.assign(form, snap.form);
     rules.value = JSON.parse(JSON.stringify(snap.rules));
   },
-  onBeforeDirty: () => {
+  onAfterUndo: () => {
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  },
-  onUndo: () => {
     toast.info('Reverted unsaved changes.');
   }
 });

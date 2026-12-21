@@ -667,7 +667,7 @@ const categoryFilterOptions = [
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllCriteriaSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAllCriteria(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAllCriteria(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -698,7 +698,7 @@ const categoryFilterOptions = [
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedCriteriaIds.includes(item.id)"
-                  @update:modelValue="(v: boolean) => toggleSelectCriteria(item.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectCriteria(item.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((criteriaPage - 1) * criteriaPerPage) + _rowIdx + 1 }}</td>
@@ -829,7 +829,7 @@ const categoryFilterOptions = [
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllBandsSelected"
-                  @update:modelValue="(v: boolean) => toggleSelectAllBands(Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectAllBands(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -852,7 +852,7 @@ const categoryFilterOptions = [
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedBandIds.includes(band.id)"
-                  @update:modelValue="(v: boolean) => toggleSelectBand(band.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleSelectBand(band.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((bandPage - 1) * bandPerPage) + _rowIdx + 1 }}</td>

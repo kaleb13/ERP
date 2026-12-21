@@ -340,7 +340,7 @@ const maxPay = computed(() => {
 }
 
 .amharic-table-pill {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 700;
   color: #0b529c;
   background: #e1eefd;
@@ -422,7 +422,7 @@ const maxPay = computed(() => {
 }
 
 .sub-th {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
   color: #737373;
 }
@@ -456,7 +456,7 @@ const maxPay = computed(() => {
 
 .grade-code-pill {
   display: inline-block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #737373;
 }
 
@@ -489,7 +489,7 @@ const maxPay = computed(() => {
 }
 
 .stat-lbl {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #737373;
 }
 
@@ -564,13 +564,13 @@ const maxPay = computed(() => {
 }
 
 .sig-role {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: #404040;
 }
 
 .sig-note {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: #737373;
 }
 </style>

@@ -227,7 +227,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-countdown-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-tertiary, #737373);
 }
@@ -319,7 +319,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 }
 
 .tn-ground-prefix {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 

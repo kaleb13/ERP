@@ -14,11 +14,11 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
-import { AlertCircle, Check, ChevronDown, Loader2, Search, X } from 'lucide-vue-next';
+import { AlertCircle, Check, ChevronDown, HelpCircle, Loader2, Search, X } from 'lucide-vue-next';
 import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 export interface SelectOption {
-  value: string | number | boolean;
+  value: string | number | boolean | null;
   label: string;
   description?: string;
   group?: string;
@@ -31,13 +31,21 @@ interface Props {
   modelValue?: any;
   label?: string;
   required?: boolean;
+  optional?: boolean;
+  optionalText?: string;
+  requiredIndicator?: 'default' | 'asterisk' | 'optional';
+  size?: 'sm' | 'md' | 'lg';
   placeholder?: string;
   searchPlaceholder?: string;
   options?: Array<SelectOption | string>;
   disabled?: boolean;
+  readonly?: boolean;
   error?: string;
   helperText?: string;
   hint?: string;
+  hintText?: boolean;
+  helpIcon?: boolean;
+  helpText?: string;
   searchable?: boolean;
   multiple?: boolean;
   loading?: boolean;
@@ -54,13 +62,21 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   label: '',
   required: false,
+  optional: false,
+  optionalText: '(Optional)',
+  requiredIndicator: undefined,
+  size: 'md',
   placeholder: 'Select',
   searchPlaceholder: 'Search options...',
   options: () => [],
   disabled: false,
+  readonly: false,
   error: '',
   helperText: '',
   hint: '',
+  hintText: true,
+  helpIcon: false,
+  helpText: '',
   searchable: false,
   multiple: false,
   loading: false,
@@ -81,7 +97,21 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 const hasCustomSlotOptions = computed(() => Boolean(slots.default));
-const displayHelper = computed(() => props.hint || props.helperText || '');
+const displayHelper = computed(() => (props.hintText ? (props.hint || props.helperText || '') : ''));
+
+const resolvedRequiredIndicator = computed<'default' | 'asterisk' | 'optional'>(() => {
+  if (props.requiredIndicator) return props.requiredIndicator;
+  if (props.required) return 'asterisk';
+  if (props.optional) return 'optional';
+  return 'default';
+});
+
+const instanceUid = Math.random().toString(36).slice(2, 9);
+const listboxId = computed(() => (props.id ? `${props.id}-listbox` : `qmt-select-lb-${instanceUid}`));
+const getOptionDomId = (idx: number) => `${listboxId.value}-opt-${idx}`;
+
+const typeAheadBuffer = ref('');
+let typeAheadTimer: ReturnType<typeof setTimeout> | null = null;
 
 const isOpen = ref(false);
 const searchQuery = ref('');
@@ -240,8 +270,21 @@ const displayText = computed(() => {
   return matched ? matched.label : String(props.modelValue);
 });
 
+const scrollHighlightedIntoView = () => {
+  nextTick(() => {
+    if (!popoverRef.value || highlightedIndex.value < 0) return;
+    const el = popoverRef.value.querySelector<HTMLElement>(`#${getOptionDomId(highlightedIndex.value)}`);
+    el?.scrollIntoView({ block: 'nearest' });
+  });
+};
+
+const activeDescendantId = computed(() => {
+  if (!isOpen.value || highlightedIndex.value < 0) return undefined;
+  return getOptionDomId(highlightedIndex.value);
+});
+
 const openMenu = () => {
-  if (props.disabled) return;
+  if (props.disabled || props.readonly) return;
   isOpen.value = true;
   searchQuery.value = '';
   const selectedIdx = filteredOptions.value.findIndex((o) => isOptionSelected(o) && !o.disabled);
@@ -250,6 +293,7 @@ const openMenu = () => {
     updatePopoverPosition();
     nextTick(updatePopoverPosition);
   }
+  scrollHighlightedIntoView();
   if (props.searchable) {
     nextTick(() => searchInputRef.value?.focus());
   }
@@ -261,6 +305,7 @@ const closeMenu = () => {
 };
 
 const toggleMenu = () => {
+  if (props.disabled || props.readonly) return;
   if (isOpen.value) closeMenu();
   else openMenu();
 };
@@ -271,7 +316,7 @@ const emitSyntheticChange = (val: any) => {
 };
 
 const selectOption = (opt: SelectOption) => {
-  if (opt.disabled) return;
+  if (opt.disabled || props.readonly) return;
   if (props.multiple) {
     const current = Array.isArray(props.modelValue) ? [...props.modelValue] : [];
     const existingIdx = current.findIndex((v) => valuesEqual(v, opt.value));
@@ -293,7 +338,7 @@ const selectOption = (opt: SelectOption) => {
 };
 
 const clearSelection = () => {
-  if (props.disabled) return;
+  if (props.disabled || props.readonly) return;
   const emptyVal = props.multiple ? [] : (props.clearValue !== undefined ? props.clearValue : '');
   emit('update:modelValue', emptyVal);
   emitSyntheticChange(emptyVal);
@@ -313,17 +358,76 @@ const moveHighlight = (step: number) => {
     next = (next + step + opts.length) % opts.length;
     if (!opts[next].disabled) {
       highlightedIndex.value = next;
+      scrollHighlightedIntoView();
       break;
     }
   }
 };
 
+const jumpToEdge = (edge: 'start' | 'end') => {
+  const opts = filteredOptions.value;
+  if (!opts.length) return;
+  if (edge === 'start') {
+    const idx = opts.findIndex((o) => !o.disabled);
+    if (idx >= 0) {
+      highlightedIndex.value = idx;
+      scrollHighlightedIntoView();
+    }
+  } else {
+    for (let i = opts.length - 1; i >= 0; i--) {
+      if (!opts[i].disabled) {
+        highlightedIndex.value = i;
+        scrollHighlightedIntoView();
+        break;
+      }
+    }
+  }
+};
+
+const handleTypeAhead = (char: string) => {
+  const opts = filteredOptions.value;
+  if (!opts.length) return;
+  if (typeAheadTimer) clearTimeout(typeAheadTimer);
+  typeAheadBuffer.value += char.toLowerCase();
+  typeAheadTimer = setTimeout(() => {
+    typeAheadBuffer.value = '';
+  }, 500);
+
+  const q = typeAheadBuffer.value;
+  const start = highlightedIndex.value >= 0 ? highlightedIndex.value : -1;
+  let found = opts.findIndex(
+    (o, i) => i > start && !o.disabled && String(o.label ?? '').toLowerCase().startsWith(q)
+  );
+  if (found < 0) {
+    found = opts.findIndex((o) => !o.disabled && String(o.label ?? '').toLowerCase().startsWith(q));
+  }
+  if (found >= 0) {
+    highlightedIndex.value = found;
+    if (isOpen.value) {
+      scrollHighlightedIntoView();
+    } else if (!props.multiple) {
+      selectOption(opts[found]);
+    }
+  }
+};
+
 const handleKeyDown = (e: KeyboardEvent) => {
-  if (props.disabled) return;
+  if (props.disabled || props.readonly) return;
+  const isPrintable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
   if (!isOpen.value) {
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       openMenu();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      openMenu();
+      nextTick(() => jumpToEdge('start'));
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      openMenu();
+      nextTick(() => jumpToEdge('end'));
+    } else if (isPrintable && !props.searchable) {
+      handleTypeAhead(e.key);
     }
     return;
   }
@@ -338,7 +442,17 @@ const handleKeyDown = (e: KeyboardEvent) => {
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
     moveHighlight(-1);
-  } else if (e.key === 'Enter') {
+  } else if (e.key === 'Home') {
+    if (!props.searchable || document.activeElement !== searchInputRef.value) {
+      e.preventDefault();
+      jumpToEdge('start');
+    }
+  } else if (e.key === 'End') {
+    if (!props.searchable || document.activeElement !== searchInputRef.value) {
+      e.preventDefault();
+      jumpToEdge('end');
+    }
+  } else if (e.key === 'Enter' || (e.key === ' ' && document.activeElement !== searchInputRef.value)) {
     e.preventDefault();
     const target = filteredOptions.value[highlightedIndex.value];
     if (target && !target.disabled) {
@@ -346,6 +460,8 @@ const handleKeyDown = (e: KeyboardEvent) => {
     }
   } else if (e.key === 'Tab') {
     closeMenu();
+  } else if (isPrintable && !props.searchable) {
+    handleTypeAhead(e.key);
   }
 };
 
@@ -380,6 +496,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (typeAheadTimer) clearTimeout(typeAheadTimer);
   document.removeEventListener('mousedown', handleClickOutside);
   window.removeEventListener('scroll', onScrollOrResize, true);
   window.removeEventListener('resize', onScrollOrResize);
@@ -390,40 +507,59 @@ onBeforeUnmount(() => {
   <div
     ref="wrapperRef"
     class="form-control-wrapper"
-    :class="{
-      'has-error': !!error,
-      'is-disabled': disabled,
-      'is-open': isOpen,
-      'is-cell-variant': variant === 'cell'
-    }"
+    :class="[
+      `is-size-${size}`,
+      {
+        'has-error': !!error,
+        'is-disabled': disabled,
+        'is-readonly': readonly && !disabled,
+        'is-loading': loading,
+        'is-open': isOpen,
+        'is-cell-variant': variant === 'cell'
+      }
+    ]"
   >
-    <!-- Form Label -->
+    <!-- Form Label (Figma _Label 5288:9243) -->
     <label v-if="label" :for="id" class="form-label">
-      {{ label }}
-      <span v-if="required" class="required-asterisk">*</span>
+      <span>{{ label }}</span>
+      <span
+        v-if="resolvedRequiredIndicator === 'asterisk'"
+        class="required-asterisk"
+        aria-hidden="true"
+      >*</span>
+      <span
+        v-else-if="resolvedRequiredIndicator === 'optional'"
+        class="optional-indicator"
+      >{{ optionalText }}</span>
     </label>
 
-    <!-- Custom QMT Select Trigger & Popover Menu (QMT 3377:50 / 5338:672) -->
+    <!-- Custom QMT Select Trigger & Popover Menu (Figma 5280:10336) -->
     <div class="select-container">
       <button
         :id="id"
         ref="triggerRef"
         type="button"
+        role="combobox"
         class="qmt-select-trigger"
         :class="{ 'is-placeholder': !hasValue }"
         :disabled="disabled"
+        :aria-readonly="readonly ? 'true' : undefined"
+        :aria-busy="loading ? 'true' : undefined"
+        :aria-invalid="error ? 'true' : undefined"
         :aria-expanded="isOpen"
+        :aria-controls="isOpen ? listboxId : undefined"
+        :aria-activedescendant="activeDescendantId"
         aria-haspopup="listbox"
         @click="toggleMenu"
         @keydown="handleKeyDown"
       >
         <span class="qmt-select-trigger__content">
-          <component :is="icon" v-if="icon" :size="16" class="qmt-select-trigger__leading-icon" />
+          <component :is="icon" v-if="icon" :size="variant === 'cell' ? 16 : 20" class="qmt-select-trigger__leading-icon" />
           <span class="qmt-select-trigger__text">{{ displayText }}</span>
         </span>
         <span class="select-trailing">
           <span
-            v-if="clearable && hasValue && !disabled"
+            v-if="clearable && hasValue && !disabled && !readonly"
             role="button"
             tabindex="0"
             class="select-clear-btn"
@@ -433,9 +569,17 @@ onBeforeUnmount(() => {
           >
             <X :size="14" />
           </span>
-          <AlertCircle v-if="error" :size="16" class="select-error-icon" aria-hidden="true" />
+          <Loader2 v-if="loading" :size="16" class="select-spinner" aria-hidden="true" />
+          <AlertCircle v-else-if="error" :size="16" class="select-error-icon" aria-hidden="true" />
+          <span
+            v-else-if="helpIcon || helpText"
+            class="select-help-icon"
+            :title="helpText || undefined"
+          >
+            <HelpCircle :size="16" />
+          </span>
           <ChevronDown
-            :size="15"
+            :size="variant === 'cell' ? 15 : 20"
             class="select-arrow"
             :class="{ 'is-rotated': isOpen }"
           />
@@ -446,6 +590,7 @@ onBeforeUnmount(() => {
       <Teleport to="body" :disabled="!teleport">
         <div
           v-if="isOpen"
+          :id="listboxId"
           ref="popoverRef"
           class="qmt-select-popover"
           :class="{ 'is-teleported': teleport }"
@@ -467,7 +612,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-if="loading" class="qmt-select-state">
-            <Loader2 :size="15" class="animate-spin" />
+            <Loader2 :size="15" class="select-spinner" />
             <span>Loading...</span>
           </div>
 
@@ -480,6 +625,7 @@ onBeforeUnmount(() => {
               <div v-if="grp.group" class="qmt-select-group-label">{{ grp.group }}</div>
               <button
                 v-for="opt in grp.items"
+                :id="getOptionDomId(filteredOptions.indexOf(opt))"
                 :key="String(opt.value)"
                 type="button"
                 role="option"
@@ -528,29 +674,46 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .form-control-wrapper {
+  --_input-height: var(--qmt-input-md-height, 44px);
+  --_input-padding-x: var(--qmt-input-md-padding-x, 14px);
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--qmt-input-field-gap, 6px);
   width: 100%;
-  font-family: inherit;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.form-control-wrapper.is-size-sm {
+  --_input-height: var(--qmt-input-sm-height, 40px);
+  --_input-padding-x: var(--qmt-input-sm-padding-x, 12px);
+}
+
+.form-control-wrapper.is-size-lg {
+  --_input-height: var(--qmt-input-lg-height, 48px);
+  --_input-padding-x: var(--qmt-input-lg-padding-x, 16px);
 }
 
 .form-label {
-  font-size: var(--qmt-font-size-xs, 12px);
-  font-weight: 500;
+  font-size: var(--qmt-input-label-size, 14px);
+  font-weight: var(--qmt-input-label-weight, 600);
+  line-height: var(--qmt-input-label-line-height, 20px);
   color: var(--qmt-input-label, #404040);
   user-select: none;
   display: inline-flex;
   align-items: center;
+  gap: var(--qmt-input-label-gap, 2px);
   margin-bottom: 0;
-  line-height: 1.2;
 }
 
 .required-asterisk {
-  color: var(--qmt-input-error-icon, #e7000b);
+  color: var(--qmt-input-required, #c10007);
   font-weight: 600;
-  margin-left: 3px;
+}
+
+.optional-indicator {
+  color: var(--qmt-input-optional-fg, #737373);
+  font-weight: 400;
 }
 
 .select-container {
@@ -563,12 +726,13 @@ onBeforeUnmount(() => {
 /* Native fallback styling */
 .form-select {
   width: 100%;
-  height: var(--qmt-input-sm-height, 36px);
-  padding: 0 34px 0 var(--qmt-input-sm-padding-x, 12px);
+  height: var(--_input-height);
+  padding: 0 34px 0 var(--_input-padding-x);
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-input-value-size, 16px);
+  line-height: var(--qmt-input-value-line-height, 24px);
   color: var(--qmt-input-fg, #404040);
   outline: none;
   appearance: none;
@@ -589,15 +753,16 @@ onBeforeUnmount(() => {
     0 1px 2px 0 var(--qmt-color-shadow-faint);
 }
 
-/* Custom QMT Select Trigger (38px compact ERP height) */
+/* Custom QMT Select Trigger (Figma sm 40 · md 44 · lg 48) */
 .qmt-select-trigger {
   width: 100%;
-  height: var(--qmt-input-sm-height, 36px);
-  padding: 0 var(--qmt-input-sm-padding-x, 12px);
+  height: var(--_input-height);
+  padding: 0 var(--_input-padding-x);
   background-color: var(--qmt-input-bg, #ffffff);
   border: var(--qmt-input-border-width, 1px) solid var(--qmt-input-border, #d4d4d4);
   border-radius: var(--qmt-input-radius, 8px);
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-input-value-size, 16px);
+  line-height: var(--qmt-input-value-line-height, 24px);
   color: var(--qmt-input-fg, #404040);
   display: flex;
   align-items: center;
@@ -609,6 +774,17 @@ onBeforeUnmount(() => {
   box-shadow: 0 1px 2px 0 var(--qmt-color-shadow-faint);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
   font-family: inherit;
+}
+
+.is-readonly .qmt-select-trigger {
+  background-color: var(--qmt-input-bg-readonly, #f5f5f5);
+  box-shadow: none;
+  cursor: default;
+}
+
+.is-readonly .qmt-select-trigger:focus-visible {
+  box-shadow: none;
+  border-color: var(--qmt-input-border, #d4d4d4);
 }
 
 .qmt-select-trigger:focus-visible,
@@ -677,6 +853,27 @@ onBeforeUnmount(() => {
 .select-error-icon {
   color: var(--qmt-input-error-icon, #e7000b);
   flex-shrink: 0;
+}
+
+.select-help-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--qmt-input-help-icon, #737373);
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.select-spinner {
+  color: var(--qmt-input-icon, #737373);
+  flex-shrink: 0;
+  animation: qmt-select-spin 0.75s linear infinite;
+}
+
+@keyframes qmt-select-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .select-arrow {
@@ -749,7 +946,7 @@ onBeforeUnmount(() => {
 
 .qmt-select-group-label {
   padding: 6px var(--qmt-input-option-padding-x, 10px) 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--qmt-input-option-group-fg, #737373);
 }
@@ -848,7 +1045,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 14px 12px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--qmt-input-hint, #737373);
 }
 
@@ -868,17 +1065,17 @@ onBeforeUnmount(() => {
 }
 
 .error-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-input-hint-size, 12px);
+  line-height: var(--qmt-input-hint-line-height, 18px);
   color: var(--qmt-input-hint-error, #c10007);
-  margin: 2px 0 0 0;
-  line-height: 1.35;
+  margin: 0;
 }
 
 .helper-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-input-hint-size, 12px);
+  line-height: var(--qmt-input-hint-line-height, 18px);
   color: var(--qmt-input-hint, #737373);
-  margin: 2px 0 0 0;
-  line-height: 1.35;
+  margin: 0;
 }
 
 /* DISABLED STATE */

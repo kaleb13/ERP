@@ -740,8 +740,8 @@ onUnmounted(() => {
       documentTitle="Leave Encashment Settlement Voucher"
       :documentSubtitle="currentItem.employee_name + ' • ' + currentItem.employee_code"
       :documentCode="currentItem.code"
-      :documentDate="formatDate(currentItem.requested_at)"
-      :documentMeta="formatCurrency(currentItem.net_payout_amount) + ' • ' + currentItem.days_requested + ' Days'"
+      :documentDate="formatDate(currentItem.created_at)"
+      :documentMeta="formatCurrency(currentItem.amount) + ' • ' + currentItem.requested_days + ' Days'"
       :currentPage="1"
       :totalPages="1"
     >
@@ -771,11 +771,11 @@ onUnmounted(() => {
           </div>
           <div class="print-meta-item">
             <span class="print-meta-lbl">Department &amp; Job</span>
-            <span class="print-meta-val">{{ currentItem.department_name }} • {{ currentItem.job_title }}</span>
+            <span class="print-meta-val">{{ currentItem.department }} • {{ currentItem.job_position }}</span>
           </div>
           <div class="print-meta-item">
-            <span class="print-meta-lbl">Settlement Net Total</span>
-            <span class="print-meta-val text-brand">{{ formatCurrency(currentItem.net_payout_amount) }}</span>
+            <span class="print-meta-lbl">Settlement Total</span>
+            <span class="print-meta-val text-brand">{{ formatCurrency(currentItem.amount) }}</span>
           </div>
         </div>
 
@@ -784,8 +784,8 @@ onUnmounted(() => {
           <h4 class="print-section-title">Encashment Parameters</h4>
           <div class="print-info-grid">
             <div class="print-info-cell">
-              <span class="cell-lbl">Approved Days to Liquidate</span>
-              <span class="cell-val font-bold">{{ currentItem.days_requested }} Working Days</span>
+              <span class="cell-lbl">Days to Liquidate</span>
+              <span class="cell-val font-bold">{{ currentItem.requested_days }} Working Days</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Daily Rate Basis</span>
@@ -793,18 +793,18 @@ onUnmounted(() => {
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Gross Encashment Pay</span>
-              <span class="cell-val tabular-nums font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</span>
+              <span class="cell-val tabular-nums font-bold">{{ formatCurrency(currentItem.amount) }}</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Payroll Cycle Batch</span>
-              <span class="cell-val">{{ currentItem.payroll_cycle_name }}</span>
+              <span class="cell-val">{{ currentItem.payroll_settlement_month }}</span>
             </div>
           </div>
         </div>
 
         <!-- Statutory Tax & Deduction Breakdown -->
         <div v-if="printOptions.showTaxComputation" class="print-sheet-section">
-          <h4 class="print-section-title">Statutory Withholding &amp; Net Disbursable</h4>
+          <h4 class="print-section-title">Encashment Computation Summary</h4>
           <table class="print-audit-table">
             <thead>
               <tr>
@@ -817,19 +817,19 @@ onUnmounted(() => {
             <tbody>
               <tr>
                 <td class="font-medium">Gross Statutory Encashment Value</td>
-                <td>{{ currentItem.days_requested }} days × {{ formatCurrency(currentItem.daily_rate) }}</td>
-                <td class="text-success tabular-nums">+{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
-                <td class="tabular-nums font-bold">{{ formatCurrency(currentItem.gross_payout_amount) }}</td>
+                <td>{{ currentItem.requested_days }} days × {{ formatCurrency(currentItem.daily_rate) }}</td>
+                <td class="text-success tabular-nums">+{{ formatCurrency(currentItem.amount) }}</td>
+                <td class="tabular-nums font-bold">{{ formatCurrency(currentItem.amount) }}</td>
               </tr>
               <tr>
                 <td class="font-medium">Statutory Income Tax Withholding</td>
-                <td>Marginal income tax bracket (35%)</td>
-                <td class="text-danger tabular-nums">-{{ formatCurrency(currentItem.tax_deduction_amount) }}</td>
-                <td class="tabular-nums font-bold text-brand">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
+                <td>Applied during payroll settlement run</td>
+                <td class="text-tertiary tabular-nums">Per Payroll</td>
+                <td class="tabular-nums font-bold text-brand">{{ formatCurrency(currentItem.amount) }}</td>
               </tr>
               <tr class="table-row-highlight">
-                <td colspan="3" class="font-bold text-right">Net Payable Settlement:</td>
-                <td class="font-bold text-brand tabular-nums">{{ formatCurrency(currentItem.net_payout_amount) }}</td>
+                <td colspan="3" class="font-bold text-right">Estimated Gross Settlement:</td>
+                <td class="font-bold text-brand tabular-nums">{{ formatCurrency(currentItem.amount) }}</td>
               </tr>
             </tbody>
           </table>
@@ -845,15 +845,15 @@ onUnmounted(() => {
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Liquidated Days</span>
-              <span class="cell-val text-danger font-bold">-{{ currentItem.days_requested }} Days</span>
+              <span class="cell-val text-danger font-bold">-{{ currentItem.requested_days }} Days</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Remaining Balance Available</span>
-              <span class="cell-val font-bold">{{ computedRemainingBalance }} Days</span>
+              <span class="cell-val font-bold">{{ remainingAfterApproval }} Days</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Effective Deduction Date</span>
-              <span class="cell-val">{{ formatDate(currentItem.requested_at) }}</span>
+              <span class="cell-val">{{ formatDate(currentItem.created_at) }}</span>
             </div>
           </div>
         </div>

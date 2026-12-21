@@ -583,7 +583,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
               <FormCheckbox
                     size="sm"
                     :modelValue="allVisibleSelected"
-                    @update:modelValue="toggleSelectAllVisible"
+                    @update:modelValue="(v) => toggleSelectAllVisible(Boolean(v))"
                   />
             </th>
             <th class="th-row-num">#</th>
@@ -640,7 +640,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
               <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
-                    @update:modelValue="(c) => toggleRowSelection(row.id, c)"
+                    @update:modelValue="(c) => toggleRowSelection(row.id, Boolean(c))"
                   />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

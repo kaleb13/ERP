@@ -592,7 +592,7 @@ function isBarDimmed(cIdx: number, sIdx: number): boolean {
 
 .qmt-chart-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
@@ -652,7 +652,7 @@ function isBarDimmed(cIdx: number, sIdx: number): boolean {
 }
 
 .qmt-axis-tick {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   fill: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
 }
@@ -664,7 +664,7 @@ function isBarDimmed(cIdx: number, sIdx: number): boolean {
 }
 
 .qmt-bar-value-label {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 400;
   fill: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
@@ -679,7 +679,7 @@ function isBarDimmed(cIdx: number, sIdx: number): boolean {
   justify-content: center;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
@@ -695,7 +695,7 @@ function isBarDimmed(cIdx: number, sIdx: number): boolean {
 .qmt-chart-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-chart-table thead th {

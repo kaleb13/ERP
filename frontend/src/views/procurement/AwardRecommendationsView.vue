@@ -381,7 +381,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
                 <FormCheckbox
                     :model-value="allSelected"
                     :indeterminate="isPartiallySelected" size="sm"
-                    @update:model-value="toggleAll"
+                    @update:model-value="(v) => toggleAll(Boolean(v))"
                   >
                     <span class="sr-only">Select all award recommendations</span>
                   </FormCheckbox>
@@ -419,7 +419,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox
                     :model-value="selectedIds.includes(row.id)" size="sm"
-                    @update:model-value="(v) => toggleRow(row.id, v)"
+                    @update:model-value="(v) => toggleRow(row.id, Boolean(v))"
                   >
                     <span class="sr-only">Select {{ row.recommendation_number }}</span>
                   </FormCheckbox>

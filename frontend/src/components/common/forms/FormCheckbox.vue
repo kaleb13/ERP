@@ -408,7 +408,7 @@ const onInput = (event: Event) => {
 }
 
 .qmt-checkbox--sm .qmt-checkbox-label {
-  font-size: var(--qmt-checkbox-sm-font, var(--qmt-font-size-xs, 12px));
+  font-size: var(--qmt-checkbox-sm-font, var(--qmt-font-size-xs, 11px));
   line-height: var(--qmt-line-height-xs, 18px);
 }
 

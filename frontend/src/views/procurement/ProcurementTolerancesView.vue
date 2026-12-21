@@ -1098,7 +1098,7 @@ const strictBlockCount = computed(
                 <FormCheckbox
                     :model-value="isAllSelected"
                     :indeterminate="isPartiallySelected" size="sm"
-                    @update:model-value="toggleSelectAll"
+                    @update:model-value="(v) => toggleSelectAll(Boolean(v))"
                   >
                     <span class="sr-only">Select all rules on this page</span>
                   </FormCheckbox>
@@ -1393,7 +1393,7 @@ const strictBlockCount = computed(
                 <FormCheckbox
                     :model-value="isAllMatchSelected"
                     :indeterminate="isPartialMatchSelected" size="sm"
-                    @update:model-value="toggleSelectAllMatch"
+                    @update:model-value="(v) => toggleSelectAllMatch(Boolean(v))"
                   />
               </th>
               <th class="th-row-num">#</th>

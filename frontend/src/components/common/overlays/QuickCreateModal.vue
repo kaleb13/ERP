@@ -402,7 +402,7 @@ watch(
   padding: 8px 12px;
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;

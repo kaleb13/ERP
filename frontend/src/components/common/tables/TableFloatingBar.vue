@@ -643,7 +643,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -655,7 +655,7 @@ onUnmounted(() => {
 
 .count-divider {
   color: var(--alias-color-text-disabled, #a1a1a1);
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
 }
 
 .count-select-all {
@@ -663,7 +663,7 @@ onUnmounted(() => {
   border: none;
   padding: 0;
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   text-decoration: underline;
   cursor: pointer;
@@ -689,7 +689,7 @@ onUnmounted(() => {
   border-radius: 9999px;
   background: transparent;
   border: none;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -836,7 +836,7 @@ onUnmounted(() => {
   border-radius: var(--qmt-dropdown-item-radius, 8px);
   border: none;
   background: transparent;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
   cursor: pointer;
@@ -898,7 +898,7 @@ onUnmounted(() => {
   color: #ffffff;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.35;
   box-shadow: 0 10px 18px -2px rgba(3, 82, 160, 0.35);
   pointer-events: none;
@@ -952,7 +952,7 @@ onUnmounted(() => {
   .floating-btn {
     height: 30px;
     padding: 0 10px;
-    font-size: 12.5px;
+    font-size: var(--qmt-font-size-sm, 13px);
   }
 }
 

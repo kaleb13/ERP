@@ -482,7 +482,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
               <FormCheckbox
                   :model-value="isAllSelected"
                   :indeterminate="isPartiallySelected" size="sm"
-                  @update:model-value="toggleSelectAll"
+                  @update:model-value="(v) => toggleSelectAll(Boolean(v))"
                 >
                   <span class="sr-only">Select all entity types</span>
                 </FormCheckbox>

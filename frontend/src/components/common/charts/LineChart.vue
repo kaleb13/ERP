@@ -285,7 +285,7 @@ const tooltipPosition = computed(() => {
 
   // Exact Figma 5678:400 behavior: float left of crosshair, flip right if near left edge
   const clampedY = Math.max(46, Math.min(rect.height - 54, avgY * scaleY));
-  const align = px < 190 ? 'side-right' : 'side-left';
+  const align: 'side-left' | 'side-right' = px < 190 ? 'side-right' : 'side-left';
   return { x: px, y: clampedY, align };
 });
 
@@ -585,7 +585,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 
 .qmt-chart-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   font-weight: 400;
   color: var(--alias-color-text-tertiary, #737373);
@@ -672,7 +672,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 }
 
 .qmt-axis-tick {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   fill: var(--alias-color-text-tertiary, #737373);
   font-variant-numeric: tabular-nums;
 }
@@ -683,7 +683,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 }
 
 .qmt-ref-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   fill: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -695,7 +695,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
   justify-content: center;
   text-align: center;
   color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   background-color: var(--alias-color-background-primary, #fafafa);
   border: 1px dashed var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
@@ -711,7 +711,7 @@ const tooltipRows = computed<ChartTooltipRow[]>(() => {
 .qmt-chart-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
 }
 
 .qmt-chart-table thead th {

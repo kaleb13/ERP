@@ -1,0 +1,105 @@
+# Haleta ERP — Canonical Component Catalog
+
+> **Single source of truth for AI agents & developers.**
+> Check this file before creating any new component or choosing between overlapping names.
+> Barrel export: [`./index.ts`](./index.ts) (preferred for discovering exports; direct path imports remain valid across existing views).
+
+---
+
+## Figma ↔ Web Scale Mapping (Do Not Mix)
+
+| Scope | Source of Truth | Scale | Notes |
+| --- | --- | --- | --- |
+| **Global ERP UI** | `frontend/src/style.css` (`--qmt-font-size-*`) | `xs: 11px/16px` · `sm: 13px/18px` · `md: 14px/20px` · `lg: 16px/24px` · `xl: 18px/26px` | Used by tables, buttons, badges, cards, page headers. Do **not** mutate these globally. |
+| **Sidebar** | `navigation/AppSidebar.vue` | Min **`13px`** (`sm`) · Max **`14px`** (`md`) | Module title trigger is `14px`; nav items, headers, badges, switcher, footer are `13px`. |
+| **Input Family** | Figma `5274:6434` (`--qmt-input-*`) | `sm: 40px` (`12px` px) · **`md` (default): `44px`** (`14px` px) · `lg: 48px` (`16px` px) | Input-scoped label `14/20 600`, value `16/24 400` (`#404040`), hint `12/18 400`, icon `20px`, help `16px`. |
+| **Darkest Text/Icon** | `AGENTS.md` | `#404040` (`--alias-color-text-secondary`) | `#262626` is strictly reserved for dark-mode surfaces/borders. |
+
+---
+
+## Canonical Component Picker (1 Preferred Component per Job)
+
+### 1. Forms & Inputs (`forms/`)
+| Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
+| --- | --- | --- | --- |
+| Single-line text, email, url, tel, password, number, date | **`FormInput`** | Never raw `<input>` | `size="sm\|md\|lg"` (`md` default), `type`, `required`, `optional`, `requiredIndicator`, `readonly`, `loading`, `stepper="chevrons\|split"` (number), `helpIcon`, `hint`, `error` |
+| Closed enum / lookup / FK dropdown (single or multi) | **`FormSelect`** | Never raw `<select>` | `size`, `options`, `multiple`, `searchable`, `clearable`, `readonly`, `loading`, `variant="default\|cell"` |
+| Searchable selector with inline create / server search | **`FormCombobox`** | Not for closed enums (use `FormSelect`) | `size`, `options`, `filter` (`false` for server search), `loading`, `readonly`, `@create`, `@search` |
+| Header-level narrative / description on full-page Create/Edit | **`FormRichText`** | Never `FormTextarea` on full-page Create/Edit | `placeholder=""`, `:max-length="5000"` |
+| Short multi-line notes in modals, drawers, chat | **`FormTextarea`** | Not for master Create form descriptions | `size`, `rows` (`4` default), `autoResize`, `maxLength`, `showCount`, `readonly` |
+| Boolean saved field / table boolean column (`Yes`/`No`) | **`FormCheckbox`** | Never raw `<input type="checkbox">` or `FormToggle` in tables | `size="sm\|md"`, `label`, `description`, `indeterminate` |
+| Selectable checkbox card | **`FormCheckboxCard`** | — | Card wrapper around `FormCheckbox` |
+| Instant runtime UI preference (outside tables only) | **`FormToggle`** | Never inside table columns | `modelValue`, `label` |
+| Radio group option | **`FormRadio`** | — | `modelValue`, `value`, `label` |
+| File upload dropzone & file item list | **`FormFileUpload`** | Never ad-hoc file-ref inputs or custom dropzones | `size="md\|sm"` (`md` default), `single`, `accept`, `maxSizeMb` |
+| Color picker | **`FormColorPicker`** | — | — |
+| Clear / Undo button pair for Create/Edit forms | **`FormClearUndoButton`** | Pair with `useEditUndo()` | — |
+| Email-first core user lookup + inline create | **`UserEmailLookup`** | — | `size`, `variant="default\|cell"`, `readonly`, `required`, `optional` |
+
+### 2. Buttons, Badges, Alerts & UI Primitives (`ui/`)
+| Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
+| --- | --- | --- | --- |
+| Primary / secondary / tertiary / error / success button | **`BaseButton`** | **`AppButton` is a wrapper alias** — prefer `BaseButton` in new code | `variant`, `size="xs\|sm\|md\|lg\|xl"`, `iconOnly`, `loading` |
+| Status / state / category pill | **`BaseBadge`** | Never `.status-pill` / `.status-dot` | **Always `:color="..."`**, NEVER `:variant="..."`. `gray` = inactive only |
+| Compound / callout badge with message & arrow | **`BadgeGroup`** | — | Place far right in `<AppBreadcrumb #extra>` on dashboards |
+| Info / warning / error / success / policy banner | **`BaseAlert`** | Never raw alert `<div>` boxes | `type="subtle\|outline"`, `status="default\|info\|success\|warning\|error"`, `#button` slot |
+| Collapsible optional section | **`BaseCollapsible`** | Never hide required fields inside | `chevronPosition="inline"`, `:default-open="false"`, `flush` (for tables), title only |
+| Currency amount (`ETB 12,500.00`) | **`MoneyValue`** | Never trailing `12,500.00 ETB` | `:value` / `:amount`, `:currency` |
+| KPI metric card | **`MetricCard`** | — | Bare on canvas only when nothing sits above except breadcrumb |
+| Unsaved / Draft / Saved pill | **`SaveStateBadge`** | Seal inside `<AppBreadcrumb #badge>` | `isSaved`, `isDraft` |
+| Avatar / stacked avatars | **`BaseAvatar`**, **`AvatarGroup`** | — | — |
+| Tooltip | **`BaseTooltip`** | — | — |
+| Column-visibility icon | **`IconColumnSolid`** | No arbitrary UI SVGs | — |
+| Insights carousel / parked draft / star rating | **`InsightsCarouselCard`**, **`ParkedDraftBanner`**, **`StarRating`** | — | — |
+
+### 3. Tables (`tables/`)
+| Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
+| --- | --- | --- | --- |
+| Directory listing page table (full toolbar + pagination + floating bar) | **`AppDataTable`** | — | `searchPlaceholder="Search [entity]..."`, `#actions`, `#filter-panel` |
+| Low-level table shell (custom embedded tables) | **`BaseTable`** | Use `AppDataTable` for directories | — |
+| 1:N inline editable child lines inside Create/Edit forms | **`DynamicSubTable`** | Bottom CTA must stay **`+ Add Row`** | `:default-initial-row="true"`, `unique: true` on non-dup selects |
+| Expanded row detail modal | **`DynamicTableModal`** | No `<BaseAlert>` or summary strips inside | — |
+| Bulk selection floating bar | **`TableFloatingBar`** | Explicitly hide unused default buttons | `:show="selectedRowIds.length > 0"` |
+| Pagination | **`BasePagination`** | — | — |
+
+### 4. Navigation (`navigation/`)
+| Need | Use (Canonical) | Notes |
+| --- | --- | --- |
+| Page breadcrumb (transparent canvas) | **`AppBreadcrumb`** | `#badge` for status, `#extra` for dashboard `BadgeGroup`. Zero back buttons. |
+| App sidebar | **`AppSidebar`** | `13px`–`14px` font scale |
+| Sidebar/profile nav item | **`BaseNavItem`** | Shared with `TopbarProfileMenu` |
+| Primary tabs | **`BaseTabs`** | Pass numeric counts via `count` prop (never `(5)` in `label`) |
+| Secondary / flush underline tabs | **`UnderlineTabs`** | Pass numeric counts via `count` prop |
+| Topbar popovers | **`GlobalSearchPopover`**, **`TopbarNotificationMenu`**, **`TopbarProfileMenu`** | — |
+
+### 5. Overlays (`overlays/`)
+| Need | Use (Canonical) | Notes |
+| --- | --- | --- |
+| Centered working modal | **`BaseModal`** | Top-anchored working layout |
+| 1–5 field quick create modal | **`QuickCreateModal`** | Compact `#fafafa` footer, `size="sm"` buttons |
+| Right inspection drawer / bottom contextual Create drawer | **`BaseDrawer`** | `position="right"` or `position="bottom" :show-full-form="true"` |
+| Dropdown / kebab menu | **`BaseDropdownMenu`** | `14px` panel radius, separated calm lifecycle/danger bottom section |
+| Confirmations & transitions | **`DeleteConfirmModal`**, **`UnsavedChangesModal`**, **`StatusTransitionModal`**, **`PrintPreviewDrawer`** | Use `await confirmDelete({ entityType, entityName, count })` |
+
+### 6. Feedback (`feedback/`), Workflow (`workflow/`), Charts (`charts/`)
+- **Feedback:** `BaseToast`, `BaseToaster` (always via `useToast()` — never inline `.toast-bar`), `AppLoadingOverlay`, `HaletaLoader`, `FloatingHelpButton`, `NewFeatureHint`, `RouteErrorBoundary`.
+- **Workflow:** `ApprovalWorkflowRail` (Archetype 1 right rail, `PanelLeft` collapse icon), `BaseStepper`.
+- **Charts:** `BarChart`, `LineChart`, `PieChart`, `ChartLegend`, `ChartTooltip` (also exported from `charts/index.ts`).
+
+---
+
+## Mega-View Decomposition Roadmap (Optional Follow-Up)
+
+These views exceed `3,500` lines — extract section/modal/drawer subcomponents into `views/<module>/components/` one PR at a time (do **not** big-bang refactor without browser verification):
+
+1. `views/procurement/RfqDetail.vue` (`7,594` lines — `3,088` lines of scoped CSS extracted to `rfqDetail.css`):
+   - Lines `3842–4037`: Stage 1 Setup → `RfqStageSetup.vue`
+   - Lines `4038–4438`: Stage 2 Bidding → `RfqStageBidding.vue`
+   - Lines `4439–4689`: Stage 3 Opening → `RfqStageOpening.vue`
+   - Lines `4690–4965`: Stage 4 Evaluation → `RfqStageEvaluation.vue`
+   - Lines `4966–5213`: Stage 5 Award & Outcome → `RfqStageAward.vue`
+   - Lines `5214–7592`: Drawers & modals → `RfqInspectors.vue` / per-drawer files
+2. `views/hr/EmployeeCreate.vue` (`5,830` lines)
+3. `views/procurement/SupplierPortalWorkspaceView.vue` (`4,422` lines)
+4. `views/procurement/ProcurementRoutingRulesView.vue` (`3,894` lines)
+5. `views/hr/EmployeeProfile.vue` (`3,556` lines)

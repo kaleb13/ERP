@@ -224,6 +224,7 @@ const clearForm = () => {
   form.value = {
     name: '',
     entity_id: '',
+    structure_state_lookup_value_id: 'active',
     effective_from: new Date().toISOString().split('T')[0],
     effective_to: '',
     description: ''
@@ -280,7 +281,7 @@ onUnmounted(() => {
       <div class="header-left">
         <AppBreadcrumb :items="breadcrumbItems" noMargin>
           <template #badge>
-            <SaveStateBadge :isSaved="isSaved" :isDraft="form.structure_state === 'draft'" />
+            <SaveStateBadge :isSaved="isSaved" :isDraft="form.structure_state_lookup_value_id === 'draft'" />
           </template>
         </AppBreadcrumb>
       </div>

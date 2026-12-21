@@ -531,7 +531,7 @@ const paginatedAssignments = computed(() => {
 
             <div class="info-item">
               <span class="info-label">GOVERNING AGREEMENT</span>
-              <span class="info-value font-mono">{{ selectedAssignment.hr_service_agreement_code }}</span>
+              <span class="info-value tabular-nums">{{ selectedAssignment.hr_service_agreement_code }}</span>
             </div>
 
             <div class="info-item">
@@ -587,7 +587,7 @@ const paginatedAssignments = computed(() => {
               </thead>
               <tbody>
                 <tr v-for="alloc in (selectedAssignment.cost_allocations || [])" :key="alloc.id">
-                  <td class="font-mono text-xs">{{ alloc.payslip_number }}</td>
+                  <td class="tabular-nums text-xs">{{ alloc.payslip_number }}</td>
                   <td>
                     <span class="tertiary-text">
                       {{ alloc.target_entity_id ? 'Branch Entity' : alloc.organization_unit_id ? 'Organization Unit' : 'Client Assignment' }}

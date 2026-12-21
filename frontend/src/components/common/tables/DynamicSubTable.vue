@@ -573,6 +573,11 @@ watch(activeRowIndex, (newIdx) => {
   }
 });
 
+const handleModalFieldChange = (key: string, value: any) => {
+  if (!activeRowData.value || typeof activeRowData.value !== 'object') return;
+  activeRowData.value[key] = value;
+};
+
 // Real-time synchronization of modal field edits into modelValue
 watch(
   activeRowData,
@@ -1303,6 +1308,7 @@ const hideTooltip = () => {
         name="expand-modal"
         :row="activeRowData"
         :index="activeRowIndex"
+        :on-change="handleModalFieldChange"
         :get-row-options="(key: string) => resolveSelectOptionsByKey(key, activeRowData)"
       >
         <!-- Default Grid of Inputs if no custom slot provided -->
@@ -1363,7 +1369,7 @@ const hideTooltip = () => {
               type="number"
               :min="resolveNumericBound(col.min, activeRowData)"
               :max="resolveNumericBound(col.max, activeRowData)"
-              :step="col.step ?? 1"
+              :step="resolveNumericBound(col.step, activeRowData) ?? 1"
               :disabled="isCellDisabled(col, activeRowData)"
               :error="getCellError(activeRowData, col)"
             />
@@ -1781,7 +1787,7 @@ const hideTooltip = () => {
 }
 
 .columns-dropdown-title {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   text-transform: uppercase;
@@ -1817,7 +1823,7 @@ const hideTooltip = () => {
 }
 
 .column-check-row :deep(.qmt-checkbox-label) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 400;
 }
@@ -1867,7 +1873,7 @@ const hideTooltip = () => {
 .td-no {
   width: 52px;
   padding: 0 14px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
@@ -1935,7 +1941,7 @@ const hideTooltip = () => {
   border: none;
   outline: none;
   background: transparent;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-family: inherit;
   color: var(--alias-color-text-secondary, #404040);
   line-height: 20px;
@@ -1974,7 +1980,7 @@ const hideTooltip = () => {
 
 .cell-inline-feedback {
   display: block;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: 1.3;
   font-weight: 500;
   padding: 0 12px 5px 12px;
@@ -2100,7 +2106,7 @@ const hideTooltip = () => {
 }
 
 .cell-supporting-text {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
   padding: 0 14px 4px 14px;
 }
@@ -2112,7 +2118,7 @@ const hideTooltip = () => {
 }
 
 .cell-primary-text {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
   font-weight: 500;
 }
@@ -2122,7 +2128,7 @@ const hideTooltip = () => {
   align-items: center;
   padding: 3px 8px;
   border-radius: 9999px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 500;
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-text-secondary, #404040);
@@ -2227,7 +2233,7 @@ const hideTooltip = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(10, 13, 18, 0.04);
@@ -2441,7 +2447,7 @@ const hideTooltip = () => {
   border: none;
   background-color: var(--alias-color-error-default, #e7000b);
   color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -2495,7 +2501,7 @@ const hideTooltip = () => {
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   background: var(--alias-color-background-surface-elevated, #ffffff);
   color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -2555,7 +2561,7 @@ const hideTooltip = () => {
   color: var(--alias-color-text-secondary, #404040);
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: var(--alias-radius-md, 8px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   outline: none;
 }
 
@@ -2600,7 +2606,7 @@ const hideTooltip = () => {
 }
 
 .catalog-checklist-item :deep(.qmt-checkbox-label) {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
 }
@@ -2608,7 +2614,7 @@ const hideTooltip = () => {
 .catalog-empty {
   padding: 24px;
   text-align: center;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -2619,7 +2625,7 @@ const hideTooltip = () => {
   align-items: center;
   gap: 6px;
   color: var(--alias-color-text-brand-primary, #0b529c);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   cursor: pointer;
   padding: 4px 0;

@@ -58,7 +58,7 @@ const { openStateModal } = useStatusTransitionModal();
 const handleOpenClearanceRecordStateTransition = (item: ClearanceItemRecord) => {
   openStateModal({
     entityType: 'Exit Clearance Item',
-    entityName: `${item.employee_name} (${item.department_name})`,
+    entityName: `${item.employee_name} (${item.department})`,
     current: item.state,
     onApply: (nextState, reason) => {
       item.state = nextState;

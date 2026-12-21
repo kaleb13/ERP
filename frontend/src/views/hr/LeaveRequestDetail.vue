@@ -579,8 +579,8 @@ const handleDownloadPass = () => {
                SECTION 1: APPROVER DECISION OR CERTIFIED SIGNOFF BY STATUS
                ────────────────────────────────────────────────────────── -->
 
-          <!-- STATE A: PENDING / DRAFT (Active Interactive Approver Form) -->
-          <div v-if="currentItem.request_state === 'pending' || currentItem.request_state === 'draft'" class="rail-section">
+          <!-- STATE A: PENDING (Active Interactive Approver Form) -->
+          <div v-if="currentItem.request_state === 'pending'" class="rail-section">
             <div class="section-title-block">
               <h3 class="section-heading">Approver Decision</h3>
               <p class="section-desc">You are authorized to sign off on this employee leave request. Please enter optional remarks before submitting your decision.</p>
@@ -833,8 +833,8 @@ const handleDownloadPass = () => {
       documentTitle="Leave Authorization Slip"
       :documentSubtitle="currentItem.employee_name + ' • ' + currentItem.employee_code"
       :documentCode="currentItem.code"
-      :documentDate="currentItem.start_date + ' – ' + currentItem.end_date"
-      :documentMeta="currentItem.total_days + ' Days • ' + currentItem.leave_type_name"
+      :documentDate="currentItem.days.length ? `${currentItem.days[0].date} – ${currentItem.days[currentItem.days.length - 1].date}` : currentItem.duration_text"
+      :documentMeta="currentItem.requested_days + ' Days • ' + currentItem.leave_type_name"
       :currentPage="1"
       :totalPages="1"
     >
@@ -864,11 +864,11 @@ const handleDownloadPass = () => {
           </div>
           <div class="print-meta-item">
             <span class="print-meta-lbl">Department &amp; Job</span>
-            <span class="print-meta-val">{{ currentItem.department_name }} • {{ currentItem.job_title }}</span>
+            <span class="print-meta-val">{{ currentItem.employee_dept }} • {{ currentItem.employee_role }}</span>
           </div>
           <div class="print-meta-item">
             <span class="print-meta-lbl">Leave Category</span>
-            <span class="print-meta-val">{{ currentItem.leave_type_name }} ({{ currentItem.total_days }} Days)</span>
+            <span class="print-meta-val">{{ currentItem.leave_type_name }} ({{ currentItem.requested_days }} Days)</span>
           </div>
         </div>
 
@@ -878,19 +878,19 @@ const handleDownloadPass = () => {
           <div class="print-info-grid">
             <div class="print-info-cell">
               <span class="cell-lbl">Start Date</span>
-              <span class="cell-val">{{ currentItem.start_date }}</span>
+              <span class="cell-val">{{ currentItem.days[0]?.date || '—' }}</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Return Date</span>
-              <span class="cell-val">{{ currentItem.end_date }}</span>
+              <span class="cell-val">{{ currentItem.expected_return }}</span>
             </div>
             <div class="print-info-cell">
               <span class="cell-lbl">Total Working Absence</span>
-              <span class="cell-val font-bold">{{ currentItem.total_days }} Working Days</span>
+              <span class="cell-val font-bold">{{ currentItem.requested_days }} Working Days</span>
             </div>
             <div v-if="printOptions.showReliefColleague" class="print-info-cell">
               <span class="cell-lbl">Relieving Colleague</span>
-              <span class="cell-val">{{ currentItem.handover_employee_name || 'Tewodros Kassahun' }}</span>
+              <span class="cell-val">{{ currentItem.handover_name || '—' }}</span>
             </div>
           </div>
         </div>
@@ -914,8 +914,8 @@ const handleDownloadPass = () => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="appr in currentItem.approvals" :key="appr.step_order">
-                <td class="font-medium">Stage {{ appr.step_order }}: {{ appr.step_name }}</td>
+              <tr v-for="appr in currentItem.approvals" :key="appr.step_number">
+                <td class="font-medium">Stage {{ appr.step_number }}: {{ appr.step_name }}</td>
                 <td>{{ appr.approver_name }}</td>
                 <td>
                   <span :class="appr.approval_state === 'approved' ? 'text-success font-medium' : 'text-muted'">

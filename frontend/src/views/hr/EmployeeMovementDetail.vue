@@ -873,7 +873,7 @@ const handleEffectMovement = () => {
                   <div
                     class="step-circle"
                     :class="'step-circle-' + (idx === 0 ? step1State : idx === 1 ? step2State : step3State)"
-                    :style="stepperTrackPositions.circles[idx] ? { top: stepperTrackPositions.circles[idx].top + 'px' } : undefined"
+                    :style="stepperTrackPositions.circles[Number(idx)] ? { top: stepperTrackPositions.circles[Number(idx)].top + 'px' } : undefined"
                     :title="step.approval_state"
                   >
                     <Check v-if="step.approval_state === 'approved'" :size="20" class="step-icon-white" :stroke-width="2.5" />
@@ -884,12 +884,12 @@ const handleEffectMovement = () => {
 
                   <!-- Connector Line (if not last) -->
                   <div
-                    v-if="idx < movement.approvals.length - 1"
+                    v-if="Number(idx) < movement.approvals.length - 1"
                     :class="['step-line', getConnectorLineClass(
                       idx === 0 ? step1State : idx === 1 ? step2State : step3State,
                       idx === 0 ? step2State : idx === 1 ? step3State : 'queued'
                     )]"
-                    :style="stepperTrackPositions.lines[idx] ? { top: stepperTrackPositions.lines[idx].top + 'px', height: stepperTrackPositions.lines[idx].height + 'px' } : undefined"
+                    :style="stepperTrackPositions.lines[Number(idx)] ? { top: stepperTrackPositions.lines[Number(idx)].top + 'px', height: stepperTrackPositions.lines[Number(idx)].height + 'px' } : undefined"
                   ></div>
                 </template>
               </div>

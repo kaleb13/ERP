@@ -52,6 +52,7 @@ export type PoAmendmentType =
   | 'price'
   | 'date'
   | 'specification'
+  | 'supplier'
   | 'cancellation'
   | 'line_add'
   | 'line_remove';

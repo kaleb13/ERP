@@ -68,7 +68,7 @@ const handleOpenOvertimeStatusTransition = (item: OvertimeRequestRecord) => {
     currentColor: getOvertimeStatusColor(item.request_state),
     options: overtimeStatusOptions,
     onApply: (nextStatus, reason) => {
-      updateOvertimeStatus(item.id, nextStatus as OvertimeRequestState, reason);
+      updateOvertimeStatus(item.id, nextStatus as OvertimeRequestState);
       toast.success(
         `Overtime ${item.code} updated to ${nextStatus.toUpperCase()}${reason ? ` (${reason})` : ''}.`
       );
@@ -411,12 +411,12 @@ const paginatedRequests = computed(() => {
               </td>
 
               <!-- Requested Hours (Tertiary text) -->
-              <td v-if="tableColumns.find(c => c.key === 'requested_hours')?.visible" class="td-tertiary font-mono">
+              <td v-if="tableColumns.find(c => c.key === 'requested_hours')?.visible" class="td-tertiary tabular-nums">
                 {{ formatMinutesToHours(item.requested_minutes) }}
               </td>
 
               <!-- Approved Hours (Tertiary text) -->
-              <td v-if="tableColumns.find(c => c.key === 'approved_hours')?.visible" class="td-tertiary font-mono">
+              <td v-if="tableColumns.find(c => c.key === 'approved_hours')?.visible" class="td-tertiary tabular-nums">
                 {{ formatMinutesToHours(item.approved_minutes) }}
               </td>
 

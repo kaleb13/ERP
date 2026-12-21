@@ -109,14 +109,6 @@ const resolvedClosedRequests = computed(() =>
 type TabId = 'all' | 'open' | 'in_progress' | 'resolved' | 'closed';
 const activeTab = ref<TabId>('all');
 
-const statusTabs = computed<UnderlineTabItem<TabId>[]>(() => [
-  { id: 'all', label: 'All Requests', count: serviceRequestsData.value.length },
-  { id: 'open', label: 'Open', count: openRequests.value, badgeVariant: 'primary' },
-  { id: 'in_progress', label: 'In Progress', count: inProgressRequests.value, badgeVariant: 'warning' },
-  { id: 'resolved', label: 'Resolved', count: serviceRequestsData.value.filter(r => r.request_state_lookup_value_id === 'resolved').length, badgeVariant: 'success' },
-  { id: 'closed', label: 'Closed', count: serviceRequestsData.value.filter(r => r.request_state_lookup_value_id === 'closed').length }
-]);
-
 // ─── SEARCH & FILTERING ──────────────────────────────────────────────────
 const searchQuery = ref('');
 

@@ -522,7 +522,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
             <th class="th-checkbox">
               <FormCheckbox
                   :modelValue="isAllWorksheetsSelected"
-                  @update:modelValue="(v: boolean) => toggleAllWorksheets(Boolean(v))"
+                  @update:modelValue="(v) => toggleAllWorksheets(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -568,7 +568,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
             <td class="td-checkbox" @click.stop>
               <FormCheckbox
                   :modelValue="selectedWorksheetIds.includes(row.id)"
-                  @update:modelValue="(v: boolean) => toggleWorksheetRow(row.id, Boolean(v))"
+                  @update:modelValue="(v) => toggleWorksheetRow(row.id, Boolean(v))"
                 />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

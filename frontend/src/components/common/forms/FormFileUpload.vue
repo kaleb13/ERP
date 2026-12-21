@@ -653,7 +653,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
   display: flex;
   align-items: center;
   gap: var(--qmt-input-label-gap, 2px);
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: var(--qmt-font-line-height-sm, 20px);
 }
 
@@ -781,7 +781,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px;
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: var(--qmt-font-line-height-sm, 20px);
 }
 
@@ -800,7 +800,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
 }
 
 .qmt-dropzone-formats {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: var(--qmt-font-line-height-xs, 18px);
   font-weight: var(--qmt-font-weight-regular, 400);
   color: var(--qmt-input-dropzone-formats-fg, #404040);
@@ -815,7 +815,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
 /* ─── Hint / Error Text Below Dropzone ─── */
 .qmt-dropzone-hint {
   margin: 0;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: var(--qmt-font-line-height-xs, 18px);
   font-weight: var(--qmt-font-weight-regular, 400);
   color: var(--qmt-input-hint, #737373);
@@ -916,7 +916,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
 }
 
 .qmt-file-name {
-  font-size: var(--qmt-font-size-sm, 14px);
+  font-size: var(--qmt-font-size-sm, 13px);
   line-height: var(--qmt-font-line-height-sm, 20px);
   font-weight: var(--qmt-font-weight-medium, 500);
   color: var(--qmt-input-file-name-fg, #404040);
@@ -930,7 +930,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: var(--qmt-font-line-height-xs, 18px);
   font-weight: var(--qmt-font-weight-regular, 400);
 }
@@ -972,7 +972,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
 }
 
 .qmt-file-progress-label {
-  font-size: var(--qmt-font-size-xs, 12px);
+  font-size: var(--qmt-font-size-xs, 11px);
   line-height: var(--qmt-font-line-height-xs, 18px);
   font-weight: var(--qmt-font-weight-semibold, 600);
   color: var(--qmt-input-file-progress-label-fg, #404040);

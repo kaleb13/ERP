@@ -583,7 +583,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
                   size="sm"
                   :modelValue="allSelectedOnPage"
                   :indeterminate="isSomeSelectedOnPage"
-                  @update:modelValue="toggleSelectAll"
+                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
             </th>
             <th class="th-row-num">#</th>
@@ -641,7 +641,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
               <FormCheckbox
                     size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
-                    @update:modelValue="(c) => toggleRowSelection(row.id, c)"
+                    @update:modelValue="(c) => toggleRowSelection(row.id, Boolean(c))"
                   />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>

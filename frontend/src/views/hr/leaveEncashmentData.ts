@@ -80,6 +80,7 @@ export interface StaffQuotaContext {
   period_end: string;
   total_entitled_days: number;
   taken_days: number;
+  in_review_days?: number;
   available_days: number;
   avatar: string;
 }

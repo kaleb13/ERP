@@ -512,7 +512,7 @@ const listAgendaGroups = computed<ListAgendaGroup[]>(() => {
     const group = groupsMap.get(ev.date)!;
     let dotVariant: 'amber' | 'blue' | 'green' | 'purple' = 'blue';
     if (ev.category === 'holiday') dotVariant = 'green';
-    else if (ev.badgeVariant === 'amber' || ev.badgeVariant === 'pink') dotVariant = 'amber';
+    else if (ev.badgeVariant === 'pink') dotVariant = 'amber';
     else if (ev.badgeVariant === 'purple') dotVariant = 'purple';
 
     group.items.push({

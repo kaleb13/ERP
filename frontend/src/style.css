@@ -455,6 +455,8 @@
   --alias-color-background-accent-primary-fill-disabled: var(--primitive-color-purple-200);
   /* General neutral surface for cards, modals, Popovers / overlays, or forms. Containers or elevated surfaces that sit on top of primary. Often paired with shadows. */
   --alias-color-background-surfae: var(--alias-color-neutral-50);
+  /* Correctly spelled alias kept alongside legacy typo --alias-color-background-surfae */
+  --alias-color-background-surface: var(--alias-color-background-surfae);
   /* Subtle background for nested UI elements like tables or panels */
   --alias-color-background-surface-subtle: var(--alias-color-neutral-100);
   /* Elevated floating surface like modals, dropdowns, dialogs,  or tooltips. */
@@ -516,7 +518,13 @@
   --qmt-font-weight-semibold: 600;
   --qmt-font-weight-bold: 700;
 
-  /* Authoritative QMT Font Sizes (Proportional Refined Scale) */
+  /*
+   * Authoritative QMT Font Sizes (Proportional Refined Scale)
+   * Scale map (do not mix):
+   * - Global ERP UI (tables, buttons, badges, cards, headings): xs 11px · sm 13px · md 14px · lg 16px · xl 18px
+   * - Sidebar (AppSidebar.vue): min 13px (sm) · max 14px (md)
+   * - Input family (Figma 5274:6434, input-scoped --qmt-input-*): sm 40px · md 44px (default) · lg 48px
+   */
   --qmt-font-size-xs: 11px;
   --qmt-font-size-sm: 13px;
   --qmt-font-size-md: 14px;
@@ -844,7 +852,7 @@
   --qmt-input-placeholder: #737373;
   --qmt-input-hint: #737373;
   --qmt-input-icon: #737373;
-  --qmt-input-icon-size: 16px;
+  --qmt-input-icon-size: 20px;
   --qmt-input-help-icon: #737373;
   --qmt-input-help-icon-size: 16px;
   --qmt-input-border: #d4d4d4;
@@ -853,6 +861,13 @@
   --qmt-input-gap: 8px;
   --qmt-input-field-gap: 6px;
   --qmt-input-label-gap: 2px;
+  --qmt-input-label-size: 14px;
+  --qmt-input-label-line-height: 20px;
+  --qmt-input-label-weight: 600;
+  --qmt-input-value-size: 16px;
+  --qmt-input-value-line-height: 24px;
+  --qmt-input-hint-size: 12px;
+  --qmt-input-hint-line-height: 18px;
   --qmt-input-border-focus: #83bff6;
   --qmt-input-border-error: #ffa2a2;
   --qmt-input-error-icon: #e7000b;
@@ -860,10 +875,17 @@
   --qmt-input-bg-disabled: #fafafa;
   --qmt-input-border-disabled: #d4d4d4;
   --qmt-input-fg-disabled: #a1a1a1;
-  --qmt-input-sm-height: 36px;
+  --qmt-input-bg-readonly: #f5f5f5;
+  --qmt-input-addon-bg: #f5f5f5;
+  --qmt-input-addon-fg: #404040;
+  --qmt-input-sm-height: 40px;
   --qmt-input-sm-padding-x: 12px;
-  --qmt-input-md-height: 40px;
+  --qmt-input-md-height: 44px;
   --qmt-input-md-padding-x: 14px;
+  --qmt-input-lg-height: 48px;
+  --qmt-input-lg-padding-x: 16px;
+  --qmt-input-textarea-padding-y: 12px;
+  --qmt-input-textarea-min-height: 120px;
   --qmt-input-required: #c10007;
   --qmt-input-optional-fg: #737373;
   --qmt-input-kbd-radius: 4px;
@@ -1557,6 +1579,9 @@
   --qmt-input-bg-disabled: #171717;
   --qmt-input-border-disabled: #262626;
   --qmt-input-fg-disabled: #525252;
+  --qmt-input-bg-readonly: #262626;
+  --qmt-input-addon-bg: #262626;
+  --qmt-input-addon-fg: #d4d4d4;
   --qmt-input-required: #ff6467;
   --qmt-input-optional-fg: #a1a1a1;
 

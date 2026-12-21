@@ -193,7 +193,7 @@ const proposedSalary = computed(() => Number(form.value.to_salary) || 0);
 const deltaAmount = computed(() => proposedSalary.value - currentSalary.value);
 const deltaPercent = computed(() => {
   if (!currentSalary.value) return 0;
-  return ((deltaAmount.value / currentSalary.value) * 100).toFixed(1);
+  return Number(((deltaAmount.value / currentSalary.value) * 100).toFixed(1));
 });
 
 const formatNumber = (val: number) => {

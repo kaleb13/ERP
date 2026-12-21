@@ -623,15 +623,17 @@ const inServiceRate = computed(() => {
   return `${Math.round((count / employees.value.length) * 100)}% Active`;
 });
 
-const probationCount = computed(() => {
-  const count = employees.value.filter(e => e.employment_status === 'probation').length;
-  return `${count} Staff`;
-});
+const probationTotal = computed(() =>
+  employees.value.filter(e => e.employment_status === 'probation').length
+);
 
-const inactiveOrSeparatedCount = computed(() => {
-  const count = employees.value.filter(e => e.employment_status === 'separated' || e.employment_status === 'deactivated' || e.state === 'inactive').length;
-  return `${count} Staff`;
-});
+const probationCount = computed(() => `${probationTotal.value} Staff`);
+
+const inactiveOrSeparatedTotal = computed(() =>
+  employees.value.filter(e => e.employment_status === 'separated' || e.employment_status === 'deactivated' || e.state === 'inactive').length
+);
+
+const inactiveOrSeparatedCount = computed(() => `${inactiveOrSeparatedTotal.value} Staff`);
 
 // ─── Table Columns Configuration ───
 const tableColumns = ref<ColumnDef[]>([
@@ -1225,7 +1227,7 @@ onUnmounted(() => {
           label="On Probation"
           :value="probationCount"
           :show-change="true"
-          :change="`${Math.round((probationCount / Math.max(1, totalWorkforceCount)) * 100)}%`"
+          :change="`${Math.round((probationTotal / Math.max(1, employees.length)) * 100)}%`"
           direction="None"
           sentiment="Warning"
           change-style="Text"
@@ -1238,7 +1240,7 @@ onUnmounted(() => {
           label="Separated / Inactive"
           :value="inactiveOrSeparatedCount"
           :show-change="true"
-          :change="`${Math.round((inactiveOrSeparatedCount / Math.max(1, totalWorkforceCount)) * 100)}%`"
+          :change="`${Math.round((inactiveOrSeparatedTotal / Math.max(1, employees.length)) * 100)}%`"
           direction="None"
           sentiment="Negative"
           change-style="Text"
@@ -1433,7 +1435,7 @@ onUnmounted(() => {
                   clickable
                   @click="openStatusModal({
                     entityType: 'Employee',
-                    entityName: item.full_name,
+                    entityName: item.employee_name,
                     current: item.employment_status,
                     currentLabel: formatStatus(item.employment_status),
                     currentColor: getStatusBadgeColor(item.employment_status),
@@ -1461,7 +1463,7 @@ onUnmounted(() => {
                   clickable
                   @click="openStateModal({
                     entityType: 'Employee',
-                    entityName: item.full_name,
+                    entityName: item.employee_name,
                     current: item.state,
                     onApply: (next) => { item.state = next; }
                   })"

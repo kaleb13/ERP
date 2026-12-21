@@ -203,14 +203,6 @@ const exceptionAlertMeta = computed<{
       description: `${ex.exception_number} was rejected. Open it to review the decision note.`
     };
   }
-  if (st === 'returned') {
-    return {
-      status: 'warning',
-      badgeColor: 'warning',
-      title: 'Policy Exception Returned',
-      description: `${ex.exception_number} was returned for revision and must be approved first.`
-    };
-  }
   if (st === 'draft') {
     return {
       status: 'warning',
