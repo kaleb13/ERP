@@ -13,6 +13,7 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
 import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
+import FormSlider from '../../components/common/forms/FormSlider.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { 
@@ -581,26 +582,24 @@ const simProgressionRows = computed(() => {
               />
             </div>
 
-            <!-- Service Years Slider -->
+            <!-- Service Years Slider (QMT FormSlider — Figma 5562:1306) -->
             <div class="sim-control-group">
-              <div class="slider-header-row">
-                <label class="sim-label">Continuous Service Years:</label>
-                <span class="slider-val-badge">{{ simYearsOfService }} {{ simYearsOfService === 1 ? 'Year' : 'Years' }}</span>
-              </div>
-              <input 
-                type="range" 
-                min="0" 
-                max="15" 
-                step="1" 
-                v-model.number="simYearsOfService" 
-                class="sim-range-slider"
+              <FormSlider
+                v-model="simYearsOfService"
+                label="Continuous Service Years"
+                value-position="header"
+                :min="0"
+                :max="15"
+                :step="1"
+                :show-marks="true"
+                :marks="[
+                  { value: 0, label: '0 yr (Base)' },
+                  { value: 5, label: '5 yrs' },
+                  { value: 10, label: '10 yrs' },
+                  { value: 15, label: '15+ yrs' }
+                ]"
+                :format-value="(v) => (v === 1 ? '1 Year' : `${v} Years`)"
               />
-              <div class="slider-ticks-row">
-                <span>0 yr (Base)</span>
-                <span>5 yrs</span>
-                <span>10 yrs</span>
-                <span>15+ yrs</span>
-              </div>
             </div>
 
             <!-- Calculated Result Hero Box -->
@@ -1217,35 +1216,6 @@ const simProgressionRows = computed(() => {
   font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
-}
-
-.slider-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.slider-val-badge {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--color-brand-blue-primary, #0B529C);
-  background-color: var(--alias-color-background-info-subtle, #dff2fe);
-  padding: 2px 10px;
-  border-radius: 6px;
-}
-
-.sim-range-slider {
-  width: 100%;
-  accent-color: var(--color-brand-blue-primary, #0B529C);
-  cursor: pointer;
-  margin-top: 6px;
-}
-
-.slider-ticks-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
 }
 
 /* Simulation Result Hero Box */

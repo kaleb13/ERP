@@ -308,7 +308,7 @@ const breadcrumbItems = [
       <div class="scale-form-content">
         <!-- Row 1: 3-column parameters grid -->
         <div class="form-grid-3">
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Owning Entity"
             :options="[

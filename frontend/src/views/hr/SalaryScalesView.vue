@@ -342,11 +342,12 @@ const paginatedScales = computed(() => {
         <!-- Filter Drawer Content -->
         <template #filter-panel>
           <div class="filter-grid">
-            <FormSelect
+            <FormEntitySelect
               label="Owning Entity"
               v-model="filterEntity"
               :options="entityOptions"
-              placeholder="Select"
+              placeholder="Select Entity"
+              :ignore-permission-lock="true"
               clearable
               clear-value="All"
             />
@@ -486,7 +487,7 @@ const paginatedScales = computed(() => {
     >
       <div class="quick-modal-grid">
         <!-- Row 1: Owning Entity (Left) & Currency * (Right) -->
-        <FormSelect
+        <FormEntitySelect
           v-model="quickScaleForm.entity_name"
           label="Owning Entity"
           :options="[

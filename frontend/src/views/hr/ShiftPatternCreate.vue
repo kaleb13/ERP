@@ -227,6 +227,12 @@ const handleSave = () => {
     <div v-show="activeTab === 'config'" class="config-tab-container">
       <div class="config-card">
         <div class="config-form-grid">
+          <FormEntitySelect
+            v-model="form.entity_id"
+            label="Owning Entity"
+            :options="entityOptions"
+          />
+
           <FormInput
             v-model="form.name"
             label="Pattern Name"
@@ -261,12 +267,6 @@ const handleSave = () => {
               { value: '2', label: 'Retail Calendar (CAL-RETAIL)' },
               { value: '3', label: 'Factory Continuous (CAL-FACTORY)' }
             ]"
-          />
-
-          <FormSelect
-            v-model="form.entity_id"
-            label="Owning Entity"
-            :options="entityOptions"
           />
         </div>
       </div>

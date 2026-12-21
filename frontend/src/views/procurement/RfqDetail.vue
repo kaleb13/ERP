@@ -19,6 +19,7 @@ import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/na
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
+import SliderBar from '../../components/common/forms/SliderBar.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
@@ -7395,16 +7396,17 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       </AppButton>
                     </div>
 
-                    <!-- Effortless Range Slider + QMT FormInput Numeric Box -->
+                    <!-- Effortless Range Slider (QMT SliderBar — Figma 5561:179) + QMT FormInput Numeric Box -->
                     <div v-else class="score-slider-row">
-                      <input
-                        type="range"
+                      <SliderBar
                         class="score-range-input"
+                        size="sm"
                         :min="0"
                         :max="rc.maximum_score"
-                        step="1"
-                        :value="draftScoreMap[rc.id].raw_score ?? 0"
-                        @input="scoreDrawerError = ''; setDraftNumericScore(rc, ($event.target as HTMLInputElement).value)"
+                        :step="1"
+                        :model-value="draftScoreMap[rc.id].raw_score ?? 0"
+                        :aria-label="`${getCriterionById(rc.evaluation_criterion_id)?.name ?? 'Criterion'} score`"
+                        @update:model-value="(val) => { scoreDrawerError = ''; setDraftNumericScore(rc, String(val)); }"
                       />
                       <div class="score-num-wrap">
                         <div class="score-num-field">

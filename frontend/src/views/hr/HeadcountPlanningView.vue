@@ -432,11 +432,12 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
           </div>
 
           <div class="filter-item">
-            <FormSelect
+            <FormEntitySelect
               v-model="filterEntity"
-              label="Owning Entity:"
+              label="Owning Entity"
               :options="uniqueEntities.map(ent => ({ value: ent, label: ent }))"
               placeholder="Select Entity"
+              :ignore-permission-lock="true"
               clearable
               clear-value="All"
             />

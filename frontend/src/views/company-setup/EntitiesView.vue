@@ -1099,6 +1099,16 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
     >
       <div class="modal-form-stack">
         <div class="modal-grid-2">
+          <FormEntitySelect
+            v-if="activeMeta.parentLevel"
+            v-model="quickForm.parent_id"
+            :label="`Parent ${activeMeta.parentLabel}`"
+            :options="quickParentOptions"
+            :placeholder="`Select ${activeMeta.parentLabel}`"
+            :error="quickErrors.parent_id"
+            :ignore-permission-lock="true"
+            required
+          />
           <FormInput
             v-model="quickForm.name"
             label="Name"
@@ -1106,17 +1116,8 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             :error="quickErrors.name"
             required
           />
-          <FormSelect
-            v-if="activeMeta.parentLevel"
-            v-model="quickForm.parent_id"
-            :label="`Parent ${activeMeta.parentLabel}`"
-            :options="quickParentOptions"
-            :placeholder="`Select ${activeMeta.parentLabel}`"
-            :error="quickErrors.parent_id"
-            required
-          />
           <FormInput
-            v-else
+            v-if="!activeMeta.parentLevel"
             v-model="quickForm.abbreviation"
             label="Abbreviation"
             placeholder="e.g. QMT"

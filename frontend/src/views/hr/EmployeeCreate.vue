@@ -2916,11 +2916,10 @@ onUnmounted(() => {
         <div v-if="sections.orgPlacement" class="card-accordion-divider" />
         <div v-if="sections.orgPlacement" class="card-accordion-body">
           <div class="form-grid-3">
-            <FormSelect 
+            <FormEntitySelect 
               label="Employee Entity" 
               v-model="form.entity_id" 
               :options="['Haleta Addis Ababa HQ', 'Haleta Hawassa Branch', 'Haleta Bahir Dar Factory', 'Haleta Dire Dawa Outlet']" 
-               
               helper-text="The contracting legal entity that controls cost center allocation, labor policies, and payroll jurisdiction."
             />
             <FormSelect 

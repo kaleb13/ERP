@@ -815,10 +815,11 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
         <template #filter-panel>
           <div class="attendance-filter-panel-row flex items-end gap-3 flex-wrap">
             <div class="w-52">
-              <FormSelect
+              <FormEntitySelect
                 v-model="selectedEntityFilter"
                 label="Facility / Branch"
                 :options="entityOptions"
+                :ignore-permission-lock="true"
                 clearable
                 clear-value="all"
               />
@@ -1240,19 +1241,19 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
       @save="handleSaveManualPunch"
     >
       <div class="quick-form-body">
+        <FormEntitySelect
+          v-model="manualPunchForm.entity_id"
+          label="Punch Location / Branch"
+          :options="entityOptions.filter(e => e.value !== 'all')"
+          placeholder="Select Branch"
+          required
+        />
+
         <FormSelect
           v-model="manualPunchForm.employee_id"
           label="Employee"
           :options="employeeSelectOptions"
           placeholder="Select Employee"
-          required
-        />
-
-        <FormSelect
-          v-model="manualPunchForm.entity_id"
-          label="Punch Location / Branch"
-          :options="entityOptions.filter(e => e.value !== 'all')"
-          placeholder="Select Branch"
           required
         />
 

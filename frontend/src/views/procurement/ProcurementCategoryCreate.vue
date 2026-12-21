@@ -307,19 +307,19 @@ const handleSave = () => {
     <!-- ═══ MASTER FORM CARD (No Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
+        <FormEntitySelect
+          v-model="form.entity_id"
+          label="Owning Entity"
+          :options="entityOptions"
+          placeholder="Select Entity"
+        />
+
         <!-- Rule 5 & 16: Zero placeholder, zero manual code input -->
         <FormInput
           v-model="form.name"
           label="Category Name"
           :error="fieldErrors.name"
           required
-        />
-
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Entity"
-          :options="entityOptions"
-          placeholder="Select Entity"
         />
 
         <FormSelect

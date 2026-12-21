@@ -445,19 +445,19 @@ const handleSave = () => {
         
         <!-- Row 1: Core Identity & Parameters -->
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.name"
-            label="Method Name"
-            :error="fieldErrors.name"
-            required
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Entity"
             :options="methodEntityOptions"
             placeholder="Select Entity"
             :searchable="true"
+          />
+
+          <FormInput
+            v-model="form.name"
+            label="Method Name"
+            :error="fieldErrors.name"
+            required
           />
 
           <FormInput
@@ -553,6 +553,25 @@ const handleSave = () => {
           <template #expand-modal="{ row }">
             <div class="expand-modal-form">
               <div class="modal-grid-2">
+                <FormEntitySelect
+                  v-model="row.entity_id"
+                  label="Entity"
+                  :options="entityOptions"
+                  placeholder="Select Entity"
+                  :searchable="true"
+                  required
+                />
+
+                <FormSelect
+                  v-model="row.procurement_category_id"
+                  label="Category Scope"
+                  :options="categoryOptions"
+                  placeholder="Select Scope"
+                  :searchable="true"
+                />
+              </div>
+
+              <div class="modal-grid-2">
                 <FormInput
                   v-model="row.minimum_amount"
                   type="number"
@@ -582,25 +601,6 @@ const handleSave = () => {
                   :options="enforcementOptions"
                   placeholder="Select Mode"
                   required
-                />
-              </div>
-
-              <div class="modal-grid-2">
-                <FormSelect
-                  v-model="row.entity_id"
-                  label="Entity"
-                  :options="entityOptions"
-                  placeholder="Select Entity"
-                  :searchable="true"
-                  required
-                />
-
-                <FormSelect
-                  v-model="row.procurement_category_id"
-                  label="Category Scope"
-                  :options="categoryOptions"
-                  placeholder="Select Scope"
-                  :searchable="true"
                 />
               </div>
 

@@ -354,7 +354,7 @@ const handleSave = () => {
     <div class="clean-card form-card-body">
       <!-- Row 1: Owning Entity, Core Committee, Procurement Purpose -->
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Owning Legal Entity"
           :options="entityOptions"

@@ -534,7 +534,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
       </BaseAlert>
 
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"

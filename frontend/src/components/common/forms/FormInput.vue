@@ -15,7 +15,8 @@
 -->
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import CalendarPopover from './CalendarPopover.vue';
 import {
   AlertCircle,
   Calendar,
@@ -172,7 +173,10 @@ const dateDisplay = ref<string>(
 );
 const isDateFocused = ref(false);
 const dateInputRef = ref<HTMLInputElement | null>(null);
-const nativeDateRef = ref<HTMLInputElement | null>(null);
+const dateContainerRef = ref<HTMLElement | null>(null);
+const calendarPopoverWrapperRef = ref<HTMLElement | null>(null);
+const isCalendarOpen = ref(false);
+const calendarPopoverStyle = ref<Record<string, string>>({});
 
 const canonicalIsoValue = computed(() => {
   const raw = String(props.modelValue ?? '').trim();
@@ -280,29 +284,84 @@ const toggleCalendarSystem = () => {
   dateDisplay.value = effectiveIso ? isoToDateInputText(effectiveIso, calendarSystem.value) : '';
 };
 
-const handleCalendarIconClick = () => {
-  if (props.disabled || props.readonly) return;
-  if (calendarSystem.value === 'GC' && nativeDateRef.value) {
-    try {
-      const pickerEl = nativeDateRef.value as HTMLInputElement & { showPicker?: () => void };
-      if (typeof pickerEl.showPicker === 'function') {
-        pickerEl.showPicker();
-        return;
-      }
-    } catch {
-      // Fallback to focusing the date input if browser blocks showPicker
-    }
-  }
-  dateInputRef.value?.focus();
+const updateCalendarPosition = () => {
+  if (!dateContainerRef.value || typeof window === 'undefined') return;
+  const rect = dateContainerRef.value.getBoundingClientRect();
+  const estHeight = 376;
+  const estWidth = 286;
+  const spaceBelow = window.innerHeight - rect.bottom - 8;
+  const top = spaceBelow >= estHeight || rect.top < estHeight
+    ? Math.min(rect.bottom + 6, Math.max(12, window.innerHeight - estHeight - 12))
+    : Math.max(12, rect.top - estHeight - 6);
+  const left = Math.max(12, Math.min(window.innerWidth - estWidth - 12, rect.left));
+  calendarPopoverStyle.value = {
+    position: 'fixed',
+    top: `${Math.round(top)}px`,
+    left: `${Math.round(left)}px`,
+    zIndex: '99999'
+  };
 };
 
-const handleNativeDatePick = (e: Event) => {
-  const iso = (e.target as HTMLInputElement).value;
+const closeCalendarPopover = () => {
+  if (!isCalendarOpen.value) return;
+  isCalendarOpen.value = false;
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('mousedown', handleCalendarOutsideClick);
+    document.removeEventListener('keydown', handleCalendarEsc);
+    window.removeEventListener('resize', updateCalendarPosition);
+  }
+};
+
+const handleCalendarOutsideClick = (event: MouseEvent) => {
+  const target = event.target as Node;
+  if (
+    dateContainerRef.value?.contains(target) ||
+    calendarPopoverWrapperRef.value?.contains(target)
+  ) {
+    return;
+  }
+  closeCalendarPopover();
+};
+
+const handleCalendarEsc = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') closeCalendarPopover();
+};
+
+const handleCalendarIconClick = () => {
+  if (props.disabled || props.readonly) return;
+  if (isCalendarOpen.value) {
+    closeCalendarPopover();
+    return;
+  }
+  isCalendarOpen.value = true;
+  nextTick(() => updateCalendarPosition());
+  if (typeof document !== 'undefined') {
+    document.addEventListener('mousedown', handleCalendarOutsideClick);
+    document.addEventListener('keydown', handleCalendarEsc);
+    window.addEventListener('resize', updateCalendarPosition);
+  }
+};
+
+const handleCalendarPopoverSave = (val: string | [string, string] | null) => {
+  const iso = typeof val === 'string' ? val : '';
   dateFormatError.value = '';
-  dateDisplay.value = isoToDateInputText(iso, calendarSystem.value);
+  dateDisplay.value = iso ? isoToDateInputText(iso, calendarSystem.value) : '';
   emit('update:modelValue', iso);
   notifyUserEdit(iso);
+  closeCalendarPopover();
 };
+
+const handleCalendarPopoverClear = () => {
+  dateFormatError.value = '';
+  dateDisplay.value = '';
+  emit('update:modelValue', '');
+  notifyUserEdit('');
+  closeCalendarPopover();
+};
+
+onBeforeUnmount(() => {
+  closeCalendarPopover();
+});
 
 // ── Number input (role spinbutton, Shift ×10, PageUp/PageDown ×10, Home/End, chevrons & split stepper) ──
 const numericValue = computed(() => {
@@ -555,7 +614,7 @@ const handleNumberKeyDown = (e: KeyboardEvent) => {
     </div>
 
     <!-- DATE INPUT: Left Calendar Icon + dd-mm-yyyy + Right GC / EC Switch Button -->
-    <div v-else-if="type === 'date'" class="input-container date-input-container with-leading-icon">
+    <div v-else-if="type === 'date'" ref="dateContainerRef" class="input-container date-input-container with-leading-icon">
       <button
         type="button"
         class="leading-date-trigger"
@@ -590,17 +649,24 @@ const handleNumberKeyDown = (e: KeyboardEvent) => {
         @blur="handleDateBlur"
       />
 
-      <!-- Hidden native date input solely for optional GC browser picker on left icon click -->
-      <input
-        ref="nativeDateRef"
-        type="date"
-        class="native-date-proxy"
-        tabindex="-1"
-        aria-hidden="true"
-        :value="canonicalIsoValue"
-        :disabled="disabled || readonly"
-        @input="handleNativeDatePick"
-      />
+      <!-- QMT CalendarPopover (Figma 3559:10554) replacing OS native picker -->
+      <Teleport to="body">
+        <div
+          v-if="isCalendarOpen"
+          ref="calendarPopoverWrapperRef"
+          :style="calendarPopoverStyle"
+        >
+          <CalendarPopover
+            variant="basic"
+            :calendar-system="calendarSystem"
+            :model-value="canonicalIsoValue"
+            :min="min !== undefined && min !== '' ? String(min) : undefined"
+            :max="max !== undefined && max !== '' ? String(max) : undefined"
+            @save="handleCalendarPopoverSave"
+            @clear="handleCalendarPopoverClear"
+          />
+        </div>
+      </Teleport>
 
       <div class="input-suffix date-trailing-suffix">
         <Loader2 v-if="loading" :size="16" class="trailing-status-icon trailing-spinner" aria-hidden="true" />
@@ -957,19 +1023,6 @@ const handleNumberKeyDown = (e: KeyboardEvent) => {
 
 .date-text-input.with-date-status-trailing {
   padding-right: 76px;
-}
-
-.native-date-proxy {
-  position: absolute;
-  left: var(--_input-padding-x);
-  top: 50%;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 
 .date-trailing-suffix {

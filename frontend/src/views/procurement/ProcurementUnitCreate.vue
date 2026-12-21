@@ -454,19 +454,19 @@ const handleSave = () => {
         
         <!-- Row 1: Core Identity -->
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.name"
-            label="Unit Name"
-            :error="fieldErrors.name"
-            required
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Owning Entity"
             :options="entityOptions"
             placeholder="Select Entity"
             :error="fieldErrors.entity_id"
+            required
+          />
+
+          <FormInput
+            v-model="form.name"
+            label="Unit Name"
+            :error="fieldErrors.name"
             required
           />
 

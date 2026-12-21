@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus,
-  Layers,
-  Award,
-  CheckCircle2,
-  Star,
   ArrowUp,
   ArrowDown,
   MoreVertical,
@@ -24,7 +20,6 @@ import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
-import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -90,7 +85,7 @@ const columns = ref<ColumnDef[]>([
   { key: 'guide', label: 'Guide (%)', visible: true, sortable: false },
   { key: 'scope', label: 'Scope', visible: true, sortable: true },
   { key: 'status', label: 'Status', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
+  { key: 'state', label: 'State', visible: false, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
 ]);
 
@@ -176,14 +171,13 @@ function resetFilters() {
   currentPage.value = 1;
 }
 
-const totalSetsCount = computed(() => ratingLevelSetsStore.value.length);
-const defaultSetsCount = computed(
-  () => ratingLevelSetsStore.value.filter((s) => s.is_default).length
-);
-const totalBandsCount = computed(() => ratingLevelsStore.value.length);
-const activeSetsCount = computed(
-  () => ratingLevelSetsStore.value.filter((s) => s.state === 'active').length
-);
+watch(searchQuery, () => {
+  currentPage.value = 1;
+});
+
+function selectAllFiltered() {
+  selectedRowIds.value = filteredRows.value.map((r) => r.id);
+}
 
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -409,37 +403,6 @@ function formatGuideTotal(setId: number): string {
   <div class="list-page">
     <AppBreadcrumb :items="[{ label: 'Rating Level Sets' }]" :noMargin="true" />
 
-    <div class="metrics-grid">
-      <MetricCard
-        label="Total Sets"
-        :value="totalSetsCount"
-        subtext="Configured result band sets"
-        :icon="Award"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Default Sets"
-        :value="defaultSetsCount"
-        subtext="Fallback per framework version"
-        :icon="Star"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Result Bands"
-        :value="totalBandsCount"
-        subtext="Defined rating level rows"
-        :icon="Layers"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Active Sets"
-        :value="activeSetsCount"
-        subtext="Available for evaluation scoring"
-        :icon="CheckCircle2"
-        :show-menu="false"
-      />
-    </div>
-
     <AppDataTable
       title="Rating Level Sets"
       subtitle="Named result band sets defining final evaluation labels, minimum score thresholds, guide shares, and consequence triggers."
@@ -506,179 +469,191 @@ function formatGuideTotal(setId: number): string {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
       </template>
 
-      <div class="table-scroll">
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-checkbox">
-                <FormCheckbox
-                  :modelValue="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  aria-label="Select all rating level sets on page"
-                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                />
-              </th>
-              <th class="th-row-num">#</th>
-              <th v-if="isColVisible('set')" class="th-lead">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th v-if="isColVisible('set')" class="th-lead">
+              <div class="lead-cell-wrap">
+                <span class="lead-check-wrap" @click.stop>
+                  <FormCheckbox
+                    :modelValue="isAllSelected"
+                    :indeterminate="isPartiallySelected"
+                    size="sm"
+                    aria-label="Select all rating level sets on page"
+                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
+                  />
+                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Level Set</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                 </button>
-              </th>
-              <th v-if="isColVisible('framework')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('framework')">
-                  <span>Framework</span>
-                  <ArrowUp v-if="sortKey === 'framework' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'framework' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('default')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('default')">
-                  <span>Default</span>
-                  <ArrowUp v-if="sortKey === 'default' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'default' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('bands')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('bands')">
-                  <span>Bands</span>
-                  <ArrowUp v-if="sortKey === 'bands' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'bands' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('guide')">Guide (%)</th>
-              <th v-if="isColVisible('scope')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('scope')">
-                  <span>Scope</span>
-                  <ArrowUp v-if="sortKey === 'scope' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'scope' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('status')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('status')">
-                  <span>Status</span>
-                  <ArrowUp v-if="sortKey === 'status' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('state')">
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('state')">
-                  <span>State</span>
-                  <ArrowUp v-if="sortKey === 'state' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'state' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </th>
-              <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="paginatedRows.length === 0">
-              <td :colspan="visibleColCount + 2" class="empty-cell">
-                No rating level sets match the active filters.
-              </td>
-            </tr>
-            <tr
-              v-for="(row, rowIdx) in paginatedRows"
-              :key="row.id"
-              class="clickable-row"
-              :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
-              @click="openView(row)"
-            >
-              <td class="td-checkbox" @click.stop>
-                <FormCheckbox
-                  :modelValue="selectedRowIds.includes(row.id)"
-                  :aria-label="`Select ${row.code}`"
-                  @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                />
-              </td>
-              <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + rowIdx + 1 }}</td>
-              <td v-if="isColVisible('set')" class="td-lead" @click.stop>
-                <div class="lead-text-stack" @click="openView(row)">
+              </div>
+            </th>
+            <th v-if="isColVisible('framework')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('framework')">
+                <span>Framework</span>
+                <ArrowUp v-if="sortKey === 'framework' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'framework' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('default')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('default')">
+                <span>Default</span>
+                <ArrowUp v-if="sortKey === 'default' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'default' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('bands')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('bands')">
+                <span>Bands</span>
+                <ArrowUp v-if="sortKey === 'bands' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'bands' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('guide')">Guide (%)</th>
+            <th v-if="isColVisible('scope')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('scope')">
+                <span>Scope</span>
+                <ArrowUp v-if="sortKey === 'scope' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'scope' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('status')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('status')">
+                <span>Status</span>
+                <ArrowUp v-if="sortKey === 'status' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('state')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('state')">
+                <span>State</span>
+                <ArrowUp v-if="sortKey === 'state' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'state' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+              </button>
+            </th>
+            <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="paginatedRows.length === 0">
+            <td :colspan="visibleColCount" class="empty-cell">
+              No rating level sets match the active filters.
+            </td>
+          </tr>
+          <tr
+            v-for="row in paginatedRows"
+            :key="row.id"
+            class="clickable-row"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
+            @click="openView(row)"
+          >
+            <td v-if="isColVisible('set')" class="td-lead">
+              <div class="lead-cell-wrap">
+                <span class="lead-check-wrap" @click.stop>
+                  <FormCheckbox
+                    :modelValue="selectedRowIds.includes(row.id)"
+                    size="sm"
+                    :aria-label="`Select ${row.code}`"
+                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
+                  />
+                </span>
+                <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
                 </div>
-              </td>
-              <td v-if="isColVisible('framework')">
-                <BaseBadge :color="getFrameworkBadgeColor(row.performance_framework_id)" size="sm" rounded="pill">
-                  {{ getFrameworkById(row.performance_framework_id)?.name ?? '—' }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible('default')">
-                <BaseBadge :color="row.is_default ? 'primary' : 'blue'" size="sm" rounded="pill">
-                  {{ row.is_default ? 'Default' : 'Alternate' }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible('bands')" class="tabular-nums">
-                {{ getSetLevels(row.id).length }}
-              </td>
-              <td v-if="isColVisible('guide')" class="tabular-nums">
-                {{ formatGuideTotal(row.id) }}
-              </td>
-              <td v-if="isColVisible('scope')" class="cell-nowrap">
-                {{ getSetScopeLabel(row.entity_id) }}
-              </td>
-              <td v-if="isColVisible('status')" @click.stop>
-                <BaseBadge
-                  clickable
-                  :color="getShareStatusBadgeColor(row.status_lookup_value_id)"
+              </div>
+            </td>
+            <td v-if="isColVisible('framework')">
+              <BaseBadge :color="getFrameworkBadgeColor(row.performance_framework_id)" size="sm" rounded="pill">
+                {{ getFrameworkById(row.performance_framework_id)?.name ?? '—' }}
+              </BaseBadge>
+            </td>
+            <td v-if="isColVisible('default')">
+              <div class="inline-bool-cell">
+                <FormCheckbox
+                  :modelValue="row.is_default"
                   size="sm"
-                  rounded="pill"
-                  title="Click to change sharing status"
-                  @click="handleOpenStatusTransition(row)"
-                >
-                  {{ getShareStatusLabel(row.status_lookup_value_id) }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible('state')" @click.stop>
-                <BaseBadge
-                  clickable
-                  :color="row.state === 'active' ? 'success' : 'gray'"
-                  size="sm"
-                  rounded="pill"
-                  title="Click to change record state"
-                  @click="handleOpenStateTransition(row)"
-                >
-                  {{ row.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                <BaseDropdownMenu :items="getRowActionItems(row)" align="right" minWidth="180px">
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      aria-label="Level set actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                  disabled
+                  :aria-label="`Default set for ${row.code}`"
+                />
+                <span>{{ row.is_default ? 'Yes' : 'No' }}</span>
+              </div>
+            </td>
+            <td v-if="isColVisible('bands')" class="tabular-nums">
+              {{ getSetLevels(row.id).length }}
+            </td>
+            <td v-if="isColVisible('guide')" class="tabular-nums">
+              {{ formatGuideTotal(row.id) }}
+            </td>
+            <td v-if="isColVisible('scope')" class="cell-nowrap">
+              {{ getSetScopeLabel(row.entity_id) }}
+            </td>
+            <td v-if="isColVisible('status')" @click.stop>
+              <BaseBadge
+                clickable
+                :color="getShareStatusBadgeColor(row.status_lookup_value_id)"
+                size="sm"
+                rounded="pill"
+                title="Click to change sharing status"
+                @click="handleOpenStatusTransition(row)"
+              >
+                {{ getShareStatusLabel(row.status_lookup_value_id) }}
+              </BaseBadge>
+            </td>
+            <td v-if="isColVisible('state')" @click.stop>
+              <BaseBadge
+                clickable
+                :color="row.state === 'active' ? 'success' : 'gray'"
+                size="sm"
+                rounded="pill"
+                title="Click to change record state"
+                @click="handleOpenStateTransition(row)"
+              >
+                {{ row.state === 'active' ? 'Active' : 'Inactive' }}
+              </BaseBadge>
+            </td>
+            <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
+              <BaseDropdownMenu :items="getRowActionItems(row)" align="right" minWidth="164px">
+                <template #trigger="{ toggle }">
+                  <button
+                    type="button"
+                    class="btn-action-dots"
+                    aria-label="Level set actions"
+                    @click.stop="toggle"
+                  >
+                    <MoreVertical :size="18" />
+                  </button>
+                </template>
+              </BaseDropdownMenu>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </AppDataTable>
 
     <TableFloatingBar
       :show="selectedRowIds.length > 0"
       :selectedCount="selectedRowIds.length"
+      :totalCount="filteredRows.length"
       :showChangeStatus="false"
       :showActivate="false"
+      :showDeactivate="false"
       :showDuplicate="false"
       :showEdit="false"
       :showExport="false"
       :showMore="false"
+      @selectAll="selectAllFiltered"
       @delete="handleBulkDelete"
       @close="selectedRowIds = []"
+      @clear="selectedRowIds = []"
     />
 
     <!-- Right Drawer: Rating Level Set Inspector -->
@@ -710,8 +685,8 @@ function formatGuideTotal(setId: number): string {
               {{ drawerLevels.length }} bands
             </span>
           </div>
-          <div class="table-scroll">
-            <table class="erp-table">
+          <div class="drawer-table-wrap">
+            <table class="erp-table drawer-table">
               <thead>
                 <tr>
                   <th class="th-lead">Band</th>
@@ -826,78 +801,6 @@ function formatGuideTotal(setId: number): string {
   font-family: var(--qmt-font-family-sans);
 }
 
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 1100px) {
-  .metrics-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.filter-panel-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 900px) {
-  .filter-panel-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.filter-panel-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 10px;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.erp-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-family: var(--qmt-font-family-sans);
-}
-
-.erp-table th {
-  height: 36px;
-  padding: 8px 16px;
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 600;
-  line-height: 18px;
-  color: var(--alias-color-text-secondary, #404040);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background: var(--alias-color-background-primary, #fafafa);
-  white-space: nowrap;
-  letter-spacing: 0;
-}
-
-.erp-table td {
-  padding: 12px 16px;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 400;
-  line-height: 20px;
-  color: var(--alias-color-text-secondary, #404040);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  vertical-align: middle;
-  letter-spacing: 0;
-}
-
 .erp-table tbody tr:last-child td {
   border-bottom: none;
 }
@@ -907,13 +810,22 @@ function formatGuideTotal(setId: number): string {
   transition: background-color 0.12s ease;
 }
 
-.clickable-row:hover td {
-  background: var(--alias-color-background-primary, #fafafa);
-}
-
 .th-lead,
 .td-lead {
-  padding-left: 24px;
+  padding-left: 24px !important;
+  min-width: 240px;
+}
+
+.lead-cell-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lead-check-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .lead-text-stack {
@@ -921,7 +833,6 @@ function formatGuideTotal(setId: number): string {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  cursor: pointer;
 }
 
 .th-sort-btn {
@@ -944,13 +855,14 @@ function formatGuideTotal(setId: number): string {
 .td-actions {
   width: 80px;
   text-align: center;
-  padding-right: 24px;
+  padding-right: 24px !important;
   white-space: nowrap;
 }
 
 .cell-primary {
   font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
+  line-height: 18px;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
 }
@@ -958,7 +870,7 @@ function formatGuideTotal(setId: number): string {
 .cell-subtext {
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 400;
-  line-height: 18px;
+  line-height: 16px;
   color: var(--alias-color-text-tertiary, #737373);
 }
 
@@ -972,7 +884,7 @@ function formatGuideTotal(setId: number): string {
 
 .empty-cell {
   text-align: left;
-  padding: 32px 24px;
+  padding: 32px 24px !important;
   color: var(--alias-color-text-tertiary, #737373) !important;
   font-size: var(--qmt-font-size-sm, 13px);
 }
@@ -988,11 +900,22 @@ function formatGuideTotal(setId: number): string {
   background: transparent;
   color: var(--alias-color-icon-tertiary, #737373);
   cursor: pointer;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
 .btn-action-dots:hover {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
+}
+
+.btn-action-dots:focus,
+.btn-action-dots:focus-visible,
+.btn-action-dots:active {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
 /* Right Drawer */
@@ -1019,7 +942,52 @@ function formatGuideTotal(setId: number): string {
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
+}
+
+.drawer-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.drawer-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-family: var(--qmt-font-family-sans);
+}
+
+.drawer-table th {
+  height: 34px;
+  padding: 7px 14px;
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--alias-color-text-secondary, #404040);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  background: var(--alias-color-background-primary, #fafafa);
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+
+.drawer-table td {
+  height: 38px;
+  padding: 7px 14px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--alias-color-text-secondary, #404040);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.drawer-table tbody tr {
+  height: auto !important;
+}
+
+.drawer-table tbody tr:hover td {
+  background: var(--alias-color-background-primary, #fafafa);
 }
 
 .section-heading {
@@ -1051,7 +1019,7 @@ function formatGuideTotal(setId: number): string {
 .inline-bool-cell {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .kv-grid-3 {

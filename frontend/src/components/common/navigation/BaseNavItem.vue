@@ -298,7 +298,7 @@ const handleClick = (event: MouseEvent) => {
         />
       </slot>
 
-      <!-- QMT Dark Tooltip Portal (Figma Node 3345:33314) Teleported to body to escape overflow clipping -->
+      <!-- QMT Dark Tooltip Portal (Figma 3345:33314 — Arrow=Left) Teleported to body to escape overflow clipping -->
       <Teleport to="body">
         <Transition name="qmt-tooltip-fade">
           <div
@@ -311,7 +311,19 @@ const handleClick = (event: MouseEvent) => {
             }"
           >
             <span>{{ tooltip || label }}</span>
-            <div class="qmt-nav-item__tooltip-arrow" />
+            <svg
+              class="qmt-nav-item__tooltip-arrow"
+              width="6"
+              height="16"
+              viewBox="0 0 6 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 0V16L0.828 9.414C0.206 8.622 0.206 7.378 0.828 6.586L6 0Z"
+                fill="currentColor"
+              />
+            </svg>
           </div>
         </Transition>
       </Teleport>
@@ -660,33 +672,36 @@ const handleClick = (event: MouseEvent) => {
   box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.25);
 }
 
-/* ─── COLLAPSED TOOLTIP PORTAL (Figma Node 3345:33314) ─── */
+/* ─── COLLAPSED TOOLTIP PORTAL (Figma Node 3345:33314 — Theme=Dark, Arrow=Left) ─── */
 .qmt-nav-item__tooltip-portal {
   position: fixed;
   transform: translateY(-50%);
-  background-color: var(--qmt-tooltip-bg-dark, #171717);
-  color: var(--qmt-tooltip-fg-dark, #f5f5f5);
-  font-size: var(--qmt-font-size-xs, 11px);
+  background-color: var(--qmt-tooltip-bg, #171717);
+  color: var(--qmt-tooltip-fg, #f5f5f5);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 500;
-  line-height: var(--qmt-line-height-xs, 16px);
+  line-height: var(--qmt-line-height-sm, 18px);
+  letter-spacing: 0;
   white-space: nowrap;
-  padding: 6px 10px;
+  padding: var(--qmt-tooltip-padding-y, 8px) var(--qmt-tooltip-padding-x, 12px);
   border-radius: var(--qmt-tooltip-radius, 8px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  filter: var(
+    --qmt-tooltip-drop-shadow,
+    drop-shadow(0px 12px 8px rgba(10, 13, 18, 0.08)) drop-shadow(0px 4px 3px rgba(10, 13, 18, 0.03))
+  );
   pointer-events: none;
-  z-index: 99999;
+  z-index: 100010;
 }
 
 .qmt-nav-item__tooltip-arrow {
   position: absolute;
-  right: 100%;
+  right: calc(100% - 0.5px);
   top: 50%;
   transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-width: 5px 5px 5px 0;
-  border-style: solid;
-  border-color: transparent var(--qmt-tooltip-bg-dark, #171717) transparent transparent;
+  display: block;
+  color: var(--qmt-tooltip-bg, #171717);
+  pointer-events: none;
 }
 
 .qmt-tooltip-fade-enter-active,

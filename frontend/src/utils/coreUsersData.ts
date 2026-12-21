@@ -26,6 +26,7 @@ export interface CoreUserRecord {
   gender: CoreUserGender;
   birth_date: string;
   national_id: string;
+  avatar?: string;
   state: 'active' | 'inactive';
 }
 
@@ -38,6 +39,7 @@ export interface CreateCoreUserInput {
   gender?: CoreUserGender;
   birth_date?: string;
   national_id?: string;
+  avatar?: string;
 }
 
 export const coreUserGenderOptions = [
@@ -101,6 +103,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1986-04-12',
     national_id: 'FIN-4482-1901',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -117,6 +120,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1989-09-03',
     national_id: 'FIN-5510-2840',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -133,6 +137,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1991-02-19',
     national_id: 'FIN-6104-7721',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -149,6 +154,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1984-11-27',
     national_id: 'FIN-7820-3105',
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -165,6 +171,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1993-07-08',
     national_id: 'FIN-7820-3198',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -181,6 +188,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1982-03-14',
     national_id: 'DE-PASS-881240',
+    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -197,6 +205,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1990-06-22',
     national_id: 'DE-PASS-884910',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -213,6 +222,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1988-01-30',
     national_id: 'FIN-3321-5419',
+    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -229,6 +239,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1994-10-11',
     national_id: 'FIN-4490-6217',
+    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -245,6 +256,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1992-05-05',
     national_id: 'FIN-5980-4102',
+    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -261,6 +273,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1987-12-09',
     national_id: 'FIN-5980-1129',
+    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -277,6 +290,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1990-08-17',
     national_id: 'FIN-6620-9081',
+    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -293,6 +307,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'male',
     birth_date: '1985-03-28',
     national_id: 'FIN-4482-8840',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   },
   {
@@ -309,6 +324,7 @@ export const coreUsersStore = ref<CoreUserRecord[]>([
     gender: 'female',
     birth_date: '1995-01-16',
     national_id: 'FIN-5510-7741',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
     state: 'active'
   }
 ]);
@@ -400,6 +416,7 @@ export function createCoreUser(input: CreateCoreUserInput): CoreUserRecord {
     gender: input.gender || '',
     birth_date: input.birth_date || '',
     national_id: (input.national_id || '').trim(),
+    avatar: input.avatar,
     state: 'active'
   };
 

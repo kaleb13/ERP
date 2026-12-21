@@ -318,7 +318,7 @@ const handleSave = () => {
     <div class="clean-card form-card-body">
       <!-- Grid 1: Core Routing Identity & Workflow -->
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Owning Legal Entity"
           :options="entityOptions"

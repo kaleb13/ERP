@@ -188,6 +188,15 @@ const handleSave = () => {
     <!-- Card 1: Leave Type Fields, Icon Picker & 2x2 Governance Checkboxes (Figma 7009:113467) -->
     <section class="form-card">
       <div class="form-grid-3">
+        <FormEntitySelect
+          v-model="form.entity_id"
+          label="Owning Entity"
+          placeholder="Select Entity"
+          :options="entityOptions"
+          :clearable="true"
+          :teleport="true"
+        />
+
         <FormInput
           v-model="form.name"
           label="Leave Type Name"
@@ -203,15 +212,6 @@ const handleSave = () => {
           required
           :error="fieldErrors.code"
           @update:model-value="clearFieldError('code')"
-        />
-
-        <FormSelect
-          v-model="form.entity_id"
-          label="Owning Entity"
-          placeholder="Select Entity"
-          :options="entityOptions"
-          :clearable="true"
-          :teleport="true"
         />
       </div>
 

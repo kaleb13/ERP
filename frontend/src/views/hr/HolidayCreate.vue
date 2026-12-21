@@ -136,6 +136,20 @@ const handleSave = () => {
           </div>
 
           <div class="form-grid-3">
+            <FormEntitySelect
+              v-model="form.entity_id"
+              label="Owning Tenant / Entity"
+              placeholder="Select Entity"
+              :clearable="true"
+              :options="[
+                { value: '', label: 'National (Applies to All Entities)' },
+                { value: '1', label: 'Haleta Corporate Group' },
+                { value: '3', label: 'Haleta Addis Ababa HQ' },
+                { value: '7', label: 'Bole Commercial Branch' },
+                { value: '9', label: 'Hawassa Industrial Plant' }
+              ]"
+            />
+
             <FormInput
               v-model="form.name_en"
               label="Holiday Name (English)"
@@ -146,15 +160,15 @@ const handleSave = () => {
               v-model="form.name_am"
               label="Holiday Name (Amharic)"
             />
+          </div>
 
+          <div class="form-grid-3 mt-4">
             <FormInput
               v-model="form.code"
               label="Business Code"
               required
             />
-          </div>
 
-          <div class="form-grid-3 mt-4">
             <FormInput
               v-model="form.date"
               label="Date of Observance"
@@ -170,19 +184,6 @@ const handleSave = () => {
                 { value: 'public', label: 'Public Statutory Holiday' },
                 { value: 'religious', label: 'Religious Feast Observance' },
                 { value: 'company', label: 'Corporate / Company Holiday' }
-              ]"
-            />
-
-            <FormSelect
-              v-model="form.entity_id"
-              label="Owning Tenant / Entity"
-              placeholder="Select"
-              :options="[
-                { value: '', label: 'National (Applies to All Entities)' },
-                { value: '1', label: 'Haleta Corporate Group' },
-                { value: '3', label: 'Haleta Addis Ababa HQ' },
-                { value: '7', label: 'Bole Commercial Branch' },
-                { value: '9', label: 'Hawassa Industrial Plant' }
               ]"
             />
           </div>

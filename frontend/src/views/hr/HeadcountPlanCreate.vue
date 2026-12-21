@@ -262,7 +262,7 @@ onMounted(() => {
     <div v-if="userRole === 'creator'" class="form-master-card">
       <!-- Row 1: Owning Entity (2 cols) -->
       <div class="form-grid-2col">
-        <FormSelect
+        <FormEntitySelect
           label="Owning Entity"
           v-model="form.entity_id"
           :options="entityOptions"

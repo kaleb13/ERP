@@ -15,6 +15,8 @@
 import type { Component } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
 import { AlertCircle, Check, ChevronDown, HelpCircle, Loader2, Search, X } from 'lucide-vue-next';
+import BaseAvatar from '../ui/BaseAvatar.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
 import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
 
 export interface SelectOption {
@@ -23,6 +25,9 @@ export interface SelectOption {
   description?: string;
   group?: string;
   icon?: Component;
+  avatar?: string;
+  avatarName?: string;
+  tooltip?: string;
   disabled?: boolean;
   destructive?: boolean;
 }
@@ -571,10 +576,20 @@ onBeforeUnmount(() => {
           </span>
           <Loader2 v-if="loading" :size="16" class="select-spinner" aria-hidden="true" />
           <AlertCircle v-else-if="error" :size="16" class="select-error-icon" aria-hidden="true" />
+          <BaseTooltip
+            v-else-if="helpText"
+            :text="helpText"
+            placement="top"
+            theme="dark"
+            :arrow="true"
+          >
+            <span class="select-help-icon">
+              <HelpCircle :size="16" />
+            </span>
+          </BaseTooltip>
           <span
-            v-else-if="helpIcon || helpText"
+            v-else-if="helpIcon"
             class="select-help-icon"
-            :title="helpText || undefined"
           >
             <HelpCircle :size="16" />
           </span>
@@ -623,44 +638,65 @@ onBeforeUnmount(() => {
           <div v-else class="qmt-select-options">
             <template v-for="(grp, gIdx) in groupedOptions" :key="grp.group || `g-${gIdx}`">
               <div v-if="grp.group" class="qmt-select-group-label">{{ grp.group }}</div>
-              <button
+              <BaseTooltip
                 v-for="opt in grp.items"
-                :id="getOptionDomId(filteredOptions.indexOf(opt))"
                 :key="String(opt.value)"
-                type="button"
-                role="option"
-                :aria-selected="isOptionSelected(opt)"
-                :disabled="opt.disabled"
-                class="qmt-select-option"
-                :class="{
-                  'is-selected': isOptionSelected(opt),
-                  'is-highlighted': filteredOptions[highlightedIndex]?.value === opt.value,
-                  'is-disabled': opt.disabled,
-                  'is-destructive': opt.destructive
-                }"
-                @click="selectOption(opt)"
-                @mouseenter="highlightedIndex = filteredOptions.indexOf(opt)"
+                :text="opt.tooltip"
+                :disabled="!opt.tooltip"
+                placement="right"
+                theme="dark"
+                :arrow="true"
+                :delay="120"
+                block
               >
-                <span
-                  v-if="multiple"
-                  class="qmt-select-checkbox"
-                  :class="{ 'is-checked': isOptionSelected(opt) }"
-                  aria-hidden="true"
+                <button
+                  :id="getOptionDomId(filteredOptions.indexOf(opt))"
+                  type="button"
+                  role="option"
+                  :aria-selected="isOptionSelected(opt)"
+                  :disabled="opt.disabled"
+                  class="qmt-select-option"
+                  :class="{
+                    'is-selected': isOptionSelected(opt),
+                    'is-highlighted': filteredOptions[highlightedIndex]?.value === opt.value,
+                    'is-disabled': opt.disabled,
+                    'is-destructive': opt.destructive
+                  }"
+                  @click="selectOption(opt)"
+                  @mouseenter="highlightedIndex = filteredOptions.indexOf(opt)"
                 >
-                  <Check v-if="isOptionSelected(opt)" :size="12" stroke-width="2.6" />
-                </span>
-                <component :is="opt.icon" v-else-if="opt.icon" :size="16" class="qmt-select-option__icon" />
-                <span class="qmt-select-option__body">
-                  <span class="qmt-select-option__label">{{ opt.label }}</span>
-                  <span v-if="opt.description" class="qmt-select-option__desc">{{ opt.description }}</span>
-                </span>
-                <Check
-                  v-if="!multiple && isOptionSelected(opt)"
-                  :size="16"
-                  class="qmt-select-option__check"
-                />
-              </button>
+                  <span
+                    v-if="multiple"
+                    class="qmt-select-checkbox"
+                    :class="{ 'is-checked': isOptionSelected(opt) }"
+                    aria-hidden="true"
+                  >
+                    <Check v-if="isOptionSelected(opt)" :size="12" stroke-width="2.6" />
+                  </span>
+                  <BaseAvatar
+                    v-else-if="opt.avatar || opt.avatarName"
+                    :src="opt.avatar"
+                    :name="opt.avatarName || opt.label"
+                    size="sm"
+                    class="qmt-select-option__avatar"
+                  />
+                  <component :is="opt.icon" v-else-if="opt.icon" :size="16" class="qmt-select-option__icon" />
+                  <span class="qmt-select-option__body">
+                    <span class="qmt-select-option__label">{{ opt.label }}</span>
+                    <span v-if="opt.description" class="qmt-select-option__desc">{{ opt.description }}</span>
+                  </span>
+                  <Check
+                    v-if="!multiple && isOptionSelected(opt)"
+                    :size="16"
+                    class="qmt-select-option__check"
+                  />
+                </button>
+              </BaseTooltip>
             </template>
+          </div>
+
+          <div v-if="slots['popover-footer']" class="qmt-select-footer">
+            <slot name="popover-footer" :search-query="searchQuery" :close="closeMenu" />
           </div>
         </div>
       </Teleport>
@@ -987,6 +1023,16 @@ onBeforeUnmount(() => {
 .qmt-select-option__icon {
   color: var(--qmt-input-icon, #737373);
   flex-shrink: 0;
+}
+
+.qmt-select-option__avatar {
+  flex-shrink: 0;
+}
+
+.qmt-select-footer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--qmt-input-popover-divider, #e5e5e5);
 }
 
 .qmt-select-option__body {

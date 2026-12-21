@@ -2405,11 +2405,12 @@ const handleQuickSaveDelegation = () => {
                 placeholder="Select Origin"
                 clearable
               />
-              <FormSelect
+              <FormEntitySelect
                 label="Requesting Branch"
                 v-model="filterAssignmentEntity"
                 :options="requestingEntityOptions"
                 placeholder="Select Entity"
+                :ignore-permission-lock="true"
                 clearable
               />
               <FormSelect

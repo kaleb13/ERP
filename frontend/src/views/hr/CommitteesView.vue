@@ -808,14 +808,15 @@ const paginatedCommittees = computed(() => {
 
         <!-- Owning Entity Filter -->
         <div class="filter-select-box">
-          <FormSelect
+          <FormEntitySelect
             v-model="filterEntity"
-            label="Entity:"
+            label="Entity"
             :options="[
               { value: 'All', label: 'All Entities' },
               ...entityOptions.filter(e => Number(e.value) > 0)
             ]"
             placeholder="Select Entity"
+            :ignore-permission-lock="true"
             clearable
             clear-value="All"
           />
@@ -993,27 +994,27 @@ const paginatedCommittees = computed(() => {
       @cancel="showQuickCreate = false"
     >
       <div class="modal-form-stack">
-        <!-- Field 1: Committee Name (Schema column: name) -->
+        <!-- Field 1: Owning Entity (Schema column: entity_id) -->
+        <FormEntitySelect 
+          label="Owning Entity"
+          v-model="quickForm.entity_id" 
+          :options="entityOptions.filter(e => e.value > 0)"
+          placeholder="Select Owning Entity"
+          required
+        />
+
+        <!-- Field 2: Committee Name (Schema column: name) -->
         <FormInput 
           label="Committee Name"
           v-model="quickForm.name" 
           required
         />
 
-        <!-- Field 2: Committee Business Code (Schema column: code) -->
+        <!-- Field 3: Committee Business Code (Schema column: code) -->
         <FormInput 
           label="Committee Code"
           v-model="quickForm.code" 
           hint="Leave blank to auto-generate (e.g. CMT-DISC, CMT-GRV)."
-        />
-
-        <!-- Field 3: Owning Entity (Schema column: entity_id) -->
-        <FormSelect 
-          label="Owning Entity"
-          v-model="quickForm.entity_id" 
-          :options="entityOptions.filter(e => e.value > 0)"
-          placeholder="Select Owning Entity"
-          required
         />
 
         <!-- Field 4: Constituted & Dissolution Dates (Schema columns: start_date, end_date) -->

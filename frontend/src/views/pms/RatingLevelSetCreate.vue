@@ -23,11 +23,9 @@ import {
   ratingLevelsStore,
   pmsEntitiesCatalog,
   pmsFrameworksCatalog,
-  lookupValueStatusOptions,
   getSetLevels,
   nextRatingLevelSetId,
-  nextRatingLevelId,
-  type LookupValueStatus
+  nextRatingLevelId
 } from './ratingLevelSetData';
 
 const route = useRoute();
@@ -44,16 +42,15 @@ const existingSet = computed(() =>
 
 const isSaved = ref(false);
 const isHydrating = ref(false);
+const hasAttemptedSave = ref(false);
 
 type FormTabId = 'details' | 'levels';
 const activeTab = ref<FormTabId>('details');
 
 const form = reactive({
-  performance_framework_id: '',
-  code: '',
   name: '',
   entity_id: '',
-  status_lookup_value_id: 'PENDING' as LookupValueStatus | '',
+  performance_framework_id: '',
   is_default: false,
   description: ''
 });
@@ -116,6 +113,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     levelRows.value = snap.levelRows;
   },
   onAfterUndo: () => {
+    hasAttemptedSave.value = false;
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -130,12 +128,11 @@ function hydrateForEdit() {
     return;
   }
   isHydrating.value = true;
+  hasAttemptedSave.value = false;
   const setRec = existingSet.value;
-  form.performance_framework_id = String(setRec.performance_framework_id);
-  form.code = setRec.code;
   form.name = setRec.name;
   form.entity_id = setRec.entity_id !== null ? String(setRec.entity_id) : '';
-  form.status_lookup_value_id = setRec.status_lookup_value_id;
+  form.performance_framework_id = String(setRec.performance_framework_id);
   form.is_default = setRec.is_default;
   form.description = setRec.description ?? '';
 
@@ -191,7 +188,6 @@ const entityOptions = computed(() =>
 
 function isRowBlank(row: LevelDraftRow): boolean {
   return (
-    !String(row.code ?? '').trim() &&
     !String(row.name ?? '').trim() &&
     String(row.min_score ?? '').trim() === '' &&
     String(row.guide_percent ?? '').trim() === '' &&
@@ -262,25 +258,19 @@ const bandsAlert = computed<{ status: 'warning' | 'error'; title: string; descri
   return null;
 });
 
-function getLevelCodeError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as LevelDraftRow)) return undefined;
-  const code = String(row.code ?? '').trim().toUpperCase();
-  if (!code) return 'Code is required';
-  const dup = filledLevels.value.filter(
-    (r) => String(r.code ?? '').trim().toUpperCase() === code
-  ).length;
-  if (dup > 1) return 'Duplicate code in set';
-  return undefined;
+function shouldValidateLevelRow(row: LevelDraftRow): boolean {
+  if (!isRowBlank(row)) return true;
+  return hasAttemptedSave.value && filledLevels.value.length === 0 && levelRows.value[0]?.id === row.id;
 }
 
 function getLevelNameError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as LevelDraftRow)) return undefined;
+  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
   if (!String(row.name ?? '').trim()) return 'Name is required';
   return undefined;
 }
 
 function getLevelMinScoreError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as LevelDraftRow)) return undefined;
+  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
   const raw = String(row.min_score ?? '').trim();
   if (raw === '') return 'Min score is required';
   const num = Number(raw);
@@ -293,7 +283,7 @@ function getLevelMinScoreError(row: Record<string, any>): string | undefined {
 }
 
 function getLevelGuideError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as LevelDraftRow)) return undefined;
+  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
   const raw = String(row.guide_percent ?? '').trim();
   if (raw === '') return undefined;
   const num = Number(raw);
@@ -302,7 +292,7 @@ function getLevelGuideError(row: Record<string, any>): string | undefined {
 }
 
 function getLevelOrderError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as LevelDraftRow)) return undefined;
+  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
   const raw = String(row.order ?? '').trim();
   if (raw === '') return 'Order is required';
   const num = Number(raw);
@@ -312,17 +302,9 @@ function getLevelOrderError(row: Record<string, any>): string | undefined {
 
 const levelColumns = computed<DynamicTableColumn[]>(() => [
   {
-    key: 'code',
-    label: 'Code',
-    minWidth: '140px',
-    type: 'text',
-    placeholder: '',
-    error: getLevelCodeError
-  },
-  {
     key: 'name',
     label: 'Name',
-    minWidth: '160px',
+    minWidth: '180px',
     type: 'text',
     placeholder: '',
     error: getLevelNameError
@@ -365,43 +347,47 @@ const levelColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
+function mintSlugCode(rawName: string, fallbackPrefix: string, taken: Set<string>): string {
+  const base =
+    rawName
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24) || fallbackPrefix;
+  if (!taken.has(base)) {
+    taken.add(base);
+    return base;
+  }
+  let seq = 2;
+  while (taken.has(`${base}_${seq}`)) seq += 1;
+  const candidate = `${base}_${seq}`;
+  taken.add(candidate);
+  return candidate;
+}
+
 function clearForm() {
-  form.performance_framework_id = '';
-  form.code = '';
   form.name = '';
   form.entity_id = '';
-  form.status_lookup_value_id = 'PENDING';
+  form.performance_framework_id = '';
   form.is_default = false;
   form.description = '';
   levelRows.value = [createDefaultLevelRow(1)];
+  hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
 }
 
 function validate(): boolean {
+  hasAttemptedSave.value = true;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+
+  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
 
   if (!form.performance_framework_id) {
     fieldErrors.performance_framework_id = 'Framework is required.';
   }
-
-  const normalizedCode = form.code.trim().toUpperCase();
-  if (!normalizedCode) {
-    fieldErrors.code = 'Code is required.';
-  } else if (form.performance_framework_id) {
-    const fwId = Number(form.performance_framework_id);
-    const duplicate = ratingLevelSetsStore.value.some(
-      (s) =>
-        s.performance_framework_id === fwId &&
-        s.code.toUpperCase() === normalizedCode &&
-        s.id !== existingSet.value?.id
-    );
-    if (duplicate) fieldErrors.code = 'Code already exists in this framework.';
-  }
-
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
-  if (!form.status_lookup_value_id) fieldErrors.status_lookup_value_id = 'Status is required.';
 
   if (Object.keys(fieldErrors).length > 0) {
     activeTab.value = 'details';
@@ -417,7 +403,6 @@ function validate(): boolean {
 
   for (const row of filledLevels.value) {
     if (
-      getLevelCodeError(row) ||
       getLevelNameError(row) ||
       getLevelMinScoreError(row) ||
       getLevelGuideError(row) ||
@@ -436,7 +421,6 @@ function handleSave() {
   if (!validate()) return;
 
   const fwId = Number(form.performance_framework_id);
-  const code = form.code.trim().toUpperCase();
   const entityId = form.entity_id ? Number(form.entity_id) : null;
   const descriptionValue = stripRichHtml(form.description) ? form.description : null;
   let savedSetId: number;
@@ -452,15 +436,19 @@ function handleSave() {
 
   if (isEditMode.value && existingSet.value) {
     existingSet.value.performance_framework_id = fwId;
-    existingSet.value.code = code;
     existingSet.value.name = form.name.trim();
     existingSet.value.entity_id = entityId;
-    existingSet.value.status_lookup_value_id = form.status_lookup_value_id as LookupValueStatus;
     existingSet.value.is_default = form.is_default;
     existingSet.value.description = descriptionValue;
     savedSetId = existingSet.value.id;
   } else {
     savedSetId = nextRatingLevelSetId();
+    const takenSetCodes = new Set(
+      ratingLevelSetsStore.value
+        .filter((s) => s.performance_framework_id === fwId)
+        .map((s) => s.code.toUpperCase())
+    );
+    const code = mintSlugCode(form.name, `RLS_${savedSetId}`, takenSetCodes);
     ratingLevelSetsStore.value.unshift({
       id: savedSetId,
       performance_framework_id: fwId,
@@ -469,7 +457,7 @@ function handleSave() {
       description: descriptionValue,
       is_default: form.is_default,
       entity_id: entityId,
-      status_lookup_value_id: form.status_lookup_value_id as LookupValueStatus,
+      status_lookup_value_id: 'PENDING',
       state: 'active'
     });
   }
@@ -478,12 +466,19 @@ function handleSave() {
   ratingLevelsStore.value = ratingLevelsStore.value.filter(
     (l) => l.rating_level_set_id !== savedSetId
   );
+  const takenBandCodes = new Set<string>();
   let nextLvlId = nextRatingLevelId();
   for (const row of filledLevels.value) {
+    const existingRowCode = String(row.code ?? '').trim().toUpperCase();
+    const bandCode =
+      existingRowCode && !takenBandCodes.has(existingRowCode)
+        ? (takenBandCodes.add(existingRowCode), existingRowCode)
+        : mintSlugCode(String(row.name), `BAND_${nextLvlId}`, takenBandCodes);
+
     ratingLevelsStore.value.push({
       id: nextLvlId,
       rating_level_set_id: savedSetId,
-      code: String(row.code).trim().toUpperCase(),
+      code: bandCode,
       name: String(row.name).trim(),
       min_score: Number(row.min_score),
       guide_percent: String(row.guide_percent ?? '').trim() === '' ? null : Number(row.guide_percent),
@@ -530,24 +525,13 @@ function handleSave() {
     <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
         <div class="form-grid-3">
-          <FormSelect
-            v-model="form.performance_framework_id"
-            label="Framework"
-            placeholder="Select Framework"
-            :options="frameworkOptions"
-            required
-            :error="fieldErrors.performance_framework_id"
+          <FormEntitySelect
+            v-model="form.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :clearable="true"
             :teleport="true"
-            @update:model-value="clearFieldError('performance_framework_id')"
-          />
-
-          <FormInput
-            v-model="form.code"
-            label="Code"
-            placeholder=""
-            required
-            :error="fieldErrors.code"
-            @update:model-value="clearFieldError('code')"
           />
 
           <FormInput
@@ -560,23 +544,14 @@ function handleSave() {
           />
 
           <FormSelect
-            v-model="form.entity_id"
-            label="Entity"
-            placeholder="Select Entity"
-            :options="entityOptions"
-            :clearable="true"
-            :teleport="true"
-          />
-
-          <FormSelect
-            v-model="form.status_lookup_value_id"
-            label="Status"
-            placeholder="Select Status"
-            :options="lookupValueStatusOptions"
+            v-model="form.performance_framework_id"
+            label="Framework"
+            placeholder="Select Framework"
+            :options="frameworkOptions"
             required
-            :error="fieldErrors.status_lookup_value_id"
+            :error="fieldErrors.performance_framework_id"
             :teleport="true"
-            @update:model-value="clearFieldError('status_lookup_value_id')"
+            @update:model-value="clearFieldError('performance_framework_id')"
           />
         </div>
 
@@ -639,18 +614,19 @@ function handleSave() {
           <div class="modal-form-stack">
             <div class="modal-grid-2">
               <FormInput
-                v-model="row.code"
-                label="Code"
-                placeholder=""
-                required
-                :error="getLevelCodeError(row)"
-              />
-              <FormInput
                 v-model="row.name"
                 label="Name"
                 placeholder=""
                 required
                 :error="getLevelNameError(row)"
+              />
+              <FormInput
+                v-model="row.order"
+                type="number"
+                label="Order"
+                placeholder=""
+                required
+                :error="getLevelOrderError(row)"
               />
               <FormInput
                 v-model="row.min_score"
@@ -666,14 +642,6 @@ function handleSave() {
                 label="Guide (%)"
                 placeholder=""
                 :error="getLevelGuideError(row)"
-              />
-              <FormInput
-                v-model="row.order"
-                type="number"
-                label="Order"
-                placeholder=""
-                required
-                :error="getLevelOrderError(row)"
               />
               <FormColorPicker
                 v-model="row.colour"
@@ -842,19 +810,19 @@ function handleSave() {
 .modal-form-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .modal-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .modal-toggle-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 20px 16px;
 }
 
 @media (max-width: 640px) {

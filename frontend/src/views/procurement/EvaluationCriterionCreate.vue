@@ -187,8 +187,7 @@ const handleSave = () => {
 
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
-        <FormInput v-model="form.name" label="Criterion Name" :error="fieldErrors.name" required />
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"
@@ -196,6 +195,7 @@ const handleSave = () => {
           :error="fieldErrors.entity"
           required
         />
+        <FormInput v-model="form.name" label="Criterion Name" :error="fieldErrors.name" required />
         <FormSelect
           v-model="form.criterion_type_lookup_value_id"
           label="Criterion Type"

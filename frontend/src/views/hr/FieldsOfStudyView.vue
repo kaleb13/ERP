@@ -704,7 +704,18 @@ const paginatedFields = computed(() => {
       @cancel="showQuickCreate = false"
     >
       <div class="modal-form-stack">
-        <!-- Field 1: Name (Schema column: name) -->
+        <!-- Field 1: Owning Entity (Schema column: entity_id) -->
+        <div class="modal-form-group">
+          <label class="modal-field-label">Owning Entity</label>
+          <FormEntitySelect 
+            v-model="quickForm.entity_id" 
+            label=""
+            :options="entityOptions"
+            placeholder="Select Owning Entity"
+          />
+        </div>
+
+        <!-- Field 2: Name (Schema column: name) -->
         <div class="modal-form-group">
           <label class="modal-field-label">
             Field of Study Name <span class="required-star">*</span>
@@ -715,23 +726,13 @@ const paginatedFields = computed(() => {
           />
         </div>
 
-        <!-- Field 2: Parent Discipline (Schema column: parent_id) -->
+        <!-- Field 3: Parent Discipline (Schema column: parent_id) -->
         <div class="modal-form-group">
           <label class="modal-field-label">Parent Discipline (Optional)</label>
           <FormSelect 
             v-model="quickForm.parent_id" 
             :options="parentDisciplineOptions"
             placeholder="Select Parent Discipline (e.g. Business Administration)"
-          />
-        </div>
-
-        <!-- Field 3: Owning Entity (Schema column: entity_id) -->
-        <div class="modal-form-group">
-          <label class="modal-field-label">Owning Entity</label>
-          <FormSelect 
-            v-model="quickForm.entity_id" 
-            :options="entityOptions"
-            placeholder="Select Owning Entity"
           />
         </div>
 

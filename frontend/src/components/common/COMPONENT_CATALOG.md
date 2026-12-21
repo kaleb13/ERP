@@ -23,15 +23,20 @@
 | Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
 | --- | --- | --- | --- |
 | Single-line text, email, url, tel, password, number, date | **`FormInput`** | Never raw `<input>` | `size="sm\|md\|lg"` (`md` default), `type`, `required`, `optional`, `requiredIndicator`, `readonly`, `loading`, `stepper="chevrons\|split"` (number), `helpIcon`, `hint`, `error` |
-| Closed enum / lookup / FK dropdown (single or multi) | **`FormSelect`** | Never raw `<select>` | `size`, `options`, `multiple`, `searchable`, `clearable`, `readonly`, `loading`, `variant="default\|cell"` |
+| Closed enum / lookup / FK dropdown (single or multi) | **`FormSelect`** | Never raw `<select>` or for Entity selection | `size`, `options`, `multiple`, `searchable`, `clearable`, `readonly`, `loading`, `variant="default\|cell"` |
+| Operating entity / branch / outlet selector (Slot 1) | **`FormEntitySelect`** | Never flat `FormSelect` for entities; always Slot 1 | `size`, `multiple`, `options` / `data`, `clearable`, `permissionMode`, `allowedEntities`, `ignorePermissionLock` |
+| Hierarchical tree selector (Group → Entity → Branch → Outlet) | **`FormTreeSelect`** | Use `FormEntitySelect` when picking operating entities | `data`, `selectionMode="single\|multiple"`, `presentation="dropdown\|popover\|panel"`, `cascade`, `confirm`, `searchable` |
 | Searchable selector with inline create / server search | **`FormCombobox`** | Not for closed enums (use `FormSelect`) | `size`, `options`, `filter` (`false` for server search), `loading`, `readonly`, `@create`, `@search` |
 | Header-level narrative / description on full-page Create/Edit | **`FormRichText`** | Never `FormTextarea` on full-page Create/Edit | `placeholder=""`, `:max-length="5000"` |
 | Short multi-line notes in modals, drawers, chat | **`FormTextarea`** | Not for master Create form descriptions | `size`, `rows` (`4` default), `autoResize`, `maxLength`, `showCount`, `readonly` |
-| Boolean saved field / table boolean column (`Yes`/`No`) | **`FormCheckbox`** | Never raw `<input type="checkbox">` or `FormToggle` in tables | `size="sm\|md"`, `label`, `description`, `indeterminate` |
-| Selectable checkbox card | **`FormCheckboxCard`** | — | Card wrapper around `FormCheckbox` |
+| Boolean saved field / table boolean column (`Yes`/`No`) | **`FormCheckbox`** | Standalone flags stay bare (NO border/background box); never raw `<input type="checkbox">` | `size="sm\|md"`, `label`, `description`, `indeterminate` |
+| Conditional expandable checkbox card | **`FormCheckboxCard`** | ONLY when checkbox expands/collapses nested child fields; ALWAYS `align-items: start` on multi-column grids | `expandWhenChecked` (`true` default), `#default` slot required |
 | Instant runtime UI preference (outside tables only) | **`FormToggle`** | Never inside table columns | `modelValue`, `label` |
 | Radio group option | **`FormRadio`** | — | `modelValue`, `value`, `label` |
 | File upload dropzone & file item list | **`FormFileUpload`** | Never ad-hoc file-ref inputs or custom dropzones | `size="md\|sm"` (`md` default), `single`, `accept`, `maxSizeMb` |
+| Calendar / date-range / datetime / quick-action popover | **`CalendarPopover`** | Never OS native date pickers (wired into `FormInput type="date"`) | Figma `3559:10554`: `variant="basic\|basic-range\|two-month-range\|month-time\|month-time-stepper\|month-quick-action"`, `calendarSystem="GC\|EC"`, `rangeValue`, `@save`, `@clear` |
+| Slider bar (low-level track + thumbs) | **`SliderBar`** | Never raw `<input type="range">` | Figma `5561:179`: `type="single\|range"`, `size="md\|sm"`, `min`, `max`, `step`, `disabled` |
+| Labeled slider with header / tooltip / bottom values & marks | **`FormSlider`** | Never bespoke range + badge rows | Figma `5562:1306`: `valuePosition="header\|tooltip\|bottom\|none"`, `showMarks`, `marks`, `supportingText`, `formatValue`, `unit` |
 | Color picker | **`FormColorPicker`** | — | — |
 | Clear / Undo button pair for Create/Edit forms | **`FormClearUndoButton`** | Pair with `useEditUndo()` | — |
 | Email-first core user lookup + inline create | **`UserEmailLookup`** | — | `size`, `variant="default\|cell"`, `readonly`, `required`, `optional` |
@@ -48,7 +53,7 @@
 | KPI metric card | **`MetricCard`** | — | Bare on canvas only when nothing sits above except breadcrumb |
 | Unsaved / Draft / Saved pill | **`SaveStateBadge`** | Seal inside `<AppBreadcrumb #badge>` | `isSaved`, `isDraft` |
 | Avatar / stacked avatars | **`BaseAvatar`**, **`AvatarGroup`** | — | — |
-| Tooltip | **`BaseTooltip`** | — | — |
+| Tooltip | **`BaseTooltip`** | Never native `title` or bespoke `.th-dark-tooltip` | Figma `3345:33314` / `3345:33475`: `theme="dark\|light"`, `supportingText`, `placement`, `arrow`, `arrowAlign="center\|start\|end"`, `showButton`, `block`, `@action` |
 | Column-visibility icon | **`IconColumnSolid`** | No arbitrary UI SVGs | — |
 | Insights carousel / parked draft / star rating | **`InsightsCarouselCard`**, **`ParkedDraftBanner`**, **`StarRating`** | — | — |
 

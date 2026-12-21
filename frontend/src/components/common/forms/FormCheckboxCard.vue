@@ -3,13 +3,21 @@
   (Figma Reference: 10415:37682 Collapsed / 10415:37687 Expanded)
   ==============================================================================
   WHEN TO USE (SCENARIOS & PLACES):
-  - Conditional form sections where a boolean checkbox toggles whether nested
-    input fields are shown or hidden (e.g., "No Minimum Floor" -> Minimum Amount,
-    "Unlimited / Open Ceiling" -> Maximum Amount, "Requires Guarantee" -> Amount & Type).
+  - ONLY for conditional form sections where a boolean checkbox toggles whether nested
+    child input fields are shown or hidden (e.g., "No Minimum Floor" -> Minimum Amount,
+    "Unlimited / Open Ceiling" -> Maximum Amount, "Requires Guarantee" -> Amount & Type,
+    "Synchronize Direct Reporting manager" -> New Direct Reporting Manager).
   - Supports BOTH directions via `expandWhenChecked`:
       * `expandWhenChecked = true` (default): Checked = Expanded, Unchecked = Collapsed.
       * `expandWhenChecked = false` (inverted): Checked = Collapsed, Unchecked = Expanded
         (ideal for "No Minimum Floor" or "Unlimited Ceiling" flags).
+
+  WHEN NOT TO USE (HARD RULE):
+  - NEVER wrap a standalone boolean checkbox with NO dependent child fields inside
+    `<FormCheckboxCard>` or a custom bordered/background `<div>`! Render bare `<FormCheckbox>`
+    directly on the form surface (no border, no background).
+  - ALWAYS set `align-items: start` on any multi-column grid containing `<FormCheckboxCard>`
+    so expanding one card NEVER stretches an adjacent sibling card or checkbox.
 
   VISUAL CONTRACT (QMT Design System):
   - Collapsed State: Primary canvas background (`#FAFAFA`) + subtle border (`1px solid #E5E5E5`).

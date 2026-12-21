@@ -791,10 +791,11 @@ const handleClear = () => {
 
         <div class="form-grid-3">
           <!-- Client Branch Entity -->
-          <FormSelect
+          <FormEntitySelect
             v-model="formData.client_branch_entity_id"
             label="Client Branch Entity (Branch Granularity)"
             :options="clientBranchOptions"
+            :ignore-permission-lock="true"
             required
           />
 
@@ -1029,13 +1030,15 @@ const handleClear = () => {
                     </div>
 
                     <!-- Case B: Branch / Entity Options -->
-                    <FormSelect
+                    <FormEntitySelect
                       v-else-if="row.target_type === 'entity'"
                       :model-value="row.target_entity_id"
+                      label=""
                       :options="clientBranchOptions"
-                      variant="cell"
+                      size="sm"
                       placeholder="Select Branch"
-                      @update:model-value="(val) => handleBranchChange(row, Number(val))"
+                      :ignore-permission-lock="true"
+                      @update:model-value="(val: string | number | null) => handleBranchChange(row, Number(val))"
                     />
 
                     <!-- Case C: Organization Unit Options -->
@@ -1184,11 +1187,12 @@ const handleClear = () => {
 
             <!-- Target Branch Entity (if target_type === 'entity') -->
             <div v-if="activeAllocRow.target_type === 'entity'" class="modal-form-group">
-              <FormSelect
+              <FormEntitySelect
                 v-model="activeAllocRow.target_entity_id"
                 label="Target Client Branch Entity"
                 :options="clientBranchOptions"
                 placeholder="Select Branch"
+                :ignore-permission-lock="true"
               />
             </div>
 

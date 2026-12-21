@@ -1225,8 +1225,8 @@ const handleSave = (isDraft = false) => {
     <div v-show="activeTab === 'details'" class="tab-panel-stack">
       <div class="clean-card form-card-body" data-tour="rfq-core-details">
         <div class="form-grid-3">
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormInput v-model="form.title" label="Sourcing Title" :error="fieldErrors.title" required />
-          <FormSelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormSelect
             v-model="form.purchase_method_id"
             label="Purchase Method"
@@ -1755,6 +1755,7 @@ const handleSave = (isDraft = false) => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 .accordion-card {

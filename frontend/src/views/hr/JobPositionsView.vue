@@ -732,6 +732,15 @@ const paginatedJobPositions = computed(() => {
       width="md"
     >
       <div class="quick-create-form-body">
+        <!-- Owning Entity: FK entity_id (Schema line 1157) -->
+        <FormEntitySelect
+          label="Owning Entity"
+          v-model="quickForm.entity_id"
+          :options="entityOptions"
+          placeholder="Select"
+          required
+        />
+
         <!-- Job Title from Catalogue: FK job_title_id (Rule 5: Select with 'Select' placeholder) -->
         <FormSelect
           label="Job Title"
@@ -746,15 +755,6 @@ const paginatedJobPositions = computed(() => {
           label="Seniority Level"
           v-model="quickForm.job_level_id"
           :options="jobLevelOptions"
-          placeholder="Select"
-          required
-        />
-
-        <!-- Owning Entity: FK entity_id (Schema line 1157) -->
-        <FormSelect
-          label="Owning Entity"
-          v-model="quickForm.entity_id"
-          :options="entityOptions"
           placeholder="Select"
           required
         />

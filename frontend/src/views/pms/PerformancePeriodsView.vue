@@ -22,6 +22,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
+import { matchesEntityFilterSelection } from '../../components/common/forms/treeSelectModel';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
   performancePeriodsStore,
@@ -142,7 +143,7 @@ const closedPeriodsCount = computed(
 
 // ─── Search, Filters, Sort & Selection ───────────────────────────────────────
 const searchQuery = ref('');
-const filterEntity = ref('');
+const filterEntity = ref<string[]>([]);
 const filterType = ref('');
 const filterFramework = ref('');
 const filterStatus = ref('');
@@ -191,7 +192,7 @@ const toggleColumnSort = (key: string) => {
 const activeFilterCount = computed(
   () =>
     [
-      filterEntity.value,
+      filterEntity.value.length > 0,
       filterType.value,
       filterFramework.value,
       filterStatus.value,
@@ -200,7 +201,7 @@ const activeFilterCount = computed(
 );
 
 const resetFilters = () => {
-  filterEntity.value = '';
+  filterEntity.value = [];
   filterType.value = '';
   filterFramework.value = '';
   filterStatus.value = '';
@@ -228,8 +229,10 @@ const filteredPeriods = computed(() => {
       );
     });
   }
-  if (filterEntity.value) {
-    list = list.filter((p) => String(p.entity_id) === filterEntity.value);
+  if (filterEntity.value.length > 0) {
+    list = list.filter((p) =>
+      matchesEntityFilterSelection(entityFilterOptions.value, filterEntity.value, p.entity_id)
+    );
   }
   if (filterType.value) {
     list = list.filter((p) => p.period_type === filterType.value);
@@ -580,11 +583,13 @@ const frameworkFilterOptions = computed(() =>
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect
+          <FormEntitySelect
             v-model="filterEntity"
+            multiple
             label="Entity"
-            placeholder="Select Entity"
-            :options="[{ value: '', label: 'All Entities' }, ...entityFilterOptions]"
+            placeholder="All Entities"
+            :options="entityFilterOptions"
+            :ignore-permission-lock="true"
             :teleport="true"
             clearable
           />

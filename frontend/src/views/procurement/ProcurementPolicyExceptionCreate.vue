@@ -321,7 +321,7 @@ const handleSave = (isDraft = false) => {
     <!-- Master Policy Exception Parameters Card -->
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"
@@ -499,6 +499,7 @@ const handleSave = (isDraft = false) => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 /* Collapsible Accordion Card */

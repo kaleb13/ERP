@@ -345,13 +345,7 @@ onUnmounted(() => {
 
         <!-- 3-Column Responsive Grid (No Code Input - Clean Critic Layout) -->
         <div class="form-grid-3">
-          <FormInput 
-            label="Structure Name" 
-            v-model="form.name" 
-            required 
-          />
-
-          <FormSelect
+          <FormEntitySelect
             label="Owning Entity"
             v-model="form.entity_id"
             placeholder="Select Entity"
@@ -361,6 +355,12 @@ onUnmounted(() => {
               { label: 'QMT koye', value: '3' },
               { label: 'Haleta Addis Ababa HQ', value: '4' }
             ]"
+          />
+
+          <FormInput 
+            label="Structure Name" 
+            v-model="form.name" 
+            required 
           />
 
           <!-- Effective From Date -->

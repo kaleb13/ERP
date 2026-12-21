@@ -501,6 +501,16 @@ function handleSave() {
         </BaseAlert>
 
         <div class="form-grid-3">
+          <FormEntitySelect
+            v-model="form.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :clearable="true"
+            :disabled="isLockedInUse"
+            :teleport="true"
+          />
+
           <FormInput
             v-model="form.name"
             label="Name"
@@ -575,16 +585,6 @@ function handleSave() {
             label="Orientation"
             placeholder="Select Orientation"
             :options="orientationOptions"
-            :clearable="true"
-            :disabled="isLockedInUse"
-            :teleport="true"
-          />
-
-          <FormSelect
-            v-model="form.entity_id"
-            label="Entity"
-            placeholder="Select Entity"
-            :options="entityOptions"
             :clearable="true"
             :disabled="isLockedInUse"
             :teleport="true"

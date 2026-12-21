@@ -118,7 +118,7 @@ const handleToggleColumn = (colKey: string) => {
 
 // ─── Filters & Search ───
 const searchQuery = ref('');
-const entityFilter = ref('all');
+const entityFilter = ref<string[]>([]);
 const shiftTypeFilter = ref('all');
 const stateFilter = ref('all');
 const selectedRowIds = ref<number[]>([]);
@@ -168,7 +168,9 @@ const filteredAssignments = computed(() => {
       a.employee_code.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
       (a.shift_name && a.shift_name.toLowerCase().includes(searchQuery.value.toLowerCase()));
     
-    const matchesEntity = entityFilter.value === 'all' || String(a.entity_id) === entityFilter.value;
+    const matchesEntity =
+      entityFilter.value.length === 0 ||
+      entityFilter.value.includes(String(a.entity_id));
     const matchesShift = shiftTypeFilter.value === 'all' || String(a.shift_id) === shiftTypeFilter.value;
     const matchesState = stateFilter.value === 'all' || a.assignment_state === stateFilter.value;
 
@@ -382,12 +384,14 @@ const paginatedAssignments = computed(() => {
 
           <!-- Facility Filter -->
           <div class="filter-select-item">
-            <FormSelect
+            <FormEntitySelect
               v-model="entityFilter"
-              :options="entityOptions"
-              placeholder="Select Facility"
+              multiple
+              label=""
+              :options="entityOptions.filter(e => e.value !== 'all')"
+              placeholder="All Facilities"
+              :ignore-permission-lock="true"
               clearable
-              clear-value="all"
             />
           </div>
 

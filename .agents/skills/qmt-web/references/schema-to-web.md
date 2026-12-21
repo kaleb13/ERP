@@ -38,9 +38,10 @@ Count **required `NOT NULL` user inputs** (excluding backend-managed columns):
 
 ## 3. Create Form Field Ordering, Controls & Zero Phantom Fields
 
-1. **Entity-First Cascading Field Order (Row 1)**:
-   - Forms **with** Name/Title: `Name / Title` in Slot 1 → **`Entity` (`entity_id`) in Slot 2** → `Requesting Department` (`organization_unit_id`, if present) in Slot 3.
-   - Forms **without** Name/Title: **`Entity` (`entity_id`) in Slot 1**.
+1. **Universal Entity-First (Slot 1) & Permission-Lock Law (`<FormEntitySelect>`)**:
+   - Whenever an Entity selection field (`entity_id`, owning entity, branch/location entity, or parent entity) appears on **any** form or creation modal (whether or not the form also has a `Name` or `Title` field), **`<FormEntitySelect>` MUST ALWAYS be placed in Slot 1 (the very first field in the form grid)** — followed by `Name / Title` or the next primary cascade field in Slot 2, and `Organization Unit / Department` (if present) in Slot 3.
+   - Always render entity selectors with **`<FormEntitySelect>`** (QMT `Tree Select` Figma `5431:2`), NEVER a flat `<FormSelect>`.
+   - **Permission Enforcement (`useEntityPermission`)**: If the user has permission to select/switch entities (`canSelectEntity === true`), `<FormEntitySelect>` is enabled; if the user lacks permission (`canSelectEntity === false`), `<FormEntitySelect>` MUST automatically lock to the user's assigned entity and render **`disabled`** (use `:ignore-permission-lock="true"` only on secondary target/counterparty/parent-entity fields where a user within their own entity targets another branch).
    - Scope forms strictly to the acting persona (e.g., Supplier Portal invoice forms expose supplier reference fields only—never buyer-owned `Match Mode`).
 2. **Strict 3-Column Form Grid (`.form-grid-3`) & Zero Section Titles/Descriptions**:
    - Rows with 1 or 2 inputs keep natural 1/3 or 2/3 widths (do not stretch lone inputs full-width).

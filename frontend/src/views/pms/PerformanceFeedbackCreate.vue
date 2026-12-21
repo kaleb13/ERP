@@ -275,13 +275,7 @@ function handleSubmit() {
 
     <section class="form-card">
       <div class="form-grid-3">
-        <FormInput
-          v-model="form.subject"
-          label="Subject"
-          placeholder=""
-        />
-
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"
@@ -290,6 +284,12 @@ function handleSubmit() {
           :error="fieldErrors.entity_id"
           :teleport="true"
           @update:model-value="onEntityChanged"
+        />
+
+        <FormInput
+          v-model="form.subject"
+          label="Subject"
+          placeholder=""
         />
 
         <FormSelect

@@ -880,15 +880,7 @@ function saveActivity() {
       <!-- Card 1: Core Identity, Anchor & Responsibility -->
       <section class="form-card">
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.name"
-            label="Name"
-            :error="errors.name"
-            required
-            @update:model-value="delete errors.name"
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Entity"
             placeholder="Select Entity"
@@ -897,6 +889,14 @@ function saveActivity() {
             required
             :teleport="true"
             @update:model-value="onEntityChanged"
+          />
+
+          <FormInput
+            v-model="form.name"
+            label="Name"
+            :error="errors.name"
+            required
+            @update:model-value="delete errors.name"
           />
 
           <FormSelect

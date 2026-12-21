@@ -13,11 +13,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
-  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, ChevronUp, ChevronDown, AlertCircle, TableProperties
+  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, Percent, AlertCircle, TableProperties
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
 import BaseBadge from '../ui/BaseBadge.vue';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
 import FormCheckbox from '../forms/FormCheckbox.vue';
 import FormInput from '../forms/FormInput.vue';
 import FormSelect from '../forms/FormSelect.vue';
@@ -320,6 +321,37 @@ const resolveCellUnit = (col: DynamicTableColumn, row: Record<string, any>): str
   return col.unit;
 };
 
+const isStaticColumnUnit = (col: DynamicTableColumn): boolean =>
+  typeof col.unit === 'string' && col.unit.trim().length > 0;
+
+const getHeaderUnit = (col: DynamicTableColumn): string =>
+  isStaticColumnUnit(col) ? (col.unit as string).trim() : '';
+
+const isPercentUnit = (unit: string): boolean =>
+  /^(%|percent|pct)$/i.test((unit || '').trim());
+
+const formatUnitTag = (unit: string): string => {
+  const clean = (unit || '').trim();
+  if (!clean) return '';
+  if (clean.toLowerCase() === 'pts' || clean.toLowerCase() === 'points') return 'PTS';
+  return clean;
+};
+
+const getHeaderDisplayLabel = (col: DynamicTableColumn): string => {
+  if (!isStaticColumnUnit(col)) return col.label;
+  const unit = getHeaderUnit(col);
+  if (isPercentUnit(unit)) {
+    return col.label.replace(/\s*\(\s*(%|percent|pct)\s*\)\s*$/i, '').trim() || col.label;
+  }
+  const escaped = unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return col.label.replace(new RegExp(`\\s*\\(\\s*${escaped}\\s*\\)\\s*$`, 'i'), '').trim() || col.label;
+};
+
+const getRowDisplayUnit = (col: DynamicTableColumn, row: Record<string, any>): string => {
+  if (isStaticColumnUnit(col)) return '';
+  return resolveCellUnit(col, row);
+};
+
 const resolveCellSubtitle = (col: DynamicTableColumn, row: Record<string, any>): string => {
   if (typeof col.subtitle === 'function') {
     try {
@@ -446,26 +478,6 @@ const resolveSelectOptionsByKey = (colKey: string, row: Record<string, any>): Ar
   const col = props.columns.find((c) => c.key === colKey);
   if (!col) return [];
   return resolveSelectOptions(col, row);
-};
-
-const stepCellNumber = (row: Record<string, any>, col: DynamicTableColumn, direction: 1 | -1) => {
-  if (isCellDisabled(col, row)) return;
-  const step = resolveNumericBound(col.step, row) ?? 1;
-  const raw = row[col.key];
-  const minVal = resolveNumericBound(col.min, row);
-  const maxVal = resolveNumericBound(col.max, row);
-  const isEmpty = raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw));
-  let next: number;
-  if (isEmpty && direction > 0 && minVal !== undefined) {
-    next = minVal;
-  } else {
-    const current = isEmpty ? 0 : Number(raw);
-    next = Number((current + direction * step).toFixed(6));
-  }
-  if (direction > 0 && maxVal !== undefined) next = Math.min(next, maxVal);
-  if (direction < 0 && minVal !== undefined) next = Math.max(next, minVal);
-  row[col.key] = next;
-  markSubtableDirty();
 };
 
 // ─── Default Row Factory ───────────────────────────────────────────────────
@@ -822,24 +834,6 @@ const parseAndImportCsv = (text: string) => {
   emit('update:modelValue', next);
   emit('importCsv', parsedRows);
 };
-
-// ─── Header Tooltip Hover ──────────────────────────────────────────────────
-const activeTooltipKey = ref<string | null>(null);
-const tooltipPos = ref({ top: 0, left: 0 });
-
-const showTooltip = (key: string, event: MouseEvent) => {
-  const target = event.currentTarget as HTMLElement;
-  const rect = target.getBoundingClientRect();
-  tooltipPos.value = {
-    top: rect.top - 8,
-    left: rect.left + rect.width / 2
-  };
-  activeTooltipKey.value = key;
-};
-
-const hideTooltip = () => {
-  activeTooltipKey.value = null;
-};
 </script>
 
 <template>
@@ -877,18 +871,36 @@ const hideTooltip = () => {
                   }"
                 >
                   <div class="th-inner" :class="`align-${resolveColumnAlign(col)}`">
-                    <span>{{ col.label }}</span>
-                    <!-- Info / Help Tooltip Icon -->
-                    <button
-                      v-if="col.tooltipTitle || col.tooltipDesc"
-                      type="button"
-                      class="th-info-btn"
-                      @mouseenter="showTooltip(col.key, $event)"
-                      @mouseleave="hideTooltip"
-                      :aria-label="`Help for ${col.label}`"
+                    <span>{{ getHeaderDisplayLabel(col) }}</span>
+                    <BaseTooltip
+                      v-if="isStaticColumnUnit(col)"
+                      :text="`Unit: ${formatUnitTag(getHeaderUnit(col))}`"
+                      placement="top"
+                      theme="dark"
+                      :arrow="true"
                     >
-                      <Info :size="13" />
-                    </button>
+                      <span class="th-unit-indicator">
+                        <Percent v-if="isPercentUnit(getHeaderUnit(col))" :size="12" aria-label="percent" />
+                        <span v-else>{{ formatUnitTag(getHeaderUnit(col)) }}</span>
+                      </span>
+                    </BaseTooltip>
+                    <!-- Info / Help Tooltip Icon (Figma 3345:33314 / 3345:33475) -->
+                    <BaseTooltip
+                      v-if="col.tooltipTitle || col.tooltipDesc"
+                      :text="col.tooltipTitle || col.label"
+                      :supporting-text="col.tooltipDesc"
+                      placement="top"
+                      theme="dark"
+                      :arrow="true"
+                    >
+                      <button
+                        type="button"
+                        class="th-info-btn"
+                        :aria-label="`Help for ${col.label}`"
+                      >
+                        <Info :size="13" />
+                      </button>
+                    </BaseTooltip>
                   </div>
                 </th>
               </template>
@@ -1009,7 +1021,7 @@ const hideTooltip = () => {
                         </span>
                       </div>
 
-                      <!-- 2. Number Cell (Strictly Left-Aligned to match text inputs & FormInput, with QMT Spinner & Inline Error Feedback) -->
+                      <!-- 2. Number Cell (Strictly Left-Aligned, No Spinner Buttons; Row-Dynamic Unit Indicator Only) -->
                       <div
                         v-else-if="col.type === 'number'"
                         class="cell-grid-wrap cell-grid-number-wrap"
@@ -1031,7 +1043,7 @@ const hideTooltip = () => {
                             class="cell-grid-input cell-grid-number-input"
                             :class="{
                               'with-cell-error': !!getCellError(row, col),
-                              'with-cell-unit': !!resolveCellUnit(col, row)
+                              'with-cell-unit': !!getRowDisplayUnit(col, row)
                             }"
                             :data-cell-row="idx"
                             :data-cell-key="col.key"
@@ -1039,11 +1051,13 @@ const hideTooltip = () => {
                             @keydown.enter="handleCellEnter(idx, col.key)"
                           />
                           <span
-                            v-if="resolveCellUnit(col, row)"
+                            v-if="getRowDisplayUnit(col, row)"
                             class="cell-number-unit"
                             :class="{ 'with-cell-error': !!getCellError(row, col) }"
+                            :title="`Unit: ${formatUnitTag(getRowDisplayUnit(col, row))}`"
                           >
-                            {{ resolveCellUnit(col, row) }}
+                            <Percent v-if="isPercentUnit(getRowDisplayUnit(col, row))" :size="13" aria-label="percent" />
+                            <template v-else>{{ formatUnitTag(getRowDisplayUnit(col, row)) }}</template>
                           </span>
                           <AlertCircle
                             v-if="getCellError(row, col)"
@@ -1051,26 +1065,6 @@ const hideTooltip = () => {
                             class="cell-number-error-icon"
                             aria-hidden="true"
                           />
-                          <div v-if="!isCellDisabled(col, row)" class="cell-number-spinner">
-                            <button
-                              type="button"
-                              class="cell-spinner-btn"
-                              tabindex="-1"
-                              aria-label="Increase value"
-                              @click.stop="stepCellNumber(row, col, 1)"
-                            >
-                              <ChevronUp :size="10" stroke-width="2.5" />
-                            </button>
-                            <button
-                              type="button"
-                              class="cell-spinner-btn"
-                              tabindex="-1"
-                              aria-label="Decrease value"
-                              @click.stop="stepCellNumber(row, col, -1)"
-                            >
-                              <ChevronDown :size="10" stroke-width="2.5" />
-                            </button>
-                          </div>
                         </div>
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
                           {{ getCellError(row, col) }}
@@ -1499,29 +1493,6 @@ const hideTooltip = () => {
           </div>
         </div>
       </Transition>
-    </Teleport>
-
-    <!-- ─── Floating Dark Header Tooltip ─── -->
-    <Teleport to="body">
-      <div
-        v-if="activeTooltipKey"
-        class="th-dark-tooltip"
-        :style="{
-          top: `${tooltipPos.top}px`,
-          left: `${tooltipPos.left}px`
-        }"
-      >
-        <div class="tooltip-title">
-          {{ columns.find(c => c.key === activeTooltipKey)?.tooltipTitle || columns.find(c => c.key === activeTooltipKey)?.label }}
-        </div>
-        <div
-          v-if="columns.find(c => c.key === activeTooltipKey)?.tooltipDesc"
-          class="tooltip-desc"
-        >
-          {{ columns.find(c => c.key === activeTooltipKey)?.tooltipDesc }}
-        </div>
-        <div class="tooltip-caret"></div>
-      </div>
     </Teleport>
   </div>
 </template>
@@ -1995,32 +1966,46 @@ const hideTooltip = () => {
   color: var(--qmt-badge-warning-fg, #bb4d00);
 }
 
+.th-unit-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 .cell-grid-number-input {
   text-align: left;
-  padding-right: 30px;
+  padding-right: 12px;
   font-variant-numeric: tabular-nums;
+  appearance: textfield;
   -moz-appearance: textfield;
 }
 
 .cell-grid-number-input.with-cell-unit {
-  padding-right: 68px;
-}
-
-.cell-grid-number-input.with-cell-error {
   padding-right: 48px;
 }
 
+.cell-grid-number-input.with-cell-error {
+  padding-right: 34px;
+}
+
 .cell-grid-number-input.with-cell-unit.with-cell-error {
-  padding-right: 84px;
+  padding-right: 68px;
 }
 
 .cell-number-unit {
   position: absolute;
-  right: 28px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
   font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--alias-color-text-tertiary, #737373);
   pointer-events: none;
   user-select: none;
@@ -2028,7 +2013,7 @@ const hideTooltip = () => {
 }
 
 .cell-number-unit.with-cell-error {
-  right: 48px;
+  right: 34px;
 }
 
 .cell-grid-number-input::-webkit-outer-spin-button,
@@ -2039,50 +2024,12 @@ const hideTooltip = () => {
 
 .cell-number-error-icon {
   position: absolute;
-  right: 28px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--qmt-input-error-icon, #e7000b);
   pointer-events: none;
   flex-shrink: 0;
-}
-
-.cell-number-spinner {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px;
-  height: 26px;
-  display: flex;
-  flex-direction: column;
-  opacity: 0.55;
-  transition: opacity 0.12s ease;
-}
-
-.td-editable:hover .cell-number-spinner,
-.td-editable:focus-within .cell-number-spinner {
-  opacity: 1;
-}
-
-.cell-spinner-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--qmt-input-icon, #737373);
-  padding: 0;
-  line-height: 1;
-  border-radius: 3px;
-  transition: background-color 0.1s ease, color 0.1s ease;
-}
-
-.cell-spinner-btn:hover {
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 .cell-grid-date,
@@ -2660,46 +2607,6 @@ const hideTooltip = () => {
 .btn-confirm-add:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* ─── Floating Dark Header Tooltip ────────────────────────────────────────── */
-.th-dark-tooltip {
-  position: fixed;
-  transform: translate(-50%, -100%);
-  background-color: var(--alias-color-text-secondary, #404040);
-  color: #ffffff;
-  padding: 8px 12px;
-  border-radius: var(--alias-radius-md, 8px);
-  font-size: var(--qmt-font-size-xs, 11px);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-  pointer-events: none;
-  z-index: 2000;
-  max-width: 240px;
-  text-align: left;
-}
-
-.tooltip-title {
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 2px;
-}
-
-.tooltip-desc {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #a1a1a1);
-  line-height: 1.4;
-}
-
-.tooltip-caret {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 5px solid var(--alias-color-background-inverse, #171717);
 }
 
 @media (max-width: 768px) {

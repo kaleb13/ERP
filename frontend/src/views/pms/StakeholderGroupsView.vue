@@ -68,7 +68,7 @@ const handleOpenGroupStateTransition = (row: StakeholderGroupRecord) => {
 };
 
 const searchQuery = ref('');
-const entityFilter = ref<string>('');
+const entityFilter = ref<string[]>([]);
 const typeFilter = ref<StakeholderGroupType | ''>('');
 const segmentFilter = ref<string>('');
 const stateFilter = ref<'active' | 'inactive' | ''>('');
@@ -105,10 +105,12 @@ const entityOptions = computed(() =>
 );
 
 const segmentOptions = computed(() => {
-  const entId = entityFilter.value ? Number(entityFilter.value) : null;
-  const list = entId
-    ? pmsStakeholderSegmentsCatalog.filter((s) => s.entity_id === entId)
-    : pmsStakeholderSegmentsCatalog;
+  const list =
+    entityFilter.value.length > 0
+      ? pmsStakeholderSegmentsCatalog.filter((s) =>
+          entityFilter.value.includes(String(s.entity_id))
+        )
+      : pmsStakeholderSegmentsCatalog;
   return list.map((s) => ({ value: String(s.id), label: s.name }));
 });
 
@@ -144,7 +146,7 @@ function toggleColumnSort(key: string) {
 
 const activeFilterCount = computed(() => {
   let count = 0;
-  if (entityFilter.value) count += 1;
+  if (entityFilter.value.length > 0) count += 1;
   if (typeFilter.value) count += 1;
   if (segmentFilter.value) count += 1;
   if (stateFilter.value) count += 1;
@@ -153,7 +155,7 @@ const activeFilterCount = computed(() => {
 
 function resetFilters() {
   searchQuery.value = '';
-  entityFilter.value = '';
+  entityFilter.value = [];
   typeFilter.value = '';
   segmentFilter.value = '';
   stateFilter.value = '';
@@ -207,7 +209,12 @@ const missingChairCount = computed(
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   const list = stakeholderGroupsStore.value.filter((row) => {
-    if (entityFilter.value && row.entity_id !== Number(entityFilter.value)) return false;
+    if (
+      entityFilter.value.length > 0 &&
+      !entityFilter.value.includes(String(row.entity_id))
+    ) {
+      return false;
+    }
     if (typeFilter.value && row.group_type !== typeFilter.value) return false;
     if (segmentFilter.value && row.stakeholder_segment_id !== Number(segmentFilter.value)) {
       return false;
@@ -474,11 +481,13 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect
+          <FormEntitySelect
             v-model="entityFilter"
+            multiple
             label="Entity"
-            placeholder="Select Entity"
-            :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
+            placeholder="All Entities"
+            :options="entityOptions"
+            :ignore-permission-lock="true"
             :clearable="true"
             :teleport="true"
           />

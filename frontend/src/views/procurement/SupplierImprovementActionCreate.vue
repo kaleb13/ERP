@@ -196,8 +196,8 @@ const handleSave = () => {
     <div class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormInput v-model="form.title" label="Action Title" :error="errors.title" required />
-          <FormSelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormSelect
             v-model="form.supplier_id"
             label="Supplier"

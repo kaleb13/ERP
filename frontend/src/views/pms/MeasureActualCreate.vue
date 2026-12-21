@@ -591,7 +591,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
         <div class="form-grid-3">
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Entity"
             placeholder="Select Entity"

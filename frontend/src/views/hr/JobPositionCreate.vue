@@ -597,6 +597,15 @@ onMounted(() => {
       <div class="clean-card">
         <!-- Row 1: 3 columns (gap: 16px) -->
         <div class="form-grid-3">
+          <!-- Owning Entity: FK entity_id (Schema line 1157) -->
+          <FormEntitySelect
+            label="Owning Entity"
+            v-model="form.entity_id"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            required
+          />
+
           <!-- Job Title: FK job_title_id -->
           <FormSelect
             label="Job Title"
@@ -612,15 +621,6 @@ onMounted(() => {
             v-model="form.job_level_id"
             placeholder="Select Level"
             :options="jobLevelOptions"
-            required
-          />
-
-          <!-- Owning Entity: FK entity_id (Schema line 1157) -->
-          <FormSelect
-            label="Owning Entity"
-            v-model="form.entity_id"
-            placeholder="Select Entity"
-            :options="entityOptions"
             required
           />
         </div>

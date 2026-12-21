@@ -604,10 +604,12 @@ const paginatedEnrollments = computed(() => {
             <div class="filter-controls-row">
               <!-- Facility Filter -->
               <div class="filter-select-item">
-                <FormSelect
+                <FormEntitySelect
                   v-model="selectedEntityFilter"
+                  label=""
                   :options="entityOptions"
                   placeholder="Select Facility"
+                  :ignore-permission-lock="true"
                   clearable
                   clear-value="all"
                 />
@@ -862,6 +864,13 @@ const paginatedEnrollments = computed(() => {
       @save="handleSaveDevice"
     >
       <div class="quick-form-body">
+        <FormEntitySelect
+          v-model="deviceForm.entity_id"
+          label="Assigned Location / Branch"
+          :options="entityOptions.filter(e => e.value !== 'all')"
+          placeholder="Select"
+          required
+        />
         <FormInput
           v-model="deviceForm.code"
           label="Device Code"
@@ -870,13 +879,6 @@ const paginatedEnrollments = computed(() => {
         <FormInput
           v-model="deviceForm.name"
           label="Terminal Name"
-          required
-        />
-        <FormSelect
-          v-model="deviceForm.entity_id"
-          label="Assigned Location / Branch"
-          :options="entityOptions.filter(e => e.value !== 'all')"
-          placeholder="Select"
           required
         />
         <FormSelect

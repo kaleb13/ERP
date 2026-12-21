@@ -720,18 +720,18 @@ const handleSave = (isDraft = false) => {
     <div v-show="activeTab === 'details'" class="tab-panel-stack">
       <div class="clean-card form-card-body">
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.title"
-            label="Requisition Title"
-            :error="fieldErrors.title"
-            required
-          />
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Entity"
             placeholder="Select Entity"
             :options="entityOptions"
             :error="fieldErrors.entity_id"
+            required
+          />
+          <FormInput
+            v-model="form.title"
+            label="Requisition Title"
+            :error="fieldErrors.title"
             required
           />
           <FormSelect

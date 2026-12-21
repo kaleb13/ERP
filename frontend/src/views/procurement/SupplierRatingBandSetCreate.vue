@@ -408,7 +408,7 @@ const handleSave = () => {
     <!-- Card 1: Shared Scope & Effective Window -->
     <div class="form-card">
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="scopeForm.entity_id"
           label="Entity"
           placeholder="Select Entity"

@@ -69,7 +69,7 @@ const handleOpenTeamStateTransition = (row: PerformanceTeamRecord) => {
 };
 
 const searchQuery = ref('');
-const entityFilter = ref<string>('');
+const entityFilter = ref<string[]>([]);
 const unitFilter = ref<string>('');
 const typeFilter = ref<PerformanceTeamType | ''>('');
 const stateFilter = ref<'active' | 'inactive' | ''>('');
@@ -106,10 +106,10 @@ const entityOptions = computed(() =>
 );
 
 const unitOptions = computed(() => {
-  const entId = entityFilter.value ? Number(entityFilter.value) : null;
-  const list = entId
-    ? pmsOrgUnitsCatalog.filter((u) => u.entity_id === entId)
-    : pmsOrgUnitsCatalog;
+  const list =
+    entityFilter.value.length > 0
+      ? pmsOrgUnitsCatalog.filter((u) => entityFilter.value.includes(String(u.entity_id)))
+      : pmsOrgUnitsCatalog;
   return list.map((u) => ({ value: String(u.id), label: u.name }));
 });
 
@@ -145,7 +145,7 @@ function toggleColumnSort(key: string) {
 
 const activeFilterCount = computed(() => {
   let count = 0;
-  if (entityFilter.value) count += 1;
+  if (entityFilter.value.length > 0) count += 1;
   if (unitFilter.value) count += 1;
   if (typeFilter.value) count += 1;
   if (stateFilter.value) count += 1;
@@ -154,7 +154,7 @@ const activeFilterCount = computed(() => {
 
 function resetFilters() {
   searchQuery.value = '';
-  entityFilter.value = '';
+  entityFilter.value = [];
   unitFilter.value = '';
   typeFilter.value = '';
   stateFilter.value = '';
@@ -206,7 +206,12 @@ const missingLeaderCount = computed(
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   const list = performanceTeamsStore.value.filter((row) => {
-    if (entityFilter.value && row.entity_id !== Number(entityFilter.value)) return false;
+    if (
+      entityFilter.value.length > 0 &&
+      !entityFilter.value.includes(String(row.entity_id))
+    ) {
+      return false;
+    }
     if (unitFilter.value && row.organization_unit_id !== Number(unitFilter.value)) return false;
     if (typeFilter.value && row.team_type !== typeFilter.value) return false;
     if (stateFilter.value && row.state !== stateFilter.value) return false;
@@ -469,11 +474,13 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect
+          <FormEntitySelect
             v-model="entityFilter"
+            multiple
             label="Entity"
-            placeholder="Select Entity"
-            :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
+            placeholder="All Entities"
+            :options="entityOptions"
+            :ignore-permission-lock="true"
             :clearable="true"
             :teleport="true"
           />

@@ -259,6 +259,15 @@ onMounted(() => {
 
         <!-- â”€â”€â”€ CORE ATTRIBUTES GRID (Rule 16: Zero Manual Code Input) â”€â”€â”€ -->
         <div class="form-grid-2">
+          <!-- Owning Entity: Schema entity_id FK -->
+          <FormEntitySelect
+            label="Owning Entity"
+            v-model="form.entity_id"
+            :options="entityOptions"
+            placeholder="Select Entity"
+            required
+          />
+
           <!-- Job Title Name: Schema localized name -->
           <FormInput
             label="Job Title Name"
@@ -272,15 +281,6 @@ onMounted(() => {
             v-model="form.category"
             :options="categoryOptions"
             placeholder="Select Category"
-            required
-          />
-
-          <!-- Owning Entity: Schema entity_id FK -->
-          <FormSelect
-            label="Owning Entity"
-            v-model="form.entity_id"
-            :options="entityOptions"
-            placeholder="Select Entity"
             required
           />
 

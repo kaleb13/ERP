@@ -2965,9 +2965,6 @@
 .score-range-input {
   flex: 1;
   min-width: 0;
-  height: 6px;
-  accent-color: var(--alias-color-brand-blue-primary, #0b529c);
-  cursor: pointer;
 }
 
 .score-num-wrap {

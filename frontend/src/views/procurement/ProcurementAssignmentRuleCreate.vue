@@ -308,7 +308,7 @@ const handleSave = () => {
     <div class="clean-card form-card-body">
       <!-- Grid 1: Owning Entity, Procurement Unit & Default Buyer -->
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Owning Legal Entity"
           :options="owningEntityOptions"
@@ -386,11 +386,12 @@ const handleSave = () => {
 
       <!-- Grid 4: Requesting Scope & Validity Dates -->
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.requesting_entity_id"
           label="Requesting Branch / Entity"
           :options="requestingEntityOptions"
           placeholder="Select Entity"
+          :ignore-permission-lock="true"
         />
 
         <FormInput

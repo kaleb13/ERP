@@ -1206,19 +1206,19 @@ onUnmounted(() => {
     >
       <div class="quick-form-body">
         <div class="modal-grid-2">
-          <FormInput
-            v-model="methodForm.name"
-            label="Method Name"
-            :error="methodFormErrors.name"
-            required
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="methodForm.entity_id"
             label="Entity"
             :options="methodEntityOptions"
             placeholder="Select Entity"
             :searchable="true"
+          />
+
+          <FormInput
+            v-model="methodForm.name"
+            label="Method Name"
+            :error="methodFormErrors.name"
+            required
           />
         </div>
 

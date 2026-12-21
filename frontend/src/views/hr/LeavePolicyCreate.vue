@@ -670,6 +670,17 @@ const handleSavePolicy = () => {
     <div v-if="activeTab === 'details'" class="tab-panel-stack">
       <section class="form-card">
         <div class="form-grid-3">
+          <FormEntitySelect
+            v-model="form.entity_id"
+            label="Owning Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            required
+            :error="fieldErrors.entity_id"
+            :teleport="true"
+            @update:model-value="clearFieldError('entity_id')"
+          />
+
           <FormInput
             v-model="form.name"
             label="Leave Policy Name"
@@ -685,17 +696,6 @@ const handleSavePolicy = () => {
             required
             :error="fieldErrors.code"
             @update:model-value="clearFieldError('code')"
-          />
-
-          <FormSelect
-            v-model="form.entity_id"
-            label="Owning Entity"
-            placeholder="Select Entity"
-            :options="entityOptions"
-            required
-            :error="fieldErrors.entity_id"
-            :teleport="true"
-            @update:model-value="clearFieldError('entity_id')"
           />
 
           <FormSelect

@@ -369,7 +369,7 @@ const handleClear = () => {
 
         <div class="form-grid-3">
           <!-- Provider Entity -->
-          <FormSelect
+          <FormEntitySelect
             v-model="formData.provider_entity_id"
             label="Provider Entity (Legal Employer)"
             :options="providerOptions"
@@ -385,11 +385,13 @@ const handleClear = () => {
           />
 
           <!-- Client Entity (Tenancy Separation Principle) -->
-          <FormSelect
+          <FormEntitySelect
             v-model="formData.client_entity_id"
             label="Linked Internal Tenant Entity (Optional)"
             :options="clientEntityOptions"
-            hint="Set only if the client organization is also an active tenant entity within Haleta multi-tenancy."
+            :ignore-permission-lock="true"
+            :clearable="true"
+            helper-text="Set only if the client organization is also an active tenant entity within Haleta multi-tenancy."
           />
         </div>
       </div>

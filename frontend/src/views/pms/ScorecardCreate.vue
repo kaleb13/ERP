@@ -416,6 +416,7 @@ const perspectiveColumns = computed<DynamicTableColumn[]>(() => [
     min: 0,
     max: 100,
     step: 0.5,
+    unit: '%',
     disabled: () => Boolean(selectedLevel.value?.perspectives_locked)
   }
 ]);
@@ -453,7 +454,8 @@ const objectiveColumns = computed<DynamicTableColumn[]>(() => {
       type: 'number',
       min: 0,
       max: 100,
-      step: 0.5
+      step: 0.5,
+      unit: '%'
     },
     {
       key: 'is_mandatory',
@@ -495,7 +497,18 @@ const measureColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Target',
     minWidth: '120px',
     type: 'number',
-    step: 0.5
+    step: 0.5,
+    unit: (row) => {
+      switch (row.unit) {
+        case 'percent': return '%';
+        case 'currency': return 'ETB';
+        case 'days': return 'days';
+        case 'hours': return 'hrs';
+        case 'ratio': return 'x';
+        case 'milestone': return 'MS';
+        default: return '';
+      }
+    }
   },
   {
     key: 'weight_percent',
@@ -504,7 +517,8 @@ const measureColumns = computed<DynamicTableColumn[]>(() => [
     type: 'number',
     min: 0,
     max: 100,
-    step: 0.5
+    step: 0.5,
+    unit: '%'
   }
 ]);
 
@@ -1200,15 +1214,7 @@ function persistScorecard(asDraft: boolean) {
 
         <div class="form-grid-3">
           <!-- Row 1: Entity-First Cascading Order -->
-          <FormInput
-            v-model="form.name"
-            label="Title"
-            :error="fieldErrors.name"
-            required
-            @update:model-value="clearFieldError('name')"
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Entity"
             placeholder="Select Entity"
@@ -1217,6 +1223,14 @@ function persistScorecard(asDraft: boolean) {
             :teleport="true"
             required
             @update:model-value="onEntityChanged"
+          />
+
+          <FormInput
+            v-model="form.name"
+            label="Title"
+            :error="fieldErrors.name"
+            required
+            @update:model-value="clearFieldError('name')"
           />
 
           <FormSelect

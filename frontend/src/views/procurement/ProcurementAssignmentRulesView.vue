@@ -41,6 +41,7 @@ import {
   getEntityName,
   getMethodName
 } from './procurementAssignmentRuleData';
+import { matchesEntityFilterSelection } from '../../components/common/forms/treeSelectModel';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -52,7 +53,7 @@ const filterUnit = ref('');
 const filterBuyer = ref('');
 const filterCategory = ref('');
 const filterOrigin = ref('');
-const filterRequestingEntity = ref('');
+const filterRequestingEntity = ref<string[]>([]);
 const filterState = ref('');
 const currentSort = ref('priority');
 const sortOrder = ref<'asc' | 'desc'>('asc');
@@ -154,7 +155,7 @@ const activeFilterCount = computed(() => {
   if (filterBuyer.value) count++;
   if (filterCategory.value) count++;
   if (filterOrigin.value) count++;
-  if (filterRequestingEntity.value) count++;
+  if (filterRequestingEntity.value.length > 0) count++;
   if (filterState.value) count++;
   return count;
 });
@@ -164,7 +165,7 @@ const resetFilters = () => {
   filterBuyer.value = '';
   filterCategory.value = '';
   filterOrigin.value = '';
-  filterRequestingEntity.value = '';
+  filterRequestingEntity.value = [];
   filterState.value = '';
   currentPage.value = 1;
 };
@@ -203,8 +204,14 @@ const filteredRules = computed(() => {
   if (filterOrigin.value) {
     rows = rows.filter((r) => r.origin_lookup_value_id === filterOrigin.value);
   }
-  if (filterRequestingEntity.value) {
-    rows = rows.filter((r) => String(r.requesting_entity_id) === filterRequestingEntity.value);
+  if (filterRequestingEntity.value.length > 0) {
+    rows = rows.filter((r) =>
+      matchesEntityFilterSelection(
+        requestingEntityOptions,
+        filterRequestingEntity.value,
+        r.requesting_entity_id
+      )
+    );
   }
   if (filterState.value) {
     rows = rows.filter((r) => r.state === filterState.value);
@@ -802,11 +809,13 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               placeholder="Select Origin"
               clearable
             />
-            <FormSelect
+            <FormEntitySelect
               label="Requesting Branch"
               v-model="filterRequestingEntity"
+              multiple
               :options="requestingEntityOptions"
-              placeholder="Select Entity"
+              placeholder="All Branches"
+              :ignore-permission-lock="true"
               clearable
             />
             <FormSelect

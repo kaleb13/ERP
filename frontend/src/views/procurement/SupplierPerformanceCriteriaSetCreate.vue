@@ -582,18 +582,18 @@ const handleSave = () => {
       <!-- Card 1: KPI Group Header (SupplierKpiGroup) -->
       <div class="form-card">
         <div class="form-grid-3">
-          <FormInput
-            v-model="scopeForm.name"
-            label="KPI Group Name"
-            :error="errors.name"
-            required
-          />
-          <FormSelect
+          <FormEntitySelect
             v-model="scopeForm.entity_id"
             label="Entity"
             placeholder="Select Entity"
             :options="entityOptions"
             :error="errors.entity_id"
+            required
+          />
+          <FormInput
+            v-model="scopeForm.name"
+            label="KPI Group Name"
+            :error="errors.name"
             required
           />
           <FormSelect

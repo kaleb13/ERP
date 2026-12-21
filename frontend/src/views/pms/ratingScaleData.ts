@@ -123,7 +123,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 1,
     code: 'FIVE_POINT',
-    name: 'Five-point (5 best)',
+    name: 'Five-Point Scale',
     use_lookup_value_id: 'criterion',
     entity_id: null,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',
@@ -132,7 +132,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 2,
     code: 'HML',
-    name: 'High / Medium / Low',
+    name: 'High Medium Low',
     use_lookup_value_id: 'initiative_impact',
     entity_id: null,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',
@@ -141,7 +141,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 3,
     code: 'FOUR_LEVEL',
-    name: 'Level 4..1 (4 best)',
+    name: 'Four-Level Achievement',
     use_lookup_value_id: 'achievement_level',
     entity_id: null,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',
@@ -150,7 +150,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 4,
     code: 'AGREE_5',
-    name: 'Agreement 1-5',
+    name: 'Five-Point Agreement',
     use_lookup_value_id: 'survey',
     entity_id: null,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',
@@ -159,7 +159,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 5,
     code: 'HOTEL_STARS',
-    name: 'Guest stars 1-5',
+    name: 'Guest Star Rating',
     use_lookup_value_id: 'survey',
     entity_id: pmsEntitiesCatalog[0]?.id ?? 1,
     status_lookup_value_id: 'ACCEPT_FOR_THIS',
@@ -168,7 +168,7 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   {
     id: 6,
     code: 'FOUR_POINT',
-    name: 'Four-point (4 best)',
+    name: 'Four-Point Scale',
     use_lookup_value_id: 'criterion',
     entity_id: null,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',

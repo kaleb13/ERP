@@ -568,6 +568,16 @@ const paginatedLevels = computed(() => {
       @save="handleSaveQuickCreate"
     >
       <div class="quick-modal-grid">
+        <!-- Owning Entity Dropdown -->
+        <div class="form-row">
+          <FormEntitySelect
+            label="Owning Entity"
+            v-model="quickForm.entity_id"
+            :options="entityOptions"
+            required
+          />
+        </div>
+
         <!-- Level Name Input (Rule 5: Zero Placeholder) -->
         <div class="form-row">
           <FormInput
@@ -587,16 +597,6 @@ const paginatedLevels = computed(() => {
               { label: 'Approved for This (acceptForThis)', value: 'acceptForThis' }
             ]"
             placeholder="Select"
-            required
-          />
-        </div>
-
-        <!-- Owning Entity Dropdown -->
-        <div class="form-row">
-          <FormSelect
-            label="Owning Entity"
-            v-model="quickForm.entity_id"
-            :options="entityOptions"
             required
           />
         </div>

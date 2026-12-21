@@ -1359,18 +1359,18 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <div class="card-row-divider"></div>
 
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.legal_name"
-            label="Legal Name"
-            :error="fieldErrors.legal_name"
-            required
-          />
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Applied To Entity"
             :options="entityOptions"
             placeholder="Select Entity"
             :error="fieldErrors.entity"
+            required
+          />
+          <FormInput
+            v-model="form.legal_name"
+            label="Legal Name"
+            :error="fieldErrors.legal_name"
             required
           />
           <FormInput v-model="form.trade_name" label="Trade Name" />
@@ -1939,6 +1939,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 .subtable-card-container {

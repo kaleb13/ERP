@@ -183,28 +183,28 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
         </div>
 
         <div class="card-body-grid">
-          <!-- Row 1: Code + Name -->
+          <!-- Row 1: Location + Code -->
           <div class="form-2col-row">
+            <FormEntitySelect
+              v-model="form.entity_id"
+              label="Assigned Location"
+              :options="entityOptions"
+              placeholder="Select"
+              required
+            />
+
             <FormInput
               v-model="form.code"
               label="Device Code"
               required
             />
+          </div>
 
+          <!-- Row 2: Name + Hardware Protocol -->
+          <div class="form-2col-row">
             <FormInput
               v-model="form.name"
               label="Terminal Name"
-              required
-            />
-          </div>
-
-          <!-- Row 2: Location + Hardware Protocol -->
-          <div class="form-2col-row">
-            <FormSelect
-              v-model="form.entity_id"
-              label="Assigned Location"
-              :options="entityOptions"
-              placeholder="Select"
               required
             />
 

@@ -389,6 +389,16 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
     <div v-show="activeTab === 'identity'" class="tab-panel-stack">
       <div class="clean-card form-card-body">
         <div class="form-grid-3">
+          <FormEntitySelect
+            v-if="levelMeta.parentLevel"
+            v-model="form.parent_id"
+            :label="`Parent ${levelMeta.parentLabel}`"
+            :options="parentOptions"
+            :placeholder="`Select ${levelMeta.parentLabel}`"
+            :error="fieldErrors.parent_id"
+            :ignore-permission-lock="true"
+            required
+          />
           <FormInput
             v-model="form.name"
             label="Name"
@@ -396,17 +406,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :error="fieldErrors.name"
             required
           />
-          <FormSelect
-            v-if="levelMeta.parentLevel"
-            v-model="form.parent_id"
-            :label="`Parent ${levelMeta.parentLabel}`"
-            :options="parentOptions"
-            :placeholder="`Select ${levelMeta.parentLabel}`"
-            :error="fieldErrors.parent_id"
-            required
-          />
           <FormInput
-            v-else
+            v-if="!levelMeta.parentLevel"
             v-model="form.code"
             label="Code"
             placeholder="e.g. QMT-BG-001"

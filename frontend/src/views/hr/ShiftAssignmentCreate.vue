@@ -360,6 +360,17 @@ const handleSavePublished = () => {
           </div>
 
           <div class="form-grid-3col">
+            <!-- Work Location / Entity -->
+            <div class="form-field-group">
+              <FormEntitySelect
+                v-model="form.entity_id"
+                label="Work Location / Branch"
+                :options="entityOptions"
+                placeholder="Select"
+                required
+              />
+            </div>
+
             <!-- Employee Selection -->
             <div class="form-field-group">
               <FormSelect
@@ -388,17 +399,6 @@ const handleSavePublished = () => {
                 v-model="form.shift_id"
                 label="Shift Window"
                 :options="shiftSelectOptions"
-                placeholder="Select"
-                required
-              />
-            </div>
-
-            <!-- Work Location / Entity -->
-            <div class="form-field-group">
-              <FormSelect
-                v-model="form.entity_id"
-                label="Work Location / Branch"
-                :options="entityOptions"
                 placeholder="Select"
                 required
               />

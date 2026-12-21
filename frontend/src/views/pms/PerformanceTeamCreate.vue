@@ -415,16 +415,7 @@ function handleSave() {
 
     <section v-if="activeTab === 'details'" class="form-card">
       <div class="form-grid-3">
-        <FormInput
-          v-model="form.name"
-          label="Name"
-          placeholder=""
-          required
-          :error="fieldErrors.name"
-          @update:model-value="clearFieldError('name')"
-        />
-
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"
@@ -433,6 +424,15 @@ function handleSave() {
           :error="fieldErrors.entity_id"
           :teleport="true"
           @update:model-value="onEntityChanged"
+        />
+
+        <FormInput
+          v-model="form.name"
+          label="Name"
+          placeholder=""
+          required
+          :error="fieldErrors.name"
+          @update:model-value="clearFieldError('name')"
         />
 
         <FormSelect

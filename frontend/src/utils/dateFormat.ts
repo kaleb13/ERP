@@ -5,7 +5,17 @@ const SHORT_MONTHS = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
-const ETHIOPIAN_SHORT_MONTHS = [
+export const GREGORIAN_MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+export const ETHIOPIAN_MONTH_NAMES = [
+  'Meskerem', 'Tikimt', 'Hidar', 'Tahsas', 'Tir', 'Yekatit',
+  'Megabit', 'Miazia', 'Ginbot', 'Sene', 'Hamle', 'Nehase', 'Pagume'
+];
+
+export const ETHIOPIAN_SHORT_MONTHS = [
   'Mes', 'Tik', 'Hid', 'Tah', 'Tir', 'Yek',
   'Meg', 'Miy', 'Gin', 'Sen', 'Ham', 'Neh', 'Pag'
 ];
@@ -117,7 +127,7 @@ export function isEthiopianLeapYear(year: number): boolean {
   return (((year % 4) + 4) % 4) === 3;
 }
 
-function gregorianToJdn(year: number, month: number, day: number): number {
+export function gregorianToJdn(year: number, month: number, day: number): number {
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
   const m = month + 12 * a - 3;
@@ -132,7 +142,7 @@ function gregorianToJdn(year: number, month: number, day: number): number {
   );
 }
 
-function jdnToGregorian(jdn: number): { year: number; month: number; day: number } {
+export function jdnToGregorian(jdn: number): { year: number; month: number; day: number } {
   const a = jdn + 32044;
   const b = Math.floor((4 * a + 3) / 146097);
   const c = a - Math.floor((146097 * b) / 4);
@@ -146,7 +156,7 @@ function jdnToGregorian(jdn: number): { year: number; month: number; day: number
   };
 }
 
-function ethiopianToJdn(year: number, month: number, day: number): number {
+export function ethiopianToJdn(year: number, month: number, day: number): number {
   return (
     ETHIOPIC_EPOCH_JDN +
     365 +
@@ -158,7 +168,7 @@ function ethiopianToJdn(year: number, month: number, day: number): number {
   );
 }
 
-function jdnToEthiopian(jdn: number): { year: number; month: number; day: number } {
+export function jdnToEthiopian(jdn: number): { year: number; month: number; day: number } {
   const r = (jdn - ETHIOPIC_EPOCH_JDN) % 1461;
   const n = (r % 365) + 365 * Math.floor(r / 1460);
   const year =
@@ -178,13 +188,13 @@ function pad4(n: number): string {
   return String(n).padStart(4, '0');
 }
 
-function maxDaysInGregorianMonth(year: number, month: number): number {
+export function maxDaysInGregorianMonth(year: number, month: number): number {
   if (month === 2) return isGregorianLeapYear(year) ? 29 : 28;
   if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
   return 31;
 }
 
-function maxDaysInEthiopianMonth(year: number, month: number): number {
+export function maxDaysInEthiopianMonth(year: number, month: number): number {
   if (month === 13) return isEthiopianLeapYear(year) ? 6 : 5;
   return 30;
 }

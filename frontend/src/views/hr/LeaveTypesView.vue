@@ -356,20 +356,20 @@ const paginatedTypes = computed(() => {
     >
       <div class="quick-form-stack">
         <div class="form-row-2">
-          <FormInput
-            v-model="quickForm.name"
-            label="Leave Type Name"
-            required
-            @keyup.enter="handleQuickSave"
-          />
-
-          <FormSelect
+          <FormEntitySelect
             v-model="quickForm.entity_id"
             label="Owning Entity"
             placeholder="Select Entity"
             :options="entityOptions"
             :clearable="true"
             :teleport="true"
+          />
+
+          <FormInput
+            v-model="quickForm.name"
+            label="Leave Type Name"
+            required
+            @keyup.enter="handleQuickSave"
           />
         </div>
 

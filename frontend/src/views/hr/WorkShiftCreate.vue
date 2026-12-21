@@ -170,6 +170,18 @@ const handleSave = () => {
           </div>
 
           <div class="form-grid-3">
+            <FormEntitySelect
+              v-model="form.entity_id"
+              label="Owning Entity"
+              placeholder="Select Entity"
+              :options="[
+                { value: '3', label: 'Haleta Addis Ababa HQ' },
+                { value: '7', label: 'Bole Commercial Branch' },
+                { value: '9', label: 'Hawassa Industrial Plant' },
+                { value: '12', label: 'Piazza Boutique Store' }
+              ]"
+            />
+
             <FormInput
               v-model="form.name_en"
               label="Shift Name (English)"
@@ -180,15 +192,15 @@ const handleSave = () => {
               v-model="form.name_am"
               label="Shift Name (Amharic)"
             />
+          </div>
 
+          <div class="form-grid-3 mt-4">
             <FormInput
               v-model="form.code"
               label="Shift Code"
               required
             />
-          </div>
 
-          <div class="form-grid-3 mt-4">
             <FormSelect
               v-model="form.category"
               label="Shift Category"
@@ -199,18 +211,6 @@ const handleSave = () => {
                 { value: 'night', label: 'Night (Graveyard Shift)' },
                 { value: 'split', label: 'Split Shift (Morning + Evening)' },
                 { value: 'flexible', label: 'Flexible Window' }
-              ]"
-            />
-
-            <FormSelect
-              v-model="form.entity_id"
-              label="Owning Entity"
-              placeholder="Select"
-              :options="[
-                { value: '3', label: 'Haleta Addis Ababa HQ' },
-                { value: '7', label: 'Bole Commercial Branch' },
-                { value: '9', label: 'Hawassa Industrial Plant' },
-                { value: '12', label: 'Piazza Boutique Store' }
               ]"
             />
           </div>

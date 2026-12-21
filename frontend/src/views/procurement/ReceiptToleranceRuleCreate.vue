@@ -292,7 +292,7 @@ const handleSave = () => {
     <div class="clean-card form-card-body">
       <!-- Group 1: Owning Entity & Validity Window -->
       <div class="form-grid-3">
-        <FormSelect
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Owning Legal Entity"
           :options="entityOptions"

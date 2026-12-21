@@ -21,6 +21,8 @@ export interface PmsEntityRef {
   id: number;
   code: string;
   name: string;
+  parent_id?: number | null;
+  type?: 'entity' | 'branch' | 'outlet';
 }
 
 export interface PmsFrameworkRef {
@@ -78,10 +80,23 @@ export interface PerformancePeriodRecord {
 }
 
 export const pmsEntitiesCatalog: PmsEntityRef[] = [
-  { id: 20, code: 'FTB', name: 'Federal Trade Bureau' },
-  { id: 3, code: 'HLG-HQ', name: 'Haleta Group HQ' },
-  { id: 7, code: 'HLG-RET', name: 'Haleta Retail Division' },
-  { id: 30, code: 'LSN', name: 'Lisan Relief' }
+  { id: 3, code: 'HLG-HQ', name: 'Haleta Group HQ', parent_id: null, type: 'entity' },
+  { id: 31, code: 'HLG-AA', name: 'Addis Ababa Branch', parent_id: 3, type: 'branch' },
+  { id: 311, code: 'OUT-HO', name: 'Head Office Outlet', parent_id: 31, type: 'outlet' },
+  { id: 312, code: 'OUT-BL', name: 'Bole Outlet', parent_id: 31, type: 'outlet' },
+  { id: 313, code: 'OUT-PS', name: 'Piassa Outlet', parent_id: 31, type: 'outlet' },
+  { id: 7, code: 'HLG-RET', name: 'Haleta Retail Division', parent_id: 3, type: 'branch' },
+  { id: 71, code: 'OUT-HW', name: 'Hawassa Outlet', parent_id: 7, type: 'outlet' },
+  { id: 72, code: 'OUT-AD', name: 'Adama Outlet', parent_id: 7, type: 'outlet' },
+  { id: 20, code: 'FTB', name: 'Federal Trade Bureau', parent_id: null, type: 'entity' },
+  { id: 21, code: 'FTB-CR', name: 'Central Regulatory Branch', parent_id: 20, type: 'branch' },
+  { id: 211, code: 'OUT-KR', name: 'Kirkos Service Outlet', parent_id: 21, type: 'outlet' },
+  { id: 212, code: 'OUT-AR', name: 'Arada Licensing Outlet', parent_id: 21, type: 'outlet' },
+  { id: 22, code: 'FTB-DD', name: 'Dire Dawa Regional Branch', parent_id: 20, type: 'branch' },
+  { id: 221, code: 'OUT-DD', name: 'Dire Dawa Trade Outlet', parent_id: 22, type: 'outlet' },
+  { id: 30, code: 'LSN', name: 'Lisan Relief', parent_id: null, type: 'entity' },
+  { id: 32, code: 'LSN-EF', name: 'East Field Branch', parent_id: 30, type: 'branch' },
+  { id: 321, code: 'OUT-JJ', name: 'Jijiga Field Outlet', parent_id: 32, type: 'outlet' }
 ];
 
 export const pmsFrameworksCatalog = ref<PmsFrameworkRef[]>([

@@ -1,5 +1,51 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.6.6 — 2026-12-21
+- **Checkbox vs. Expandable Checkbox Card Hard Rule & CI Audit**:
+  - Removed the bordered/shaded `.checkbox-panel-box` wrapper around the standalone `Require Financial Surety / Guarantor Refresh` checkbox in `EmployeeMovementCreate.vue` (now bare `<FormCheckbox>`, zero border/background) while keeping `Synchronize Direct Reporting manager` as `<FormCheckboxCard>`.
+  - Added `align-items: start;` to `.checkbox-panels-grid` (`EmployeeMovementCreate.vue`) and `.checkbox-cards-grid` (`FrameworkAgreementCreate.vue`, `ProcurementPolicyExceptionCreate.vue`, `RfqCreate.vue`, `SupplierRegistrationCreate.vue`) so expanding one card never stretches an adjacent sibling card or checkbox.
+  - Added permanent automated checks to `frontend/scripts/audit-ui.mjs` (`[empty-checkbox-card]`, `[bordered-checkbox-box]`, `[checkbox-grid-stretch]`) and documented the rule in `AGENTS.md`, `FormCheckboxCard.vue`, and `COMPONENT_CATALOG.md`.
+
+## 1.6.5 — 2026-12-21
+- **Aligned `FormTreeSelect` / `FormEntitySelect` Labels & Icons to Common / Company Setup**:
+  - Updated `FormTreeSelect.vue` `DEFAULT_TYPES` from generic `Group`/`Entity`/`Shop` + `Landmark`/`Building2`/`Store` to the authoritative Common/Company Setup mapping (`companySetupData.ts`, `EntityTypesView.vue`, `EntitiesView.vue`): `Business Group` (`Building2`), `Organization` (`Layers`), `Branch` (`GitBranch`), `Branch Shop` (`Store`), `Outlet` (`Monitor`).
+  - Updated `treeSelectModel.ts` to preserve `branch_shop` in `getDefaultCompanyEntityTree()`, match `\bbranch\s+shop\b` in `inferEntityNodeType()`, and support `branch_shop` parenting in `optionsToEntityTree()`.
+  - Added regression test in `frontend/src/components/common/__tests__/tree-select.spec.ts`.
+
+## 1.6.4 — 2026-12-21
+- **QMT `CalendarPopover` (`3559:10554`), `SliderBar` (`5561:179`), and `FormSlider` (`5562:1306`)**:
+  - Added `--qmt-slider-*` and `--qmt-calendar-*` light/dark tokens in `frontend/src/style.css` (keeping light-mode text `#404040` per `AGENTS.md`).
+  - Exported Gregorian/Ethiopian JDN conversion helpers & month names from `frontend/src/utils/dateFormat.ts` so `CalendarPopover` supports both `GC` and 13-month `EC` calendars seamlessly while emitting canonical ISO strings.
+  - Built `CalendarPopover.vue` (`basic`, `basic-range`, `two-month-range`, `month-time`, `month-time-stepper`, `month-quick-action`), `SliderBar.vue` (`single` / `range`, `md` / `sm`, keyboard + pointer drag + hover/focus/disabled), and `FormSlider.vue` (`header` / `tooltip` / `bottom` value modes, marks, supporting text); registered all three in `components/common/index.ts`, `COMPONENT_CATALOG.md`, and `AGENTS.md`.
+  - Replaced OS native `showPicker()` proxy inside `FormInput.vue` (`type="date"`) with teleported `<CalendarPopover variant="basic">` (upgrading all 257 ERP date inputs), replaced raw `<input type="range">` in `LeavePolicyDetail.vue` (`<FormSlider>`) and `RfqDetail.vue` (`<SliderBar>`), dropping `raw-input` debt from `23` → `21`.
+  - Added Vitest tests in `frontend/src/components/common/__tests__/calendar-and-slider.spec.ts`.
+
+## 1.6.3 — 2026-12-21
+- **Figma `Tooltip` & `HelpIcon` Parity (`3345:33314` / `3345:33475`)**:
+  - Updated `--qmt-tooltip-*` light/dark tokens in `frontend/src/style.css` (`--qmt-tooltip-bg`, `--qmt-tooltip-fg`, `--qmt-tooltip-description-fg`, `--qmt-tooltip-light-bg`, `--qmt-tooltip-light-fg`, `--qmt-tooltip-light-title-fg` kept at `#404040` per `AGENTS.md`, `--qmt-tooltip-light-description-fg`, `--qmt-tooltip-padding-lg`, `--qmt-tooltip-text-gap`, `--qmt-tooltip-drop-shadow`), preserving legacy alias vars.
+  - Upgraded `BaseTooltip.vue`: borderless unified `drop-shadow` wrapping bubble + `16×6` / `6×16` SVG pointer arrow (`arrowAlign: 'center' | 'start' | 'end'`, auto-flip on viewport edges, scroll/resize/`Escape` dismissal, `z-index: 100010` above teleported popovers), `320px`/`328px` supporting-text card layout, optional `showButton` (`Learn More` + `ExternalLink` + `@action` with hover persistence), and `block` wrapper mode for listbox options.
+  - Replaced bespoke `.th-dark-tooltip` in `DynamicSubTable.vue`, native `:title` tooltips in `FormSelect.vue` (including Portal User ID hover tooltip inside `UserEmailLookup.vue`), and CSS border-triangle tooltip styling in `BaseNavItem.vue`.
+  - Added Vitest tests in `frontend/src/components/common/__tests__/tooltip.spec.ts` and updated `dynamic-inputs.spec.ts` + `COMPONENT_CATALOG.md`.
+
+## 1.6.2 — 2026-12-21
+- **Unified `FormSelect` Portal User Lookup & DynamicSubTable Number/Unit UX**:
+  - Extended `FormSelect.vue` `SelectOption` with `avatar`, `avatarName`, and hover `tooltip`, plus a `#popover-footer` slot.
+  - Rebuilt `UserEmailLookup.vue` directly on `<FormSelect>` (eliminating its custom `.lookup-popover`), giving portal user selection identical search, scrolling, keyboard nav, and visual behavior as Qualification Document Type — with avatar on the left, email on top, `full_name · phone` below, User ID revealed strictly on hover, and `+ Create new user` in `#popover-footer`. Added optional `avatar?: string` to `CoreUserRecord`.
+  - Updated `DynamicSubTable.vue`: removed number cell increment/decrement spinner buttons (`.cell-number-spinner`, `stepCellNumber`, WebKit/Firefox spinners); hoisted static `unit` strings (e.g. `unit: '%'`) into the `<th>` header (`<Percent>` icon or compact unit tag, stripped redundant trailing `(%)`, clean cell input); kept dynamic `unit: (row) => ...` indicators cleanly inside each row cell (e.g. KPI lines `%` / `PTS` / `ETB` / `days`).
+  - Wired `unit: '%'` and dynamic row units across `ScorecardCreate.vue`, `RatingScaleCreate.vue`, and `RatingLevelSetCreate.vue` (matching `SupplierPerformanceCriteriaSetCreate.vue`).
+
+## 1.6.1 — 2026-12-21
+- **Exact Figma Tree Select Parity (`5431:10` / `5431:27` / `5433:395` / `5434:2123` / `5438:2480`) + Tests**:
+  - Updated `--qmt-tree-select-row-md-height` (`34px` → `36px`) and `--qmt-tree-select-row-lg-height` (`38px` → `40px`) in `frontend/src/style.css`.
+  - Aligned `FormTreeSelect.vue` `Popover` trigger (`40px` height, `16px` px, `14px` label — `5438:2140`), `Tree menu` search field (`40px` height, `12px` px, `16px` / `24px` text, `20px` search icon — `5434:278`), and checkbox checkmark color (`var(--alias-color-generic-white, #ffffff)`).
+  - Synced `FormEntitySelect` / `FormTreeSelect` into root `AGENTS.md` and added Vitest smoke tests in `frontend/src/components/common/__tests__/tree-select.spec.ts`.
+
+## 1.6.0 — 2026-12-21
+- **QMT `Tree Select` Design System (`Figma 5431:2`), Universal `<FormEntitySelect>`, Slot-1 Placement & Permission Lock**:
+  - Added all 48 `--qmt-tree-select-*` light/dark CSS tokens in `frontend/src/style.css` matching QMT Team Library `↳ Tree Select` (`5431:2` / `5438:2480`).
+  - Built `treeSelectModel.ts`, `FormTreeSelect.vue` (`dropdown`, `popover`, `panel` surfaces; `single` & cascading `multiple` modes with indeterminate checkboxes and `N selected · Clear · Cancel · Apply` footer; `24px` indent steps + `1px` vertical guide lines; `Landmark`/`Building2`/`Store` type icons; QMT gray type pill badges; live search highlight; WAI-ARIA keyboard tree navigation; loading/empty/no-results/error/disabled/readOnly states), `useEntityPermission.ts`, and `FormEntitySelect.vue` (globally registered in `main.ts` and cataloged in `COMPONENT_CATALOG.md` & `components/common/index.ts`).
+  - Migrated **all 69 Entity selection forms & creation modals** across PMS (16), Procurement (23), HR (28), and Company Setup (2) to `<FormEntitySelect>`, enforcing **Slot-1 (first field) placement** before `Name`/`Title` and automatic permission-driven `disabled` locking when `!canSelectEntity`.
+
 ## 1.5.2 — 2026-12-21
 - **Merge & Sync Guardrails (Incoming-Diff Audit + 3-Way Skill Merge Protocol)**:
   - Added `.agents/instructions/merge-and-sync.instructions.md` documenting how agents handle incoming component violations and 3-way `SKILL.md` / `AGENTS.md` / `CHANGELOG.md` conflicts (additive vs contradictory stop-and-ask, upward version bumping, mechanical vs design triage, and 2-MR split strategy).
@@ -47,6 +93,11 @@
   - Upgraded `FormSelect.vue` (`size`, `optional`/`requiredIndicator`, `readonly`, `loading` trigger spinner + `aria-busy`, `helpIcon`, APG `role="combobox"`, `aria-controls`, `aria-activedescendant`, `Home`/`End`, type-ahead jump to match).
   - Upgraded `FormCombobox.vue` (`size`, `optional`/`requiredIndicator`, `readonly`, `loading`, `helpIcon`, `filter={false}` server search + `search` emit, APG `ArrowDown`/`ArrowUp`/`Home`/`End`/`Enter`/`Escape` + `aria-activedescendant`).
   - Upgraded `FormTextarea.vue` (`size`, `rows=4`, `min-height: 120px`, `autoResize`, `maxLength` counter with `aria-live="polite"` near limit, `optional`/`requiredIndicator`, `helpIcon`, `:read-only`) and aligned `UserEmailLookup.vue` default variant.
+
+## 1.3.6 — 2026-12-21
+- **Aligned PMS Rating Scales & Rating Level Sets with QMT Table, Backend-Code & DynamicSubTable Standards**:
+  - Refactored `RatingScalesView.vue` and `RatingLevelSetsView.vue` to integrate `<FormCheckbox size="sm" />` in the lead column, remove top `<MetricCard>`s on `[REF]` governance catalogs, hide `State` by default alongside `Status`, render boolean `Default` as `<FormCheckbox size="sm" disabled />` + `Yes`/`No`, pass `:showDeactivate="false"` on `<TableFloatingBar>`, and remove `.table-card-header` `border-bottom` inside `<BaseDrawer>`.
+  - Removed manual `Code` and `Status` inputs from `RatingScaleCreate.vue` and `RatingLevelSetCreate.vue` (auto-minting catalogue business codes on save), and prohibited `unit: '%'` on percentage `DynamicSubTable` columns (`Score (%)`, `Guide (%)`) so inline `%` suffixes do not crowd number steppers.
 
 ## 1.3.5 — 2026-12-17
 - **Uniform Compact `DynamicSubTable` Empty State**:

@@ -1788,11 +1788,12 @@ async function handleActiveBulkDelete() {
 
       <template #filter-panel>
         <div class="filter-panel-grid">
-          <FormSelect
+          <FormEntitySelect
             v-model="scopeEntityFilter"
             label="Entity"
             placeholder="Select Entity"
             :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
+            :ignore-permission-lock="true"
             :clearable="true"
             :teleport="true"
           />
@@ -2277,7 +2278,7 @@ async function handleActiveBulkDelete() {
           :description="scopeModal.error"
         />
         <div class="modal-grid-2">
-          <FormSelect
+          <FormEntitySelect
             v-model="scopeModal.entity_id"
             label="Entity"
             placeholder="Select Entity"

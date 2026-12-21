@@ -42,6 +42,7 @@ import {
   getEmployeeAvatar,
   generateUnitCode
 } from './procurementUnitData';
+import { matchesEntityFilterSelection } from '../../components/common/forms/treeSelectModel';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -58,7 +59,7 @@ const getGovernanceBadgeColor = (status: GovernanceStatus): BadgeColor => {
 // ─── View & Selection State ───
 const searchQuery = ref('');
 const filterMode = ref('');
-const filterEntity = ref('');
+const filterEntity = ref<string[]>([]);
 const filterScope = ref('');
 const filterStatus = ref('');
 const filterState = ref('');
@@ -199,7 +200,7 @@ const getActiveMemberAvatars = (unitId: number) => {
 const activeFilterCount = computed(() => {
   let count = 0;
   if (filterMode.value) count++;
-  if (filterEntity.value) count++;
+  if (filterEntity.value.length > 0) count++;
   if (filterScope.value) count++;
   if (filterStatus.value) count++;
   if (filterState.value) count++;
@@ -208,7 +209,7 @@ const activeFilterCount = computed(() => {
 
 const resetFilters = () => {
   filterMode.value = '';
-  filterEntity.value = '';
+  filterEntity.value = [];
   filterScope.value = '';
   filterStatus.value = '';
   filterState.value = '';
@@ -238,8 +239,10 @@ const filteredUnits = computed(() => {
   if (filterMode.value) {
     rows = rows.filter((u) => u.mode === filterMode.value);
   }
-  if (filterEntity.value) {
-    rows = rows.filter((u) => String(u.entity_id) === filterEntity.value);
+  if (filterEntity.value.length > 0) {
+    rows = rows.filter((u) =>
+      matchesEntityFilterSelection(entityOptions, filterEntity.value, u.entity_id)
+    );
   }
   if (filterScope.value === 'descendants') {
     rows = rows.filter((u) => u.buys_for_descendants === true);
@@ -894,11 +897,13 @@ onUnmounted(() => {
               placeholder="Select"
               clearable
             />
-            <FormSelect
+            <FormEntitySelect
               label="Owning Entity"
               v-model="filterEntity"
-              :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
-              placeholder="Select"
+              multiple
+              :options="entityOptions"
+              placeholder="All Entities"
+              :ignore-permission-lock="true"
               clearable
             />
             <FormSelect
@@ -1199,20 +1204,20 @@ onUnmounted(() => {
       @expand="handleExpandFullForm"
     >
       <div class="quick-form-body">
-        <FormInput
-          v-model="quickForm.name"
-          label="Unit Name"
-          :error="quickFieldErrors.name"
+        <FormEntitySelect
+          v-model="quickForm.entity_id"
+          label="Owning Legal Entity"
+          :options="entityOptions"
+          placeholder="Select Entity"
+          :error="quickFieldErrors.entity_id"
           required
         />
 
         <div class="modal-grid-2">
-          <FormSelect
-            v-model="quickForm.entity_id"
-            label="Owning Legal Entity"
-            :options="entityOptions"
-            placeholder="Select Entity"
-            :error="quickFieldErrors.entity_id"
+          <FormInput
+            v-model="quickForm.name"
+            label="Unit Name"
+            :error="quickFieldErrors.name"
             required
           />
 

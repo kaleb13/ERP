@@ -545,17 +545,8 @@ function submitForm(asDraft = false) {
       </BaseAlert>
 
       <div class="form-grid-3">
-        <!-- Row 1: Entity-First Cascading Order (Name -> Entity -> Period Type) -->
-        <FormInput
-          v-model="form.name"
-          label="Name"
-          :disabled="isClosedPeriod"
-          :error="fieldErrors.name"
-          required
-          @update:model-value="clearFieldError('name')"
-        />
-
-        <FormSelect
+        <!-- Row 1: Entity-First Cascading Order (Entity -> Name -> Period Type) -->
+        <FormEntitySelect
           v-model="form.entity_id"
           label="Entity"
           placeholder="Select Entity"
@@ -565,6 +556,15 @@ function submitForm(asDraft = false) {
           :teleport="true"
           required
           @update:model-value="onEntityChanged"
+        />
+
+        <FormInput
+          v-model="form.name"
+          label="Name"
+          :disabled="isClosedPeriod"
+          :error="fieldErrors.name"
+          required
+          @update:model-value="clearFieldError('name')"
         />
 
         <FormSelect

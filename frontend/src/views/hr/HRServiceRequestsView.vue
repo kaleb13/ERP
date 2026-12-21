@@ -589,22 +589,23 @@ const paginatedRequests = computed(() => {
       @expand="handleExpandFullForm"
     >
       <div class="quick-modal-body">
-        <FormSelect
-          v-model="quickForm.employee_id"
-          label="Requester Employee *"
-          :options="employeeOptions"
+        <FormEntitySelect
+          v-model="quickForm.entity_id"
+          label="Owning Entity"
+          :options="entityOptions"
+          required
         />
 
         <div class="form-grid-2">
           <FormSelect
+            v-model="quickForm.employee_id"
+            label="Requester Employee *"
+            :options="employeeOptions"
+          />
+          <FormSelect
             v-model="quickForm.category"
             label="Service Category *"
             :options="categoryOptions"
-          />
-          <FormSelect
-            v-model="quickForm.entity_id"
-            label="Owning Entity *"
-            :options="entityOptions"
           />
         </div>
 

@@ -392,11 +392,12 @@ const closeMenus = () => {
       <!-- Row 1: Target Entity, Proposed Job Position, Proposed Seniority Level -->
       <div class="grid-3col">
         <div>
-          <FormSelect
+          <FormEntitySelect
             v-model="form.to_entity_id"
             label="Target Entity"
             :options="entityOptions"
             placeholder="Select Entity"
+            :ignore-permission-lock="true"
             :required="true"
           />
         </div>
@@ -443,18 +444,16 @@ const closeMenus = () => {
         <div></div>
       </div>
 
-      <!-- Row 3: Two Side-by-Side Checkbox Panels (Matching Image 1 & 2 exactly) -->
+      <!-- Row 3: Standalone bare FormCheckbox (left) + Conditional FormCheckboxCard (right) -->
       <div class="checkbox-panels-grid">
-        <!-- Left Panel: Require Financial Surety / Guarantor Refresh -->
-        <div class="checkbox-panel-box">
-          <FormCheckbox
-            v-model="form.require_guarantee_refresh"
-            label="Require Financial Surety / Guarantor Refresh"
-            description="Flag Position if surety collateral or guarantor endorsement is mandated by corporate cash-handling policy before posting."
-          />
-        </div>
+        <!-- Standalone Boolean: NO border, NO background, NO card wrapper -->
+        <FormCheckbox
+          v-model="form.require_guarantee_refresh"
+          label="Require Financial Surety / Guarantor Refresh"
+          description="Flag Position if surety collateral or guarantor endorsement is mandated by corporate cash-handling policy before posting."
+        />
 
-        <!-- Right Panel: Synchronize Direct Reporting manager (FormCheckboxCard) -->
+        <!-- Conditional Section: HAS dependent child field, expands/collapses independently -->
         <FormCheckboxCard
           v-model="form.sync_direct_manager"
           label="Synchronize Direct Reporting manager"
@@ -863,11 +862,12 @@ const closeMenus = () => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-/* ─── Checkbox Panels Grid (Image 1 & 2) ─── */
+/* ─── Standalone Checkbox + Conditional CheckboxCard Grid (never stretch siblings) ─── */
 .checkbox-panels-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+  align-items: start;
   margin-top: 4px;
 }
 
@@ -875,25 +875,6 @@ const closeMenus = () => {
   .checkbox-panels-grid {
     grid-template-columns: 1fr;
   }
-}
-
-.checkbox-panel-box {
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 10px;
-  padding: 16px 18px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-}
-
-.checkbox-panel-box.has-manager-dropdown {
-  gap: 14px;
-}
-
-.sub-manager-field {
-  padding-top: 10px;
-  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
 }
 
 /* ─── Compensation Delta Banner ─── */

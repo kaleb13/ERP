@@ -19,12 +19,10 @@ import {
   ratingScalePointsStore,
   pmsEntitiesCatalog,
   ratingScaleUseOptions,
-  lookupValueStatusOptions,
   getScalePoints,
   nextRatingScaleId,
   nextRatingScalePointId,
-  type RatingScaleUse,
-  type LookupValueStatus
+  type RatingScaleUse
 } from './ratingScaleData';
 
 const route = useRoute();
@@ -41,16 +39,15 @@ const existingScale = computed(() =>
 
 const isSaved = ref(false);
 const isHydrating = ref(false);
+const hasAttemptedSave = ref(false);
 
 type FormTabId = 'details' | 'points';
 const activeTab = ref<FormTabId>('details');
 
 const form = reactive({
-  code: '',
   name: '',
-  use_lookup_value_id: '' as RatingScaleUse | '',
   entity_id: '',
-  status_lookup_value_id: 'PENDING' as LookupValueStatus | ''
+  use_lookup_value_id: '' as RatingScaleUse | ''
 });
 
 const fieldErrors = reactive<Record<string, string>>({});
@@ -103,6 +100,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     pointRows.value = snap.pointRows;
   },
   onAfterUndo: () => {
+    hasAttemptedSave.value = false;
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -113,12 +111,11 @@ function hydrateForEdit() {
     return;
   }
   isHydrating.value = true;
+  hasAttemptedSave.value = false;
   const scale = existingScale.value;
-  form.code = scale.code;
   form.name = scale.name;
-  form.use_lookup_value_id = scale.use_lookup_value_id;
   form.entity_id = scale.entity_id !== null ? String(scale.entity_id) : '';
-  form.status_lookup_value_id = scale.status_lookup_value_id;
+  form.use_lookup_value_id = scale.use_lookup_value_id;
 
   const pts = getScalePoints(scale.id);
   pointRows.value =
@@ -199,14 +196,19 @@ const maxScorePercentWarning = computed(() => {
   return '';
 });
 
+function shouldValidatePointRow(row: PointDraftRow): boolean {
+  if (!isRowBlank(row)) return true;
+  return hasAttemptedSave.value && filledPoints.value.length === 0 && pointRows.value[0]?.id === row.id;
+}
+
 function getPointNameError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as PointDraftRow)) return undefined;
+  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
   if (!String(row.name ?? '').trim()) return 'Name is required';
   return undefined;
 }
 
 function getPointValueError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as PointDraftRow)) return undefined;
+  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
   const raw = String(row.value ?? '').trim();
   if (raw === '') return 'Value is required';
   const num = Number(raw);
@@ -219,7 +221,7 @@ function getPointValueError(row: Record<string, any>): string | undefined {
 }
 
 function getPointScoreError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as PointDraftRow)) return undefined;
+  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
   const raw = String(row.score_percent ?? '').trim();
   if (raw === '') return 'Score (%) is required';
   const num = Number(raw);
@@ -228,7 +230,7 @@ function getPointScoreError(row: Record<string, any>): string | undefined {
 }
 
 function getPointOrderError(row: Record<string, any>): string | undefined {
-  if (isRowBlank(row as PointDraftRow)) return undefined;
+  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
   const raw = String(row.order ?? '').trim();
   if (raw === '') return 'Order is required';
   const num = Number(raw);
@@ -282,34 +284,38 @@ const pointColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
+function mintScaleCode(name: string, fallbackId: number): string {
+  const base =
+    name
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24) || `SCALE_${fallbackId}`;
+  const taken = new Set(ratingScalesStore.value.map((s) => s.code.toUpperCase()));
+  if (!taken.has(base)) return base;
+  let seq = 2;
+  while (taken.has(`${base}_${seq}`)) seq += 1;
+  return `${base}_${seq}`;
+}
+
 function clearForm() {
-  form.code = '';
   form.name = '';
-  form.use_lookup_value_id = '';
   form.entity_id = '';
-  form.status_lookup_value_id = 'PENDING';
+  form.use_lookup_value_id = '';
   pointRows.value = [createDefaultPointRow(1)];
+  hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
 }
 
 function validate(): boolean {
+  hasAttemptedSave.value = true;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  const normalizedCode = form.code.trim().toUpperCase();
-  if (!normalizedCode) {
-    fieldErrors.code = 'Code is required.';
-  } else {
-    const duplicate = ratingScalesStore.value.some(
-      (s) => s.code.toUpperCase() === normalizedCode && s.id !== existingScale.value?.id
-    );
-    if (duplicate) fieldErrors.code = 'Code already exists.';
-  }
 
   if (!form.name.trim()) fieldErrors.name = 'Name is required.';
   if (!form.use_lookup_value_id) fieldErrors.use_lookup_value_id = 'Use is required.';
-  if (!form.status_lookup_value_id) fieldErrors.status_lookup_value_id = 'Status is required.';
 
   if (Object.keys(fieldErrors).length > 0) {
     activeTab.value = 'details';
@@ -342,26 +348,24 @@ function validate(): boolean {
 function handleSave() {
   if (!validate()) return;
 
-  const code = form.code.trim().toUpperCase();
   const entityId = form.entity_id ? Number(form.entity_id) : null;
   let savedScaleId: number;
 
   if (isEditMode.value && existingScale.value) {
-    existingScale.value.code = code;
     existingScale.value.name = form.name.trim();
     existingScale.value.use_lookup_value_id = form.use_lookup_value_id as RatingScaleUse;
     existingScale.value.entity_id = entityId;
-    existingScale.value.status_lookup_value_id = form.status_lookup_value_id as LookupValueStatus;
     savedScaleId = existingScale.value.id;
   } else {
     savedScaleId = nextRatingScaleId();
+    const code = mintScaleCode(form.name, savedScaleId);
     ratingScalesStore.value.unshift({
       id: savedScaleId,
       code,
       name: form.name.trim(),
       use_lookup_value_id: form.use_lookup_value_id as RatingScaleUse,
       entity_id: entityId,
-      status_lookup_value_id: form.status_lookup_value_id as LookupValueStatus,
+      status_lookup_value_id: 'PENDING',
       state: 'active'
     });
   }
@@ -418,13 +422,13 @@ function handleSave() {
     <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.code"
-            label="Code"
-            placeholder=""
-            required
-            :error="fieldErrors.code"
-            @update:model-value="clearFieldError('code')"
+          <FormEntitySelect
+            v-model="form.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :clearable="true"
+            :teleport="true"
           />
 
           <FormInput
@@ -445,26 +449,6 @@ function handleSave() {
             :error="fieldErrors.use_lookup_value_id"
             :teleport="true"
             @update:model-value="clearFieldError('use_lookup_value_id')"
-          />
-
-          <FormSelect
-            v-model="form.entity_id"
-            label="Entity"
-            placeholder="Select Entity"
-            :options="entityOptions"
-            :clearable="true"
-            :teleport="true"
-          />
-
-          <FormSelect
-            v-model="form.status_lookup_value_id"
-            label="Status"
-            placeholder="Select Status"
-            :options="lookupValueStatusOptions"
-            required
-            :error="fieldErrors.status_lookup_value_id"
-            :teleport="true"
-            @update:model-value="clearFieldError('status_lookup_value_id')"
           />
         </div>
       </section>
@@ -684,13 +668,13 @@ function handleSave() {
 .modal-form-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .modal-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 @media (max-width: 640px) {

@@ -285,15 +285,16 @@ const handleSubmitRequest = () => {
         </p>
 
         <div class="form-grid-3">
+          <FormEntitySelect
+            v-model="formData.entity_id"
+            label="Owning Entity"
+            :options="entityOptions"
+            required
+          />
           <FormSelect
             v-model="formData.category_lookup_value_id"
             label="Service Category *"
             :options="categoryOptions"
-          />
-          <FormSelect
-            v-model="formData.entity_id"
-            label="Owning Entity *"
-            :options="entityOptions"
           />
         </div>
       </div>

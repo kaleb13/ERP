@@ -959,7 +959,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
     >
       <div class="modal-form-stack">
         <div class="modal-grid-2">
-          <FormSelect
+          <FormEntitySelect
             v-model="quickForm.entity_id"
             label="Entity"
             placeholder="Select Entity"

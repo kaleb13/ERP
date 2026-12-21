@@ -22,18 +22,23 @@ export { default as NewFeatureHint } from './feedback/NewFeatureHint.vue';
 export { default as RouteErrorBoundary } from './feedback/RouteErrorBoundary.vue';
 
 // Forms
+export { default as CalendarPopover } from './forms/CalendarPopover.vue';
 export { default as FormCheckbox } from './forms/FormCheckbox.vue';
 export { default as FormCheckboxCard } from './forms/FormCheckboxCard.vue';
 export { default as FormClearUndoButton } from './forms/FormClearUndoButton.vue';
 export { default as FormColorPicker } from './forms/FormColorPicker.vue';
 export { default as FormCombobox } from './forms/FormCombobox.vue';
+export { default as FormEntitySelect } from './forms/FormEntitySelect.vue';
 export { default as FormFileUpload } from './forms/FormFileUpload.vue';
 export { default as FormInput } from './forms/FormInput.vue';
 export { default as FormRadio } from './forms/FormRadio.vue';
 export { default as FormRichText } from './forms/FormRichText.vue';
 export { default as FormSelect } from './forms/FormSelect.vue';
+export { default as FormSlider } from './forms/FormSlider.vue';
 export { default as FormTextarea } from './forms/FormTextarea.vue';
 export { default as FormToggle } from './forms/FormToggle.vue';
+export { default as FormTreeSelect } from './forms/FormTreeSelect.vue';
+export { default as SliderBar } from './forms/SliderBar.vue';
 export { default as UserEmailLookup } from './forms/UserEmailLookup.vue';
 
 // Navigation

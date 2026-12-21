@@ -456,7 +456,7 @@ const handlePublishRoster = () => {
     <div class="scope-toolbar-card">
       <div class="scope-controls-group">
         <div class="scope-field">
-          <FormSelect
+          <FormEntitySelect
             v-model="selectedEntityId"
             label="Facility / Branch"
             :options="entityOptions"

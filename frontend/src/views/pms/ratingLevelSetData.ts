@@ -51,7 +51,7 @@ export const ratingLevelSetsStore = ref<RatingLevelSetRecord[]>([
     id: 1,
     performance_framework_id: 1, // FTB_404
     code: 'ET404_STAFF',
-    name: 'Staff, team and individual bands',
+    name: 'Directive 404 Staff Bands',
     description: 'Applies to individual staff, change-army teams, and unit leader evaluations under Directive 404.',
     is_default: true,
     entity_id: null,
@@ -62,7 +62,7 @@ export const ratingLevelSetsStore = ref<RatingLevelSetRecord[]>([
     id: 2,
     performance_framework_id: 1, // FTB_404
     code: 'ET404_ORG',
-    name: 'Organisation and work-process bands',
+    name: 'Directive 404 Unit Bands',
     description: 'Used for bureau-level and directorate work-process scorecards without forced distribution guides.',
     is_default: false,
     entity_id: null,
@@ -73,7 +73,7 @@ export const ratingLevelSetsStore = ref<RatingLevelSetRecord[]>([
     id: 3,
     performance_framework_id: 2, // CORPORATE_BSC
     code: 'BSC_FIVE',
-    name: 'Five-band corporate scale',
+    name: 'Five-Band Corporate Scale',
     description: 'Standard five-band corporate scorecard rating scale.',
     is_default: true,
     entity_id: null,
@@ -84,7 +84,7 @@ export const ratingLevelSetsStore = ref<RatingLevelSetRecord[]>([
     id: 4,
     performance_framework_id: 2, // CORPORATE_BSC
     code: 'BSC_SIX',
-    name: 'Six bands, adds Extra ordinary',
+    name: 'Six-Band Executive Scale',
     description: 'Adds a top Extra ordinary tier for executive and high-impact commercial teams.',
     is_default: false,
     entity_id: null,
@@ -95,7 +95,7 @@ export const ratingLevelSetsStore = ref<RatingLevelSetRecord[]>([
     id: 5,
     performance_framework_id: 4, // SIMPLE_KPI
     code: 'KPI_THREE',
-    name: 'Three-band scale',
+    name: 'Three-Band KPI Scale',
     description: 'Simplified three-band scale for basic KPI tracking.',
     is_default: true,
     entity_id: null,

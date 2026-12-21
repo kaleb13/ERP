@@ -793,17 +793,17 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       <!-- Master Plan Parameters Card -->
       <div class="clean-card form-card-body" data-tour="plan-master">
         <div class="form-grid-3">
-          <FormInput
-            v-model="form.name"
-            label="Plan Name"
-            :error="fieldErrors.name"
-            required
-          />
-          <FormSelect
+          <FormEntitySelect
             v-model="form.entity_id"
             label="Owning Entity"
             :options="entityOptions"
             placeholder="Select Entity"
+            required
+          />
+          <FormInput
+            v-model="form.name"
+            label="Plan Name"
+            :error="fieldErrors.name"
             required
           />
           <FormSelect
@@ -973,6 +973,23 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <template #expand-modal="{ row }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">
+                <FormEntitySelect
+                  v-model="row.entity_id"
+                  label="Entity Planned For"
+                  :options="entityOptions"
+                  placeholder="Select Entity"
+                  :ignore-permission-lock="true"
+                  required
+                />
+                <FormSelect
+                  v-model="row.organization_unit_id"
+                  label="Department Planned For"
+                  :options="organizationUnitOptions"
+                  placeholder="Select Department"
+                />
+              </div>
+
+              <div class="form-grid-2">
                 <FormSelect
                   v-model="row.product_id"
                   label="Item / Product"
@@ -1002,22 +1019,6 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
                   type="number"
                   label="Est. Unit Price"
                   required
-                />
-              </div>
-
-              <div class="form-grid-2">
-                <FormSelect
-                  v-model="row.entity_id"
-                  label="Entity Planned For"
-                  :options="entityOptions"
-                  placeholder="Select Entity"
-                  required
-                />
-                <FormSelect
-                  v-model="row.organization_unit_id"
-                  label="Department Planned For"
-                  :options="organizationUnitOptions"
-                  placeholder="Select Department"
                 />
               </div>
 

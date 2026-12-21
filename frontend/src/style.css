@@ -1150,19 +1150,72 @@
   --qmt-avatar-status-busy: #e7000b;
   --qmt-avatar-status-offline: #a1a1a1;
 
-  /* ─── QMT Tooltip Tokens (3345:33407) ─── */
+  /* ─── QMT Tooltip Tokens (Figma 3345:33314 / 3345:33475) ─── */
   --qmt-tooltip-radius: 8px;
   --qmt-tooltip-padding-x: 12px;
   --qmt-tooltip-padding-y: 8px;
+  --qmt-tooltip-padding-lg: 12px;
   --qmt-tooltip-gap: 8px;
-  --qmt-tooltip-bg-dark: #171717;
-  --qmt-tooltip-fg-dark: #f5f5f5;
-  --qmt-tooltip-desc-dark: #d4d4d4;
-  --qmt-tooltip-bg-light: #ffffff;
-  --qmt-tooltip-fg-light: #171717;
-  --qmt-tooltip-desc-light: #737373;
+  --qmt-tooltip-text-gap: 4px;
+  --qmt-tooltip-bg: #171717;
+  --qmt-tooltip-fg: #f5f5f5;
+  --qmt-tooltip-description-fg: #f5f5f5;
+  --qmt-tooltip-light-bg: #ffffff;
+  --qmt-tooltip-light-fg: #404040;
+  /* AGENTS.md: #404040 is darkest light-mode text (Figma raw #262626 reserved for dark surfaces) */
+  --qmt-tooltip-light-title-fg: #404040;
+  --qmt-tooltip-light-description-fg: #404040;
+  --qmt-tooltip-drop-shadow: drop-shadow(0px 12px 8px rgba(10, 13, 18, 0.08)) drop-shadow(0px 4px 3px rgba(10, 13, 18, 0.03));
+  /* Legacy aliases kept aligned to canonical tokens */
+  --qmt-tooltip-bg-dark: var(--qmt-tooltip-bg);
+  --qmt-tooltip-fg-dark: var(--qmt-tooltip-fg);
+  --qmt-tooltip-desc-dark: var(--qmt-tooltip-description-fg);
+  --qmt-tooltip-bg-light: var(--qmt-tooltip-light-bg);
+  --qmt-tooltip-fg-light: var(--qmt-tooltip-light-fg);
+  --qmt-tooltip-desc-light: var(--qmt-tooltip-light-description-fg);
   --qmt-tooltip-border-light: #e5e5e5;
   --qmt-tooltip-shadow: 0px 12px 16px -4px rgba(10, 13, 18, 0.08), 0px 4px 6px -2px rgba(10, 13, 18, 0.03);
+
+  /* ─── QMT Slider Tokens (Figma 5561:179 / 5562:1306) ─── */
+  --qmt-slider-radius: 9999px;
+  --qmt-slider-gap: 8px;
+  --qmt-slider-track-bg: #e5e5e5;
+  --qmt-slider-track-bg-disabled: #f5f5f5;
+  --qmt-slider-range-bg: #0b529c;
+  --qmt-slider-range-bg-disabled: #a1a1a1;
+  --qmt-slider-thumb-bg: #ffffff;
+  --qmt-slider-thumb-bg-disabled: #f5f5f5;
+  --qmt-slider-thumb-border: #0b529c;
+  --qmt-slider-thumb-border-disabled: #a1a1a1;
+  --qmt-slider-thumb-shadow: 0px 4px 8px -2px rgba(10, 13, 18, 0.1), 0px 2px 4px -2px rgba(10, 13, 18, 0.06);
+  --qmt-slider-thumb-hover-ring: rgba(11, 82, 156, 0.12);
+  --qmt-slider-thumb-focus-ring: rgba(131, 191, 246, 0.45);
+  --qmt-slider-label-fg: #404040;
+  /* AGENTS.md: #404040 is darkest light-mode text (Figma raw #262626 reserved for dark surfaces) */
+  --qmt-slider-value-fg: #404040;
+  --qmt-slider-bottom-value-fg: #404040;
+  --qmt-slider-mark-fg: #737373;
+  --qmt-slider-supporting-fg: #737373;
+
+  /* ─── QMT Calendar Popover Tokens (Figma 3559:10554) ─── */
+  --qmt-calendar-bg: #ffffff;
+  --qmt-calendar-border: #e5e5e5;
+  --qmt-calendar-divider: #e5e5e5;
+  --qmt-calendar-radius: 8px;
+  --qmt-calendar-shadow: 0px 12px 16px -4px rgba(10, 13, 18, 0.08), 0px 4px 6px -2px rgba(10, 13, 18, 0.03);
+  --qmt-calendar-fg: #404040;
+  --qmt-calendar-muted-fg: #737373;
+  --qmt-calendar-day-hover-bg: #f5f5f5;
+  --qmt-calendar-selected-bg: #0b529c;
+  --qmt-calendar-selected-fg: #ffffff;
+  --qmt-calendar-inrange-bg: #e1eefd;
+  --qmt-calendar-inrange-fg: #404040;
+  --qmt-calendar-today-border: #e17100;
+  --qmt-calendar-preset-bg: #f5f5f5;
+  --qmt-calendar-preset-border: #e5e5e5;
+  --qmt-calendar-preset-active-bg: #e1eefd;
+  --qmt-calendar-preset-active-border: #0b529c;
+  --qmt-calendar-preset-active-fg: #0b529c;
 
   /* ─── QMT Nav Item Base Tokens (Figma Node 3345:24551) ─── */
   --qmt-nav-item-padding-x: 12px;
@@ -1269,6 +1322,56 @@
   --alias-color-border-warning-subtle: var(--primitive-color-amber-200);
   --alias-color-border-strong: var(--primitive-color-neutral-400);
   --alias-color-error-default: var(--alias-color-background-error-strong);
+
+  /* ─── QMT Tree Select Tokens (Figma QMT Team Library 5431:2 / 5438:2480) ─── */
+  --qmt-tree-select-panel-bg: var(--alias-color-background-surface-elevated, #ffffff);
+  --qmt-tree-select-panel-border: var(--alias-color-border-subtle, #e5e5e5);
+  --qmt-tree-select-panel-border-error: var(--alias-color-border-error, #ffa2a2);
+  --qmt-tree-select-panel-radius: var(--alias-radius-lg, 8px);
+  --qmt-tree-select-panel-padding: var(--alias-spacing-xs, 4px);
+  --qmt-tree-select-panel-gap: var(--alias-spacing-xs, 4px);
+  --qmt-tree-select-panel-divider: var(--alias-color-border-subtle, #e5e5e5);
+  --qmt-tree-select-row-padding-x: var(--alias-spacing-md, 8px);
+  --qmt-tree-select-row-gap: var(--alias-spacing-md, 8px);
+  --qmt-tree-select-row-radius: var(--alias-radius-md, 6px);
+  --qmt-tree-select-row-spacing: var(--alias-spacing-xxs, 2px);
+  --qmt-tree-select-row-sm-height: 32px;
+  --qmt-tree-select-row-md-height: 36px;
+  --qmt-tree-select-row-lg-height: 40px;
+  --qmt-tree-select-row-fg: var(--alias-color-text-secondary, #404040);
+  --qmt-tree-select-row-fg-disabled: var(--alias-color-text-disabled, #a1a1a1);
+  --qmt-tree-select-row-bg-hover: var(--alias-color-background-hover, #f5f5f5);
+  --qmt-tree-select-row-bg-selected: var(--alias-color-background-selected, #f5f5f5);
+  --qmt-tree-select-row-focus: var(--alias-color-border-brand, #0b529c);
+  --qmt-tree-select-row-focus-width: 2px;
+  --qmt-tree-select-row-check: var(--alias-color-icon-brand, #0b529c);
+  --qmt-tree-select-indent: var(--alias-spacing-3xl, 24px);
+  --qmt-tree-select-guide: var(--alias-color-border-subtle, #e5e5e5);
+  --qmt-tree-select-toggle-size: 20px;
+  --qmt-tree-select-toggle-icon-size: 16px;
+  --qmt-tree-select-toggle-icon: var(--alias-color-icon-tertiary, #737373);
+  --qmt-tree-select-toggle-bg-hover: var(--alias-color-background-hover, #f5f5f5);
+  --qmt-tree-select-toggle-radius: var(--alias-radius-sm, 4px);
+  --qmt-tree-select-icon-size: 16px;
+  --qmt-tree-select-icon-size-lg: 18px;
+  --qmt-tree-select-icon-color: var(--alias-color-icon-tertiary, #737373);
+  --qmt-tree-select-icon-color-disabled: var(--alias-color-icon-disabled, #a1a1a1);
+  --qmt-tree-select-match-bg: var(--alias-color-background-brand-subtle, #f1f7fe);
+  --qmt-tree-select-match-fg: var(--alias-color-text-secondary, #404040);
+  --qmt-tree-select-count-fg: var(--alias-color-text-tertiary, #737373);
+  --qmt-tree-select-footer-padding: var(--alias-spacing-md, 8px);
+  --qmt-tree-select-footer-gap: var(--alias-spacing-md, 8px);
+  --qmt-tree-select-footer-fg: var(--alias-color-text-secondary, #404040);
+  --qmt-tree-select-state-padding: var(--alias-spacing-3xl, 24px);
+  --qmt-tree-select-state-gap: var(--alias-spacing-md, 8px);
+  --qmt-tree-select-state-icon-size: 24px;
+  --qmt-tree-select-state-icon: var(--alias-color-icon-tertiary, #737373);
+  --qmt-tree-select-state-icon-error: var(--alias-color-icon-error, #e7000b);
+  --qmt-tree-select-state-title-fg: var(--alias-color-text-secondary, #404040);
+  --qmt-tree-select-state-text-fg: var(--alias-color-text-tertiary, #737373);
+  --qmt-tree-select-transition-duration: 150ms;
+  --qmt-tree-select-transition-easing: cubic-bezier(0.2, 0, 0, 1);
+  --qmt-tree-select-trigger-gap: var(--alias-spacing-sm, 6px);
 }
 
 /* ==========================================================================
@@ -1737,14 +1840,56 @@
   --qmt-avatar-status-busy: #ff6467;
   --qmt-avatar-status-offline: #525252;
 
-  --qmt-tooltip-bg-dark: #262626;
-  --qmt-tooltip-fg-dark: #fafafa;
-  --qmt-tooltip-desc-dark: #d4d4d4;
-  --qmt-tooltip-bg-light: #171717;
-  --qmt-tooltip-fg-light: #fafafa;
-  --qmt-tooltip-desc-light: #a1a1a1;
+  --qmt-tooltip-bg: #262626;
+  --qmt-tooltip-fg: #fafafa;
+  --qmt-tooltip-description-fg: #f5f5f5;
+  --qmt-tooltip-light-bg: #171717;
+  --qmt-tooltip-light-fg: #fafafa;
+  --qmt-tooltip-light-title-fg: #fafafa;
+  --qmt-tooltip-light-description-fg: #d4d4d4;
+  --qmt-tooltip-drop-shadow: drop-shadow(0px 12px 8px rgba(10, 13, 18, 0.4)) drop-shadow(0px 4px 3px rgba(10, 13, 18, 0.24));
+  --qmt-tooltip-bg-dark: var(--qmt-tooltip-bg);
+  --qmt-tooltip-fg-dark: var(--qmt-tooltip-fg);
+  --qmt-tooltip-desc-dark: var(--qmt-tooltip-description-fg);
+  --qmt-tooltip-bg-light: var(--qmt-tooltip-light-bg);
+  --qmt-tooltip-fg-light: var(--qmt-tooltip-light-fg);
+  --qmt-tooltip-desc-light: var(--qmt-tooltip-light-description-fg);
   --qmt-tooltip-border-light: #404040;
   --qmt-tooltip-shadow: 0px 12px 16px -4px rgba(10, 13, 18, 0.4), 0px 4px 6px -2px rgba(10, 13, 18, 0.24);
+
+  --qmt-slider-track-bg: #404040;
+  --qmt-slider-track-bg-disabled: #262626;
+  --qmt-slider-range-bg: #0c65bd;
+  --qmt-slider-range-bg-disabled: #525252;
+  --qmt-slider-thumb-bg: #171717;
+  --qmt-slider-thumb-bg-disabled: #262626;
+  --qmt-slider-thumb-border: #83bff6;
+  --qmt-slider-thumb-border-disabled: #525252;
+  --qmt-slider-thumb-hover-ring: rgba(131, 191, 246, 0.16);
+  --qmt-slider-thumb-focus-ring: rgba(12, 101, 189, 0.45);
+  --qmt-slider-label-fg: #e5e5e5;
+  --qmt-slider-value-fg: #fafafa;
+  --qmt-slider-bottom-value-fg: #e5e5e5;
+  --qmt-slider-mark-fg: #a1a1a1;
+  --qmt-slider-supporting-fg: #a1a1a1;
+
+  --qmt-calendar-bg: #171717;
+  --qmt-calendar-border: #2e2e2e;
+  --qmt-calendar-divider: #2e2e2e;
+  --qmt-calendar-shadow: 0px 12px 24px -4px rgba(0, 0, 0, 0.45), 0px 4px 8px -2px rgba(0, 0, 0, 0.3);
+  --qmt-calendar-fg: #e5e5e5;
+  --qmt-calendar-muted-fg: #737373;
+  --qmt-calendar-day-hover-bg: #262626;
+  --qmt-calendar-selected-bg: #0c65bd;
+  --qmt-calendar-selected-fg: #ffffff;
+  --qmt-calendar-inrange-bg: #0b2546;
+  --qmt-calendar-inrange-fg: #e5e5e5;
+  --qmt-calendar-today-border: #e17100;
+  --qmt-calendar-preset-bg: #262626;
+  --qmt-calendar-preset-border: #404040;
+  --qmt-calendar-preset-active-bg: #0b2546;
+  --qmt-calendar-preset-active-border: #83bff6;
+  --qmt-calendar-preset-active-fg: #83bff6;
 
   --qmt-nav-item-mega-tile-bg: #0b2546;
   --qmt-nav-item-mega-title-fg: #fafafa;

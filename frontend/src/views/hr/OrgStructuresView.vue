@@ -953,10 +953,11 @@ const paginatedTableStructures = computed(() => {
               clearable
               clear-value="All"
             />
-            <FormSelect
+            <FormEntitySelect
               label="Owning Entity"
               v-model="filterEntity"
               :options="['All', 'QMT Bole Branch', 'QMT Hawassa Branch', 'QMT Newyork Branch']"
+              :ignore-permission-lock="true"
               clearable
               clear-value="All"
             />
@@ -1553,12 +1554,7 @@ const paginatedTableStructures = computed(() => {
       @cancel="showStructureModal = false"
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <FormInput 
-          label="Structure Name" 
-          v-model="structureForm.name" 
-          required 
-        />
-        <FormSelect
+        <FormEntitySelect
           label="Owning Entity"
           v-model="structureForm.entity_id"
           placeholder="Select Entity"
@@ -1568,6 +1564,11 @@ const paginatedTableStructures = computed(() => {
             { label: 'QMT Newyork Branch', value: '3' },
             { label: 'Haleta Addis Ababa HQ', value: '4' }
           ]"
+        />
+        <FormInput 
+          label="Structure Name" 
+          v-model="structureForm.name" 
+          required 
         />
         <FormInput
           v-model="structureForm.effective_from"
@@ -1666,21 +1667,22 @@ const paginatedTableStructures = computed(() => {
           </div>
         </div>
 
-        <FormInput 
-          label="New Structure Name" 
-          v-model="copyForm.name" 
-          required 
-        />
-        <FormSelect
+        <FormEntitySelect
           label="Target Owning Entity"
           v-model="copyForm.entity_id"
           placeholder="Select Entity"
+          :ignore-permission-lock="true"
           :options="[
             { label: 'QMT Bole Branch', value: '1' },
             { label: 'QMT Hawassa Branch', value: '2' },
             { label: 'QMT Newyork Branch', value: '3' },
             { label: 'Haleta Addis Ababa HQ', value: '4' }
           ]"
+        />
+        <FormInput 
+          label="New Structure Name" 
+          v-model="copyForm.name" 
+          required 
         />
         <FormInput
           v-model="copyForm.effective_from"

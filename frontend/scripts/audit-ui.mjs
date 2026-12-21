@@ -160,16 +160,31 @@ for (const file of componentFiles) {
   }
 }
 
-// 5. Scan all frontend/src for forbidden #262626 text/icon usage (outside comments / dark-mode surface vars)
+// 5. Scan all frontend/src for forbidden #262626 text/icon usage & checkbox-card rules
 const allSrcFiles = walk(srcDir, ['.vue', '.css']);
 for (const file of allSrcFiles) {
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  const content = fs.readFileSync(file, 'utf8');
+  const lines = content.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
     if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('//')) continue;
     if (/(?<![\w-])color\s*:[^;]*#262626/i.test(line)) {
       errors.push(`[forbidden-262626-text] ${rel(file)}:${i + 1} -> ${trimmed}`);
+    }
+    if (file.endsWith('.vue') && /<FormCheckboxCard\b[\s\S]*?\/>/.test(line)) {
+      errors.push(`[empty-checkbox-card] ${rel(file)}:${i + 1} -> self-closing FormCheckboxCard has no expandable inputs; use bare <FormCheckbox>`);
+    }
+    if (file.endsWith('.vue') && /class="[^"]*\bcheckbox-panel-box\b/.test(line)) {
+      errors.push(`[bordered-checkbox-box] ${rel(file)}:${i + 1} -> never wrap standalone FormCheckbox in a bordered/background box`);
+    }
+  }
+  // Ensure every .checkbox-cards-grid / .checkbox-panels-grid CSS block sets align-items: start
+  const gridRe = /\.(checkbox-cards-grid|checkbox-panels-grid)\s*\{([^}]*)\}/g;
+  let gm;
+  while ((gm = gridRe.exec(content)) !== null) {
+    if (/display\s*:\s*grid/.test(gm[2]) && !/align-items\s*:\s*start/.test(gm[2])) {
+      errors.push(`[checkbox-grid-stretch] ${rel(file)} -> .${gm[1]} must set align-items: start so expanding one card never stretches siblings`);
     }
   }
 }

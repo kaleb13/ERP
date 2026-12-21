@@ -638,7 +638,7 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div v-if="activeTab === 'details'" class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
-          <FormSelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormSelect
             v-model="form.supplier_id"
             label="Supplier"

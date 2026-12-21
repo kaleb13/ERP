@@ -584,13 +584,24 @@ const paginatedJobTitles = computed(() => {
     >
       <div class="quick-create-form-body">
         <div class="modal-row-grid">
+          <!-- Owning Entity: FK entity_id (Schema line 1118) -->
+          <FormEntitySelect
+            label="Owning Entity"
+            v-model="quickForm.entity_id"
+            :options="entityOptions"
+            placeholder="Select Entity"
+            required
+          />
+
           <!-- Job Title Name: Rule 5 & 14 (Zero Placeholder) -->
           <FormInput
             label="Job Title Name"
             v-model="quickForm.name"
             required
           />
+        </div>
 
+        <div class="modal-row-grid mt-3">
           <!-- Position Category (POSITION_CATEGORY: management | non_management | executive) -->
           <FormSelect
             label="Position Category"
@@ -601,17 +612,6 @@ const paginatedJobTitles = computed(() => {
               { label: 'Executive', value: 'executive' }
             ]"
             placeholder="Select Category"
-            required
-          />
-        </div>
-
-        <div class="modal-row-grid mt-3">
-          <!-- Owning Entity: FK entity_id (Schema line 1118) -->
-          <FormSelect
-            label="Owning Entity"
-            v-model="quickForm.entity_id"
-            :options="entityOptions"
-            placeholder="Select Entity"
             required
           />
         </div>

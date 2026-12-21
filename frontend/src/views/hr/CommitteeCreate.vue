@@ -353,6 +353,17 @@ const handleSaveCommittee = () => {
         </div>
 
         <div class="form-grid-3">
+          <!-- Owning Entity (Required) -->
+          <div class="field-item">
+            <FormEntitySelect 
+              label="Owning Entity" 
+              v-model="form.entity_id" 
+              :options="entityOptions" 
+              placeholder="Select Owning Entity"
+              required 
+            />
+          </div>
+
           <!-- Committee Name (Required) -->
           <div class="field-item">
             <FormInput 
@@ -368,17 +379,6 @@ const handleSaveCommittee = () => {
               label="Committee Code" 
               v-model="form.code" 
               hint="Leave blank to auto-generate (e.g. CMT-DISC, CMT-GRV)."
-            />
-          </div>
-
-          <!-- Owning Entity (Required) -->
-          <div class="field-item">
-            <FormSelect 
-              label="Owning Entity" 
-              v-model="form.entity_id" 
-              :options="entityOptions" 
-              placeholder="Select Owning Entity"
-              required 
             />
           </div>
 
