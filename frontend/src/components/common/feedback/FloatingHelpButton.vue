@@ -1,72 +1,38 @@
 <!--
   Floating Help & Guided Tour Launcher (Bottom-Right Fixed Pill)
   ==============================================================
-  Replaces the removed topbar Help icon. Displays on a clean elevated pill
-  background in the bottom-right corner and opens the QMT Help & Onboarding
-  dropdown menu upward.
+  Opens the contextual HelpBottomDrawer right over the active page,
+  automatically picking up the page's title, module, and sidebar icon.
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { HelpCircle, Keyboard, MessageCircleQuestion } from 'lucide-vue-next';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
-import { useToast } from '../../../composables/useToast';
+import { ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { MessageCircleQuestion } from 'lucide-vue-next';
+import { useHelpCenter } from '../../../composables/useHelpCenter';
 
-const { toast } = useToast();
+const route = useRoute();
+const { openHelpDrawer } = useHelpCenter();
 
 const hasUnreadHelpTip = ref(true);
 
-const triggerQuickSearch = () => {
-  window.dispatchEvent(
-    new KeyboardEvent('keydown', {
-      key: 'k',
-      ctrlKey: true,
-      metaKey: true,
-      bubbles: true
-    })
-  );
+const handleOpenHelp = () => {
+  hasUnreadHelpTip.value = false;
+  openHelpDrawer({ path: route.path });
 };
-
-const helpMenuItems = computed<DropdownMenuItem[]>(() => [
-  { key: 'sec-help', sectionLabel: 'Help & Resources' },
-  {
-    key: 'shortcuts',
-    label: 'Quick Search (⌘K)',
-    icon: Keyboard,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      triggerQuickSearch();
-    }
-  },
-  {
-    key: 'center',
-    label: 'Help Center',
-    icon: HelpCircle,
-    onClick: () => {
-      hasUnreadHelpTip.value = false;
-      toast.info('Haleta ERP Help Center — press ⌘K / Ctrl+K anytime to search pages and run quick calculations.');
-    }
-  }
-]);
 </script>
 
 <template>
   <div class="floating-help-anchor">
-    <BaseDropdownMenu :items="helpMenuItems" align="right" min-width="204px">
-      <template #trigger="{ toggle, isOpen }">
-        <button
-          type="button"
-          class="floating-help-btn"
-          :class="{ 'is-active': isOpen }"
-          title="Help & Guided Tour"
-          aria-label="Open Help and Guided Tour"
-          :aria-expanded="isOpen"
-          @click="hasUnreadHelpTip = false; toggle()"
-        >
-          <MessageCircleQuestion :size="18" :stroke-width="1.75" />
-          <span v-if="hasUnreadHelpTip" class="floating-help-dot" aria-hidden="true" />
-        </button>
-      </template>
-    </BaseDropdownMenu>
+    <button
+      type="button"
+      class="floating-help-btn"
+      title="Help & Guided Tour"
+      aria-label="Open Help and Guided Tour"
+      @click="handleOpenHelp"
+    >
+      <MessageCircleQuestion :size="18" :stroke-width="1.75" />
+      <span v-if="hasUnreadHelpTip" class="floating-help-dot" aria-hidden="true" />
+    </button>
   </div>
 </template>
 
@@ -101,8 +67,7 @@ const helpMenuItems = computed<DropdownMenuItem[]>(() => [
     transform 0.16s ease;
 }
 
-.floating-help-btn:hover,
-.floating-help-btn.is-active {
+.floating-help-btn:hover {
   background-color: var(--alias-color-background-brand-blue-subtle-2, #f1f7fe);
   border-color: var(--alias-color-border-brand-subtle, #bddbfa);
   color: var(--alias-color-brand-blue-primary, #0b529c);
@@ -119,16 +84,7 @@ const helpMenuItems = computed<DropdownMenuItem[]>(() => [
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background-color: var(--alias-color-brand-blue-primary, #0b529c);
-  border: 1.5px solid var(--alias-color-background-surface-elevated, #ffffff);
-  box-sizing: content-box;
-}
-
-@media (max-width: 768px) {
-  .floating-help-anchor {
-    right: 14px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-  }
+  background-color: var(--alias-color-icon-brand, #0b529c);
+  box-shadow: 0 0 0 2px var(--alias-color-background-surface-elevated, #ffffff);
 }
 </style>
-

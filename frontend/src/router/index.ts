@@ -10,6 +10,7 @@ import {
   shouldBypassUnsavedGuard
 } from '../composables/useUnsavedFormGuard';
 import Home from '../views/Home.vue';
+import HelpCenterView from '../views/help/HelpCenterView.vue';
 import StockSummary from '../views/inventory/StockSummary.vue';
 import EmployeeProfile from '../views/hr/EmployeeProfile.vue';
 import EmployeeCreate from '../views/hr/EmployeeCreate.vue';
@@ -1837,6 +1838,11 @@ const router = createRouter({
       component: FormTemplateCreate
     },
     ...pmsD1Routes,
+    {
+      path: '/help',
+      name: 'helpCenter',
+      component: HelpCenterView
+    },
     {
       path: '/pms/:pathMatch(.*)*',
       redirect: '/pms/periods'

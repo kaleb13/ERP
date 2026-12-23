@@ -11,6 +11,8 @@ import AppSidebar from '../components/common/navigation/AppSidebar.vue';
 import BaseAvatar from '../components/common/ui/BaseAvatar.vue';
 import BaseDrawer from '../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../components/common/overlays/BaseDropdownMenu.vue';
+import FloatingHelpButton from '../components/common/feedback/FloatingHelpButton.vue';
+import HelpBottomDrawer from '../components/common/help/HelpBottomDrawer.vue';
 import GlobalSearchPopover from '../components/common/navigation/GlobalSearchPopover.vue';
 import TopbarNotificationMenu from '../components/common/navigation/TopbarNotificationMenu.vue';
 import TopbarProfileMenu from '../components/common/navigation/TopbarProfileMenu.vue';
@@ -654,6 +656,9 @@ onUnmounted(() => {
           </button>
         </div>
       </BaseDrawer>
+
+      <FloatingHelpButton />
+      <HelpBottomDrawer />
     </main>
   </div>
 </template>

@@ -17,6 +17,7 @@ export type SearchModuleId =
   | 'procurement'
   | 'hr'
   | 'pms'
+  | 'help'
   | 'suite';
 
 export type SearchCommandId =
@@ -49,6 +50,7 @@ export const MODULE_BADGE_COLORS: Record<SearchModuleId, BadgeColor> = {
   procurement: 'success',
   hr: 'purple',
   pms: 'warning',
+  help: 'blue',
   suite: 'gray'
 };
 
@@ -1689,6 +1691,17 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     kind: 'module',
     subscribed: false,
     keywords: 'preferences parameters notifications'
+  },
+  {
+    id: 'help-center',
+    label: 'Help Center',
+    module: 'Help Center',
+    moduleId: 'help',
+    section: 'Support',
+    to: '/help',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'help support guide documentation faq shortcuts'
   }
 ];
 

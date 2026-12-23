@@ -11,6 +11,7 @@ import { useConfirmModal } from '../../../composables/useConfirmDelete';
 import { useToast } from '../../../composables/useToast';
 import { getModuleTargetRoute } from '../../../composables/useModuleState';
 import { useGuidedTour } from '../../../composables/useGuidedTour';
+import { useHelpCenter } from '../../../composables/useHelpCenter';
 import { pmsSidebarMenu } from '../../../views/pms/sidebar';
 
 interface ERPModuleItem {
@@ -122,6 +123,15 @@ const closeMobileDrawer = () => {
 const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
+const { openHelpDrawer, registerRoutePageIcon } = useHelpCenter();
+
+const handleRailHelpClick = (e: Event) => {
+  if (route.path.startsWith('/help')) {
+    return;
+  }
+  e.preventDefault();
+  openHelpDrawer({ path: route.path });
+};
 const { confirmAction } = useConfirmModal();
 const { activeTourId, activeStep } = useGuidedTour();
 
@@ -608,6 +618,17 @@ const activeModule = computed(() => {
         }
       ]
     };
+  } else if (path.startsWith('/help')) {
+    return {
+      id: 'help',
+      name: 'Help Center',
+      icon: 'HelpCircle',
+      iconColor: 'var(--alias-color-icon-brand, #0B529C)',
+      iconBg: 'var(--alias-color-background-brand-blue-surface, #F1F7FE)',
+      menu: [
+        { to: '/help', label: 'Help Center', icon: 'HelpCircle' }
+      ]
+    };
   } else {
     // Inventory module (default)
     return {
@@ -631,8 +652,18 @@ watch(
     closeDropdown();
     closeMobileDrawer();
     for (const item of activeModule.value.menu as any[]) {
-      if (item.isGroup && isGroupActive(item)) {
-        expandedGroups.value[item.label] = true;
+      if (item.to && item.icon && iconsMap[item.icon]) {
+        registerRoutePageIcon(item.to, iconsMap[item.icon]);
+      }
+      if (item.isGroup && Array.isArray(item.children)) {
+        for (const child of item.children) {
+          if (child.to && child.icon && iconsMap[child.icon]) {
+            registerRoutePageIcon(child.to, iconsMap[child.icon]);
+          }
+        }
+        if (isGroupActive(item)) {
+          expandedGroups.value[item.label] = true;
+        }
       }
     }
   },
@@ -756,11 +787,12 @@ onUnmounted(() => {
         />
         <BaseNavItem
           type="collapsed"
-          :to="getModuleTargetRoute('help', '/help')"
+          :to="isChildActive('/help') ? '/help' : undefined"
           :icon="HelpCircle"
           label="Help"
           :active="isChildActive('/help')"
           custom-class="rail-utility-btn"
+          @click="handleRailHelpClick"
         />
       </div>
     </div>

@@ -90,6 +90,7 @@
 
 ### 6. Feedback (`feedback/`), Workflow (`workflow/`), Charts (`charts/`)
 - **Feedback:** `BaseToast`, `BaseToaster` (always via `useToast()` — never inline `.toast-bar`), `AppLoadingOverlay`, `HaletaLoader`, `FloatingHelpButton`, `NewFeatureHint`, `RouteErrorBoundary`.
+- **Help (`help/`):** `HelpBottomDrawer` (contextual slide-up bottom help drawer mounted once in `DashboardLayout.vue`, driven by `useHelpCenter()`), `HelpCenterContent` (shared RFQ-spotlight-style hero banner, sliding tips, inline SVG illustrations, walkthrough, shortcuts, and FAQ accordions reused on `/help`).
 - **Workflow:** `ApprovalWorkflowRail` (Archetype 1 right rail, `PanelLeft` collapse icon), `BaseStepper`.
 - **Charts:** `BarChart`, `LineChart`, `PieChart`, `ChartLegend`, `ChartTooltip` (also exported from `charts/index.ts`).
 

@@ -21,6 +21,10 @@ export { default as HaletaLoader } from './feedback/HaletaLoader.vue';
 export { default as NewFeatureHint } from './feedback/NewFeatureHint.vue';
 export { default as RouteErrorBoundary } from './feedback/RouteErrorBoundary.vue';
 
+// Help
+export { default as HelpBottomDrawer } from './help/HelpBottomDrawer.vue';
+export { default as HelpCenterContent } from './help/HelpCenterContent.vue';
+
 // Forms
 export { default as CalendarPopover } from './forms/CalendarPopover.vue';
 export { default as FormCheckbox } from './forms/FormCheckbox.vue';
