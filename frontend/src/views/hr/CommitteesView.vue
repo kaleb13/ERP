@@ -17,9 +17,11 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
 // ─── Lookups & Types (HR Schema Designer 1.sql lines 460–507) ───
@@ -693,6 +695,35 @@ const handleToggleMemberState = async (member: CommitteeMemberRecord) => {
   showToast(`Member appointment is now ${member.state}.`);
 };
 
+const openCommitteeStatePicker = (cmt: CommitteeRecord) => {
+  closeActionMenu();
+  openStateModal({
+    entityType: 'Committee',
+    entityName: `${cmt.name} (${cmt.code})`,
+    current: cmt.state,
+    onApply: (next) => {
+      cmt.state = next;
+      showToast(`Committee "${cmt.code}" is now ${next}.`);
+    }
+  });
+};
+
+const openCommitteeMemberStatePicker = (member: CommitteeMemberRecord) => {
+  openStateModal({
+    entityType: 'Committee Member',
+    entityName: `${member.employee_name} — ${activeCommitteeForMembers.value?.name ?? 'Committee'}`,
+    current: member.state,
+    onApply: (next) => {
+      member.state = next;
+      if (activeCommitteeForMembers.value) {
+        const chairMember = activeCommitteeForMembers.value.members.find(m => m.role === 'chair' && m.state === 'active');
+        activeCommitteeForMembers.value.chair_name = chairMember ? chairMember.employee_name : '— Unassigned';
+      }
+      showToast(`Member appointment is now ${member.state}.`);
+    }
+  });
+};
+
 // ─── Actions Menu Handlers ───
 const toggleActionMenu = (id: number) => {
   activeActionMenuId.value = activeActionMenuId.value === id ? null : id;
@@ -841,7 +872,7 @@ const paginatedCommittees = computed(() => {
 
       <!-- Primary Action: + Add Committee (Rule 10.2) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Add Committee
 </AppButton>
@@ -937,8 +968,12 @@ const paginatedCommittees = computed(() => {
               </td>
 
               <!-- Lifecycle State (Rule 9.9: Rounded State Pills solely for Active/Inactive) -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  @click="openCommitteeStatePicker(item)"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1125,8 +1160,12 @@ const paginatedCommittees = computed(() => {
                     {{ m.start_date }} → {{ m.end_date || 'Present' }}
                   </span>
                 </td>
-                <td class="child-td-state">
-                  <BaseBadge :color="m.state === 'active' ? 'success' : 'gray'">
+                <td class="child-td-state" @click.stop>
+                  <BaseBadge
+                    clickable
+                    :color="m.state === 'active' ? 'success' : 'gray'"
+                    @click="openCommitteeMemberStatePicker(m)"
+                  >
                     {{ m.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>

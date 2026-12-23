@@ -877,7 +877,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -972,7 +972,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/returns/${rtv.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>
@@ -1040,7 +1040,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                 <BaseBadge color="warning" size="sm">Acknowledged</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="openSettlementModal">
+                <AppButton variant="secondary-gray" size="md" @click="openSettlementModal">
                   <template #icon-left><SlidersHorizontal :size="14" /></template>
                   Record Breakdown
                 </AppButton>

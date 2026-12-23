@@ -371,7 +371,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click.stop="toggle"
@@ -383,7 +383,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <AppButton
           v-if="!linkedHandover && canPrepareHandover"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handlePrepareHandover"
         >
           <template #icon-left><Send :size="15" /></template>
@@ -477,7 +477,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/ap-handovers/${linkedHandover.id}`)"
                 >
                   Open {{ linkedHandover.handover_number }}
@@ -647,7 +647,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <AppButton
                       v-if="!['resolved', 'waived', 'cancelled'].includes(ex.status) && match.status === 'draft'"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="openResolveModal(ex)"
                     >
                       Resolve
@@ -759,7 +759,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   <AppButton
                     v-if="entry.actionLabel"
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     class="activity-inline-btn"
                     @click="entry.onAction?.()"
                   >
@@ -911,7 +911,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         description="The requested invoice match run could not be found."
       >
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/invoice-matches')">
+          <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/invoice-matches')">
             Open Invoice Matches
           </AppButton>
         </template>

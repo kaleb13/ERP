@@ -17,6 +17,9 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -542,7 +545,7 @@ const paginatedJobPositions = computed(() => {
       >
         <!-- Primary Action -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+          <AppButton variant="primary" size="md" @click="showQuickCreate = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Position
 </AppButton>
@@ -665,10 +668,17 @@ const paginatedJobPositions = computed(() => {
               </td>
 
               <!-- Badges reserved strictly for lifecycle state -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="openStateModal({
+                    entityType: 'Job Position',
+                    entityName: `${item.full_name} (${item.code})`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
@@ -877,7 +887,7 @@ const paginatedJobPositions = computed(() => {
         <div class="footer-hint">
           <span>* Requirements drive candidate matching in JobRequisition and succession coverage scoring.</span>
         </div>
-        <AppButton variant="primary" size="sm" @click="showDetailModal = false">
+        <AppButton variant="primary" size="md" @click="showDetailModal = false">
           Close
         </AppButton>
       </template>

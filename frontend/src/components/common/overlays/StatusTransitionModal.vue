@@ -232,7 +232,7 @@ onUnmounted(() => {
           <div class="status-menu-footer">
             <BaseButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :disabled="statusTransitionModalState.isSubmitting"
               @click="closeStatusTransitionModal"
             >
@@ -240,7 +240,7 @@ onUnmounted(() => {
             </BaseButton>
             <BaseButton
               :variant="confirmButtonVariant"
-              size="sm"
+              size="md"
               :loading="statusTransitionModalState.isSubmitting"
               @click="applySelectedTransition()"
             >

@@ -14,6 +14,9 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { getEntityLabel } from './purchaseRequisitionData';
@@ -627,7 +630,7 @@ const categoryFilterOptions = [
       @resetFilter="resetCriteriaFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateCriteriaSet">
+        <AppButton variant="primary" size="md" @click="openCreateCriteriaSet">
           <template #icon-left><Plus :size="15" /></template>
           Create KPI Group
         </AppButton>
@@ -655,7 +658,7 @@ const categoryFilterOptions = [
           />
         </div>
         <div v-if="activeCriteriaFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetCriteriaFilters">
+          <AppButton variant="outline" size="md" @click="resetCriteriaFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -734,8 +737,18 @@ const categoryFilterOptions = [
                 {{ formatDisplayDate(item.effective_from) }}{{ item.effective_to ? ` → ${formatDisplayDate(item.effective_to)}` : '' }}
               </span>
             </td>
-            <td v-if="isCriteriaColVisible('state')">
-              <BaseBadge size="sm" :color="item.state === 'active' ? 'success' : 'gray'">
+            <td v-if="isCriteriaColVisible('state')" @click.stop>
+              <BaseBadge
+                clickable
+                size="sm"
+                :color="item.state === 'active' ? 'success' : 'gray'"
+                @click="openStateModal({
+                  entityType: 'Evaluation Criterion',
+                  entityName: `${item.name} (${item.code})`,
+                  current: item.state,
+                  onApply: (next) => { item.state = next; }
+                })"
+              >
                 {{ item.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
@@ -778,7 +791,7 @@ const categoryFilterOptions = [
       @resetFilter="resetBandFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateBandSet">
+        <AppButton variant="primary" size="md" @click="openCreateBandSet">
           <template #icon-left><Plus :size="15" /></template>
           Create Rating Band Set
         </AppButton>
@@ -817,7 +830,7 @@ const categoryFilterOptions = [
           />
         </div>
         <div v-if="activeBandFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetBandFilters">
+          <AppButton variant="outline" size="md" @click="resetBandFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -881,8 +894,18 @@ const categoryFilterOptions = [
                 {{ formatDisplayDate(band.effective_from) }}{{ band.effective_to ? ` → ${formatDisplayDate(band.effective_to)}` : '' }}
               </span>
             </td>
-            <td v-if="isBandColVisible('state')">
-              <BaseBadge size="sm" :color="band.state === 'active' ? 'success' : 'gray'">
+            <td v-if="isBandColVisible('state')" @click.stop>
+              <BaseBadge
+                clickable
+                size="sm"
+                :color="band.state === 'active' ? 'success' : 'gray'"
+                @click="openStateModal({
+                  entityType: 'Performance Band',
+                  entityName: `${band.grade_lookup_value_id} Band (${band.minimum_score}–${band.maximum_score})`,
+                  current: band.state,
+                  onApply: (next) => { band.state = next; }
+                })"
+              >
                 {{ band.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>

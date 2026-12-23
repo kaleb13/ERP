@@ -795,7 +795,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
           <AppButton 
             v-if="activeTab === 'reconciliation'" 
             variant="outline" 
-            size="sm" 
+            size="md" 
             @click="handleOpenManualPunch"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -804,7 +804,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
           <AppButton 
             v-else-if="activeTab === 'punches'" 
             variant="outline" 
-            size="sm" 
+            size="md" 
             @click="handleRefreshFeed"
           >
             <template #icon-left><RotateCcw :size="14" /></template>
@@ -848,7 +848,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             <BaseButton 
               type="button" 
               variant="tertiary-gray"
-              size="sm"
+              size="md"
               class="mb-0.5"
               @click="selectedEntityFilter = 'all'; selectedShiftFilter = 'all'; selectedStatusFilter = 'all'; searchQuery = ''"
             >
@@ -1314,7 +1314,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
         </div>
       </div>
       <template #footer>
-        <AppButton variant="primary" size="sm" @click="showColumnsModal = false">
+        <AppButton variant="primary" size="md" @click="showColumnsModal = false">
           Done
         </AppButton>
       </template>
@@ -1384,12 +1384,12 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
       </div>
 
       <template v-if="inspectingException" #footer>
-        <AppButton variant="outline" size="sm" @click="inspectingException = null">
+        <AppButton variant="outline" size="md" @click="inspectingException = null">
           Cancel
         </AppButton>
         <AppButton
           variant="destructive"
-          size="sm"
+          size="md"
           @click="handleResolveException(inspectingException, 'rejected')"
         >
           <template #icon-left><XCircle :size="14" /></template>
@@ -1397,14 +1397,14 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
         </AppButton>
         <AppButton
           variant="outline"
-          size="sm"
+          size="md"
           @click="handleResolveException(inspectingException, 'justified')"
         >
           Mark Justified
         </AppButton>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleResolveException(inspectingException, 'regularized')"
         >
           <template #icon-left><CheckCircle2 :size="14" /></template>

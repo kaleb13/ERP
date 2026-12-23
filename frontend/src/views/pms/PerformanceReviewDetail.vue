@@ -490,7 +490,7 @@ function getMeasureName(id: number | null): string {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="Review options"
               @click="toggle"
@@ -503,7 +503,7 @@ function getMeasureName(id: number | null): string {
         <AppButton
           v-if="review.state === 'active' && review.review_state === 'scheduled'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleRecordHeld"
         >
           <template #icon-left><CheckCircle2 :size="14" /></template>
@@ -517,7 +517,7 @@ function getMeasureName(id: number | null): string {
         >
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             :disabled="Boolean(approveDisabledReason)"
             @click="handleApproveMinutes"
           >
@@ -604,7 +604,7 @@ function getMeasureName(id: number | null): string {
         <template #button>
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="router.push(`/pms/reviews/${previousReviewRef.id}`)"
           >
             Open {{ previousReviewRef.code }}
@@ -751,7 +751,7 @@ function getMeasureName(id: number | null): string {
               <AppButton
                 v-else-if="p.attendance === 'present' && !review.approved_at && review.review_state !== 'cancelled'"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="signParticipant(p)"
               >
                 Sign
@@ -833,7 +833,7 @@ function getMeasureName(id: number | null): string {
         <AppButton
           v-if="!review.approved_at && review.review_state !== 'cancelled'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="openCreateActionModal"
         >
           <template #icon-left><Plus :size="15" /></template>

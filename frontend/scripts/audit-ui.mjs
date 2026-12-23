@@ -189,6 +189,15 @@ for (const file of allSrcFiles) {
   }
 }
 
+// 5b. Guardrail: DynamicSubTable number cells MUST keep QMT ChevronUp/ChevronDown stepper parity with FormInput
+const dynSubTablePath = path.join(commonDir, 'tables', 'DynamicSubTable.vue');
+if (fs.existsSync(dynSubTablePath)) {
+  const dynSrc = fs.readFileSync(dynSubTablePath, 'utf8');
+  if (!dynSrc.includes('class="cell-number-spinner"') || !dynSrc.includes('<ChevronUp') || !dynSrc.includes('<ChevronDown')) {
+    errors.push('[missing-subtable-number-stepper] DynamicSubTable.vue type="number" cells must render QMT ChevronUp/ChevronDown (.cell-number-spinner) matching FormInput');
+  }
+}
+
 // 6. Ratchet checks (existing debt allowed, regressions fail)
 function checkRatchet(key, actual, max, hint) {
   if (actual > max) {

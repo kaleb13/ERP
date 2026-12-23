@@ -745,7 +745,7 @@ const paginatedTableSwaps = computed(() => {
         @toggleColumn="handleToggleColumn"
       >
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="router.push('/hr/shift-swaps/create')">
+          <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
             <template #icon-left><Plus :size="15" /></template>
             Create Shift Swaps
           </AppButton>

@@ -1198,7 +1198,7 @@ const handleSave = (isDraft = false) => {
       <div class="top-bar-actions">
         <BaseDropdownMenu :items="topBarMenuItems" minWidth="180px">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" title="More actions" @click.stop="toggle">
+            <AppButton variant="secondary-gray" size="md" title="More actions" @click.stop="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -1206,12 +1206,12 @@ const handleSave = (isDraft = false) => {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" data-tour="rfq-submit" @click="handleSave(false)">
+        <AppButton variant="primary" size="md" data-tour="rfq-submit" @click="handleSave(false)">
           {{ showTenderSidecar ? 'Issue Tender' : 'Issue RFQ' }}
         </AppButton>
       </div>
@@ -1540,7 +1540,7 @@ const handleSave = (isDraft = false) => {
             <p class="subtable-subheading">Copied from Evaluation Criteria templates. Override weights, pass floors, or knockout gates per RFQ; weights must total 100% before issue.</p>
           </div>
           <div class="subtable-summary-right">
-            <AppButton variant="secondary-gray" size="sm" data-tour="rfq-load-defaults" @click="loadCategoryDefaultCriteria">
+            <AppButton variant="secondary-gray" size="md" data-tour="rfq-load-defaults" @click="loadCategoryDefaultCriteria">
               <template #icon-left><Download :size="14" /></template>
               Load Category Defaults
             </AppButton>

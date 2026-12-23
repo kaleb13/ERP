@@ -519,7 +519,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/service-acceptances/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

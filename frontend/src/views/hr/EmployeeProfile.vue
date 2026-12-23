@@ -9,7 +9,7 @@ import {
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
 import BaseBadge, { type BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
@@ -776,11 +776,11 @@ const selectEmployeeForDetail = (empId: number) => {
   activeTab.value = 'overview';
 };
 
-// ─── Tabs for Profile Detail (UnderlineTabs Standard) ───
+// ─── Tabs for Profile Detail (Primary BaseTabs Standard) ───
 type ProfileTabId = 'overview' | 'personal' | 'employment' | 'compensation' | 'qualifications' | 'compliance' | 'family';
 const activeTab = ref<ProfileTabId>('overview');
 
-const profileTabs = computed<UnderlineTabItem<ProfileTabId>[]>(() => [
+const profileTabs = computed<BaseTabItem<ProfileTabId>[]>(() => [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'personal', label: 'Personal', icon: User },
   { id: 'employment', label: 'Employment', icon: Briefcase },
@@ -1200,6 +1200,26 @@ onUnmounted(() => {
     <!-- Breadcrumb Bar (Clean & Standard) -->
     <div class="page-breadcrumb-bar">
       <AppBreadcrumb :items="breadcrumbItems" />
+      <BaseDropdownMenu
+        v-if="viewMode === 'detail' && selectedEmployee"
+        :items="[
+          { key: 'edit', label: 'Edit Record', icon: Edit2, onClick: () => handleQuickAction('edit') }
+        ]"
+        align="right"
+        minWidth="176px"
+      >
+        <template #trigger="{ toggle }">
+          <AppButton
+            variant="secondary-gray"
+            size="md"
+            :iconOnly="true"
+            aria-label="Employee actions"
+            @click="toggle"
+          >
+            <MoreVertical :size="16" />
+          </AppButton>
+        </template>
+      </BaseDropdownMenu>
     </div>
 
     <!-- VIEW 1: CANONICAL EMPLOYEE DIRECTORY (APPDATATABLE) -->
@@ -1271,7 +1291,7 @@ onUnmounted(() => {
         @toggleColumn="handleToggleColumn"
       >
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+          <AppButton variant="primary" size="md" @click="showQuickCreate = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Employee
 </AppButton>
@@ -1598,22 +1618,19 @@ onUnmounted(() => {
             />
           </div>
 
-          <!-- Section Explanatory Header with Inline Edit Link -->
+          <!-- Section Explanatory Header -->
           <div class="profile-narrative-box">
             <p class="profile-desc-paragraph">
-              All records and documentation for this employee are centralized below. While the Overview tab presents high-level highlights and key indicators, you can access detailed, granular information by navigating through each specific tab. If any details are outdated or need to be updated in any way, please click on the 
-              <button class="inline-edit-link" @click="handleQuickAction('edit')" title="Edit full master record">Edit Record</button> 
-              to make the necessary changes.
+              All records and documentation for this employee are centralized below. While the Overview tab presents high-level highlights and key indicators, you can access detailed, granular information by navigating through each specific tab.
             </p>
           </div>
 
-          <!-- Underline Tabs Bar (Embedded inside the master card) -->
+          <!-- Primary Capsule Tabs Bar (Embedded inside the master card) -->
           <div class="profile-tabs-wrapper-inline">
-            <UnderlineTabs 
+            <BaseTabs
               v-model="activeTab"
               :tabs="profileTabs"
-              size="md"
-              justify="start"
+              size="sm"
               :showCount="true"
             />
           </div>
@@ -2597,6 +2614,10 @@ onUnmounted(() => {
 }
 
 .page-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 12px;
 }
 
@@ -2988,6 +3009,8 @@ onUnmounted(() => {
 
 .profile-tabs-wrapper-inline {
   margin-top: 2px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .tab-content-area {

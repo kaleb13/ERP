@@ -244,7 +244,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
             <AppButton
               v-if="!(varianceDelta !== null && varianceDelta > 0) && (record.purchase_requisition_id || record.rfq_id)"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="
                 record.purchase_requisition_id
                   ? router.push(`/procurement/requisitions/${record.purchase_requisition_id}`)
@@ -272,7 +272,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
             <template v-if="record.purchase_requisition_id || record.rfq_id" #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="
                   record.purchase_requisition_id
                     ? router.push(`/procurement/requisitions/${record.purchase_requisition_id}`)

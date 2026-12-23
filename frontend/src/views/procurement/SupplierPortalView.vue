@@ -663,7 +663,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
           />
         </div>
         <div class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

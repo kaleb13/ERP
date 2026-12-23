@@ -671,7 +671,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="requisition.type_lookup_value_id === 'planning_need' && openPlanningNeedCount > 0"
           variant="primary"
-          size="sm"
+          size="md"
           @click="
             router.push({
               path: '/procurement/plans/create',
@@ -686,7 +686,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <AppButton
             v-if="openLineIds.length > 0"
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="
               router.push({
                 path: '/procurement/demand-consolidation/create',
@@ -700,7 +700,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <AppButton
             v-if="openLineIds.length > 0"
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="
               router.push({
                 path: '/procurement/rfqs/create',
@@ -713,7 +713,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           </AppButton>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="toast.info('Ready for Section #6 Direct Purchase Order conversion.')"
           >
             <template #icon-left><ShoppingCart :size="15" /></template>
@@ -810,7 +810,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             />
           </div>
           <div class="buyer-assign-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="assignBuyer">
+            <AppButton variant="secondary-gray" size="md" @click="assignBuyer">
               <template #icon-left><UserCheck :size="15" /></template>
               Update Assignment
             </AppButton>
@@ -847,7 +847,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-if="linkedException"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/policy-exceptions/${linkedException.id}`)"
                 >
                   Open {{ linkedException.exception_number }}
@@ -856,7 +856,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-else
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="openExceptionDrawer"
                 >
                   <template #icon-left><Plus :size="14" /></template>
@@ -1163,7 +1163,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen || logFilter !== 'all'"
                     title="Filter activity"
@@ -1178,7 +1178,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen"
                     title="Activity actions"
@@ -1349,18 +1349,18 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <template #footer-left>
-        <AppButton variant="secondary-gray" size="sm" @click="saveExceptionFromDrawer(false)">
+        <AppButton variant="secondary-gray" size="md" @click="saveExceptionFromDrawer(false)">
           Save Draft
         </AppButton>
       </template>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showExceptionDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showExceptionDrawer = false">
           Cancel
         </AppButton>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="saveExceptionFromDrawer(true)"
         >
           <template #icon-left><ShieldAlert :size="15" /></template>

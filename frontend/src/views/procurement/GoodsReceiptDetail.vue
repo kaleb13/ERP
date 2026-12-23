@@ -849,7 +849,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               aria-label="More actions"
               @click="toggle"
             >
@@ -861,7 +861,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="primaryNextAction"
           variant="primary"
-          size="sm"
+          size="md"
           @click="primaryNextAction.onClick"
         >
           <template #icon-left>
@@ -945,7 +945,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <template #button>
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="
               router.push({
                 path: '/procurement/inspections/create',
@@ -981,7 +981,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <BaseBadge color="warning" size="sm">Variance</BaseBadge>
         </template>
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="openExceptionModal">
+          <AppButton variant="secondary-gray" size="md" @click="openExceptionModal">
             Add Exception Note
           </AppButton>
         </template>
@@ -1532,10 +1532,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <template v-if="!isTerminal" #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showLineDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showLineDrawer = false">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSaveLineDrawer">
+        <AppButton variant="primary" size="md" @click="handleSaveLineDrawer">
           Save Line Counts
         </AppButton>
       </template>
@@ -1578,7 +1578,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
   <div v-else class="missing-card">
     <p class="missing-text">Goods receipt not found.</p>
-    <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/receipts')">
+    <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/receipts')">
       Go to Goods Receipts
     </AppButton>
   </div>

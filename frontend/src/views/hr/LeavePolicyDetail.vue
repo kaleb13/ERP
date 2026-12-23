@@ -11,7 +11,7 @@ import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
 import FormSlider from '../../components/common/forms/FormSlider.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
@@ -82,7 +82,7 @@ onUnmounted(() => {
 type DetailTabKey = 'rules' | 'scope' | 'simulator';
 const activeTab = ref<DetailTabKey>('rules');
 
-const tabs = computed<UnderlineTabItem<DetailTabKey>[]>(() => [
+const tabs = computed<BaseTabItem<DetailTabKey>[]>(() => [
   { 
     id: 'rules', 
     label: 'Entitlement Rules & Matrices', 
@@ -220,6 +220,27 @@ const simProgressionRows = computed(() => {
           </BaseBadge>
         </template>
       </AppBreadcrumb>
+
+      <BaseDropdownMenu
+        v-if="policy"
+        :items="[
+          { key: 'edit', label: 'Edit Policy', icon: Edit3, onClick: goToEdit }
+        ]"
+        align="right"
+        minWidth="176px"
+      >
+        <template #trigger="{ toggle }">
+          <AppButton
+            variant="secondary-gray"
+            size="md"
+            :iconOnly="true"
+            aria-label="Policy actions"
+            @click="toggle"
+          >
+            <MoreVertical :size="16" />
+          </AppButton>
+        </template>
+      </BaseDropdownMenu>
     </div>
 
     <div v-if="policy" class="policy-detail-content">
@@ -290,21 +311,19 @@ const simProgressionRows = computed(() => {
           />
         </div>
 
-        <!-- Row 2: Explanatory Narrative with Inline Action Link (The ONLY edit trigger) -->
+        <!-- Row 2: Explanatory Narrative -->
         <div class="workspace-narrative-row">
           <p class="workspace-narrative-text">
-            All statutory entitlement rules, service year progressions, and carry-forward formulas for this organizational policy are centralized below. While the Entitlement Rules tab presents the active grant catalog, you can inspect granular formulas or test progressions in the Accrual Simulator. If any rules need to be updated, please click on the 
-            <a href="javascript:void(0)" class="inline-edit-link" @click="goToEdit">Edit Policy</a>
-            to make the necessary changes.
+            All statutory entitlement rules, service year progressions, and carry-forward formulas for this organizational policy are centralized below. While the Entitlement Rules tab presents the active grant catalog, you can inspect granular formulas or test progressions in the Accrual Simulator.
           </p>
         </div>
 
-        <!-- Row 3: Secondary Underline Tabs -->
+        <!-- Row 3: Primary Capsule Tabs -->
         <div class="workspace-tabs-container">
-          <UnderlineTabs
+          <BaseTabs
             :tabs="tabs"
             v-model="activeTab"
-            size="md"
+            size="sm"
           />
         </div>
       </div>
@@ -775,7 +794,7 @@ const simProgressionRows = computed(() => {
       </template>
 
       <template #footer>
-        <AppButton variant="primary" size="sm" @click="closeInspectModal">
+        <AppButton variant="primary" size="md" @click="closeInspectModal">
           Dismiss
         </AppButton>
       </template>
@@ -964,10 +983,9 @@ const simProgressionRows = computed(() => {
 /* Flush Underline Tabs (Zero extra box, Zero gap between tabs) */
 .workspace-tabs-container {
   margin-top: 0;
-}
-
-.workspace-tabs-container :deep(.qmt-underline-tabs) {
-  gap: 0px !important;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 /* Tab Pane Stacks */

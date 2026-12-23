@@ -20,7 +20,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
-import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
 import {
   clearanceItemsData,
   separationsData,
@@ -53,7 +53,29 @@ const selectedDeptFilter = ref<string>('all');
 const selectedSeparationFilter = ref<number | 'all'>('all');
 const selectedRowIds = ref<number[]>([]);
 const { toast } = useToast();
-const { openStateModal } = useStatusTransitionModal();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
+
+const clearanceStateOptions: StatusTransitionOption[] = [
+  { value: 'pending', label: 'Pending', color: 'warning', description: 'Awaiting departmental check' },
+  { value: 'cleared', label: 'Cleared', color: 'success', description: 'No outstanding dues or assets' },
+  { value: 'flagged', label: 'Flagged (Deduction)', color: 'error', description: 'Report unreturned asset or deduction', requiresReason: true, reasonLabel: 'Flagged Item / Reason' },
+  { value: 'waived', label: 'Waived', color: 'blue', description: 'Waived by authorized officer', requiresReason: true, reasonLabel: 'Waiver Reason' }
+];
+
+const handleOpenClearanceStatusTransition = (item: ClearanceItemRecord) => {
+  openStatusModal({
+    entityType: 'Exit Clearance',
+    entityName: `${item.employee_name} (${item.department})`,
+    current: item.clearance_state,
+    options: clearanceStateOptions,
+    onApply: (nextState, reason) => {
+      updateClearanceState(item.id, nextState as ClearanceItemState, item.flagged_amount, reason || null);
+      toast.success(
+        `Clearance for ${item.employee_name} (${item.department}) updated to ${CLEARANCE_STATE_MAP[nextState as ClearanceItemState].label}.`
+      );
+    }
+  });
+};
 
 const handleOpenClearanceRecordStateTransition = (item: ClearanceItemRecord) => {
   openStateModal({
@@ -447,7 +469,7 @@ const paginatedItems = computed(() => {
     >
       <!-- Action button inside AppDataTable header per Rule 10 -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openRegisterModal()">
+        <AppButton variant="primary" size="md" @click="openRegisterModal()">
   <template #icon-left><Plus :size="15" /></template>
   Register Clearance Item
 </AppButton>
@@ -504,8 +526,12 @@ const paginatedItems = computed(() => {
               </td>
 
               <!-- Clearance State Status Pill (Rule 6 & 9) -->
-              <td v-if="tableColumns.find(c => c.key === 'clearance_state')?.visible" class="td-state">
-                <BaseBadge :color="getClearanceStatusColor(item.clearance_state)">
+              <td v-if="tableColumns.find(c => c.key === 'clearance_state')?.visible" class="td-state" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="getClearanceStatusColor(item.clearance_state)"
+                  @click="handleOpenClearanceStatusTransition(item)"
+                >
                   {{ CLEARANCE_STATE_MAP[item.clearance_state].label }}
                 </BaseBadge>
               </td>
@@ -581,7 +607,7 @@ const paginatedItems = computed(() => {
       @close="selectedRowIds = []"
     >
       <template #custom-actions>
-        <AppButton variant="primary" size="sm" @click="handleBatchClear">
+        <AppButton variant="primary" size="md" @click="handleBatchClear">
           <template #icon-left><CheckCircle2 :size="14" /></template>
           <span>Clear Selected Items</span>
         </AppButton>

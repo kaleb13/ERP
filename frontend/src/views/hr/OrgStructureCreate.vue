@@ -290,8 +290,8 @@ onUnmounted(() => {
         <!-- 3-Dots Action Menu (Available for Draft support) -->
         <div class="header-more-menu-wrapper">
           <AppButton 
-            variant="outline" 
-            size="sm" 
+            variant="secondary-gray" 
+            size="md" 
             iconOnly
             @click.stop="showMoreMenu = !showMoreMenu"
             aria-label="More Options"
@@ -309,7 +309,7 @@ onUnmounted(() => {
 
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="clearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -317,7 +317,7 @@ onUnmounted(() => {
         </AppButton>
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="handleSave"
         >
           Save

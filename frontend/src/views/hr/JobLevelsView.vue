@@ -16,6 +16,16 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
+
+const governanceStatusLabels: Record<GovernanceStatus, string> = {
+  acceptForAll: 'Approved for All',
+  acceptForThis: 'Approved for This',
+  pending: 'Pending Approval',
+  reject: 'Rejected'
+};
 
 const router = useRouter();
 
@@ -301,9 +311,30 @@ const closeActionMenu = () => {
 };
 
 const handleToggleState = (level: JobLevelRecord) => {
-  level.state = level.state === 'active' ? 'inactive' : 'active';
-  showToast(`Career Level "${level.name}" is now ${level.state}.`);
   closeActionMenu();
+  openStateModal({
+    entityType: 'Job Level',
+    entityName: `${level.name} (${level.code})`,
+    current: level.state,
+    onApply: (next) => {
+      level.state = next;
+      showToast(`Career Level "${level.name}" is now ${level.state}.`);
+    }
+  });
+};
+
+const openGovernanceStatusPicker = (level: JobLevelRecord) => {
+  openStatusModal({
+    entityType: 'Job Level',
+    entityName: `${level.name} (${level.code})`,
+    current: level.status,
+    preset: 'governance',
+    onApply: (next) => {
+      const nextGov = next as GovernanceStatus;
+      level.status = nextGov;
+      level.status_label = governanceStatusLabels[nextGov];
+    }
+  });
 };
 
 const handleDuplicate = (level: JobLevelRecord) => {
@@ -420,7 +451,7 @@ const paginatedLevels = computed(() => {
 
       <!-- Toolbar Actions Slot: Primary Create Action (Rule 10.2) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+        <AppButton variant="primary" size="md" @click="showQuickCreate = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Job Level
 </AppButton>
@@ -455,7 +486,7 @@ const paginatedLevels = computed(() => {
                   <Award :size="32" class="empty-icon" />
                   <p class="empty-title">No Job Levels Found</p>
                   <p class="empty-subtitle">Adjust your search filters or create a new standardized seniority level.</p>
-                  <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+                  <AppButton variant="primary" size="md" @click="showQuickCreate = true">
                     <template #icon-left><Plus :size="14" /></template>
                     Create Level
                   </AppButton>
@@ -502,20 +533,24 @@ const paginatedLevels = computed(() => {
               </td>
 
               <!-- Status Badge Pill -->
-              <td v-if="isColumnVisible('status')" class="col-status">
-                <BaseBadge 
-                  :color="item.status === 'acceptForAll' ? 'indigo' : item.status === 'acceptForThis' ? 'blue' : item.status === 'pending' ? 'warning' : 'error'"
+              <td v-if="isColumnVisible('status')" class="col-status" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="item.status === 'acceptForAll' ? 'success' : item.status === 'acceptForThis' ? 'primary' : item.status === 'pending' ? 'warning' : 'error'"
                   size="sm"
+                  @click="openGovernanceStatusPicker(item)"
                 >
                   {{ item.status_label }}
                 </BaseBadge>
               </td>
 
               <!-- Lifecycle State (Rule 9.6: Badges reserved for lifecycle state) -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="handleToggleState(item)"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>

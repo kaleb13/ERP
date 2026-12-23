@@ -496,11 +496,11 @@ const topMoreMenu: DropdownMenuItem[] = [
         </BaseDropdownMenu>
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="persistAward('submitted')">
+        <AppButton variant="primary" size="md" @click="persistAward('submitted')">
           Submit
         </AppButton>
       </div>

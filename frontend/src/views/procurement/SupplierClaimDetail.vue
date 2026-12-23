@@ -423,7 +423,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -436,7 +436,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="canRecover && totalAgreed > 0"
           variant="primary"
-          size="sm"
+          size="md"
           @click="openRecoveryModal"
         >
           <template #icon-left><Wallet :size="15" /></template>
@@ -445,7 +445,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-else-if="canNegotiate"
           variant="primary"
-          size="sm"
+          size="md"
           @click="openNegotiateModal"
         >
           <template #icon-left><MessageSquare :size="15" /></template>
@@ -542,7 +542,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/claims/${claim.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>

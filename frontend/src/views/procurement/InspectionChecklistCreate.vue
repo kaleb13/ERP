@@ -630,7 +630,7 @@ const handleSave = () => {
             <BaseBadge color="warning" size="sm">In Use</BaseBadge>
           </template>
           <template #button>
-            <AppButton variant="secondary-gray" size="sm" @click="handleCloneAsNewVersion">
+            <AppButton variant="secondary-gray" size="md" @click="handleCloneAsNewVersion">
               Clone as New Version
             </AppButton>
           </template>

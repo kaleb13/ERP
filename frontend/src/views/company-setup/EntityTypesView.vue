@@ -443,7 +443,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
           <template #icon-left><Plus :size="15" /></template>
           Create Entity Type
         </AppButton>
@@ -471,7 +471,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 

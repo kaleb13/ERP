@@ -11,7 +11,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   isUndo: false,
-  size: 'sm',
+  size: 'md',
   disabled: false
 });
 

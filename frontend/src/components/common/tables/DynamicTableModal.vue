@@ -7,7 +7,7 @@
   - Standard Header: Entity title + `(Row X)` in tertiary text (`#737373`), top-right close `X` button.
   - Standard Body: 2-column input grid (`gap: 20px`), clean white background, 24px padding.
   - Standard Footer: Compact `--qmt-modal-footer-padding` (`12px 24px`, matching QuickCreateModal),
-    `#FAFAFA` canvas background, `#E5E5E5` subtle top border, QMT `<BaseButton size="sm">`
+    `#FAFAFA` canvas background, `#E5E5E5` subtle top border, QMT `<BaseButton size="md">`
     red destructive `Delete` button on bottom-left, row navigation (`↓`/`↑`), `Duplicate Row`,
     and `Insert Above/Below` on bottom-right.
 
@@ -149,7 +149,7 @@ watch(
               <BaseButton
                 v-if="canDelete"
                 variant="error"
-                size="sm"
+                size="md"
                 class="btn-dynamic-delete"
                 title="Delete Row"
                 aria-label="Delete Row"
@@ -166,7 +166,7 @@ watch(
             <div class="footer-right">
               <BaseButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 :iconOnly="true"
                 :disabled="!canNavigateDown"
                 title="Next Row (Down)"
@@ -179,7 +179,7 @@ watch(
 
               <BaseButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 :iconOnly="true"
                 :disabled="!canNavigateUp"
                 title="Previous Row (Up)"
@@ -193,7 +193,7 @@ watch(
               <BaseButton
                 v-if="canDuplicate"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 class="btn-dynamic-duplicate"
                 title="Duplicate Current Row"
                 aria-label="Duplicate Current Row"
@@ -208,7 +208,7 @@ watch(
               <BaseButton
                 v-if="canInsertAbove"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 title="Insert Blank Row Above"
                 @click="$emit('insertAbove')"
               >
@@ -221,7 +221,7 @@ watch(
               <BaseButton
                 v-if="canInsertBelow"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 title="Insert Blank Row Below"
                 @click="$emit('insertBelow')"
               >

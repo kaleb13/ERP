@@ -101,7 +101,7 @@ onUnmounted(() => {
           <div class="unsaved-modal-footer">
             <BaseButton
               variant="error"
-              size="sm"
+              size="md"
               :disabled="unsavedModalState.isSaving"
               @click="confirmDiscardAndLeave"
             >
@@ -114,7 +114,7 @@ onUnmounted(() => {
             <div class="unsaved-footer-right">
               <BaseButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 :disabled="unsavedModalState.isSaving"
                 @click="confirmParkAndLeave"
               >
@@ -126,7 +126,7 @@ onUnmounted(() => {
 
               <BaseButton
                 variant="primary"
-                size="sm"
+                size="md"
                 :loading="unsavedModalState.isSaving"
                 @click="confirmSaveAndLeave"
               >

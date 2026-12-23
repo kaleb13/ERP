@@ -620,11 +620,11 @@ const topMoreMenu: DropdownMenuItem[] = [
         </BaseDropdownMenu>
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="persistScorecard('reviewed')">
+        <AppButton variant="primary" size="md" @click="persistScorecard('reviewed')">
           Submit
         </AppButton>
       </div>
@@ -718,7 +718,7 @@ const topMoreMenu: DropdownMenuItem[] = [
           <AppButton
             v-if="lineRows.length > 0"
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="handleAutoCalculateKpis"
           >
             <template #icon-left><RefreshCw :size="14" /></template>
@@ -759,11 +759,11 @@ const topMoreMenu: DropdownMenuItem[] = [
             }}
           </p>
         </div>
-        <AppButton v-if="form.supplier_id" variant="primary" size="sm" @click="openLinkKpiModal">
+        <AppButton v-if="form.supplier_id" variant="primary" size="md" @click="openLinkKpiModal">
           <template #icon-left><Link2 :size="14" /></template>
           Link KPI Group
         </AppButton>
-        <AppButton v-else variant="secondary-gray" size="sm" @click="activeTab = 'details'">
+        <AppButton v-else variant="secondary-gray" size="md" @click="activeTab = 'details'">
           Go to Scorecard Details
         </AppButton>
       </div>

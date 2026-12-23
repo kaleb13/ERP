@@ -575,7 +575,7 @@ const frameworkFilterOptions = computed(() =>
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/pms/periods/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/pms/periods/create')">
           <template #icon-left><Plus :size="15" /></template>
           Create Period
         </AppButton>
@@ -631,7 +631,7 @@ const frameworkFilterOptions = computed(() =>
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

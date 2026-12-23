@@ -470,7 +470,7 @@ const paginatedRequests = computed(() => {
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="handleOpenQuickCreate">
+          <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
   <template #icon-left><Plus :size="15" /></template>
   Create Service Request
 </AppButton>
@@ -490,7 +490,7 @@ const paginatedRequests = computed(() => {
                 <th v-if="isColumnVisible('category')">Service Category</th>
                 <th v-if="isColumnVisible('assigned_to')">Assigned Handler</th>
                 <th v-if="isColumnVisible('status')">Status</th>
-                <th v-if="isColumnVisible('actions')" class="th-actions"></th>
+                <th v-if="isColumnVisible('actions')" class="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -715,14 +715,14 @@ const paginatedRequests = computed(() => {
 
         <!-- Modal Footer Actions -->
         <div class="detail-footer">
-          <AppButton variant="outline" size="sm" @click="closeDetailModal">
+          <AppButton variant="outline" size="md" @click="closeDetailModal">
             Close
           </AppButton>
           <div class="footer-right-actions">
             <AppButton
               v-if="['open', 'assigned', 'in_progress'].includes(selectedRequest.request_state_lookup_value_id)"
               variant="primary"
-              size="sm"
+              size="md"
               @click="handleResolveInModal"
             >
               <template #icon-left><Check :size="14" /></template>
@@ -731,7 +731,7 @@ const paginatedRequests = computed(() => {
             <AppButton
               v-if="selectedRequest.request_state_lookup_value_id === 'resolved'"
               variant="primary"
-              size="sm"
+              size="md"
               @click="handleCloseInModal"
             >
               <template #icon-left><CheckCircle2 :size="14" /></template>

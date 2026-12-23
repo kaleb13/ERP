@@ -339,7 +339,7 @@ const paginatedAllocations = computed(() => {
 
       <!-- Primary Action in Top Right Slot (+ Allocate Leave) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Allocate Leave
 </AppButton>

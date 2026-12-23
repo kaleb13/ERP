@@ -170,7 +170,14 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map((e) => ({
+    value: String(e.id),
+    label: e.name,
+    description: e.title,
+    avatar: e.avatar,
+    avatarName: e.name,
+    tooltip: e.code
+  }));
 });
 
 function onEntityChanged() {
@@ -401,11 +408,11 @@ function handleSave() {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <AppButton variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>

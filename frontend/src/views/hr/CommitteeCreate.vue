@@ -315,7 +315,7 @@ const handleSaveCommittee = () => {
       <div class="top-actions-cluster">
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -324,7 +324,7 @@ const handleSaveCommittee = () => {
 
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="handleSaveCommittee"
         >
           Save

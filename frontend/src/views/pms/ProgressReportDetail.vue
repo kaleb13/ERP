@@ -479,7 +479,7 @@ function getSourceScorecardName(sourceReportId: number): string {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="Report actions"
               @click="toggle"
@@ -496,7 +496,7 @@ function getSourceScorecardName(sourceReportId: number): string {
         >
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             :disabled="Boolean(submitDisabledReason)"
             @click="handleSubmitReport"
           >
@@ -558,7 +558,7 @@ function getSourceScorecardName(sourceReportId: number): string {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/progress-reports/${report.id}/edit`)"
               >
                 Edit Report
@@ -584,7 +584,7 @@ function getSourceScorecardName(sourceReportId: number): string {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/progress-reports/${report.id}/edit`)"
               >
                 Edit Sources

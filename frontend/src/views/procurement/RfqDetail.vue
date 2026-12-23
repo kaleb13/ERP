@@ -3494,7 +3494,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="Round Actions"
@@ -3556,7 +3556,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="['draft', 'approved'].includes(rfq.rfq_status_lookup_value_id)"
                 variant="primary"
-                size="sm"
+                size="md"
                 @click="issueRfq"
               >
                 {{ rfq.is_public ? 'Publish Tender & Issue' : 'Issue RFQ' }}
@@ -3569,7 +3569,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="['issued', 'open'].includes(rfq.rfq_status_lookup_value_id)"
                 variant="secondary-color"
-                size="sm"
+                size="md"
                 @click="openAddendumModal"
               >
                 <template #icon-left><Megaphone :size="16" /></template>
@@ -3578,7 +3578,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="tenderDetail?.is_sealed && ['issued', 'open'].includes(rfq.rfq_status_lookup_value_id)"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="openBidModal"
               >
                 <template #icon-left><Plus :size="16" /></template>
@@ -3587,7 +3587,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="canRecordQuotationNow && !tenderDetail?.is_sealed"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push({ path: '/procurement/quotations/create', query: { rfqId: String(rfq.id) } })"
               >
                 <template #icon-left><Plus :size="16" /></template>
@@ -3596,7 +3596,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="['issued', 'open'].includes(rfq.rfq_status_lookup_value_id)"
                 variant="primary"
-                size="sm"
+                size="md"
                 @click="closeBidding"
               >
                 <template #icon-left><Lock :size="16" /></template>
@@ -3610,7 +3610,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="tenderDetail?.is_sealed && stage3DraftOpening"
                 variant="secondary-color"
-                size="sm"
+                size="md"
                 @click="handleQuickFinaliseOpening(stage3DraftOpening)"
               >
                 <template #icon-left><Lock :size="16" /></template>
@@ -3619,7 +3619,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="tenderDetail?.is_sealed && stage3SealedCount > 0"
                 variant="secondary-color"
-                size="sm"
+                size="md"
                 @click="openBidOpeningModal()"
               >
                 <template #icon-left><Lock :size="16" /></template>
@@ -3628,7 +3628,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="tenderDetail?.is_sealed && !stage3FinalisedOpening"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="openBidOpeningModal()"
               >
                 <template #icon-left><Plus :size="16" /></template>
@@ -3637,7 +3637,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="!tenderDetail?.is_sealed && canRecordQuotationNow"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push({ path: '/procurement/quotations/create', query: { rfqId: String(rfq.id) } })"
               >
                 <template #icon-left><Plus :size="16" /></template>
@@ -3654,7 +3654,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               >
                 <AppButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   :disabled="!canStartEvaluation"
                   @click="startEvaluationPhase"
                 >
@@ -3669,7 +3669,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="stage4Phase === 'financial_opening' && draftFinancialOpening"
                 variant="secondary-color"
-                size="sm"
+                size="md"
                 @click="handleQuickFinaliseOpening(draftFinancialOpening)"
               >
                 <template #icon-left><Lock :size="16" /></template>
@@ -3678,7 +3678,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="stage4Phase === 'financial_opening'"
                 variant="secondary-color"
-                size="sm"
+                size="md"
                 @click="openBidOpeningModal('financial')"
               >
                 <template #icon-left><Lock :size="16" /></template>
@@ -3695,7 +3695,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               >
                 <AppButton
                   variant="secondary-color"
-                  size="sm"
+                  size="md"
                   :disabled="!canFinaliseActiveEvaluation"
                   @click="finaliseEvaluation(activeDraftEvaluation)"
                 >
@@ -3715,7 +3715,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               >
                 <AppButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   :disabled="!canCreateAwardNow"
                   @click="goCreateAward"
                 >
@@ -3730,7 +3730,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-if="linkedAwards.length > 0 && pendingOutcomeCount > 0"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 :badge="pendingOutcomeCount"
                 @click="notifyAllPendingBidders"
               >
@@ -3748,7 +3748,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               >
                 <AppButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   :disabled="!canCreateAwardNow"
                   @click="goCreateAward"
                 >
@@ -3759,7 +3759,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else
                 variant="primary"
-                size="sm"
+                size="md"
                 @click="router.push(`/procurement/awards/${linkedAwards[0].id}`)"
               >
                 Open {{ linkedAwards[0].recommendation_number }}
@@ -3771,7 +3771,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <AppButton
               v-if="isInspectingCompletedStage"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="inspectedStage = liveStageId"
             >
               Jump to Current Stage
@@ -3805,7 +3805,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-if="linkedPolicyException"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/policy-exceptions/${linkedPolicyException.id}`)"
                 >
                   Open {{ linkedPolicyException.exception_number }}
@@ -3814,7 +3814,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-else
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="openExceptionDrawer"
                 >
                   <template #icon-left><Plus :size="14" /></template>
@@ -3833,7 +3833,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   @click="router.push({ path: '/procurement/rfqs/create', query: { reissueFromId: String(rfq.id) } })"
                 >
                   <template #icon-left><RefreshCw :size="14" /></template>
@@ -4385,7 +4385,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
                     <AppButton
                       variant="primary"
-                      size="sm"
+                      size="md"
                       :disabled="!chatMessageText.trim()"
                       @click="sendChatMessage"
                     >
@@ -4765,7 +4765,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <template #button>
                     <AppButton
                       variant="secondary-color"
-                      size="sm"
+                      size="md"
                       @click="
                         router.push({
                           path: '/procurement/quotations/create',
@@ -4918,7 +4918,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <div v-else-if="stage4SubTab === 'reports'" class="stage-cards-pad">
               <div v-if="evaluations.length === 0" class="empty-block">
                 <span>No evaluation stages created yet.</span>
-                <AppButton variant="secondary-color" size="sm" @click="openEvalModal">
+                <AppButton variant="secondary-color" size="md" @click="openEvalModal">
                   <template #icon-left><Plus :size="14" /></template>
                   Create Evaluation Stage
                 </AppButton>
@@ -4995,7 +4995,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   </div>
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     @click="router.push(`/procurement/awards/${aw.id}`)"
                   >
                     Inspect Award Memo
@@ -5471,7 +5471,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen || logFilter !== 'all'"
                     title="Filter activity"
@@ -5486,7 +5486,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen"
                     title="Activity actions"
@@ -5514,7 +5514,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <span v-if="entry.linkLabel && entry.linkTo" class="activity-inline-actions">
                     <AppButton
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="router.push(entry.linkTo)"
                     >
                       {{ entry.linkLabel }}
@@ -5565,7 +5565,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         />
       </div>
       <template #footer-left>
-        <AppButton variant="secondary-gray" size="sm" @click="submitBuyerAnswer(false)">
+        <AppButton variant="secondary-gray" size="md" @click="submitBuyerAnswer(false)">
           Save Draft
         </AppButton>
       </template>
@@ -5616,7 +5616,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         />
       </div>
       <template #footer-left>
-        <AppButton variant="secondary-gray" size="sm" @click="submitFormalAddendum(false)">
+        <AppButton variant="secondary-gray" size="md" @click="submitFormalAddendum(false)">
           Save Draft
         </AppButton>
       </template>
@@ -6025,10 +6025,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showAwardDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showAwardDrawer = false">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="confirmAwardFromDrawer">
+        <AppButton variant="primary" size="md" @click="confirmAwardFromDrawer">
           <template #icon-left><Award :size="15" /></template>
           Confirm &amp; Create Award
         </AppButton>
@@ -6115,7 +6115,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <AppButton
                     v-if="inspectedSupplier.rfq_supplier_status_lookup_value_id === 'invited'"
                     variant="secondary-color"
-                    size="sm"
+                    size="md"
                     @click="markDrawerSupplierAccepted"
                   >
                     <template #icon-left><CheckCircle2 :size="14" /></template>
@@ -6123,7 +6123,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   </AppButton>
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     @click="showInlineDeclineBox = true"
                   >
                     Record Declined
@@ -6140,10 +6140,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   @update:model-value="inlineDeclineError = ''"
                 />
                 <div class="drawer-inline-form-actions">
-                  <AppButton variant="secondary-gray" size="sm" @click="showInlineDeclineBox = false; inlineDeclineError = ''">
+                  <AppButton variant="secondary-gray" size="md" @click="showInlineDeclineBox = false; inlineDeclineError = ''">
                     Cancel
                   </AppButton>
-                  <AppButton variant="error" size="sm" @click="submitDrawerSupplierDecline">
+                  <AppButton variant="error" size="md" @click="submitDrawerSupplierDecline">
                     Confirm Declined
                   </AppButton>
                 </div>
@@ -6308,10 +6308,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       @update:file-ref="inlinePaperFileError = ''"
                     />
                     <div class="drawer-inline-form-actions">
-                      <AppButton variant="secondary-gray" size="sm" @click="inlinePaperUploadDocId = null; inlinePaperFileError = ''">
+                      <AppButton variant="secondary-gray" size="md" @click="inlinePaperUploadDocId = null; inlinePaperFileError = ''">
                         Cancel
                       </AppButton>
-                      <AppButton variant="primary" size="sm" @click="submitInlinePaperUpload(doc.id)">
+                      <AppButton variant="primary" size="md" @click="submitInlinePaperUpload(doc.id)">
                         Save Upload
                       </AppButton>
                     </div>
@@ -6333,12 +6333,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       @update:model-value="inlineDocActionError = ''"
                     />
                     <div class="drawer-inline-form-actions">
-                      <AppButton variant="secondary-gray" size="sm" @click="inlineDocAction = null; inlineDocActionError = ''">
+                      <AppButton variant="secondary-gray" size="md" @click="inlineDocAction = null; inlineDocActionError = ''">
                         Cancel
                       </AppButton>
                       <AppButton
                         :variant="inlineDocAction.mode === 'non_compliant' ? 'error' : 'warning'"
-                        size="sm"
+                        size="md"
                         @click="submitInlineDocAction"
                       >
                         {{ inlineDocAction.mode === 'non_compliant' ? 'Confirm Reject' : 'Confirm Return' }}
@@ -6614,10 +6614,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     />
                   </div>
                   <div class="drawer-inline-form-actions">
-                    <AppButton variant="secondary-gray" size="sm" @click="editingReadOut = false; readOutAmountError = ''">
+                    <AppButton variant="secondary-gray" size="md" @click="editingReadOut = false; readOutAmountError = ''">
                       Cancel
                     </AppButton>
-                    <AppButton variant="primary" size="sm" @click="saveReadOutEdit">
+                    <AppButton variant="primary" size="md" @click="saveReadOutEdit">
                       Save Read-Out
                     </AppButton>
                   </div>
@@ -6636,7 +6636,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 >
                   <AppButton
                     variant="secondary-color"
-                    size="sm"
+                    size="md"
                     @click="
                       closeEnvelopeDrawer();
                       router.push({
@@ -6669,10 +6669,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       @update:model-value="envelopeActionError = ''"
                     />
                     <div class="drawer-inline-form-actions">
-                      <AppButton variant="secondary-gray" size="sm" @click="envelopeInlineAction = null; envelopeActionError = ''">
+                      <AppButton variant="secondary-gray" size="md" @click="envelopeInlineAction = null; envelopeActionError = ''">
                         Cancel
                       </AppButton>
-                      <AppButton variant="error" size="sm" @click="submitEnvelopeInlineAction">
+                      <AppButton variant="error" size="md" @click="submitEnvelopeInlineAction">
                         {{ envelopeInlineAction.mode === 'reject_late' ? 'Confirm Reject Late' : 'Confirm Withdraw' }}
                       </AppButton>
                     </div>
@@ -6923,7 +6923,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   >
                     <AppButton
                       variant="primary"
-                      size="sm"
+                      size="md"
                       :disabled="!isOpeningQuorumMet(inspectedOpening.id)"
                       @click="finaliseOpening(inspectedOpening)"
                     >
@@ -6934,7 +6934,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <AppButton
                     v-else-if="inspectedOpening.bid_opening_status_lookup_value_id === 'finalised'"
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     @click="closeOpeningDrawer(); openBidOpeningCorrectionModal(inspectedOpening)"
                   >
                     <template #icon-left><RotateCcw :size="14" /></template>
@@ -7468,7 +7468,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       <template v-if="inspectedScoreQuotation && hasEditableCriteriaInDrawer" #footer>
         <AppButton
           :variant="inspectedScoreIndex < rankedQuotations.length - 1 ? 'secondary-gray' : 'primary'"
-          size="sm"
+          size="md"
           @click="saveBidderScores(false)"
         >
           Save Scores
@@ -7476,7 +7476,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="inspectedScoreIndex < rankedQuotations.length - 1"
           variant="primary"
-          size="sm"
+          size="md"
           @click="saveBidderScores(true)"
         >
           Save &amp; Next Bidder
@@ -7578,16 +7578,16 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <template #footer-left>
-        <AppButton variant="secondary-gray" size="sm" @click="saveExceptionFromDrawer(false)">
+        <AppButton variant="secondary-gray" size="md" @click="saveExceptionFromDrawer(false)">
           Save Draft
         </AppButton>
       </template>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showExceptionDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showExceptionDrawer = false">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="saveExceptionFromDrawer(true)">
+        <AppButton variant="primary" size="md" @click="saveExceptionFromDrawer(true)">
           <template #icon-left><ShieldAlert :size="15" /></template>
           Submit Exception
         </AppButton>

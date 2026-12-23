@@ -485,7 +485,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/pms/feedback/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
@@ -545,7 +545,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -765,7 +765,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
             <AppButton
               v-if="inspectedReadSummary && inspectedReadSummary.unread > 0"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :icon="CheckCheck"
               @click="markAllRead(inspectedFeedback.id)"
             >
@@ -780,7 +780,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
                   <th>Employee</th>
                   <th>Organization Unit</th>
                   <th>Read Status</th>
-                  <th class="th-actions"></th>
+                  <th class="th-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -809,7 +809,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
                     <AppButton
                       v-if="!rec.read_at"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="markRecipientRead(rec.id)"
                     >
                       Mark Read

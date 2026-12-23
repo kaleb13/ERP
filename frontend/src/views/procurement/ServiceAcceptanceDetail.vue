@@ -497,7 +497,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           minWidth="220px"
         >
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -588,7 +588,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/service-acceptances/${acceptance.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>
@@ -875,7 +875,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   <td class="td-actions">
                     <AppButton
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       :icon-only="true"
                       title="Download file"
                       aria-label="Download file"
@@ -1064,7 +1064,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       <template v-if="acceptance" #footer>
         <AppButton
           variant="secondary-gray"
-          size="sm"
+          size="md"
           @click="
             showLineDrawer = false;
             router.push(`/procurement/orders/${acceptance.purchase_order_id}`);

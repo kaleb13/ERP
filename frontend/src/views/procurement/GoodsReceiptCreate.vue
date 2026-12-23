@@ -981,7 +981,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               aria-label="Draft actions"
               @click="toggle"
             >
@@ -992,7 +992,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLockedReceipt"
           @clear="handleClearForm"
           @undo="undoChanges"
@@ -1000,7 +1000,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
 
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           :disabled="isLockedReceipt"
           @click="handleSave('received')"
         >

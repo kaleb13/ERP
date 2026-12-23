@@ -324,7 +324,7 @@ const paginatedMovements = computed(() => {
       :showPagination="true"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="handleNavigateCreate">
+        <AppButton variant="primary" size="md" @click="handleNavigateCreate">
   <template #icon-left><Plus :size="15" /></template>
   Create Movement
 </AppButton>

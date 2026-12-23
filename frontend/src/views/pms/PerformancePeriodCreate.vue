@@ -489,7 +489,7 @@ function submitForm(asDraft = false) {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More save options"
               @click="toggle"
@@ -501,7 +501,7 @@ function submitForm(asDraft = false) {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isClosedPeriod"
           @clear="clearForm"
           @undo="undoChanges"
@@ -509,7 +509,7 @@ function submitForm(asDraft = false) {
 
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           :disabled="isClosedPeriod"
           @click="submitForm(false)"
         >

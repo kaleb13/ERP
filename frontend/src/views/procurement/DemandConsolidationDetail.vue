@@ -193,7 +193,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="Worksheet Actions"
@@ -207,7 +207,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="worksheet.consolidation_status_lookup_value_id === 'draft'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="confirmWorksheet"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
@@ -216,7 +216,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
         <template v-else-if="worksheet.consolidation_status_lookup_value_id === 'confirmed'">
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="convertToPo"
           >
             <template #icon-left><ShoppingCart :size="15" /></template>
@@ -224,7 +224,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
           </AppButton>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="convertToRfq"
           >
             <template #icon-left><Send :size="15" /></template>

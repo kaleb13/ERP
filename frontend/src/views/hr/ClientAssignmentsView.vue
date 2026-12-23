@@ -351,7 +351,7 @@ const paginatedAssignments = computed(() => {
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="handleCreateAssignment">
+          <AppButton variant="primary" size="md" @click="handleCreateAssignment">
   <template #icon-left><Plus :size="15" /></template>
   Assign Leased Staff
 </AppButton>
@@ -374,7 +374,7 @@ const paginatedAssignments = computed(() => {
                 <th v-if="isColumnVisible('placement_period')">Placement Period</th>
                 <th v-if="isColumnVisible('status')">Status</th>
                 <th v-if="isColumnVisible('state')">State</th>
-                <th v-if="isColumnVisible('actions')" class="th-actions"></th>
+                <th v-if="isColumnVisible('actions')" class="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -618,12 +618,12 @@ const paginatedAssignments = computed(() => {
 
         <!-- Modal Footer -->
         <div class="detail-modal-footer">
-          <AppButton variant="outline" size="sm" @click="closeDetailModal">
+          <AppButton variant="outline" size="md" @click="closeDetailModal">
             Close
           </AppButton>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="navigateToEdit(selectedAssignment.id)"
           >
             Edit Deployment

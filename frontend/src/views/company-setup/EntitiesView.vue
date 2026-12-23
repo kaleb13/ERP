@@ -715,7 +715,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openQuickCreate">
+        <AppButton variant="primary" size="md" @click="openQuickCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create {{ activeMeta.singular }}
         </AppButton>
@@ -742,7 +742,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 

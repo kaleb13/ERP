@@ -322,7 +322,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="status === 'draft' || status === 'returned'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="submitDraftAward"
         >
           Submit for Approval
@@ -330,7 +330,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-else-if="status === 'approved'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="convertToPurchaseOrders"
         >
           <template #icon-left><ShoppingCart :size="15" /></template>
@@ -409,7 +409,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 </BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="router.push(`/procurement/rfqs/${parentRfq.id}`)">
+                <AppButton variant="secondary-gray" size="md" @click="router.push(`/procurement/rfqs/${parentRfq.id}`)">
                   Open {{ parentRfq.rfq_number }}
                   <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
@@ -553,7 +553,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen || logFilter !== 'all'"
                     title="Filter activity"
@@ -568,7 +568,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen"
                     title="Activity actions"
@@ -596,7 +596,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   <span v-if="entry.linkLabel && entry.linkTo" class="activity-inline-actions">
                     <AppButton
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="router.push(entry.linkTo)"
                     >
                       {{ entry.linkLabel }}

@@ -1427,7 +1427,7 @@ onUnmounted(() => {
         </li>
       </ul>
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showAllAlertsModal = false">
+        <AppButton variant="secondary-gray" size="md" @click="showAllAlertsModal = false">
           Close
         </AppButton>
       </template>

@@ -784,7 +784,7 @@ const handleEffectMovement = () => {
             <div class="context-actions-stack">
               <AppButton
                 variant="primary"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handleEffectMovement"
               >
@@ -794,7 +794,7 @@ const handleEffectMovement = () => {
 
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handlePrint"
               >
@@ -825,7 +825,7 @@ const handleEffectMovement = () => {
 
             <AppButton
               variant="outline"
-              size="sm"
+              size="md"
               class="w-full"
               @click="handlePrint"
             >

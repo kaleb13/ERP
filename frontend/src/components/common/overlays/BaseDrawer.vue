@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, onDeactivated, onUnmounted, useSlots, watch } from 'vue';
+import { computed, getCurrentInstance, nextTick, onDeactivated, onUnmounted, ref, useSlots, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Maximize2, X } from 'lucide-vue-next';
+import { Download, Maximize2, Printer, X } from 'lucide-vue-next';
 import AppButton from '../ui/AppButton.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
+import { useToast } from '../../../composables/useToast';
 
 export type DrawerPosition = 'right' | 'bottom';
 
@@ -26,6 +28,14 @@ const props = withDefaults(
     showFullForm?: boolean;
     /** Label for the top-right full-form expansion button */
     fullFormLabel?: string;
+    /** Shows the top-right Print icon button (defaults to true on right-side detail preview drawers, false on bottom creation drawers) */
+    showPrint?: boolean;
+    /** Accessible label / tooltip for the Print icon button */
+    printLabel?: string;
+    /** Shows the top-right Download icon button (defaults to true on right-side detail preview drawers, false on bottom creation drawers) */
+    showDownload?: boolean;
+    /** Accessible label / tooltip for the Download icon button */
+    downloadLabel?: string;
     /** Accessible title / aria-label for the rectangular tertiary-gray close button */
     closeLabel?: string;
     /** Close when clicking the dimmed backdrop */
@@ -46,6 +56,10 @@ const props = withDefaults(
     subtitle: '',
     showFullForm: false,
     fullFormLabel: 'Open Full Form',
+    showPrint: undefined,
+    printLabel: 'Print',
+    showDownload: undefined,
+    downloadLabel: 'Download',
     closeLabel: 'Close',
     closeOnBackdrop: true,
     closeOnEsc: true,
@@ -58,9 +72,23 @@ const emit = defineEmits<{
   (e: 'update:show', value: boolean): void;
   (e: 'close'): void;
   (e: 'open-full-form'): void;
+  (e: 'print'): void;
+  (e: 'download'): void;
 }>();
 
 const slots = useSlots();
+const instance = getCurrentInstance();
+const { toast } = useToast();
+
+const headRef = ref<HTMLElement | null>(null);
+const bodyRef = ref<HTMLElement | null>(null);
+
+const effectiveShowPrint = computed(() =>
+  props.showPrint !== undefined ? props.showPrint : props.position === 'right'
+);
+const effectiveShowDownload = computed(() =>
+  props.showDownload !== undefined ? props.showDownload : props.position === 'right'
+);
 
 const safeRoute = (() => {
   try {
@@ -104,6 +132,192 @@ const panelStyle = computed(() => {
 const handleClose = () => {
   emit('update:show', false);
   emit('close');
+};
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escapeCsvCell(raw: string): string {
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (/[",\r\n]/.test(cleaned)) {
+    return `"${cleaned.replace(/"/g, '""')}"`;
+  }
+  return cleaned;
+}
+
+async function withExpandedCollapsibles<T>(fn: () => T): Promise<T> {
+  const bodyEl = bodyRef.value;
+  if (!bodyEl) return fn();
+  const closedHeaders = Array.from(
+    bodyEl.querySelectorAll<HTMLButtonElement>('.qmt-collapsible__header[aria-expanded="false"]')
+  );
+  for (const btn of closedHeaders) btn.click();
+  if (closedHeaders.length > 0) await nextTick();
+  try {
+    return fn();
+  } finally {
+    for (const btn of closedHeaders) btn.click();
+  }
+}
+
+const handlePrint = async () => {
+  if (instance?.vnode.props?.onPrint) {
+    emit('print');
+    return;
+  }
+  emit('print');
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const snapshot = await withExpandedCollapsibles(() => {
+    const badgeEl = headRef.value?.querySelector('.qmt-drawer__title-row .qmt-badge');
+    return {
+      title: props.title || headRef.value?.querySelector('.qmt-drawer__title')?.textContent?.trim() || 'Detail Preview',
+      subtitle: props.subtitle || headRef.value?.querySelector('.qmt-drawer__sub')?.textContent?.trim() || '',
+      badge: badgeEl?.textContent?.trim() || '',
+      bodyHtml: bodyRef.value?.innerHTML || ''
+    };
+  });
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc || !iframe.contentWindow) {
+    document.body.removeChild(iframe);
+    window.print();
+    return;
+  }
+
+  doc.open();
+  doc.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(snapshot.title)}</title>
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #404040; margin: 28px; font-size: 13px; line-height: 1.45; }
+    .print-head { border-bottom: 1px solid #e5e5e5; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .print-title { margin: 0; font-size: 18px; font-weight: 600; color: #404040; }
+    .print-sub { margin: 4px 0 0; font-size: 13px; color: #737373; }
+    .print-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid #e5e5e5; background: #fafafa; font-size: 11px; font-weight: 600; color: #404040; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e5e5e5; font-variant-numeric: tabular-nums; }
+    th { background: #fafafa; font-size: 11px; font-weight: 600; color: #404040; }
+    h2, h3, h4, .qmt-collapsible__title, .section-heading { font-size: 14px; font-weight: 600; color: #404040; margin: 14px 0 8px; }
+    button.qmt-collapsible__header { all: unset; display: block; font-size: 14px; font-weight: 600; color: #404040; margin: 16px 0 8px; }
+    svg.qmt-collapsible__chevron, input[type="checkbox"] { display: none; }
+    .kv-grid-3, .kv-grid-2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin: 8px 0 16px; }
+    .kv-item { display: flex; flex-direction: column; gap: 2px; }
+    .kv-label { font-size: 11px; color: #737373; font-weight: 500; }
+    .kv-value { font-size: 13px; color: #404040; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="print-head">
+    <div>
+      <h1 class="print-title">${escapeHtml(snapshot.title)}</h1>
+      ${snapshot.subtitle ? `<p class="print-sub">${escapeHtml(snapshot.subtitle)}</p>` : ''}
+    </div>
+    ${snapshot.badge ? `<span class="print-badge">${escapeHtml(snapshot.badge)}</span>` : ''}
+  </div>
+  <div class="print-body">${snapshot.bodyHtml}</div>
+</body>
+</html>`);
+  doc.close();
+
+  setTimeout(() => {
+    iframe.contentWindow?.focus();
+    iframe.contentWindow?.print();
+    setTimeout(() => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    }, 1000);
+  }, 60);
+};
+
+const handleDownload = async () => {
+  if (instance?.vnode.props?.onDownload) {
+    emit('download');
+    return;
+  }
+  emit('download');
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const csvLines = await withExpandedCollapsibles(() => {
+    const lines: string[] = [];
+    const titleText =
+      props.title || headRef.value?.querySelector('.qmt-drawer__title')?.textContent?.trim() || 'Detail Preview';
+    const subText =
+      props.subtitle || headRef.value?.querySelector('.qmt-drawer__sub')?.textContent?.trim() || '';
+    const badgeText =
+      headRef.value?.querySelector('.qmt-drawer__title-row .qmt-badge')?.textContent?.trim() || '';
+
+    lines.push([escapeCsvCell('Record'), escapeCsvCell(titleText)].join(','));
+    if (subText) lines.push([escapeCsvCell('Reference'), escapeCsvCell(subText)].join(','));
+    if (badgeText) lines.push([escapeCsvCell('State / Status'), escapeCsvCell(badgeText)].join(','));
+
+    const bodyEl = bodyRef.value;
+    if (bodyEl) {
+      const kvItems = Array.from(bodyEl.querySelectorAll('.kv-item'));
+      if (kvItems.length > 0) {
+        lines.push('');
+        lines.push([escapeCsvCell('Field'), escapeCsvCell('Value')].join(','));
+        for (const item of kvItems) {
+          const label = item.querySelector('.kv-label')?.textContent?.trim() || '';
+          const val =
+            item.querySelector('.kv-value, .qmt-badge')?.textContent?.trim() ||
+            item.textContent?.replace(label, '').trim() ||
+            '';
+          if (label) {
+            lines.push([escapeCsvCell(label), escapeCsvCell(val)].join(','));
+          }
+        }
+      }
+
+      const tables = Array.from(bodyEl.querySelectorAll('table'));
+      for (const tbl of tables) {
+        lines.push('');
+        const heading =
+          tbl.closest('section, .drawer-card, .qmt-collapsible')?.querySelector('h2, h3, h4, .section-heading, .qmt-collapsible__title')?.textContent?.trim() || '';
+        if (heading) lines.push(escapeCsvCell(heading));
+
+        for (const tr of Array.from(tbl.querySelectorAll('tr'))) {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map((c) =>
+            escapeCsvCell(c.textContent || '')
+          );
+          if (cells.length > 0) lines.push(cells.join(','));
+        }
+      }
+    }
+    return lines;
+  });
+
+  const slugBase = (props.subtitle || props.title || 'detail-preview')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'detail-preview';
+
+  const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${slugBase}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  toast.success(`Downloaded ${slugBase}.csv`);
 };
 
 const handleBackdropClick = () => {
@@ -157,7 +371,7 @@ onUnmounted(() => {
           :aria-label="title || closeLabel"
         >
           <!-- Header -->
-          <header class="qmt-drawer__head">
+          <header ref="headRef" class="qmt-drawer__head">
             <div class="qmt-drawer__head-left">
               <slot name="header-left">
                 <div class="qmt-drawer__title-group">
@@ -178,27 +392,54 @@ onUnmounted(() => {
               <AppButton
                 v-if="showFullForm"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="emit('open-full-form')"
               >
                 <template #icon-left><Maximize2 :size="14" /></template>
                 {{ fullFormLabel }}
               </AppButton>
-              <AppButton
-                variant="tertiary-gray"
-                size="sm"
-                :icon-only="true"
-                :title="closeLabel"
-                :aria-label="closeLabel"
-                @click="handleClose"
-              >
-                <X :size="16" />
-              </AppButton>
+              <BaseTooltip v-if="effectiveShowPrint" :text="printLabel" placement="bottom">
+                <AppButton
+                  variant="tertiary-gray"
+                  size="md"
+                  :icon-only="true"
+                  :aria-label="printLabel"
+                  class="qmt-drawer__print-btn"
+                  @click="handlePrint"
+                >
+                  <Printer :size="16" />
+                </AppButton>
+              </BaseTooltip>
+              <BaseTooltip v-if="effectiveShowDownload" :text="downloadLabel" placement="bottom">
+                <AppButton
+                  variant="tertiary-gray"
+                  size="md"
+                  :icon-only="true"
+                  :aria-label="downloadLabel"
+                  class="qmt-drawer__download-btn"
+                  @click="handleDownload"
+                >
+                  <Download :size="16" />
+                </AppButton>
+              </BaseTooltip>
+              <BaseTooltip :text="closeLabel" placement="bottom">
+                <AppButton
+                  variant="tertiary-gray"
+                  size="md"
+                  :icon-only="true"
+                  :aria-label="closeLabel"
+                  class="qmt-drawer__close-btn"
+                  @click="handleClose"
+                >
+                  <X :size="16" />
+                </AppButton>
+              </BaseTooltip>
             </div>
           </header>
 
           <!-- Scrollable Body -->
           <div
+            ref="bodyRef"
             class="qmt-drawer__body"
             :class="{ 'qmt-drawer__body--padded': bodyPadding }"
           >
@@ -319,7 +560,7 @@ onUnmounted(() => {
 .qmt-drawer__head-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex-shrink: 0;
 }
 

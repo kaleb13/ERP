@@ -71,13 +71,14 @@ describe('FormSelect rich options & UserEmailLookup unification', () => {
 });
 
 describe('DynamicSubTable number inputs & unit placement', () => {
-  it('omits spinner buttons, hoists static % unit to header, and shows dynamic unit per row', () => {
+  it('renders QMT chevron steppers matching FormInput, hoists static % unit to header, and shows dynamic unit per row', async () => {
     const columns: DynamicTableColumn[] = [
-      { key: 'weight_percent', label: 'Weight (%)', type: 'number', unit: '%' },
+      { key: 'weight_percent', label: 'Weight (%)', type: 'number', min: 0, max: 100, step: 5, unit: '%' },
       {
         key: 'target_value',
         label: 'Target Value',
         type: 'number',
+        step: 0.5,
         unit: (row) => (row.kind === 'points' ? 'pts' : '%')
       }
     ];
@@ -93,9 +94,12 @@ describe('DynamicSubTable number inputs & unit placement', () => {
       }
     });
 
-    // Zero increment/decrement spinner buttons
-    expect(w.find('.cell-number-spinner').exists()).toBe(false);
-    expect(w.find('.cell-spinner-btn').exists()).toBe(false);
+    // QMT chevron stepper buttons present on every number cell (matching FormInput type="number")
+    expect(w.findAll('.cell-number-spinner').length).toBe(4);
+    await w.find('.cell-spinner-up').trigger('click');
+    expect(rows[0].weight_percent).toBe(45);
+    await w.find('.cell-spinner-down').trigger('click');
+    expect(rows[0].weight_percent).toBe(40);
 
     // Header hoists static unit (%) and avoids duplicate "(%)" text
     const headers = w.findAll('th.th-cell');

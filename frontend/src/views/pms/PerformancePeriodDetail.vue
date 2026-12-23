@@ -262,7 +262,7 @@ const filteredActivityEntries = computed(() => {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -275,7 +275,7 @@ const filteredActivityEntries = computed(() => {
         <AppButton
           v-if="primaryNextState"
           variant="primary"
-          size="sm"
+          size="md"
           @click="openTransitionModal(primaryNextState)"
         >
           {{ getTransitionActionLabel(primaryNextState) }}

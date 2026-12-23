@@ -67,6 +67,7 @@ export { default as BasePagination } from './tables/BasePagination.vue';
 export { default as BaseTable } from './tables/BaseTable.vue';
 export { default as DynamicSubTable } from './tables/DynamicSubTable.vue';
 export { default as DynamicTableModal } from './tables/DynamicTableModal.vue';
+export { default as HierarchyLeadCell } from './tables/HierarchyLeadCell.vue';
 export { default as TableFloatingBar } from './tables/TableFloatingBar.vue';
 
 // UI
@@ -86,6 +87,7 @@ export { default as MoneyValue } from './ui/MoneyValue.vue';
 export { default as ParkedDraftBanner } from './ui/ParkedDraftBanner.vue';
 export { default as SaveStateBadge } from './ui/SaveStateBadge.vue';
 export { default as StarRating } from './ui/StarRating.vue';
+export { default as WeightAllocationBar } from './ui/WeightAllocationBar.vue';
 
 // Workflow
 export { default as ApprovalWorkflowRail } from './workflow/ApprovalWorkflowRail.vue';

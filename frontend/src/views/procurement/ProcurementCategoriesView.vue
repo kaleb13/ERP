@@ -7,6 +7,9 @@ import {
   FolderTree, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -657,10 +660,17 @@ onUnmounted(() => {
                 </td>
                 <td class="td-tertiary">{{ getSpendClassLabel(child.class_code) }}</td>
                 <td class="td-tertiary">{{ getReceiptModeLabel(child.receipt_mode) }}</td>
-                <td>
+                <td @click.stop>
                   <BaseBadge
+                    clickable
                     size="sm"
                     :color="child.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Procurement Category',
+                      entityName: `${child.name} (${child.code})`,
+                      current: child.state,
+                      onApply: (next) => { child.state = next; }
+                    })"
                   >
                     {{ child.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
@@ -718,7 +728,7 @@ onUnmounted(() => {
       >
         <!-- Primary Action inside Toolbar (Rule 10.2 & Rule 31) -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="openCreateModal">
+          <AppButton variant="primary" size="md" @click="openCreateModal">
             <template #icon-left>
               <Plus :size="15" />
             </template>
@@ -780,7 +790,7 @@ onUnmounted(() => {
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-            <AppButton variant="outline" size="sm" @click="resetFilters">
+            <AppButton variant="outline" size="md" @click="resetFilters">
               Reset Filters
             </AppButton>
           </div>
@@ -963,20 +973,35 @@ onUnmounted(() => {
               </td>
 
               <!-- Governance Status Pill -->
-              <td v-if="isColumnVisible('status')">
+              <td v-if="isColumnVisible('status')" @click.stop>
                 <BaseBadge
+                  clickable
                   size="sm"
                   :color="getGovernanceBadgeColor(item.status)"
+                  @click="openStatusModal({
+                    entityType: 'Procurement Category',
+                    entityName: `${item.name} (${item.code})`,
+                    current: item.status,
+                    preset: 'governance',
+                    onApply: (next) => { item.status = next as ProcurementCategoryRecord['status']; }
+                  })"
                 >
                   {{ getGovernanceStatusLabel(item.status) }}
                 </BaseBadge>
               </td>
 
               <!-- Lifecycle State Pill (Rule 9.9: Active/Inactive strictly on State) -->
-              <td v-if="isColumnVisible('state')">
+              <td v-if="isColumnVisible('state')" @click.stop>
                 <BaseBadge
+                  clickable
                   size="sm"
                   :color="item.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Procurement Category',
+                    entityName: `${item.name} (${item.code})`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>

@@ -18,6 +18,16 @@ import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
+
+const { openStatusModal } = useStatusTransitionModal();
+
+const budgetStateOptions: StatusTransitionOption[] = [
+  { value: 'draft', label: 'Draft', color: 'warning', description: 'Editable budget draft' },
+  { value: 'approved', label: 'Approved', color: 'blue', description: 'Cleared by finance & HR' },
+  { value: 'active', label: 'In Effect', color: 'success', description: 'Open for hiring allocations' },
+  { value: 'closed', label: 'Closed', color: 'gray', description: 'Fiscal cycle closed', requiresReason: true, reasonLabel: 'Closing Summary' }
+];
 
 const router = useRouter();
 
@@ -407,7 +417,7 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
       <template #actions>
         <AppButton 
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleCreate"
         >
           <template #icon-left>
@@ -530,8 +540,23 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
             </td>
 
             <!-- Status Badge -->
-            <td v-if="isColumnVisible('budget_state_label')" class="col-status">
-              <BaseBadge :color="getBudgetStatusBadgeColor(row.budget_state_lookup_value_id)" size="sm">
+            <td v-if="isColumnVisible('budget_state_label')" class="col-status" @click.stop>
+              <BaseBadge
+                clickable
+                :color="getBudgetStatusBadgeColor(row.budget_state_lookup_value_id)"
+                size="sm"
+                @click="openStatusModal({
+                  entityType: 'Headcount Plan',
+                  entityName: `${row.unit_name} (${row.fiscal_year})`,
+                  current: row.budget_state_lookup_value_id,
+                  options: budgetStateOptions,
+                  onApply: (next) => {
+                    const nextState = next as BudgetState;
+                    row.budget_state_lookup_value_id = nextState;
+                    row.budget_state_label = budgetStateOptions.find(o => o.value === nextState)?.label || nextState;
+                  }
+                })"
+              >
                 {{ row.budget_state_label }}
               </BaseBadge>
             </td>
@@ -620,8 +645,8 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="isApproveModalOpen = false">Cancel</AppButton>
-        <AppButton variant="primary" size="sm" @click="confirmApproval">
+        <AppButton variant="outline" size="md" @click="isApproveModalOpen = false">Cancel</AppButton>
+        <AppButton variant="primary" size="md" @click="confirmApproval">
           Confirm &amp; Sanction Budget
         </AppButton>
       </template>

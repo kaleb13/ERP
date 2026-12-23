@@ -17,6 +17,16 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
+
+const { openStatusModal } = useStatusTransitionModal();
+
+const shiftAssignmentStateOptions: StatusTransitionOption[] = [
+  { value: 'planned', label: 'Planned', color: 'warning', description: 'Scheduled draft slot' },
+  { value: 'published', label: 'Published', color: 'success', description: 'Published to employee roster' },
+  { value: 'swapped', label: 'Swapped', color: 'purple', description: 'Reassigned via approved swap' },
+  { value: 'cancelled', label: 'Cancelled', color: 'error', description: 'Cancel scheduled shift', requiresReason: true, reasonLabel: 'Cancellation Reason' }
+];
 
 const router = useRouter();
 
@@ -362,7 +372,7 @@ const paginatedAssignments = computed(() => {
     >
       <!-- Top Right Toolbar Actions (One Create Button Standard) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="handleOpenQuickCreate">
+        <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
   <template #icon-left><Plus :size="15" /></template>
   Assign Shift
 </AppButton>
@@ -484,8 +494,18 @@ const paginatedAssignments = computed(() => {
               </td>
 
               <!-- State: Lifecycle Pills Strictly Reserved -->
-              <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                <BaseBadge :color="getAssignmentStateColor(item.assignment_state)">
+              <td v-if="tableColumns.find(c => c.key === 'state')?.visible" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="getAssignmentStateColor(item.assignment_state)"
+                  @click="openStatusModal({
+                    entityType: 'Shift Assignment',
+                    entityName: `${item.employee_name} — ${item.date}`,
+                    current: item.assignment_state,
+                    options: shiftAssignmentStateOptions,
+                    onApply: (next) => { item.assignment_state = next as AssignmentState; }
+                  })"
+                >
                   {{ item.assignment_state.charAt(0).toUpperCase() + item.assignment_state.slice(1) }}
                 </BaseBadge>
               </td>
@@ -666,7 +686,7 @@ const paginatedAssignments = computed(() => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="viewingRecord = null">
+        <AppButton variant="outline" size="md" @click="viewingRecord = null">
           Close
         </AppButton>
       </template>

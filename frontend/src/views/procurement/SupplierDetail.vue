@@ -1350,7 +1350,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                 Decided by {{ supplier.qualification.decided_by }} on {{ formatDisplayDate(supplier.qualification.decided_at) }}
               </p>
             </div>
-            <AppButton variant="secondary-gray" size="sm" @click="openUpdateSupplier">
+            <AppButton variant="secondary-gray" size="md" @click="openUpdateSupplier">
               <template #icon-left><Edit2 :size="14" /></template>
               Update Supplier
             </AppButton>
@@ -1401,11 +1401,11 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             </div>
             <div class="cr-actions-row">
               <BaseBadge size="sm" color="warning">Submitted</BaseBadge>
-              <AppButton variant="primary" size="sm" :disabled="pendingMandatoryBlocking" @click="approvePendingQualification">
+              <AppButton variant="primary" size="md" :disabled="pendingMandatoryBlocking" @click="approvePendingQualification">
                 <Check :size="14" />
                 Approve Renewal
               </AppButton>
-              <AppButton variant="secondary-gray" size="sm" @click="rejectPendingQualification">
+              <AppButton variant="secondary-gray" size="md" @click="rejectPendingQualification">
                 <X :size="14" />
                 Reject
               </AppButton>
@@ -1473,9 +1473,9 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                   </td>
                   <td>
                     <div class="cr-actions-row">
-                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'compliant')">Compliant</AppButton>
-                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'waived')">Waive</AppButton>
-                      <AppButton variant="secondary-gray" size="sm" @click="setPendingDocReview(pdoc.id, 'non_compliant')">Reject</AppButton>
+                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'compliant')">Compliant</AppButton>
+                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'waived')">Waive</AppButton>
+                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'non_compliant')">Reject</AppButton>
                     </div>
                   </td>
                 </tr>
@@ -1504,11 +1504,11 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                 <BaseBadge size="sm" color="indigo">
                   {{ formatAppType(cr.supplier_change_status_lookup_value_id ?? cr.status) }}
                 </BaseBadge>
-                <AppButton variant="primary" size="sm" @click="applyChangeRequest(cr)">
+                <AppButton variant="primary" size="md" @click="applyChangeRequest(cr)">
                   <Check :size="14" />
                   Approve &amp; Apply
                 </AppButton>
-                <AppButton variant="secondary-gray" size="sm" @click="rejectChangeRequest(cr)">
+                <AppButton variant="secondary-gray" size="md" @click="rejectChangeRequest(cr)">
                   <X :size="14" />
                   Reject
                 </AppButton>
@@ -1652,7 +1652,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen || lifecycleLogFilter !== 'all'"
                     title="Filter lifecycle activity"
@@ -1666,7 +1666,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                 <template #trigger="{ isOpen, toggle }">
                   <AppButton
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     :iconOnly="true"
                     :active="isOpen"
                     title="Activity actions"
@@ -1694,7 +1694,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                   <span v-if="entry.changeReq" class="activity-inline-actions">
                     <AppButton
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="previewChangeReq = entry.changeReq"
                     >
                       See Change Preview
@@ -1736,7 +1736,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                   No risk assessment recorded yet. Assess this supplier to set their risk standing and PO guardrails.
                 </template>
               </p>
-              <AppButton variant="secondary-gray" size="sm" @click="openRiskProfileModal">
+              <AppButton variant="secondary-gray" size="md" @click="openRiskProfileModal">
                 <Edit2 :size="14" />
                 {{ isRiskAssessed ? 'Reassess Risk' : 'Start Risk Assessment' }}
               </AppButton>
@@ -1834,7 +1834,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               <p class="section-subtitle">
                 Incidents and compliance flags that inform the supplier's risk profile. New events start as Open.
               </p>
-              <AppButton variant="primary" size="sm" @click="openRiskModal">
+              <AppButton variant="primary" size="md" @click="openRiskModal">
                 <Plus :size="15" />
                 Log Risk Event
               </AppButton>
@@ -1921,7 +1921,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             </div>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="router.push(`/procurement/supplier-portal/${supplier.id}?tab=price_lists`)"
             >
               Open in Portal
@@ -2009,7 +2009,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             <p class="section-subtitle">
               Price lists are normally entered in the Supplier Portal. Use this fallback only when a catalogue must be recorded directly from Supplier Hub.
             </p>
-            <AppButton variant="secondary-gray" size="sm" @click="openPriceListModal">
+            <AppButton variant="secondary-gray" size="md" @click="openPriceListModal">
               <template #icon-left><Plus :size="14" /></template>
               Create Price List
             </AppButton>
@@ -2039,7 +2039,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             <AppButton
               v-if="linkedScorecardActions.length > 0"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="router.push(`/procurement/improvement-actions/${linkedScorecardActions[0].id}`)"
             >
               Open {{ linkedScorecardActions[0].code }}
@@ -2048,7 +2048,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             <AppButton
               v-else
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="openCreateImprovementAction"
             >
               <template #icon-left><Plus :size="14" /></template>
@@ -2061,7 +2061,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
           <p class="empty-title">No KPI performance recorded yet</p>
           <p class="empty-sub">Assign a KPI Group during Supplier Registration or record a periodic scorecard to track performance.</p>
           <div style="margin-top: 12px;">
-            <AppButton variant="primary" size="sm" @click="openCreateScorecard">
+            <AppButton variant="primary" size="md" @click="openCreateScorecard">
               <Plus :size="14" />
               Record Scorecard
             </AppButton>
@@ -2088,7 +2088,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             empty-text="No scorecard evaluated for this supplier yet. Record a scorecard to view weighted KPI scores."
           >
             <template #actions>
-              <AppButton variant="secondary-gray" size="sm" @click="openCreateScorecard">
+              <AppButton variant="secondary-gray" size="md" @click="openCreateScorecard">
                 <Plus :size="14" />
                 Record Scorecard
               </AppButton>
@@ -2142,7 +2142,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               <p class="section-subtitle">
                 Corrective, preventive, or warning follow-ups assigned when scorecard targets are missed.
               </p>
-              <AppButton variant="primary" size="sm" @click="openCreateImprovementAction">
+              <AppButton variant="primary" size="md" @click="openCreateImprovementAction">
                 <Plus :size="15" />
                 Create Improvement Action
               </AppButton>
@@ -2217,7 +2217,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
                   </template>
                 </p>
               </div>
-              <AppButton variant="secondary-gray" size="sm" :iconOnly="true" title="Close" @click="previewChangeReq = null">
+              <AppButton variant="secondary-gray" size="md" :iconOnly="true" title="Close" @click="previewChangeReq = null">
                 <X :size="16" />
               </AppButton>
             </div>

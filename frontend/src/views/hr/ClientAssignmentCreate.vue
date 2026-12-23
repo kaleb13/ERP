@@ -684,8 +684,8 @@ const handleClear = () => {
         <!-- 3-Dots More Menu for Draft State (Rule 4) -->
         <div class="relative-more-dropdown">
           <AppButton
-            variant="outline"
-            size="sm"
+            variant="secondary-gray"
+            size="md"
             iconOnly
             title="More Options"
             @click="toggleMoreMenu"
@@ -708,7 +708,7 @@ const handleClear = () => {
         <!-- Clear Form / Undo Change Secondary Button -->
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="handleClear"
           @undo="undoChanges"
         />
@@ -716,7 +716,7 @@ const handleClear = () => {
         <!-- Save Primary Button (Rule 27: Plain text "Save", zero icon) -->
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="() => handleSave()"
         >
           Save
@@ -1035,7 +1035,6 @@ const handleClear = () => {
                       :model-value="row.target_entity_id"
                       label=""
                       :options="clientBranchOptions"
-                      size="sm"
                       placeholder="Select Branch"
                       :ignore-permission-lock="true"
                       @update:model-value="(val: string | number | null) => handleBranchChange(row, Number(val))"
@@ -1267,10 +1266,10 @@ const handleClear = () => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="closeAllocModal">
+        <AppButton variant="outline" size="md" @click="closeAllocModal">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="saveAllocModal">
+        <AppButton variant="primary" size="md" @click="saveAllocModal">
           Apply Changes
         </AppButton>
       </template>

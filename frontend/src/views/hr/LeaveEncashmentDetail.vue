@@ -568,7 +568,7 @@ onUnmounted(() => {
             <div class="context-actions-stack">
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handlePrintSlip"
               >
@@ -578,7 +578,7 @@ onUnmounted(() => {
 
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handleDownloadVoucher"
               >
@@ -612,7 +612,7 @@ onUnmounted(() => {
 
             <AppButton
               variant="outline"
-              size="sm"
+              size="md"
               class="w-full"
               @click="handlePrintSlip"
             >

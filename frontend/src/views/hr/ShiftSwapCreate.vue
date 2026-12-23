@@ -175,7 +175,7 @@ const handleRequest = () => {
         <!-- Clear Form Button -->
         <AppButton 
           variant="outline" 
-          size="sm"
+          size="md"
           @click="handleClearForm"
         >
           <template #icon-left><RotateCcw :size="14" /></template>
@@ -185,7 +185,7 @@ const handleRequest = () => {
         <!-- Request Button (Primary Brand Blue #0B529C) -->
         <AppButton 
           variant="primary" 
-          size="sm"
+          size="md"
           :disabled="isSubmitting"
           @click="handleRequest"
         >

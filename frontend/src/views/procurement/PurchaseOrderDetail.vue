@@ -1314,7 +1314,7 @@ function handleConfirmCancel() {
           minWidth="220px"
         >
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -1323,7 +1323,7 @@ function handleConfirmCancel() {
         <AppButton
           v-if="primaryOperationalAction"
           variant="primary"
-          size="sm"
+          size="md"
           @click="primaryOperationalAction.onClick"
         >
           <template #icon-left>
@@ -1427,7 +1427,7 @@ function handleConfirmCancel() {
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push('/procurement/policy-exceptions')"
                 >
                   Open Policy Exceptions
@@ -1447,7 +1447,7 @@ function handleConfirmCancel() {
                 <BaseBadge color="warning" size="sm">Closure Blocked</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="handleMarkAdvanceSettled">
+                <AppButton variant="secondary-gray" size="md" @click="handleMarkAdvanceSettled">
                   Mark Prepayment Settled
                 </AppButton>
               </template>
@@ -1464,7 +1464,7 @@ function handleConfirmCancel() {
                 <BaseBadge color="warning" size="sm">Amendment Required</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="openAmendmentModal">
+                <AppButton variant="secondary-gray" size="md" @click="openAmendmentModal">
                   Create Amendment
                 </AppButton>
               </template>
@@ -2089,7 +2089,7 @@ function handleConfirmCancel() {
           <template #button>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="
                 showAmendmentModal = false;
                 router.push({ path: '/procurement/orders/create', query: { replacePoId: String(order.id) } });

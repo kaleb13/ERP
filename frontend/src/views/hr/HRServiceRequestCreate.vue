@@ -250,7 +250,7 @@ const handleSubmitRequest = () => {
         <!-- Schema has no 'draft' in HR_SERVICE_REQUEST_STATE, so Rule 4 omits 3-dots draft button -->
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="handleClearForm"
           @undo="undoChanges"
         />
@@ -258,7 +258,7 @@ const handleSubmitRequest = () => {
         <!-- Primary Save Button (Rule 4, 27: Plain text "Save", ZERO icons) -->
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleSubmitRequest"
         >
           Save

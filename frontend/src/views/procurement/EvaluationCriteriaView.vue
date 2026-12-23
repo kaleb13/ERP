@@ -325,7 +325,7 @@ const bulkDelete = async () => {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 

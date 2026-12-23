@@ -243,7 +243,7 @@ const tabs = computed(() => [
       </div>
 
       <div class="top-bar-right">
-        <AppButton variant="outline" size="sm" @click="handleOpenPrint">
+        <AppButton variant="outline" size="md" @click="handleOpenPrint">
           <template #icon-left><Printer :size="14" /></template>
           Print / PDF Export
         </AppButton>
@@ -556,7 +556,7 @@ const tabs = computed(() => [
       </template>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showViewModal = false">
+        <AppButton variant="secondary-gray" size="md" @click="showViewModal = false">
           Close
         </AppButton>
       </template>

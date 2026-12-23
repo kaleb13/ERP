@@ -442,7 +442,7 @@ const paginatedSeparations = computed(() => {
     >
       <!-- Primary Action in Toolbar #actions Slot (AGENTS.md Rule 10) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="isQuickCreateOpen = true">
+        <AppButton variant="primary" size="md" @click="isQuickCreateOpen = true">
   <template #icon-left><Plus :size="15" /></template>
   Initiate Separation
 </AppButton>

@@ -232,7 +232,7 @@ const handleDisburseSettlement = () => {
             <AppButton 
               v-if="separationCase.separation_state === 'pending'"
               variant="primary"
-              size="sm"
+              size="md"
               @click="handleApproveCase"
             >
               Approve Separation
@@ -254,7 +254,7 @@ const handleDisburseSettlement = () => {
             </router-link>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="isNoticeModalOpen = true"
             >
               <template #icon-left><Clock :size="14" /></template>
@@ -317,7 +317,7 @@ const handleDisburseSettlement = () => {
               <div class="approval-btn-group">
                 <AppButton 
                   variant="destructive" 
-                  size="sm" 
+                  size="md" 
                   @click="handleRejectCase"
                 >
                   <template #icon-left><X :size="14" /></template>
@@ -325,7 +325,7 @@ const handleDisburseSettlement = () => {
                 </AppButton>
                 <AppButton 
                   variant="primary" 
-                  size="sm" 
+                  size="md" 
                   @click="handleApproveCase"
                 >
                   Approve &amp; Authorize Clearance
@@ -542,7 +542,7 @@ const handleDisburseSettlement = () => {
                       <p class="approval-box-desc">Verify severance, leave accruals, and clearance deduction offsets before approving payroll disbursement.</p>
                     </div>
                   </div>
-                  <AppButton variant="primary" size="sm" @click="handleApproveSettlement">
+                  <AppButton variant="primary" size="md" @click="handleApproveSettlement">
                     Approve Settlement for Payout
                   </AppButton>
                 </div>
@@ -560,7 +560,7 @@ const handleDisburseSettlement = () => {
                       <p class="approval-box-desc">Approved by {{ relatedSettlement.approved_by_name || 'Solomon Worku (HR Director)' }}. Ready to settle terminal payout through PaymentBatch.</p>
                     </div>
                   </div>
-                  <AppButton variant="primary" size="sm" @click="handleDisburseSettlement">
+                  <AppButton variant="primary" size="md" @click="handleDisburseSettlement">
                     <template #icon-left><DollarSign :size="14" /></template>
                     Disburse Payment (Batch Payroll)
                   </AppButton>

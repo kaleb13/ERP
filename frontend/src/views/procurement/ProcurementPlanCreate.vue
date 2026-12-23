@@ -748,7 +748,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -761,11 +761,11 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" data-tour="plan-submit" @click="handleSave('submitted')">
+        <AppButton variant="primary" size="md" data-tour="plan-submit" @click="handleSave('submitted')">
           Submit
         </AppButton>
       </div>
@@ -900,7 +900,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <div class="subtable-header-actions">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               data-tour="plan-pull-needs"
               @click="showPullNeedsModal = true"
             >

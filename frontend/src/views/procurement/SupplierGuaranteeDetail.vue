@@ -424,7 +424,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -434,7 +434,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <AppButton v-if="isInForce" variant="primary" size="sm" @click="openReleaseModal">
+        <AppButton v-if="isInForce" variant="primary" size="md" @click="openReleaseModal">
           <template #icon-left><Unlock :size="15" /></template>
           Release Guarantee
         </AppButton>
@@ -521,7 +521,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/guarantees/${guarantee.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>
@@ -541,7 +541,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                 <BaseBadge color="warning" size="sm">Expiring</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="openExtendModal">
+                <AppButton variant="secondary-gray" size="md" @click="openExtendModal">
                   <template #icon-left><CalendarPlus :size="14" /></template>
                   Extend
                 </AppButton>

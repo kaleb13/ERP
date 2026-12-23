@@ -1227,7 +1227,7 @@ const paginatedTableStructures = computed(() => {
             <!-- + Create Units Action Button -->
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="handleOpenCreateUnitsGlobal"
             >
               <Plus :size="15" />
@@ -1529,7 +1529,7 @@ const paginatedTableStructures = computed(() => {
               </p>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 class="mt-3"
                 @click="handleOpenCreateUnitsGlobal"
               >

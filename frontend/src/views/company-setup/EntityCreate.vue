@@ -357,7 +357,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -370,12 +370,12 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" @click="handleSave(false)">
+        <AppButton variant="primary" size="md" @click="handleSave(false)">
           Save
         </AppButton>
       </div>

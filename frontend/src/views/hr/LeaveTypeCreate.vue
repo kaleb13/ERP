@@ -178,8 +178,8 @@ const handleSave = () => {
       </AppBreadcrumb>
 
       <div class="header-actions">
-        <FormClearUndoButton size="sm" @clear="handleClearForm" />
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <FormClearUndoButton size="md" @clear="handleClearForm" />
+        <AppButton variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>

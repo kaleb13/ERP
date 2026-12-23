@@ -17,6 +17,9 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -378,7 +381,7 @@ const paginatedShifts = computed(() => {
           </div>
 
           <!-- Primary Create Action (Well-rounded rectangle, NOT pill) -->
-          <AppButton variant="primary" size="sm" @click="handleOpenQuickCreate">
+          <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
   <template #icon-left><Plus :size="15" /></template>
   Create Shift
 </AppButton>
@@ -489,10 +492,17 @@ const paginatedShifts = computed(() => {
                 </td>
 
                 <!-- State -->
-                <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                  <BaseBadge 
+                <td v-if="tableColumns.find(c => c.key === 'state')?.visible" @click.stop>
+                  <BaseBadge
+                    clickable
                     :color="shift.state === 'active' ? 'success' : 'gray'"
                     size="sm"
+                    @click="openStateModal({
+                      entityType: 'Work Shift',
+                      entityName: `${shift.name.en} (${shift.code})`,
+                      current: shift.state,
+                      onApply: (next) => { shift.state = next; }
+                    })"
                   >
                     {{ shift.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>

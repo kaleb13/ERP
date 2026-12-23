@@ -407,6 +407,72 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     keywords: 'new rating level set band score'
   },
   {
+    id: 'pms-criteria-sets',
+    label: 'Criteria Sets',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/criteria-sets',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'evaluation criteria sets behaviour leadership stakeholder survey competencies leaf weight'
+  },
+  {
+    id: 'pms-criteria-sets-create',
+    label: 'Create Criteria Set',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/criteria-sets/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new evaluation criteria set criterion competency weight'
+  },
+  {
+    id: 'pms-evaluation-schemes',
+    label: 'Evaluation Schemes',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/evaluation-schemes',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'evaluation schemes components plan achievement 360 peer anonymous effective share'
+  },
+  {
+    id: 'pms-evaluation-schemes-create',
+    label: 'Create Evaluation Scheme',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/evaluation-schemes/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new evaluation scheme component rater weight block'
+  },
+  {
+    id: 'pms-outcome-rules',
+    label: 'Outcome Rules',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/outcome-rules',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'outcome rules consequences pip demotion dismissal top performers appeal ladder stages'
+  },
+  {
+    id: 'pms-outcome-rules-create',
+    label: 'Create Outcome Rules',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Monitoring Setup & Groups',
+    to: '/pms/outcome-rules/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new outcome rules consequence rule top performer appeal stage ladder'
+  },
+  {
     id: 'pms-monitoring-setup',
     label: 'Monitoring Setup',
     module: 'Performance Management',
@@ -415,18 +481,7 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     to: '/pms/monitoring-setup',
     kind: 'page',
     subscribed: true,
-    keywords: 'monitoring setup status bands cadence rules form templates scheme scopes'
-  },
-  {
-    id: 'pms-cadence-rule-create',
-    label: 'Create Cadence Rule',
-    module: 'Performance Management',
-    moduleId: 'pms',
-    section: 'Monitoring Setup & Groups',
-    to: '/pms/monitoring-setup/cadence-rules/create',
-    kind: 'create',
-    subscribed: true,
-    keywords: 'new review cadence rule frequency progress report'
+    keywords: 'monitoring setup form templates scheme scopes'
   },
   {
     id: 'pms-form-template-create',

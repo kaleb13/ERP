@@ -402,12 +402,12 @@ function handleSave() {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLockedConfirmed"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" :disabled="isLockedConfirmed" @click="handleSave">
+        <AppButton variant="primary" size="md" :disabled="isLockedConfirmed" @click="handleSave">
           Save
         </AppButton>
       </div>

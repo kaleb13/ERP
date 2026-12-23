@@ -633,34 +633,36 @@
   --qmt-button-gap: 8px;
   --qmt-button-spinner-track-opacity: 0.3;
 
-  --qmt-button-xs-height: 30px;
-  --qmt-button-xs-padding-x: 10px;
-  --qmt-button-xs-icon-only-size: 26px;
+  --qmt-button-xs-height: 32px;
+  --qmt-button-xs-padding-x: 12px;
+  --qmt-button-xs-icon-size: 20px;
+  --qmt-button-xs-icon-only-size: 32px;
   --qmt-button-xs-icon-only-icon-size: 12px;
 
-  --qmt-button-sm-height: 32px;
-  --qmt-button-sm-padding-x: 12px;
-  --qmt-button-sm-icon-size: 16px;
-  --qmt-button-sm-icon-only-size: 30px;
-  --qmt-button-sm-icon-only-icon-size: 15px;
+  --qmt-button-sm-height: 36px;
+  --qmt-button-sm-padding-x: 14px;
+  --qmt-button-sm-icon-size: 20px;
+  --qmt-button-sm-icon-only-size: 36px;
+  --qmt-button-sm-icon-only-icon-size: 16px;
 
-  --qmt-button-md-height: 36px;
-  --qmt-button-md-padding-x: 14px;
-  --qmt-button-md-icon-size: 18px;
-  --qmt-button-md-icon-only-size: 34px;
-  --qmt-button-md-icon-only-icon-size: 18px;
+  --qmt-button-md-height: 40px;
+  --qmt-button-md-padding-x: 16px;
+  --qmt-button-md-icon-size: 20px;
+  --qmt-button-md-icon-only-size: 40px;
+  --qmt-button-md-icon-only-icon-size: 20px;
 
-  --qmt-button-lg-height: 40px;
-  --qmt-button-lg-padding-x: 16px;
-  --qmt-button-lg-icon-size: 18px;
-  --qmt-button-lg-icon-only-size: 38px;
-  --qmt-button-lg-icon-only-icon-size: 20px;
+  --qmt-button-lg-height: 44px;
+  --qmt-button-lg-padding-x: 18px;
+  --qmt-button-lg-icon-size: 20px;
+  --qmt-button-lg-icon-only-size: 44px;
+  --qmt-button-lg-icon-only-icon-size: 24px;
 
-  --qmt-button-xl-height: 44px;
-  --qmt-button-xl-padding-x: 18px;
-  --qmt-button-xl-icon-size: 18px;
-  --qmt-button-xl-icon-only-size: 44px;
-  --qmt-button-xl-icon-only-icon-size: 22px;
+  --qmt-button-xl-height: 48px;
+  --qmt-button-xl-padding-x: 20px;
+  --qmt-button-xl-icon-size: 20px;
+  --qmt-button-xl-icon-only-size: 48px;
+  --qmt-button-xl-icon-only-icon-size: 24px;
+  --qmt-button-dot-size: 10px;
 
   /* Button Hierarchy: Primary */
   --qmt-button-primary-bg: var(--primitive-color-brand-blue-700);
@@ -689,7 +691,8 @@
   --qmt-button-secondary-gray-fg: var(--primitive-color-neutral-700);
   --qmt-button-secondary-gray-icon: var(--primitive-color-neutral-500);
   --qmt-button-secondary-gray-bg-hover: var(--primitive-color-neutral-50);
-  --qmt-button-secondary-gray-fg-hover: var(--primitive-color-neutral-800);
+  /* AGENTS.md: #404040 is the darkest light-mode text/icon color (neutral-700) */
+  --qmt-button-secondary-gray-fg-hover: var(--primitive-color-neutral-700);
   --qmt-button-secondary-gray-bg-disabled: var(--alias-color-generic-white);
   --qmt-button-secondary-gray-border-disabled: var(--primitive-color-neutral-200);
   --qmt-button-secondary-gray-fg-disabled: var(--primitive-color-neutral-400);
@@ -710,7 +713,8 @@
   /* Button Hierarchy: Tertiary gray */
   --qmt-button-tertiary-gray-fg: var(--primitive-color-neutral-700);
   --qmt-button-tertiary-gray-bg-hover: var(--primitive-color-neutral-100);
-  --qmt-button-tertiary-gray-fg-hover: var(--primitive-color-neutral-800);
+  /* AGENTS.md: #404040 is the darkest light-mode text/icon color (neutral-700) */
+  --qmt-button-tertiary-gray-fg-hover: var(--primitive-color-neutral-700);
   --qmt-button-tertiary-gray-fg-disabled: var(--primitive-color-neutral-400);
 
   /* Button Hierarchy: Success (QMT node 4503:1508) */
@@ -1878,7 +1882,7 @@
   --qmt-calendar-divider: #2e2e2e;
   --qmt-calendar-shadow: 0px 12px 24px -4px rgba(0, 0, 0, 0.45), 0px 4px 8px -2px rgba(0, 0, 0, 0.3);
   --qmt-calendar-fg: #e5e5e5;
-  --qmt-calendar-muted-fg: #737373;
+  --qmt-calendar-muted-fg: #a1a1a1;
   --qmt-calendar-day-hover-bg: #262626;
   --qmt-calendar-selected-bg: #0c65bd;
   --qmt-calendar-selected-fg: #ffffff;
@@ -3082,16 +3086,106 @@ html.qmt-theme-switching *::after {
 html[data-contrast="high"]:not([data-theme="dark"]) {
   --alias-color-border-subtle: #a1a1a1;
   --alias-color-border-primary: #737373;
+  --alias-color-border-strong: #525252;
   --alias-color-text-tertiary: #525252;
   --alias-color-icon-tertiary: #525252;
+
+  --qmt-color-focus-ring-brand: var(--primitive-color-brand-blue-200);
+  --qmt-color-focus-ring-gray: var(--primitive-color-neutral-200);
+  --qmt-input-border-focus: var(--alias-color-brand-blue-primary);
+  --qmt-input-border-error: var(--alias-color-error-600);
+  --qmt-input-dropzone-border-hover: var(--alias-color-brand-blue-primary);
+  --qmt-input-dropzone-border-error: var(--alias-color-error-600);
+  --qmt-input-file-border-error: var(--alias-color-error-600);
+  --qmt-checkbox-border-focus: var(--alias-color-brand-blue-primary);
+  --qmt-checkbox-border-error: var(--alias-color-error-600);
+  --qmt-toggle-track-bg: var(--primitive-color-neutral-300);
+  --qmt-toggle-track-bg-hover: var(--primitive-color-neutral-400);
+  --qmt-slider-track-bg: var(--primitive-color-neutral-300);
+  --qmt-slider-thumb-border-disabled: var(--primitive-color-neutral-500);
 }
 
 html[data-theme="dark"][data-contrast="high"] {
   --alias-color-border-subtle: #525252;
   --alias-color-border-primary: #a1a1a1;
+  --alias-color-border-strong: #d4d4d4;
   --alias-color-text-secondary: #fafafa;
   --alias-color-text-tertiary: #d4d4d4;
   --alias-color-icon-tertiary: #d4d4d4;
+
+  --qmt-color-focus-ring-brand: var(--primitive-color-brand-blue-600);
+  --qmt-color-focus-ring-gray: var(--primitive-color-neutral-600);
+  --qmt-input-border-focus: var(--primitive-color-brand-blue-300);
+  --qmt-input-border-error: var(--primitive-color-red-400);
+  --qmt-input-dropzone-border-hover: var(--primitive-color-brand-blue-300);
+  --qmt-input-dropzone-border-error: var(--primitive-color-red-400);
+  --qmt-input-file-border-error: var(--primitive-color-red-400);
+  --qmt-checkbox-border-focus: var(--primitive-color-brand-blue-300);
+  --qmt-checkbox-border-error: var(--primitive-color-red-400);
+  --qmt-toggle-track-bg: var(--primitive-color-neutral-700);
+  --qmt-toggle-track-bg-hover: var(--primitive-color-neutral-600);
+  --qmt-slider-track-bg: var(--primitive-color-neutral-600);
+  --qmt-slider-thumb-border-disabled: var(--primitive-color-neutral-400);
+}
+
+/* Shared High-Contrast bindings for component tokens that default to hardcoded hexes */
+html[data-contrast="high"] {
+  /* Inputs, selects, comboboxes, textareas, tree-select triggers & popovers */
+  --qmt-input-border: var(--alias-color-border-primary);
+  --qmt-input-border-disabled: var(--alias-color-border-subtle);
+  --qmt-input-fg: var(--alias-color-text-secondary);
+  --qmt-input-label: var(--alias-color-text-secondary);
+  --qmt-input-placeholder: var(--alias-color-text-tertiary);
+  --qmt-input-hint: var(--alias-color-text-tertiary);
+  --qmt-input-optional-fg: var(--alias-color-text-tertiary);
+  --qmt-input-icon: var(--alias-color-icon-tertiary);
+  --qmt-input-option-group-fg: var(--alias-color-text-tertiary);
+  --qmt-input-popover-border: var(--alias-color-border-primary);
+  --qmt-input-popover-divider: var(--alias-color-border-subtle);
+
+  /* File upload dropzone & items */
+  --qmt-input-dropzone-border: var(--alias-color-border-primary);
+  --qmt-input-dropzone-border-disabled: var(--alias-color-border-subtle);
+  --qmt-input-file-border: var(--alias-color-border-subtle);
+  --qmt-input-file-progress-track: var(--alias-color-border-subtle);
+  --qmt-input-file-meta-fg: var(--alias-color-text-tertiary);
+
+  /* Menus, toasts & light tooltips */
+  --qmt-dropdown-panel-border: var(--alias-color-border-primary);
+  --qmt-dropdown-separator-color: var(--alias-color-border-subtle);
+  --qmt-toast-border-subtle: var(--alias-color-border-primary);
+  --qmt-tooltip-border-light: var(--alias-color-border-primary);
+
+  /* Checkboxes, radios, toggles, sliders & calendar */
+  --qmt-checkbox-border: var(--alias-color-border-primary);
+  --qmt-checkbox-border-disabled: var(--alias-color-border-subtle);
+  --qmt-checkbox-label: var(--alias-color-text-secondary);
+  --qmt-checkbox-supporting: var(--alias-color-text-tertiary);
+  --qmt-toggle-label: var(--alias-color-text-secondary);
+  --qmt-toggle-supporting: var(--alias-color-text-tertiary);
+  --qmt-slider-mark-fg: var(--alias-color-text-tertiary);
+  --qmt-slider-supporting-fg: var(--alias-color-text-tertiary);
+  --qmt-calendar-border: var(--alias-color-border-primary);
+  --qmt-calendar-divider: var(--alias-color-border-subtle);
+  --qmt-calendar-preset-border: var(--alias-color-border-primary);
+  --qmt-calendar-muted-fg: var(--alias-color-text-tertiary);
+
+  /* Tabs, pagination, secondary-gray buttons & modern badges */
+  --qmt-tab-list-border: var(--alias-color-border-primary);
+  --qmt-tab-border-color: var(--alias-color-border-primary);
+  --qmt-tab-rounded-list-border: var(--alias-color-border-subtle);
+  --qmt-tab-rounded-border-current: var(--alias-color-border-primary);
+  --qmt-tab-segmented-list-border: var(--alias-color-border-subtle);
+  --qmt-tab-outline-border: var(--alias-color-border-primary);
+  --qmt-tab-fg: var(--alias-color-text-tertiary);
+  --qmt-pagination-border: var(--alias-color-border-subtle);
+  --qmt-pagination-group-border: var(--alias-color-border-primary);
+  --qmt-pagination-button-border: var(--alias-color-border-primary);
+  --qmt-pagination-fg: var(--alias-color-text-tertiary);
+  --qmt-pagination-summary-fg: var(--alias-color-text-tertiary);
+  --qmt-button-secondary-gray-border: var(--alias-color-border-primary);
+  --qmt-button-secondary-gray-border-disabled: var(--alias-color-border-subtle);
+  --qmt-badge-modern-border: var(--alias-color-border-primary);
 }
 
 /* MoneyValue currency prefix adopts parent semantic color inside colored/accented text (neutral/dark text keeps tertiary #737373). */
@@ -3388,17 +3482,22 @@ html[data-theme="dark"][data-contrast="high"] {
     --qmt-line-height-4xl: 32px;
 
     --qmt-button-xs-height: 28px;
+    --qmt-button-xs-icon-only-size: 28px;
     --qmt-button-xs-padding-x: 8px;
     --qmt-button-sm-height: 30px;
+    --qmt-button-sm-icon-only-size: 30px;
     --qmt-button-sm-padding-x: 10px;
     --qmt-button-sm-icon-size: 14px;
     --qmt-button-md-height: 34px;
+    --qmt-button-md-icon-only-size: 34px;
     --qmt-button-md-padding-x: 12px;
     --qmt-button-md-icon-size: 16px;
     --qmt-button-lg-height: 36px;
+    --qmt-button-lg-icon-only-size: 36px;
     --qmt-button-lg-padding-x: 14px;
     --qmt-button-lg-icon-size: 16px;
     --qmt-button-xl-height: 40px;
+    --qmt-button-xl-icon-only-size: 40px;
     --qmt-button-xl-padding-x: 16px;
     --qmt-button-xl-icon-size: 17px;
 

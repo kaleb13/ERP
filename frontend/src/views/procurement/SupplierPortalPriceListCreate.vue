@@ -275,7 +275,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -286,11 +286,11 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
           </template>
         </BaseDropdownMenu>
 
-        <AppButton variant="secondary-gray" size="sm" @click="clearForm">
+        <AppButton variant="secondary-gray" size="md" @click="clearForm">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSave('active')">
+        <AppButton variant="primary" size="md" @click="handleSave('active')">
           Save
         </AppButton>
       </div>

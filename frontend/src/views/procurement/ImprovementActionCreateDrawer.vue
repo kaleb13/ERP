@@ -331,10 +331,10 @@ const handleSubmit = () => {
     </div>
 
     <template #footer>
-      <AppButton variant="secondary-gray" size="sm" @click="emit('close')">
+      <AppButton variant="secondary-gray" size="md" @click="emit('close')">
         Cancel
       </AppButton>
-      <AppButton variant="primary" size="sm" @click="handleSubmit">
+      <AppButton variant="primary" size="md" @click="handleSubmit">
         <template #icon-left><Plus :size="14" /></template>
         Create Improvement Action
       </AppButton>

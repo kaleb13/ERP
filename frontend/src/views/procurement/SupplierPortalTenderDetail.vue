@@ -1136,7 +1136,7 @@ const submitDirectQuotation = () => {
                 <AppButton
                   v-if="!hasSubmittedBid"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="showDeclineModal = true"
                 >
                   <template #icon-left><Ban :size="14" /></template>
@@ -1145,7 +1145,7 @@ const submitDirectQuotation = () => {
                 <AppButton
                   v-if="!myRfqSupplier?.acknowledged_at"
                   variant="primary"
-                  size="sm"
+                  size="md"
                   @click="acknowledgeInvitation"
                 >
                   Acknowledge Invitation
@@ -1154,7 +1154,7 @@ const submitDirectQuotation = () => {
                 <AppButton
                   v-else
                   variant="primary"
-                  size="sm"
+                  size="md"
                   @click="inspectedStage = 'clarifications'"
                 >
                   Continue to Clarifications
@@ -1164,7 +1164,7 @@ const submitDirectQuotation = () => {
               <template v-else-if="inspectedStage === 'clarifications'">
                 <AppButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   @click="inspectedStage = 'submission'"
                 >
                   Continue to Submission
@@ -1172,7 +1172,7 @@ const submitDirectQuotation = () => {
                 </AppButton>
               </template>
               <template v-else-if="inspectedStage === 'submission' && tenderDetail?.is_sealed">
-                <AppButton variant="primary" size="sm" @click="openEnvelopeModal()">
+                <AppButton variant="primary" size="md" @click="openEnvelopeModal()">
                   <template #icon-left><Lock :size="14" /></template>
                   Submit Sealed Envelope
                 </AppButton>
@@ -1435,7 +1435,7 @@ const submitDirectQuotation = () => {
                     <div class="clar-composer-input">
                       <FormTextarea v-model="askForm.question" label="Your Question" :rows="2" />
                     </div>
-                    <AppButton variant="primary" size="sm" :disabled="!askForm.question.trim()" @click="submitSupplierQuestion">
+                    <AppButton variant="primary" size="md" :disabled="!askForm.question.trim()" @click="submitSupplierQuestion">
                       <template #icon-left><Send :size="14" /></template>
                       Send
                     </AppButton>
@@ -1478,7 +1478,7 @@ const submitDirectQuotation = () => {
                 <BaseBadge color="warning" size="sm">{{ uploadedPortalDocsCount }}/{{ requiredDocs.length }} Uploaded</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="stage3SubTab = 'docs'">
+                <AppButton variant="secondary-gray" size="md" @click="stage3SubTab = 'docs'">
                   <template #icon-left><Upload :size="14" /></template>
                   Attach Documents
                 </AppButton>
@@ -1546,7 +1546,7 @@ const submitDirectQuotation = () => {
                     <AppButton
                       v-if="isBiddingOpen"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="openUploadDocModal(doc.id)"
                     >
                       <template #icon-left><Upload :size="13" /></template>
@@ -1610,7 +1610,7 @@ const submitDirectQuotation = () => {
                       <AppButton
                         v-if="isBiddingOpen && env.bid_submission_status_lookup_value_id === 'received'"
                         variant="secondary-gray"
-                        size="sm"
+                        size="md"
                         @click="openWithdrawModal(env)"
                       >
                         Withdraw

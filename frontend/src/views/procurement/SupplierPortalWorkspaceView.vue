@@ -2001,8 +2001,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
               <MetaLine class="ov-sub" :parts="item.sub" />
             </div>
             <div class="action-buttons">
-              <AppButton v-if="item.detail" variant="tertiary-gray" size="sm" @click="openDetail(item.detail.kind, item.detail.id, 'modal')">View Details</AppButton>
-              <AppButton variant="secondary-gray" size="sm" @click="item.run">{{ item.cta }}</AppButton>
+              <AppButton v-if="item.detail" variant="tertiary-gray" size="md" @click="openDetail(item.detail.kind, item.detail.id, 'modal')">View Details</AppButton>
+              <AppButton variant="secondary-gray" size="md" @click="item.run">{{ item.cta }}</AppButton>
             </div>
           </div>
         </div>
@@ -2223,14 +2223,14 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
         <div v-if="deliveriesSubTab === 'notices'" class="head-action-group">
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             :disabled="openOrderOptions.length === 0"
             @click="openRaiseFromOrderModal"
           >
             <template #icon-left><FileText :size="15" /></template>
             Create from Order
           </AppButton>
-          <AppButton variant="primary" size="sm" @click="openCreateDeliveryPage()">
+          <AppButton variant="primary" size="md" @click="openCreateDeliveryPage()">
             <template #icon-left><Plus :size="15" /></template>
             Create Delivery Notice
           </AppButton>
@@ -2451,7 +2451,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
             <h2 class="section-title">{{ invoicesHead.title }}</h2>
             <p class="section-subtitle">{{ invoicesHead.subtitle }}</p>
           </div>
-          <AppButton v-if="invoicesSubTab === 'invoices'" variant="primary" size="sm" @click="openInvoiceModal">
+          <AppButton v-if="invoicesSubTab === 'invoices'" variant="primary" size="md" @click="openInvoiceModal">
             <template #icon-left><Plus :size="15" /></template>
             Submit Invoice
           </AppButton>
@@ -2610,7 +2610,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
           <h2 class="section-title">Price Lists ({{ activePortalSupplier.price_lists.length }})</h2>
           <p class="section-subtitle">Catalogues created here sync automatically with Supplier Hub.</p>
         </div>
-        <AppButton variant="primary" size="sm" @click="openCreatePriceListPage">
+        <AppButton variant="primary" size="md" @click="openCreatePriceListPage">
           <template #icon-left><Plus :size="15" /></template>
           Create Price List
         </AppButton>
@@ -2679,11 +2679,11 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
         </div>
         <div class="alert-toolbar">
           <div class="alert-search"><FormInput v-model="alertSearch" placeholder="Search alert..." /></div>
-          <AppButton variant="secondary-gray" size="sm" @click="showAlertFilters = !showAlertFilters">
+          <AppButton variant="secondary-gray" size="md" @click="showAlertFilters = !showAlertFilters">
             <template #icon-left><Filter :size="15" /></template>
             Filter<template v-if="alertFilterCount > 0"> ({{ alertFilterCount }})</template>
           </AppButton>
-          <AppButton variant="secondary-gray" size="sm" :disabled="unreadAlertsCount === 0" @click="markAllAlertsRead">
+          <AppButton variant="secondary-gray" size="md" :disabled="unreadAlertsCount === 0" @click="markAllAlertsRead">
             <template #icon-left><Check :size="15" /></template>
             Mark All as Read
           </AppButton>
@@ -2695,7 +2695,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
           <FormSelect v-model="alertCategoryFilter" label="Category" :options="alertCategoryOptions" placeholder="Select Category" clearable />
           <FormSelect v-model="alertStatusFilter" label="Status" :options="alertStatusOptions" placeholder="Select Status" clearable />
         </div>
-        <AppButton variant="tertiary-gray" size="sm" @click="resetAlertFilters">Reset</AppButton>
+        <AppButton variant="tertiary-gray" size="md" @click="resetAlertFilters">Reset</AppButton>
       </div>
 
       <div v-if="alertGroups.length === 0" class="empty-panel empty-panel--box">No alerts match your search.</div>
@@ -2738,15 +2738,15 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
             :description="`Confirm email ${activePortalSupplier.email} and phone ${activePortalSupplier.phone} to unlock officer approval.`"
           />
           <div class="otp-controls-card">
-            <AppButton v-if="!currentVerification.email_verified_at" variant="primary" size="sm" @click="confirmContactOtp('email')">Verify Email OTP</AppButton>
+            <AppButton v-if="!currentVerification.email_verified_at" variant="primary" size="md" @click="confirmContactOtp('email')">Verify Email OTP</AppButton>
             <template v-if="!currentVerification.phone_verified_at">
               <div class="otp-field-wrap"><FormInput v-model="otpCodeInput" label="6 Digit SMS Code" /></div>
               <div class="otp-btn-group">
-                <AppButton variant="secondary-gray" size="sm" @click="resendOtp('phone')">
+                <AppButton variant="secondary-gray" size="md" @click="resendOtp('phone')">
                   <template #icon-left><RefreshCw :size="14" /></template>
                   Resend
                 </AppButton>
-                <AppButton variant="primary" size="sm" @click="confirmContactOtp('phone')">Verify Phone OTP</AppButton>
+                <AppButton variant="primary" size="md" @click="confirmContactOtp('phone')">Verify Phone OTP</AppButton>
               </div>
             </template>
           </div>
@@ -2915,7 +2915,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
         >
           <div class="coll-action-bar">
             <span class="ov-sub">Existing records remain active until a change request is approved.</span>
-            <AppButton variant="secondary-gray" size="sm" @click="openChangeReqDrawer">
+            <AppButton variant="secondary-gray" size="md" @click="openChangeReqDrawer">
               <template #icon-left><Plus :size="14" /></template>
               Request Change
             </AppButton>
@@ -3024,12 +3024,12 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       </template>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="closeDetail">Close</AppButton>
+        <AppButton variant="secondary-gray" size="md" @click="closeDetail">Close</AppButton>
         <div class="detail-modal-footer-right">
           <AppButton
             v-if="shipmentDetail"
             variant="primary"
-            size="sm"
+            size="md"
             @click="openDetail('shipment', shipmentDetail.id, 'drawer')"
           >
             Manage Documents
@@ -3038,7 +3038,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
             v-for="a in detailView?.actions || []"
             :key="a.label"
             :variant="a.variant"
-            size="sm"
+            size="md"
             @click="runDetailAction(a)"
           >
             {{ a.label }}
@@ -3170,8 +3170,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
         </div>
       </div>
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="closeDetail">Close</AppButton>
-        <AppButton v-for="a in detailView?.actions ?? []" :key="a.label" :variant="a.variant" size="sm" @click="runDetailAction(a)">{{ a.label }}</AppButton>
+        <AppButton variant="secondary-gray" size="md" @click="closeDetail">Close</AppButton>
+        <AppButton v-for="a in detailView?.actions ?? []" :key="a.label" :variant="a.variant" size="md" @click="runDetailAction(a)">{{ a.label }}</AppButton>
       </template>
     </BaseDrawer>
 

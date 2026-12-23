@@ -723,10 +723,10 @@ const handleModuleClick = (mod: any) => {
       </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="closeUpgradeModal">Cancel</AppButton>
+        <AppButton variant="secondary-gray" size="md" @click="closeUpgradeModal">Cancel</AppButton>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="showToast(`Request sent to unlock ${selectedModule?.title}!`, 'success'); closeUpgradeModal()"
         >
           Request Access

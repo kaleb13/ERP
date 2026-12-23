@@ -283,7 +283,7 @@ const paginatedPolicies = computed(() => {
         <AlertCircle :size="32" class="empty-icon" />
         <p class="empty-title">No Leave Policies Found</p>
         <p class="empty-desc">Create your first organizational leave policy rulebook to configure statutory accrual formulas.</p>
-        <AppButton variant="primary" size="sm" @click="goToCreate">
+        <AppButton variant="primary" size="md" @click="goToCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Leave Policy
         </AppButton>

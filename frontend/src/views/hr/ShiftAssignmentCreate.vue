@@ -297,8 +297,8 @@ const handleSavePublished = () => {
         <!-- 3-Dots More Menu (Draft state supported in schema SHIFT_ASSIGNMENT_STATE) -->
         <div class="more-menu-wrapper" @click.stop>
           <AppButton 
-            variant="outline" 
-            size="sm"
+            variant="secondary-gray" 
+            size="md"
             iconOnly
             @click="showMoreMenu = !showMoreMenu"
             title="More Options"
@@ -318,7 +318,7 @@ const handleSavePublished = () => {
 
         <AppButton 
           variant="outline" 
-          size="sm"
+          size="md"
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -327,7 +327,7 @@ const handleSavePublished = () => {
 
         <AppButton 
           variant="primary" 
-          size="sm"
+          size="md"
           :disabled="isSubmitting"
           :loading="isSubmitting"
           @click="handleSavePublished"

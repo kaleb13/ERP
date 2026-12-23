@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Scale, Layers } from 'lucide-vue-next';
+import { Layers, Lock, RefreshCw, Scale } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseButton from '../../components/common/ui/BaseButton.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
@@ -19,11 +23,18 @@ import {
   ratingScalePointsStore,
   pmsEntitiesCatalog,
   ratingScaleUseOptions,
+  getScaleUseDescription,
+  computeNormalizedScorePercent,
   getScalePoints,
   nextRatingScaleId,
   nextRatingScalePointId,
   type RatingScaleUse
 } from './ratingScaleData';
+import {
+  getRatingScaleLockInfo,
+  getRatingScaleReferenceInfo,
+  validateRatingScaleUseChange
+} from './pmsReferenceGuards';
 
 const route = useRoute();
 const router = useRouter();
@@ -35,6 +46,17 @@ const existingScale = computed(() =>
   isEditMode.value
     ? ratingScalesStore.value.find((s) => s.id === editId.value) ?? null
     : null
+);
+
+const scaleLockInfo = computed(() =>
+  existingScale.value ? getRatingScaleLockInfo(existingScale.value.id) : { locked: false, reason: '' }
+);
+const isLockedScale = computed(() => scaleLockInfo.value.locked);
+
+const scaleReferenceInfo = computed(() =>
+  existingScale.value
+    ? getRatingScaleReferenceInfo(existingScale.value.id)
+    : { referenced: false, summary: '', usedByAchievementBands: false, usedByCriteriaSets: false }
 );
 
 const isSaved = ref(false);
@@ -61,31 +83,23 @@ interface PointDraftRow {
   name: string;
   value: string | number;
   score_percent: string | number;
-  order: string | number;
   description: string;
   state: 'active' | 'inactive';
 }
 
-function createDefaultPointRow(order?: number): PointDraftRow {
-  const nextOrder =
-    typeof order === 'number'
-      ? order
-      : pointRows.value.length > 0
-        ? pointRows.value.length + 1
-        : 1;
+function createDefaultPointRow(): PointDraftRow {
   return {
     id: Date.now() + Math.random(),
     name: '',
     value: '',
     score_percent: '',
-    order: nextOrder,
     description: '',
     state: 'active'
   };
 }
 
 const pointRows = ref<PointDraftRow[]>([]);
-pointRows.value = [createDefaultPointRow(1)];
+pointRows.value = [createDefaultPointRow()];
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -125,11 +139,10 @@ function hydrateForEdit() {
           name: p.name,
           value: p.value,
           score_percent: p.score_percent,
-          order: p.order,
           description: p.description ?? '',
           state: p.state
         }))
-      : [createDefaultPointRow(1)];
+      : [createDefaultPointRow()];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -141,10 +154,26 @@ function hydrateForEdit() {
 
 watch(existingScale, hydrateForEdit, { immediate: true });
 
+onMounted(() => {
+  if (isEditMode.value) return;
+  if (route.query.entity_id !== undefined && route.query.entity_id !== '') {
+    form.entity_id = String(route.query.entity_id);
+  }
+  if (route.query.name) {
+    form.name = String(route.query.name);
+  }
+  if (route.query.use_lookup_value_id) {
+    form.use_lookup_value_id = String(route.query.use_lookup_value_id) as RatingScaleUse;
+  }
+  if (route.query.tab === 'points') {
+    activeTab.value = 'points';
+  }
+});
+
 watch(
   [form, pointRows],
   () => {
-    if (isHydrating.value) return;
+    if (isHydrating.value || isLockedScale.value) return;
     isSaved.value = false;
   },
   { deep: true }
@@ -156,8 +185,33 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const entityOptions = computed(() =>
-  pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
+  pmsEntitiesCatalog.map((e) => ({
+    value: String(e.id),
+    label: e.name,
+    parentId: e.parent_id !== null && e.parent_id !== undefined ? String(e.parent_id) : null,
+    type: e.type
+  }))
 );
+
+const useFieldHint = computed(() => {
+  if (scaleReferenceInfo.value.usedByAchievementBands) {
+    return 'Locked to Achievement Level while referenced by framework achievement bands.';
+  }
+  return getScaleUseDescription(form.use_lookup_value_id);
+});
+
+function handleUseChange(nextVal: string | number) {
+  clearFieldError('use_lookup_value_id');
+  if (existingScale.value && nextVal) {
+    const err = validateRatingScaleUseChange(
+      existingScale.value.id,
+      String(nextVal) as RatingScaleUse
+    );
+    if (err) {
+      fieldErrors.use_lookup_value_id = err;
+    }
+  }
+}
 
 function isRowBlank(row: PointDraftRow): boolean {
   return (
@@ -185,56 +239,108 @@ const topPointValue = computed<string>(() => {
 });
 
 const maxScorePercentWarning = computed(() => {
+  if (filledPoints.value.length > 0 && filledPoints.value.length < 2) {
+    return 'A discrete rating scale requires at least 2 points.';
+  }
   const scores = filledPoints.value
     .map((r) => Number(r.score_percent))
     .filter((n) => Number.isFinite(n));
   if (scores.length === 0) return '';
   const maxScore = Math.max(...scores);
   if (maxScore !== 100) {
-    return `Highest score percentage is ${maxScore}%. Scales typically map their top point to 100%.`;
+    return `Highest score percentage is ${maxScore}%. Click "Auto-Normalize %" to map the top point to 100.00%.`;
   }
   return '';
 });
 
-function shouldValidatePointRow(row: PointDraftRow): boolean {
+function handleAutoNormalizeScores() {
+  if (isLockedScale.value) return;
+  const numericValues = filledPoints.value
+    .map((r) => Number(r.value))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (numericValues.length === 0) {
+    toast.error('Enter positive numeric point values first.');
+    return;
+  }
+  const maxVal = Math.max(...numericValues);
+  for (const row of pointRows.value) {
+    const num = Number(row.value);
+    if (String(row.value ?? '').trim() !== '' && Number.isFinite(num) && num > 0) {
+      row.score_percent = computeNormalizedScorePercent(num, maxVal);
+    }
+  }
+  toast.success('Normalized point score percentages to 0–100%.');
+}
+
+function shouldShowRowSaveErrors(row: PointDraftRow): boolean {
+  if (!hasAttemptedSave.value) return false;
   if (!isRowBlank(row)) return true;
-  return hasAttemptedSave.value && filledPoints.value.length === 0 && pointRows.value[0]?.id === row.id;
+  return filledPoints.value.length === 0 && pointRows.value[0]?.id === row.id;
+}
+
+function hasFilledPointColumnAfter(
+  row: PointDraftRow,
+  colKey: 'name' | 'value' | 'score_percent'
+): boolean {
+  const hasValue = String(row.value ?? '').trim() !== '';
+  const hasScore = String(row.score_percent ?? '').trim() !== '';
+  const hasDesc = Boolean(String(row.description ?? '').trim());
+  if (colKey === 'name') return hasValue || hasScore || hasDesc;
+  if (colKey === 'value') return hasScore || hasDesc;
+  return hasDesc;
 }
 
 function getPointNameError(row: Record<string, any>): string | undefined {
-  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
-  if (!String(row.name ?? '').trim()) return 'Name is required';
+  if (isLockedScale.value) return undefined;
+  const r = row as PointDraftRow;
+  const clean = String(r.name ?? '').trim();
+  if (!clean) {
+    if (hasFilledPointColumnAfter(r, 'name') || shouldShowRowSaveErrors(r)) {
+      return 'Name is required';
+    }
+    return undefined;
+  }
+  const dupCount = filledPoints.value.filter(
+    (item) => String(item.name ?? '').trim().toLowerCase() === clean.toLowerCase()
+  ).length;
+  if (dupCount > 1) return 'Duplicate name';
   return undefined;
 }
 
 function getPointValueError(row: Record<string, any>): string | undefined {
-  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
-  const raw = String(row.value ?? '').trim();
-  if (raw === '') return 'Value is required';
+  if (isLockedScale.value) return undefined;
+  const r = row as PointDraftRow;
+  const raw = String(r.value ?? '').trim();
+  if (raw === '') {
+    if (hasFilledPointColumnAfter(r, 'value') || shouldShowRowSaveErrors(r)) {
+      return 'Value is required';
+    }
+    return undefined;
+  }
   const num = Number(raw);
-  if (!Number.isFinite(num)) return 'Enter a valid number';
+  if (!Number.isFinite(num) || num <= 0 || num > 9999.99) return 'Enter 0.01–9,999.99';
+  const rounded = Math.round(num * 100) / 100;
   const dupCount = filledPoints.value.filter(
-    (r) => String(r.value ?? '').trim() !== '' && Number(r.value) === num
+    (item) =>
+      String(item.value ?? '').trim() !== '' &&
+      Math.round(Number(item.value) * 100) / 100 === rounded
   ).length;
   if (dupCount > 1) return 'Duplicate value in scale';
   return undefined;
 }
 
 function getPointScoreError(row: Record<string, any>): string | undefined {
-  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
-  const raw = String(row.score_percent ?? '').trim();
-  if (raw === '') return 'Score (%) is required';
+  if (isLockedScale.value) return undefined;
+  const r = row as PointDraftRow;
+  const raw = String(r.score_percent ?? '').trim();
+  if (raw === '') {
+    if (hasFilledPointColumnAfter(r, 'score_percent') || shouldShowRowSaveErrors(r)) {
+      return 'Score (%) is required';
+    }
+    return undefined;
+  }
   const num = Number(raw);
   if (!Number.isFinite(num) || num < 0 || num > 100) return 'Must be between 0 and 100';
-  return undefined;
-}
-
-function getPointOrderError(row: Record<string, any>): string | undefined {
-  if (!shouldValidatePointRow(row as PointDraftRow)) return undefined;
-  const raw = String(row.order ?? '').trim();
-  if (raw === '') return 'Order is required';
-  const num = Number(raw);
-  if (!Number.isInteger(num) || num < 1) return 'Use integer >= 1';
   return undefined;
 }
 
@@ -245,6 +351,7 @@ const pointColumns = computed<DynamicTableColumn[]>(() => [
     minWidth: '180px',
     type: 'text',
     placeholder: '',
+    disabled: isLockedScale.value,
     error: getPointNameError
   },
   {
@@ -252,7 +359,10 @@ const pointColumns = computed<DynamicTableColumn[]>(() => [
     label: 'Value',
     minWidth: '120px',
     type: 'number',
+    min: 0.01,
+    max: 9999.99,
     step: 0.5,
+    disabled: isLockedScale.value,
     error: getPointValueError
   },
   {
@@ -264,23 +374,16 @@ const pointColumns = computed<DynamicTableColumn[]>(() => [
     max: 100,
     step: 1,
     unit: '%',
+    disabled: isLockedScale.value,
     error: getPointScoreError
-  },
-  {
-    key: 'order',
-    label: 'Order',
-    minWidth: '100px',
-    type: 'number',
-    min: 1,
-    step: 1,
-    error: getPointOrderError
   },
   {
     key: 'description',
     label: 'Description',
-    minWidth: '240px',
+    minWidth: '260px',
     type: 'text',
-    placeholder: ''
+    placeholder: '',
+    disabled: isLockedScale.value
   }
 ]);
 
@@ -300,10 +403,11 @@ function mintScaleCode(name: string, fallbackId: number): string {
 }
 
 function clearForm() {
+  if (isLockedScale.value) return;
   form.name = '';
   form.entity_id = '';
   form.use_lookup_value_id = '';
-  pointRows.value = [createDefaultPointRow(1)];
+  pointRows.value = [createDefaultPointRow()];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
@@ -314,8 +418,31 @@ function validate(): boolean {
   hasAttemptedSave.value = true;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
-  if (!form.use_lookup_value_id) fieldErrors.use_lookup_value_id = 'Use is required.';
+  const cleanName = form.name.trim();
+  const entityId = form.entity_id ? Number(form.entity_id) : null;
+
+  if (!cleanName) {
+    fieldErrors.name = 'Name is required.';
+  } else if (
+    ratingScalesStore.value.some(
+      (s) =>
+        s.id !== existingScale.value?.id &&
+        s.entity_id === entityId &&
+        s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    )
+  ) {
+    fieldErrors.name = 'A scale with this name already exists in this scope.';
+  }
+
+  if (!form.use_lookup_value_id) {
+    fieldErrors.use_lookup_value_id = 'Use is required.';
+  } else if (existingScale.value) {
+    const useErr = validateRatingScaleUseChange(
+      existingScale.value.id,
+      form.use_lookup_value_id as RatingScaleUse
+    );
+    if (useErr) fieldErrors.use_lookup_value_id = useErr;
+  }
 
   if (Object.keys(fieldErrors).length > 0) {
     activeTab.value = 'details';
@@ -323,9 +450,9 @@ function validate(): boolean {
     return false;
   }
 
-  if (filledPoints.value.length === 0) {
+  if (filledPoints.value.length < 2) {
     activeTab.value = 'points';
-    toast.error('Add at least one scale point.');
+    toast.error('Add at least 2 discrete scale points.');
     return false;
   }
 
@@ -333,8 +460,7 @@ function validate(): boolean {
     if (
       getPointNameError(row) ||
       getPointValueError(row) ||
-      getPointScoreError(row) ||
-      getPointOrderError(row)
+      getPointScoreError(row)
     ) {
       activeTab.value = 'points';
       toast.error('Please fix the highlighted errors in Scale Points.');
@@ -346,6 +472,10 @@ function validate(): boolean {
 }
 
 function handleSave() {
+  if (isLockedScale.value) {
+    toast.error(scaleLockInfo.value.reason);
+    return;
+  }
   if (!validate()) return;
 
   const entityId = form.entity_id ? Number(form.entity_id) : null;
@@ -361,33 +491,39 @@ function handleSave() {
     const code = mintScaleCode(form.name, savedScaleId);
     ratingScalesStore.value.unshift({
       id: savedScaleId,
+      uuid: `rs-${savedScaleId}`,
       code,
       name: form.name.trim(),
       use_lookup_value_id: form.use_lookup_value_id as RatingScaleUse,
       entity_id: entityId,
       status_lookup_value_id: 'PENDING',
+      user_id: 1,
       state: 'active'
     });
   }
 
-  // Replace RatingScalePoint rows for this scale
+  // Replace RatingScalePoint rows for this scale (sorted descending by value so order 1 = top point)
   ratingScalePointsStore.value = ratingScalePointsStore.value.filter(
     (p) => p.rating_scale_id !== savedScaleId
   );
   let nextPtId = nextRatingScalePointId();
-  for (const row of filledPoints.value) {
+  const sortedFilled = [...filledPoints.value].sort(
+    (a, b) => Number(b.value) - Number(a.value)
+  );
+  sortedFilled.forEach((row, idx) => {
     ratingScalePointsStore.value.push({
       id: nextPtId,
+      uuid: `rsp-${savedScaleId}-${nextPtId}`,
       rating_scale_id: savedScaleId,
       name: String(row.name).trim(),
-      value: Number(row.value),
-      score_percent: Number(row.score_percent),
+      value: Math.round(Number(row.value) * 100) / 100,
+      score_percent: Math.round(Number(row.score_percent) * 100) / 100,
       description: String(row.description ?? '').trim() || null,
-      order: Number(row.order),
+      order: idx + 1,
       state: row.state || 'active'
     });
     nextPtId += 1;
-  }
+  });
 
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Rating scale updated.' : 'Rating scale created.');
@@ -400,18 +536,35 @@ function handleSave() {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <BaseBadge v-if="isLockedScale" color="blue" size="sm">
+            <template #icon-left><Lock :size="12" /></template>
+            Locked Scale
+          </BaseBadge>
+          <SaveStateBadge v-else :isSaved="isSaved" :isDraft="false" />
         </template>
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
         <FormClearUndoButton
+          v-if="!isLockedScale"
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <BaseTooltip
+          v-if="isLockedScale"
+          :text="scaleLockInfo.reason"
+          placement="bottom"
+          theme="dark"
+        >
+          <span>
+            <AppButton variant="primary" size="md" disabled>
+              Save
+            </AppButton>
+          </span>
+        </BaseTooltip>
+        <AppButton v-else variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -421,6 +574,14 @@ function handleSave() {
 
     <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
+        <BaseAlert
+          v-if="isLockedScale"
+          type="subtle"
+          status="info"
+          title="Read-Only Rating Scale"
+          :description="scaleLockInfo.reason"
+        />
+
         <div class="form-grid-3">
           <FormEntitySelect
             v-model="form.entity_id"
@@ -428,6 +589,7 @@ function handleSave() {
             placeholder="Select Entity"
             :options="entityOptions"
             :clearable="true"
+            :disabled="isLockedScale"
             :teleport="true"
           />
 
@@ -436,6 +598,7 @@ function handleSave() {
             label="Name"
             placeholder=""
             required
+            :disabled="isLockedScale"
             :error="fieldErrors.name"
             @update:model-value="clearFieldError('name')"
           />
@@ -446,23 +609,43 @@ function handleSave() {
             placeholder="Select Use"
             :options="ratingScaleUseOptions"
             required
+            :disabled="isLockedScale || scaleReferenceInfo.usedByAchievementBands"
+            :hint="useFieldHint"
             :error="fieldErrors.use_lookup_value_id"
             :teleport="true"
-            @update:model-value="clearFieldError('use_lookup_value_id')"
+            @update:model-value="handleUseChange"
           />
         </div>
       </section>
     </div>
 
     <section v-else class="subtable-card">
+      <BaseAlert
+        v-if="isLockedScale"
+        type="subtle"
+        status="info"
+        title="Read-Only Scale Points"
+        :description="scaleLockInfo.reason"
+      />
+
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Scale Points</h3>
           <p class="subtable-subtitle">
-            Define each discrete rating point, numeric value, normalized percentage, and anchor description.
+            Define each discrete rating point, numeric value, normalized 0–100 percentage, and anchor description.
           </p>
         </div>
         <div class="subtable-stats-group">
+          <BaseButton
+            v-if="!isLockedScale && filledPoints.length > 0"
+            type="button"
+            variant="secondary-gray"
+            size="md"
+            @click="handleAutoNormalizeScores"
+          >
+            <template #icon-left><RefreshCw :size="14" /></template>
+            Auto-Normalize %
+          </BaseButton>
           <div class="subtable-stat-box">
             <span class="subtable-stat-label">Points</span>
             <span class="subtable-stat-value tabular-nums">{{ filledPoints.length }}</span>
@@ -487,41 +670,45 @@ function handleSave() {
         :columns="pointColumns"
         entityName="Point"
         entityNamePlural="Points"
+        :canAddRow="!isLockedScale"
+        :canDelete="!isLockedScale"
+        :canDuplicate="!isLockedScale"
         :defaultInitialRow="true"
         :newRowFactory="() => createDefaultPointRow()"
       >
         <template #expand-modal="{ row }">
           <div class="modal-form-stack">
+            <FormInput
+              v-model="row.name"
+              label="Name"
+              placeholder=""
+              required
+              :disabled="isLockedScale"
+              :error="getPointNameError(row)"
+            />
             <div class="modal-grid-2">
-              <FormInput
-                v-model="row.name"
-                label="Name"
-                placeholder=""
-                required
-                :error="getPointNameError(row)"
-              />
-              <FormInput
-                v-model="row.order"
-                type="number"
-                label="Order"
-                placeholder=""
-                required
-                :error="getPointOrderError(row)"
-              />
               <FormInput
                 v-model="row.value"
                 type="number"
+                :min="0.01"
+                :max="9999.99"
+                :step="0.5"
                 label="Value"
                 placeholder=""
                 required
+                :disabled="isLockedScale"
                 :error="getPointValueError(row)"
               />
               <FormInput
                 v-model="row.score_percent"
                 type="number"
+                :min="0"
+                :max="100"
+                :step="1"
                 label="Score (%)"
                 placeholder=""
                 required
+                :disabled="isLockedScale"
                 :error="getPointScoreError(row)"
               />
             </div>
@@ -529,6 +716,7 @@ function handleSave() {
               v-model="row.description"
               label="Description"
               placeholder=""
+              :disabled="isLockedScale"
               :rows="3"
             />
           </div>
@@ -571,9 +759,12 @@ function handleSave() {
 }
 
 .form-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-2xl, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-2xl);
   padding: 24px;
 }
 
@@ -599,9 +790,9 @@ function handleSave() {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-2xl, 16px);
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-2xl);
   padding: 24px;
 }
 
@@ -621,16 +812,16 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 14px);
+  font-size: var(--qmt-font-size-md);
   font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .subtable-stats-group {
@@ -643,22 +834,22 @@ function handleSave() {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-lg);
   padding: 6px 12px;
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .tabular-nums {

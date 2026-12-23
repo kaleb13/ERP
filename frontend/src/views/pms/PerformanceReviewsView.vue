@@ -488,7 +488,7 @@ function getRowActionItems(row: PerformanceReviewRecord): DropdownMenuItem[] {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/pms/reviews/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

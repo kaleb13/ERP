@@ -165,8 +165,16 @@ import RatingScalesView from '../views/pms/RatingScalesView.vue';
 import RatingScaleCreate from '../views/pms/RatingScaleCreate.vue';
 import RatingLevelSetsView from '../views/pms/RatingLevelSetsView.vue';
 import RatingLevelSetCreate from '../views/pms/RatingLevelSetCreate.vue';
-import CadenceRuleCreate from '../views/pms/CadenceRuleCreate.vue';
+import EvaluationCriteriaSetsView from '../views/pms/EvaluationCriteriaSetsView.vue';
+import EvaluationCriteriaSetCreate from '../views/pms/EvaluationCriteriaSetCreate.vue';
+import EvaluationCriteriaSetDetail from '../views/pms/EvaluationCriteriaSetDetail.vue';
+import EvaluationSchemesView from '../views/pms/EvaluationSchemesView.vue';
+import EvaluationSchemeCreate from '../views/pms/EvaluationSchemeCreate.vue';
+import EvaluationSchemeDetail from '../views/pms/EvaluationSchemeDetail.vue';
+import OutcomeRulesView from '../views/pms/OutcomeRulesView.vue';
+import OutcomeRulesCreate from '../views/pms/OutcomeRulesCreate.vue';
 import FormTemplateCreate from '../views/pms/FormTemplateCreate.vue';
+import { pmsD1Routes } from '../views/pms/d1/routes';
 import RfqsView from '../views/procurement/RfqsView.vue';
 import RfqCreate from '../views/procurement/RfqCreate.vue';
 import RfqDetail from '../views/procurement/RfqDetail.vue';
@@ -1754,19 +1762,69 @@ const router = createRouter({
       component: RatingLevelSetCreate
     },
     {
+      path: '/pms/criteria-sets',
+      name: 'pmsCriteriaSets',
+      component: EvaluationCriteriaSetsView
+    },
+    {
+      path: '/pms/criteria-sets/create',
+      name: 'pmsCriteriaSetCreate',
+      component: EvaluationCriteriaSetCreate
+    },
+    {
+      path: '/pms/criteria-sets/:id',
+      name: 'pmsCriteriaSetDetail',
+      component: EvaluationCriteriaSetDetail
+    },
+    {
+      path: '/pms/criteria-sets/:id/edit',
+      name: 'pmsCriteriaSetEdit',
+      component: EvaluationCriteriaSetCreate
+    },
+    {
+      path: '/pms/evaluation-schemes',
+      name: 'pmsEvaluationSchemes',
+      component: EvaluationSchemesView
+    },
+    {
+      path: '/pms/evaluation-schemes/create',
+      name: 'pmsEvaluationSchemeCreate',
+      component: EvaluationSchemeCreate
+    },
+    {
+      path: '/pms/evaluation-schemes/:id',
+      name: 'pmsEvaluationSchemeDetail',
+      component: EvaluationSchemeDetail
+    },
+    {
+      path: '/pms/evaluation-schemes/:id/edit',
+      name: 'pmsEvaluationSchemeEdit',
+      component: EvaluationSchemeCreate
+    },
+    {
+      path: '/pms/outcome-rules',
+      name: 'pmsOutcomeRules',
+      component: OutcomeRulesView
+    },
+    {
+      path: '/pms/outcome-rules/create',
+      name: 'pmsOutcomeRulesCreate',
+      component: OutcomeRulesCreate
+    },
+    {
+      path: '/pms/outcome-rules/:id',
+      name: 'pmsOutcomeRulesDetail',
+      component: OutcomeRulesCreate
+    },
+    {
+      path: '/pms/outcome-rules/:id/edit',
+      name: 'pmsOutcomeRulesEdit',
+      component: OutcomeRulesCreate
+    },
+    {
       path: '/pms/monitoring-setup',
       name: 'pmsMonitoringSetup',
       component: MonitoringSetupView
-    },
-    {
-      path: '/pms/monitoring-setup/cadence-rules/create',
-      name: 'pmsCadenceRuleCreate',
-      component: CadenceRuleCreate
-    },
-    {
-      path: '/pms/monitoring-setup/cadence-rules/:id/edit',
-      name: 'pmsCadenceRuleEdit',
-      component: CadenceRuleCreate
     },
     {
       path: '/pms/monitoring-setup/form-templates/create',
@@ -1778,6 +1836,7 @@ const router = createRouter({
       name: 'pmsFormTemplateEdit',
       component: FormTemplateCreate
     },
+    ...pmsD1Routes,
     {
       path: '/pms/:pathMatch(.*)*',
       redirect: '/pms/periods'

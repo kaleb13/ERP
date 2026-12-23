@@ -665,7 +665,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openQuickCreate">
+        <AppButton variant="primary" size="md" @click="openQuickCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Period Lock
         </AppButton>
@@ -723,7 +723,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

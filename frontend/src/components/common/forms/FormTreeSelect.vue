@@ -1074,7 +1074,7 @@ onBeforeUnmount(() => {
       <div v-else-if="props.loadError" class="qmt-tree-select__state" role="alert">
         <AlertCircle :size="22" class="qmt-tree-select__state-icon is-error" />
         <p class="qmt-tree-select__state-title">{{ props.loadError }}</p>
-        <BaseButton variant="secondary-gray" size="sm" @click="emit('retry')">
+        <BaseButton variant="secondary-gray" size="md" @click="emit('retry')">
           {{ uiLabels.retry }}
         </BaseButton>
       </div>
@@ -1280,7 +1280,7 @@ onBeforeUnmount(() => {
         <BaseButton
           v-if="effectiveClearable"
           variant="tertiary-gray"
-          size="sm"
+          size="md"
           :disabled="activeSnapshot.details.explicit.length === 0 || props.readOnly"
           @click="handleFooterClear"
         >
@@ -1341,7 +1341,7 @@ onBeforeUnmount(() => {
         <div v-else-if="props.loadError" class="qmt-tree-select__state" role="alert">
           <AlertCircle :size="22" class="qmt-tree-select__state-icon is-error" />
           <p class="qmt-tree-select__state-title">{{ props.loadError }}</p>
-          <BaseButton variant="secondary-gray" size="sm" @click="emit('retry')">
+          <BaseButton variant="secondary-gray" size="md" @click="emit('retry')">
             {{ uiLabels.retry }}
           </BaseButton>
         </div>
@@ -1552,7 +1552,7 @@ onBeforeUnmount(() => {
           <BaseButton
             v-if="effectiveClearable"
             variant="tertiary-gray"
-            size="sm"
+            size="md"
             :disabled="activeSnapshot.details.explicit.length === 0 || props.readOnly"
             @click="handleFooterClear"
           >
@@ -1561,7 +1561,7 @@ onBeforeUnmount(() => {
           <BaseButton
             v-if="useDraftConfirm"
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="handleFooterCancel"
           >
             {{ uiLabels.cancel }}
@@ -1569,7 +1569,7 @@ onBeforeUnmount(() => {
           <BaseButton
             v-if="useDraftConfirm"
             variant="primary"
-            size="sm"
+            size="md"
             :disabled="props.readOnly"
             @click="handleFooterApply"
           >

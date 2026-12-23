@@ -174,8 +174,8 @@ const saveRecord = (status: SeparationStatus) => {
         <!-- Dynamic 3-Dots More Menu strictly for entities with 'draft' state (AGENTS.md Rule 4 & 59) -->
         <div class="draft-menu-container">
           <AppButton 
-            variant="outline" 
-            size="sm" 
+            variant="secondary-gray" 
+            size="md" 
             iconOnly
             title="Additional Actions"
             @click="showDraftMenu = !showDraftMenu"
@@ -192,7 +192,7 @@ const saveRecord = (status: SeparationStatus) => {
         <!-- Secondary Clear Form Button (AGENTS.md Rule 31) -->
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -202,7 +202,7 @@ const saveRecord = (status: SeparationStatus) => {
         <!-- Primary Save Button: Plain Text "Save", ZERO Icons (AGENTS.md Rule 27 & 31) -->
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="handleSave"
         >
           Save

@@ -523,7 +523,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/pms/progress-reports/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

@@ -696,7 +696,7 @@ function handleSave(asDraft: boolean) {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More save actions"
               @click="toggle"
@@ -708,12 +708,12 @@ function handleSave(asDraft: boolean) {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" @click="handleSave(false)">
+        <AppButton variant="primary" size="md" @click="handleSave(false)">
           {{ isEditMode ? 'Save' : 'Submit' }}
         </AppButton>
       </div>

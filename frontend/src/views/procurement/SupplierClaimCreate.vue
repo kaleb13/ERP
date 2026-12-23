@@ -520,7 +520,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More options"
               :disabled="isLocked"
@@ -533,13 +533,13 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLocked"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" :disabled="isLocked" @click="persistClaim(false)">
+        <AppButton variant="primary" size="md" :disabled="isLocked" @click="persistClaim(false)">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
       </div>

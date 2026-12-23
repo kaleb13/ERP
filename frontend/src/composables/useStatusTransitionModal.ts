@@ -11,7 +11,8 @@ export type TransitionPresetKey =
   | 'period'
   | 'sourcing'
   | 'purchase_order'
-  | 'verification';
+  | 'verification'
+  | 'governance';
 
 export interface StatusTransitionOption {
   value: string;
@@ -204,6 +205,34 @@ export const STATUS_TRANSITION_PRESETS: Record<TransitionPresetKey, StatusTransi
       label: 'Rejected',
       color: 'error',
       description: 'Reject submission',
+      requiresReason: true,
+      reasonLabel: 'Rejection Reason'
+    }
+  ],
+  governance: [
+    {
+      value: 'acceptForAll',
+      label: 'Approved for All',
+      color: 'success',
+      description: 'Adopt across all entities in the tenant'
+    },
+    {
+      value: 'acceptForThis',
+      label: 'Approved for This',
+      color: 'primary',
+      description: 'Adopt only within the owning entity'
+    },
+    {
+      value: 'pending',
+      label: 'Pending Approval',
+      color: 'warning',
+      description: 'Hold for governance committee review'
+    },
+    {
+      value: 'reject',
+      label: 'Rejected',
+      color: 'error',
+      description: 'Decline adoption of this catalog record',
       requiresReason: true,
       reasonLabel: 'Rejection Reason'
     }

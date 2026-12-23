@@ -264,7 +264,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="status === 'draft'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="submitDraftScorecard"
         >
           <template #icon-left><Send :size="14" /></template>
@@ -273,7 +273,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-else-if="status === 'approved'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="publishToSupplier"
         >
           <template #icon-left><Send :size="14" /></template>
@@ -375,7 +375,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-if="linkedActions.length > 0"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/improvement-actions/${linkedActions[0].id}`)"
                 >
                   Open {{ linkedActions[0].code }}
@@ -384,7 +384,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <AppButton
                   v-else
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="showImprovementDrawer = true"
                 >
                   <template #icon-left><Plus :size="14" /></template>
@@ -498,14 +498,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <div class="activity-header-actions">
               <BaseDropdownMenu :items="logFilterMenu" minWidth="200px">
                 <template #trigger="{ isOpen, toggle }">
-                  <AppButton variant="secondary-gray" size="sm" :iconOnly="true" :active="isOpen || logFilter !== 'all'" title="Filter activity" @click.stop="toggle">
+                  <AppButton variant="secondary-gray" size="md" :iconOnly="true" :active="isOpen || logFilter !== 'all'" title="Filter activity" @click.stop="toggle">
                     <Filter :size="16" />
                   </AppButton>
                 </template>
               </BaseDropdownMenu>
               <BaseDropdownMenu :items="logMoreMenu" minWidth="210px">
                 <template #trigger="{ isOpen, toggle }">
-                  <AppButton variant="secondary-gray" size="sm" :iconOnly="true" :active="isOpen" title="Activity actions" @click.stop="toggle">
+                  <AppButton variant="secondary-gray" size="md" :iconOnly="true" :active="isOpen" title="Activity actions" @click.stop="toggle">
                     <MoreVertical :size="16" />
                   </AppButton>
                 </template>
@@ -524,7 +524,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <p class="activity-text">
                   <strong>{{ entry.actor }}</strong> {{ entry.action }} — {{ entry.timestamp }}
                   <span v-if="entry.linkLabel && entry.linkTo" class="activity-inline-actions">
-                    <AppButton variant="secondary-gray" size="sm" @click="router.push(entry.linkTo)">
+                    <AppButton variant="secondary-gray" size="md" @click="router.push(entry.linkTo)">
                       {{ entry.linkLabel }}
                       <template #icon-right><ExternalLink :size="13" /></template>
                     </AppButton>

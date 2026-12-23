@@ -203,8 +203,8 @@ const formatCurrency = (val: number) => {
         <!-- 3-Dots More Menu (Rule 4: Mandatory because LEAVE_REQUEST_STATE supports draft) -->
         <div class="more-menu-wrapper" @click.stop>
           <AppButton
-            variant="outline"
-            size="sm"
+            variant="secondary-gray"
+            size="md"
             iconOnly
             title="More Options"
             @click="showMoreDropdown = !showMoreDropdown"
@@ -222,11 +222,11 @@ const formatCurrency = (val: number) => {
           </Transition>
         </div>
 
-        <FormClearUndoButton size="sm" @clear="handleClearForm" />
+        <FormClearUndoButton size="md" @clear="handleClearForm" />
 
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           :disabled="isExceedingQuota"
           @click="handleSave"
         >

@@ -309,7 +309,7 @@ const paginatedRequests = computed(() => {
     >
       <!-- Action Toolbar (Rule 10: Primary Action in #actions Slot) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/hr/overtime-requests/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/hr/overtime-requests/create')">
           <template #icon-left><Plus :size="15" /></template>
           Log Overtime Request
         </AppButton>
@@ -588,16 +588,16 @@ const paginatedRequests = computed(() => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="inspectingRequest = null">
+        <AppButton variant="outline" size="md" @click="inspectingRequest = null">
           Cancel
         </AppButton>
 
         <template v-if="inspectingRequest && (inspectingRequest.request_state === 'pending' || inspectingRequest.request_state === 'draft')">
-          <AppButton variant="destructive" size="sm" @click="handleReject">
+          <AppButton variant="destructive" size="md" @click="handleReject">
             <template #icon-left><XCircle :size="14" /></template>
             <span>Reject Request</span>
           </AppButton>
-          <AppButton variant="primary" size="sm" @click="handleApprove">
+          <AppButton variant="primary" size="md" @click="handleApprove">
             <template #icon-left><CheckCircle2 :size="14" /></template>
             <span>Approve Overtime</span>
           </AppButton>

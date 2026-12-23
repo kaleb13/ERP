@@ -483,7 +483,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/pms/scorecards/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/pms/scorecards/create')">
           <template #icon-left><Plus :size="15" /></template>
           Create Scorecard
         </AppButton>
@@ -529,7 +529,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

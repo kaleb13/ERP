@@ -332,7 +332,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click.stop="toggle"
@@ -341,7 +341,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
             </AppButton>
           </template>
         </BaseDropdownMenu>
-        <AppButton v-if="canRunMatch" variant="primary" size="sm" @click="handleRunMatch">
+        <AppButton v-if="canRunMatch" variant="primary" size="md" @click="handleRunMatch">
           <template #icon-left><GitCompare :size="15" /></template>
           {{ latestActiveMatch ? 'Re-Run Invoice Match' : 'Run Invoice Match' }}
         </AppButton>
@@ -423,7 +423,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #button>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="router.push(`/procurement/ap-handovers/${linkedHandover.id}`)"
             >
               Open {{ linkedHandover.handover_number }}
@@ -450,7 +450,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #button>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="router.push(`/procurement/invoice-matches/${latestActiveMatch.id}`)"
             >
               Open {{ latestActiveMatch.match_number }}
@@ -739,7 +739,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               <AppButton
                 v-if="entry.actionLabel"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 class="activity-inline-btn"
                 @click="entry.onAction?.()"
               >
@@ -848,7 +848,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         description="The requested supplier invoice reference could not be found."
       >
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/invoices')">
+          <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/invoices')">
             Open Supplier Invoices
           </AppButton>
         </template>

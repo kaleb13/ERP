@@ -37,7 +37,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MoneyValue from '../../components/common/ui/MoneyValue.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
@@ -271,7 +271,7 @@ const pendingPortalUsersCount = computed(
   () => portalUsers.value.filter((u) => u.is_approved === null || u.is_approved === undefined).length
 );
 
-const stage2Tabs = computed<UnderlineTabItem<Stage2TabId>[]>(() => [
+const stage2Tabs = computed<BaseTabItem<Stage2TabId>[]>(() => [
   {
     id: 'qualification',
     label: 'Qualification',
@@ -1013,7 +1013,7 @@ const stage1HeaderBadgeLabel = computed(() => {
         </template>
       </AppBreadcrumb>
       <div v-if="registration && stage1Status === 'draft'" class="top-bar-actions">
-        <AppButton variant="primary" size="sm" @click="submitDraftRegistration">
+        <AppButton variant="primary" size="md" @click="submitDraftRegistration">
           <template #icon-left><Send :size="14" /></template>
           Submit Registration
         </AppButton>
@@ -1092,7 +1092,7 @@ const stage1HeaderBadgeLabel = computed(() => {
                 <AppButton
                   v-if="!registration.email_verified_at"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="confirmEmailVerification"
                 >
                   <template #icon-left><MailCheck :size="14" /></template>
@@ -1105,7 +1105,7 @@ const stage1HeaderBadgeLabel = computed(() => {
                 <AppButton
                   v-if="!registration.phone_verified_at"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="confirmPhoneVerification"
                 >
                   <template #icon-left><PhoneCall :size="14" /></template>
@@ -1115,7 +1115,7 @@ const stage1HeaderBadgeLabel = computed(() => {
                   <Check :size="13" /> Phone verified
                 </span>
 
-                <AppButton variant="secondary-gray" size="sm" @click="resendVerificationPrompt">
+                <AppButton variant="secondary-gray" size="md" @click="resendVerificationPrompt">
                   <template #icon-left><RefreshCw :size="14" /></template>
                   Resend
                 </AppButton>
@@ -1132,7 +1132,7 @@ const stage1HeaderBadgeLabel = computed(() => {
             :description="registration.decision_note || 'Update supplier profile and resubmit.'"
           >
             <template #button>
-              <AppButton variant="secondary-gray" size="sm" @click="resubmitReturnedRegistration">
+              <AppButton variant="secondary-gray" size="md" @click="resubmitReturnedRegistration">
                 <template #icon-left><RotateCcw :size="14" /></template>
                 Resubmit
               </AppButton>
@@ -1148,7 +1148,7 @@ const stage1HeaderBadgeLabel = computed(() => {
             :description="registration.qualification_decision_note || 'Update qualification terms or compliance documents and resubmit.'"
           >
             <template #button>
-              <AppButton variant="secondary-gray" size="sm" @click="resubmitReturnedQualification">
+              <AppButton variant="secondary-gray" size="md" @click="resubmitReturnedQualification">
                 <template #icon-left><RotateCcw :size="14" /></template>
                 Resubmit
               </AppButton>
@@ -1505,13 +1505,12 @@ const stage1HeaderBadgeLabel = computed(() => {
               </button>
             </div>
 
-            <!-- Flush Level-2 Underline Tabs -->
+            <!-- Primary Capsule Tabs -->
             <div class="stage2-tabs-bar">
-              <UnderlineTabs
+              <BaseTabs
                 v-model="activeStage2Tab"
                 :tabs="stage2Tabs"
-                color="brand"
-                size="md"
+                size="sm"
               />
             </div>
           </div>
@@ -1944,7 +1943,7 @@ const stage1HeaderBadgeLabel = computed(() => {
         <template v-if="isStage1Approved && registration.supplier_id" #decision-actions>
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             class="btn-rail-full"
             @click="openSupplierProfile"
           >

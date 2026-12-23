@@ -21,23 +21,46 @@ export type LookupValueStatus =
   | 'ACCEPT_FOR_THIS'
   | 'REJECT';
 
+/** Bilingual JSONB shape (`{ en, am? }`) used by backend persistence payloads. */
+export interface LocalizedJsonb {
+  en: string;
+  am?: string;
+}
+
+export function toLocalizedJsonb(enText: string, amText?: string): LocalizedJsonb {
+  const cleanAm = amText?.trim();
+  return cleanAm ? { en: enText.trim(), am: cleanAm } : { en: enText.trim() };
+}
+
+export function resolveLocalizedText(value: string | LocalizedJsonb | null | undefined): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value.en || value.am || '';
+}
+
 export interface RatingScaleRecord {
   id: number;
+  uuid?: string;
   code: string;
   name: string;
+  name_i18n?: LocalizedJsonb;
   use_lookup_value_id: RatingScaleUse;
   entity_id: number | null;
   status_lookup_value_id: LookupValueStatus;
+  user_id?: number;
   state: 'active' | 'inactive';
 }
 
 export interface RatingScalePointRecord {
   id: number;
+  uuid?: string;
   rating_scale_id: number;
   name: string;
+  name_i18n?: LocalizedJsonb;
   value: number;
   score_percent: number;
   description: string | null;
+  description_i18n?: LocalizedJsonb | null;
   order: number;
   state: 'active' | 'inactive';
 }
@@ -90,6 +113,37 @@ export function getScaleUseBadgeColor(use: RatingScaleUse): BadgeColor {
     case 'stakeholder_attribute':
       return 'success';
   }
+}
+
+/**
+ * Explains how `RATING_SCALE_USE` scopes downstream PMS pickers (`hr_pms-v9.sql` L382).
+ */
+export function getScaleUseDescription(use: RatingScaleUse | ''): string {
+  switch (use) {
+    case 'criterion':
+      return 'Eligible for Behaviour, Leadership, Stakeholder, and Readiness Criteria Sets.';
+    case 'qualitative_measure':
+      return 'Eligible for Qualitative Scorecard Measures where targets are rated on discrete anchors.';
+    case 'survey':
+      return 'Eligible for Customer Satisfaction, Employee Survey, and System Effectiveness Criteria Sets.';
+    case 'initiative_impact':
+      return 'Eligible for Strategic Initiative impact scoring (e.g. High / Medium / Low).';
+    case 'achievement_level':
+      return 'Eligible for Framework Achievement Bands converting measure achievement % into discrete level points.';
+    case 'stakeholder_attribute':
+      return 'Eligible for Stakeholder Attribute analysis (influence, interest, mandate importance).';
+    default:
+      return '';
+  }
+}
+
+/**
+ * Normalizes a list of point `value`s onto a `0–100` `score_percent` basis (`hr_pms-v9.sql` L404)
+ * relative to the scale's highest point value (`topValue`).
+ */
+export function computeNormalizedScorePercent(value: number, topValue: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(topValue) || topValue <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((value / topValue) * 10000) / 100));
 }
 
 export function getShareStatusLabel(status: LookupValueStatus): string {
@@ -158,11 +212,13 @@ export const ratingScalesStore = ref<RatingScaleRecord[]>([
   },
   {
     id: 5,
+    uuid: 'rs-hotel-stars',
     code: 'HOTEL_STARS',
     name: 'Guest Star Rating',
     use_lookup_value_id: 'survey',
-    entity_id: pmsEntitiesCatalog[0]?.id ?? 1,
+    entity_id: 7, // Haleta Retail Division (matches hr_pms-v9.sql L395: entity_id = 7)
     status_lookup_value_id: 'ACCEPT_FOR_THIS',
+    user_id: 1,
     state: 'active'
   },
   {

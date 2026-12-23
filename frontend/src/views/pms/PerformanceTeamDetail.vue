@@ -2,19 +2,20 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Users, UserCheck, Target, ClipboardCheck, MoreVertical, ArrowLeftRight, Power, Printer, Filter, Copy, Plus, XCircle
+  Users, UserCheck, Target, ClipboardCheck, MoreVertical, ArrowLeftRight, Power, Printer, Filter, Copy, Plus, XCircle, Edit2
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
@@ -90,9 +91,13 @@ const unitRef = computed(() =>
   team.value ? getOrgUnitRefById(team.value.organization_unit_id) : undefined
 );
 
+const leaderEmployee = computed(() =>
+  teamLeader.value ? getEmployeeRefById(teamLeader.value.employee_id) : null
+);
+
 const leaderDisplay = computed(() => {
-  if (!teamLeader.value) return 'Unassigned';
-  return getEmployeeRefById(teamLeader.value.employee_id)?.name ?? 'Unassigned';
+  if (!leaderEmployee.value) return 'Unassigned';
+  return leaderEmployee.value.name;
 });
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
@@ -100,7 +105,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: team.value ? team.value.code : 'Performance Team' }
 ]);
 
-const detailTabs = computed<UnderlineTabItem<DetailTabId>[]>(() => [
+const detailTabs = computed<BaseTabItem<DetailTabId>[]>(() => [
   { id: 'members', label: 'Members', icon: Users, count: activeMembers.value.length },
   { id: 'scorecards', label: 'Scorecards', icon: Target, count: linkedScorecards.value.length },
   { id: 'reviews', label: 'Reviews', icon: ClipboardCheck, count: linkedReviews.value.length }
@@ -118,6 +123,12 @@ watch(teamId, () => {
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!team.value) return [];
   const items: DropdownMenuItem[] = [
+    {
+      key: 'edit',
+      label: 'Edit Team',
+      icon: Edit2,
+      onClick: () => router.push(`/pms/teams/${team.value?.id}/edit`)
+    },
     {
       key: 'relocate',
       label: 'Relocate Unit',
@@ -253,7 +264,14 @@ const eligibleMemberOptions = computed(() => {
   const activeIds = new Set(activeMembers.value.map((m) => m.employee_id));
   return pmsEmployeesCatalog
     .filter((e) => e.entity_id === team.value?.entity_id && !activeIds.has(e.id))
-    .map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+    .map((e) => ({
+      value: String(e.id),
+      label: e.name,
+      description: e.title,
+      avatar: e.avatar,
+      avatarName: e.name,
+      tooltip: e.code
+    }));
 });
 
 function openAddMemberModal() {
@@ -495,9 +513,6 @@ function countObjectives(scorecardId: number): number {
                 : `Standing from ${formatDisplayDate(team.start_date)}`
             }}
           </span>
-          <router-link :to="`/pms/teams/${team.id}/edit`" class="inline-entity-link">
-            Edit Record
-          </router-link>
         </div>
       </div>
 
@@ -532,13 +547,13 @@ function countObjectives(scorecardId: number): number {
         />
       </div>
 
-      <UnderlineTabs
-        v-model="activeTab"
-        :tabs="detailTabs"
-        :show-bottom-border="false"
-        size="sm"
-        color="brand"
-      />
+      <div class="master-tabs-wrap">
+        <BaseTabs
+          v-model="activeTab"
+          :tabs="detailTabs"
+          size="sm"
+        />
+      </div>
     </section>
 
     <!-- Card 2: Active Tab Flush Table Card -->
@@ -549,7 +564,7 @@ function countObjectives(scorecardId: number): number {
           <AppButton
             v-if="team.state === 'active'"
             variant="primary"
-            size="sm"
+            size="md"
             @click="openAddMemberModal"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -575,13 +590,21 @@ function countObjectives(scorecardId: number): number {
               </tr>
               <tr v-for="m in teamMembers" :key="m.id">
                 <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">
-                      {{ getEmployeeRefById(m.employee_id)?.name ?? `Employee #${m.employee_id}` }}
-                    </span>
-                    <span class="cell-sub tabular-nums">
-                      {{ getEmployeeRefById(m.employee_id)?.code ?? '' }}
-                    </span>
+                  <div class="person-cell">
+                    <BaseAvatar
+                      :src="getEmployeeRefById(m.employee_id)?.avatar"
+                      :name="getEmployeeRefById(m.employee_id)?.name ?? `Employee #${m.employee_id}`"
+                      size="sm"
+                      shape="circle"
+                    />
+                    <div class="cell-stack">
+                      <span class="cell-primary">
+                        {{ getEmployeeRefById(m.employee_id)?.name ?? `Employee #${m.employee_id}` }}
+                      </span>
+                      <span class="cell-sub tabular-nums">
+                        {{ getEmployeeRefById(m.employee_id)?.code ?? '' }}
+                      </span>
+                    </div>
                   </div>
                 </td>
                 <td>{{ getEmployeeRefById(m.employee_id)?.title ?? '—' }}</td>
@@ -741,7 +764,16 @@ function countObjectives(scorecardId: number): number {
         </div>
         <div class="kv-item">
           <span class="kv-label">Leader</span>
-          <span class="kv-value">{{ leaderDisplay }}</span>
+          <div class="kv-person">
+            <BaseAvatar
+              v-if="leaderEmployee"
+              :src="leaderEmployee.avatar"
+              :name="leaderEmployee.name"
+              size="xs"
+              shape="circle"
+            />
+            <span class="kv-value">{{ leaderDisplay }}</span>
+          </div>
         </div>
         <div class="kv-item">
           <span class="kv-label">Start Date</span>
@@ -978,6 +1010,24 @@ function countObjectives(scorecardId: number): number {
   gap: 6px;
 }
 
+.master-tabs-wrap {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.kv-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hero-title-row {
   display: flex;
   align-items: center;
@@ -1150,6 +1200,13 @@ function countObjectives(scorecardId: number): number {
 .btn-action-dots:hover {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
+}
+
+.btn-action-dots:focus,
+.btn-action-dots:focus-visible,
+.btn-action-dots:active {
+  outline: none;
+  box-shadow: none;
 }
 
 .kv-grid-3 {

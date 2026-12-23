@@ -15,6 +15,9 @@ import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -769,8 +772,17 @@ const paginatedBalances = computed(() => {
                   </td>
 
                   <!-- Status -->
-                  <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false">
-                    <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false" @click.stop>
+                    <BaseBadge
+                      clickable
+                      :color="item.state === 'active' ? 'success' : 'gray'"
+                      @click="openStateModal({
+                        entityType: 'Leave Balance',
+                        entityName: `${currentStaff.name} — ${item.leave_type_name}`,
+                        current: item.state,
+                        onApply: (next) => { item.state = next; }
+                      })"
+                    >
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>

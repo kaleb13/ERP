@@ -1,5 +1,30 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.8.0 — 2026-12-22
+- **Shared `WeightAllocationBar` & `HierarchyLeadCell` (`hierarchyRows.ts`) Components + PMS Criteria Sets & Evaluation Schemes**:
+  - Added `WeightAllocationBar.vue` (`frontend/src/components/common/ui/WeightAllocationBar.vue`) for stacked `100%` / `score_max` weight allocation meters and nested 2-level block **Effective Share** breakdowns (`blockWeight * childWeight / sum(siblings)`).
+  - Added `HierarchyLeadCell.vue` and `hierarchyRows.ts` (`frontend/src/components/common/tables/`) for self-referencing `parent_id` `[LINE]` tables inside `<DynamicSubTable #cell-*>`, keeping children grouped beneath their parent with `CornerDownRight` indentation, cycle-safe parent selection, 1-click sub-row insertion, and a clear Group Header vs. Rated Leaf / Block indicator.
+  - Registered both shared components in `COMPONENT_CATALOG.md` and `components/common/index.ts`, and implemented `/pms/criteria-sets` (`EvaluationCriteriaSet` + `EvaluationCriterion`) and `/pms/evaluation-schemes` (`EvaluationScheme` + `EvaluationSchemeComponent`).
+
+## 1.7.0 — 2026-12-22
+- **Updated Quick-Create Modal Threshold (`<= 10` Required Fields) & `1:N` Parent-First `+ Add [Line Name]` Row-Action Workflow**:
+  - Replaced the legacy `<= 5` required-field cap and Tier-3 `1:N` modal-bypass rule across `SKILL.md`, `references/schema-to-web.md`, `references/components-and-tables.md`, `creation-ux.instructions.md`, `haleta-ui-ux-craft.instructions.md`, `AGENTS.md`, `COMPONENT_CATALOG.md`, and `QuickCreateModal.vue`:
+    1. `<QuickCreateModal />` now applies whenever a flat or `1:N` parent entity has **`<= 10` required (`NOT NULL`) user fields** (respecting Slot-1 `<FormEntitySelect>`, carrying over typed values via `route.query` on `Expand Full Form`, and never placing `<DynamicSubTable />` inside `<QuickCreateModal />`). Bypass modal straight to `[Entity]Create.vue` only when required fields exceed `10` or require heavy upfront multi-rule configuration.
+    2. For `1:N` parent entities (`<= 10` required parent fields), `+ Create [Entity]` opens `<QuickCreateModal />` first to create the master record quickly, and the directory row's 3-dot (`⋯`) action menu exposes **`Add [Line Name]`** (`icon: Plus`, zero literal `'+'` inside `label` — opening a dedicated modal for small/simple line forms, or navigating to a full page for large/complex line forms).
+    3. Clicking **`Expand Full Form`** navigates to `[Entity]Create.vue` structured with `2+` `<BaseTabs />` as needed (`Tab 1`: Master Details; `Tab 2+`: child `[LINE]` `<DynamicSubTable />` sections with reactive `count` badges).
+  - Applied the updated pattern to **Rating Scales** (`RatingScalesView.vue` + `RatingScaleCreate.vue`: `+ Create Scale` `<QuickCreateModal />` + `Expand Full Form` query carry-over + row `⋯` `Add Scale Point` dedicated modal) and **Rating Level Sets** (`RatingLevelSetsView.vue` + `RatingLevelSetCreate.vue`: `+ Create Set` `<QuickCreateModal />` + `Expand Full Form` query carry-over + row `⋯` `Add Rating Level` dedicated modal).
+
+## 1.6.8 — 2026-12-22
+- **Detail Preview Drawer (`<BaseDrawer position="right">`) Print & Download Header Icons**:
+  - Added top-right `Printer` (`Print`) and `Download` (`Download`) icon-only `tertiary-gray` `size="sm"` buttons wrapped in `<BaseTooltip>` immediately left of `×` Close on all right-side detail preview drawers (`BaseDrawer.vue` `position="right"`, omitted by default on `position="bottom"` creation drawers), with `@print` / `@download` overrides and built-in printable QMT sheet & CSV export (automatically capturing collapsed `<BaseCollapsible>` sections).
+  - Added Vitest tests in `frontend/src/components/common/__tests__/base-drawer.spec.ts` and updated `COMPONENT_CATALOG.md`, `SKILL.md`, and `references/components-and-tables.md`.
+
+## 1.6.7 — 2026-12-22
+- **`DynamicSubTable` QMT Number Stepper Parity (`5274:6434`), Auto-Derived Row `order`, & Jump-Only Required Validation**:
+  - Restored visible QMT `ChevronUp` / `ChevronDown` number stepper buttons (`.cell-number-spinner`) and decimal-safe `stepCellNumber()` stepping on all `DynamicSubTable.vue` `type: 'number'` cells to match `<FormInput type="number">` (`5274:6434`), while keeping static `unit: '%'` hoisted to the `<th>` header and dynamic `unit: (row) => ...` positioned cleanly left of the chevron stepper; updated `dynamic-inputs.spec.ts`.
+  - Removed manual `Order` columns/inputs from `RatingScaleCreate.vue`, `RatingScalesView.vue`, `RatingLevelSetCreate.vue`, and `RatingLevelSetsView.vue` so backend display `order` is derived automatically on save.
+  - Updated inline row required validation in `RatingScaleCreate.vue` and `RatingLevelSetCreate.vue` so `"… is required"` fires only when a user jumps/skips a required column (filling a column to its right) or clicks **Save** — never on unreached columns during normal left-to-right typing.
+
 ## 1.6.6 — 2026-12-21
 - **Checkbox vs. Expandable Checkbox Card Hard Rule & CI Audit**:
   - Removed the bordered/shaded `.checkbox-panel-box` wrapper around the standalone `Require Financial Surety / Guarantor Refresh` checkbox in `EmployeeMovementCreate.vue` (now bare `<FormCheckbox>`, zero border/background) while keeping `Synchronize Direct Reporting manager` as `<FormCheckboxCard>`.

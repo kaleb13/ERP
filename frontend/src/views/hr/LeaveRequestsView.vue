@@ -516,7 +516,7 @@ const paginatedRequests = computed(() => {
     >
       <!-- Primary Action in Top Right Slot (+ Create Leave Request matching screenshot) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Create Leave Request
 </AppButton>

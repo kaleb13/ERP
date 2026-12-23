@@ -745,7 +745,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click.stop="toggle"
@@ -757,7 +757,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <AppButton
           v-if="primaryLifecycleAction"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handlePrimaryLifecycleAction"
         >
           <template #icon-left><component :is="primaryLifecycleAction.icon" :size="15" /></template>
@@ -810,7 +810,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/import-shipments/${shipment.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>
@@ -1051,7 +1051,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <AppButton
                       v-if="!['closed', 'cancelled'].includes(shipment.status)"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="openVerifyDocModal(doc)"
                     >
                       Verify
@@ -1073,7 +1073,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
             <AppButton
               v-if="canEditCharges"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click.stop="openChargeModal(null)"
             >
               <template #icon-left><Plus :size="14" /></template>
@@ -1128,7 +1128,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <AppButton
                       v-if="canEditCharges && ch.status !== 'allocated'"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="openChargeModal(ch)"
                     >
                       Edit
@@ -1155,7 +1155,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
             <AppButton
               v-if="shipment.payment_mode === 'letter_of_credit' && !['closed', 'cancelled'].includes(shipment.status)"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click.stop="openLcAmendmentModal"
             >
               <template #icon-left><Plus :size="14" /></template>
@@ -1206,14 +1206,14 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                     <div v-if="am.status === 'requested'" class="inline-btn-group">
                       <AppButton
                         variant="secondary-gray"
-                        size="sm"
+                        size="md"
                         @click="handleDecideAmendment(am.id, true)"
                       >
                         Approve
                       </AppButton>
                       <AppButton
                         variant="secondary-gray"
-                        size="sm"
+                        size="md"
                         @click="handleDecideAmendment(am.id, false)"
                       >
                         Reject
@@ -1328,7 +1328,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   <AppButton
                     v-if="entry.actionLabel"
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     class="activity-inline-btn"
                     @click="entry.onAction?.()"
                   >
@@ -1549,7 +1549,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         description="The requested import shipment could not be found in the register."
       >
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/import-shipments')">
+          <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/import-shipments')">
             Open Import Shipments
           </AppButton>
         </template>

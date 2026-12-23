@@ -444,12 +444,12 @@ const documentsNote = computed(() => {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLocked"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" :disabled="isLocked" @click="handleSave">
+        <AppButton variant="primary" size="md" :disabled="isLocked" @click="handleSave">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
       </div>

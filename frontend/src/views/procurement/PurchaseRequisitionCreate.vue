@@ -693,7 +693,7 @@ const handleSave = (isDraft = false) => {
       <div class="top-bar-actions">
         <BaseDropdownMenu :items="topBarMenuItems" minWidth="180px">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" title="More actions" @click.stop="toggle">
+            <AppButton variant="secondary-gray" size="md" title="More actions" @click.stop="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -701,12 +701,12 @@ const handleSave = (isDraft = false) => {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" @click="handleSave(false)">
+        <AppButton variant="primary" size="md" @click="handleSave(false)">
           Submit
         </AppButton>
       </div>

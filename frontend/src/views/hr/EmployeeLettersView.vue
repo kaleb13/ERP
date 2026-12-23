@@ -646,7 +646,7 @@ const confirmRevokeLetter = () => {
     >
       <!-- Actions Slot -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="handleOpenCreateDrawer">
+        <AppButton variant="primary" size="md" @click="handleOpenCreateDrawer">
           <template #icon-left>
             <Plus :size="16" />
           </template>
@@ -785,7 +785,7 @@ const confirmRevokeLetter = () => {
 
           <div class="drawer-header-right">
             <!-- Go to Printing button (Matches Figma 7454:138647) -->
-            <AppButton variant="outline" size="sm" @click="handleOpenPrintSettings">
+            <AppButton variant="outline" size="md" @click="handleOpenPrintSettings">
               <template #icon-left><ArrowUpRight :size="15" /></template>
               <span>Go to Printing</span>
             </AppButton>
@@ -1092,12 +1092,12 @@ const confirmRevokeLetter = () => {
 
         <!-- Drawer Footer (Matches Figma 7454:138647) -->
         <div class="drawer-footer">
-          <AppButton variant="outline" size="sm" @click="isCreateDrawerOpen = false">
+          <AppButton variant="outline" size="md" @click="isCreateDrawerOpen = false">
             <template #icon-left><X :size="14" /></template>
             <span>Close</span>
           </AppButton>
 
-          <AppButton variant="primary" size="sm" @click="handleSaveBottomDrawer">
+          <AppButton variant="primary" size="md" @click="handleSaveBottomDrawer">
             Save
           </AppButton>
         </div>
@@ -1251,17 +1251,17 @@ const confirmRevokeLetter = () => {
 
         <!-- Footer -->
         <div class="drawer-footer">
-          <AppButton variant="outline" size="sm" @click="isPrintSettingsOpen = false">
+          <AppButton variant="outline" size="md" @click="isPrintSettingsOpen = false">
             <template #icon-left><X :size="14" /></template>
             <span>Close</span>
           </AppButton>
 
           <div class="footer-right-buttons">
-            <AppButton variant="outline" size="sm" @click="showToast('Exporting PDF document...')">
+            <AppButton variant="outline" size="md" @click="showToast('Exporting PDF document...')">
               <template #icon-left><Download :size="14" /></template>
               <span>PDF</span>
             </AppButton>
-            <AppButton variant="primary" size="sm" @click="handlePrintDocument">
+            <AppButton variant="primary" size="md" @click="handlePrintDocument">
               <template #icon-left><Printer :size="14" /></template>
               <span>Print</span>
             </AppButton>
@@ -1282,7 +1282,7 @@ const confirmRevokeLetter = () => {
         <BaseBadge v-if="selectedLetter" color="blue" size="sm">{{ selectedLetter.code }}</BaseBadge>
       </template>
       <template #header-actions>
-        <AppButton variant="outline" size="sm" @click="handlePrintDocument">
+        <AppButton variant="outline" size="md" @click="handlePrintDocument">
           <template #icon-left><Printer :size="14" /></template>
           <span>Print</span>
         </AppButton>
@@ -1340,13 +1340,13 @@ const confirmRevokeLetter = () => {
         </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="isDocumentModalOpen = false">
+        <AppButton variant="secondary-gray" size="md" @click="isDocumentModalOpen = false">
           Close
         </AppButton>
         <AppButton
           v-if="selectedLetter && selectedLetter.letter_state === 'pending_approval'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleApproveLetter(selectedLetter)"
         >
           Approve Letter
@@ -1354,7 +1354,7 @@ const confirmRevokeLetter = () => {
         <AppButton
           v-if="selectedLetter && selectedLetter.letter_state === 'approved'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleIssueLetter(selectedLetter)"
         >
           Issue &amp; Seal Letter

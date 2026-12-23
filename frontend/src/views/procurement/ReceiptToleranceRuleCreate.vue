@@ -277,12 +277,12 @@ const handleSave = () => {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
         <!-- Save button: plain text, zero icons per standard -->
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <AppButton variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>

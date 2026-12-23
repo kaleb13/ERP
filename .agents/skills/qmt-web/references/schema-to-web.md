@@ -24,15 +24,15 @@ Never isolate a `[LINE]` / 1:N child table (e.g., `PurchaseMethodThreshold`, `Pr
 
 ---
 
-## 2. Schema-to-Creation Flow Decision Matrix (`<= 5` vs `> 5` Required Fields)
+## 2. Schema-to-Creation Flow Decision Matrix (`<= 10` vs `> 10` Required Fields & `1:N` Row-Action Line Entry)
 
-Count **required `NOT NULL` user inputs** (excluding backend-managed columns):
+Count **required `NOT NULL` parent user inputs** (excluding backend-managed columns):
 
-| Schema Tier | Criteria | Web Flow | Examples |
-| :--- | :--- | :--- | :--- |
-| **Tier 1: Simple Flat** | `<= 5` required user fields, no mandatory 1:N child tables | Opens `<QuickCreateModal />` (`3–5` fields, **zero** Rich Text/Textarea/Notes, **zero** "Save as draft", bottom-left **Expand Full Form** preserves typed state into `[Entity]Create.vue`) | `ProcurementCategory`, `ProcurementApprovalRoute`, `ProcurementAssignmentRule`, `ProcurementCommitteeMandate`, `LeaveType`, `JobPosition`, `EntityType` |
-| **Tier 2: Comprehensive** | `> 5` required fields or multi-rule configuration upfront | Bypass modal; `+ Create` navigates straight to `[Entity]Create.vue` | `ReceiptToleranceRule`, `MatchingToleranceRule`, `LeavePolicy`, `WorkCalendar` |
-| **Tier 3: 1:N Aggregate Root** | Master entity + 1:N child lines | Navigate straight to tabular `[Entity]Create.vue` (`Tab 1` Master, `Tab 2+` `<DynamicSubTable />` or `.address-cards-stack`) | `PurchaseMethod`, `ProcurementUnit`, `ProcurementPlan`, `WorkShift`, `Employee`, `CompanyEntity` |
+| Schema Pattern | Criteria | Primary `+ Create [Entity]` Flow | Child `[LINE]` & `Expand Full Form` Flow | Examples |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pattern A: Flat Entity (`<= 10` Required Fields)** | `<= 10` required user fields, no `[LINE]` child tables | Opens `<QuickCreateModal />` (essential/required fields in `.modal-grid-2`, Slot-1 `<FormEntitySelect>` when `entity_id` exists, **zero** Rich Text/Notes, **zero** `Save as Draft`, **zero** `<DynamicSubTable />`) | Bottom-left **`Expand Full Form`** (`<Maximize2 />`) carries typed values via `route.query` into `[Entity]Create.vue` for optional, narrative, and conditional fields | `ProcurementCategory`, `ProcurementApprovalRoute`, `ProcurementAssignmentRule`, `ProcurementCommitteeMandate`, `LeaveType`, `JobPosition`, `EntityType` |
+| **Pattern B: `1:N` Parent + `[LINE]` Child (`<= 10` Required Parent Fields)** | Parent has `<= 10` required user fields + `1:N` `[LINE]` child table(s) | Opens `<QuickCreateModal />` first to create the parent record quickly (**never** put `<DynamicSubTable />` inside `<QuickCreateModal />`) | 1) **From Directory Row `⋯` Menu:** expose **`Add [Line Name]`** (`icon: Plus`, zero literal `'+'` in `label` — e.g. `Add Scale Point`, `Add Rating Level`) → opens a **dedicated modal** when the line form is small/simple, or **navigates to a full page** when the line form is large/complex.<br>2) **Via `Expand Full Form`:** navigates to `[Entity]Create.vue` (carrying over typed modal values via `route.query`) with **2+ `<BaseTabs />` as needed** (`Tab 1`: Master Details; `Tab 2+`: child `[LINE]` `<DynamicSubTable />` with reactive `count` badges) | `RatingScale` (+ `RatingScalePoint`), `RatingLevelSet` (+ `RatingLevel`), `PurchaseMethod` (+ `PurchaseMethodThreshold`), `ProcurementUnit` (+ `ProcurementUnitMember`) |
+| **Pattern C: Heavy / Comprehensive (`> 10` Required Fields)** | `> 10` required user fields or heavy upfront multi-rule configuration that cannot fit comfortably in a modal | Bypass modal; `+ Create [Entity]` navigates straight to `[Entity]Create.vue` | Multi-card or `2+` tabbed `[Entity]Create.vue` (`Tab 1` Master, `Tab 2+` `<DynamicSubTable />` / `.address-cards-stack` when `1:N` lines exist) | `Employee`, `ReceiptToleranceRule`, `MatchingToleranceRule`, `LeavePolicy`, `WorkCalendar` |
 
 ---
 

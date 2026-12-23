@@ -1294,18 +1294,18 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       <div class="top-bar-actions">
         <BaseDropdownMenu v-if="!isSupplierUpdateMode" :items="topBarMenuItems" minWidth="180px">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" @click.stop="toggle">
+            <AppButton variant="secondary-gray" size="md" @click.stop="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
         </BaseDropdownMenu>
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSubmit">
+        <AppButton variant="primary" size="md" @click="handleSubmit">
           {{ isSupplierUpdateMode ? 'Request' : 'Submit' }}
         </AppButton>
       </div>
@@ -1330,7 +1330,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </div>
           <div class="logo-upload-controls">
             <div class="logo-upload-buttons">
-              <AppButton variant="outline" size="sm" @click="triggerLogoUpload">
+              <AppButton variant="outline" size="md" @click="triggerLogoUpload">
                 <template #icon-left><Upload :size="14" /></template>
                 Upload New Logo
               </AppButton>

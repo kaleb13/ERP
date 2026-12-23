@@ -17,6 +17,9 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -320,7 +323,7 @@ const paginatedHolidays = computed(() => {
 
           <AppButton 
             variant="primary" 
-            size="sm"
+            size="md"
             @click="handleOpenQuickCreate"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -416,8 +419,17 @@ const paginatedHolidays = computed(() => {
                 </td>
 
                 <!-- State -->
-                <td v-if="tableColumns.find(c => c.key === 'state')?.visible">
-                  <BaseBadge :color="hol.state === 'active' ? 'success' : 'gray'">
+                <td v-if="tableColumns.find(c => c.key === 'state')?.visible" @click.stop>
+                  <BaseBadge
+                    clickable
+                    :color="hol.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Holiday',
+                      entityName: `${hol.name.en} (${hol.code})`,
+                      current: hol.state,
+                      onApply: (next) => { hol.state = next; }
+                    })"
+                  >
                     {{ hol.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>

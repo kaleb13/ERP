@@ -5,13 +5,15 @@
   Both `BaseButton` and `AppButton` are valid in views; `BaseButton` is the canonical base implementation.
 -->
 <script setup lang="ts">
-import BaseButton, { type ButtonSize, type ButtonVariant } from './BaseButton.vue';
+import BaseButton, { type ButtonDotColor, type ButtonSize, type ButtonVariant } from './BaseButton.vue';
 import type { BadgeColor } from './BaseBadge.vue';
 
 interface Props {
   variant?: ButtonVariant;
   size?: ButtonSize;
   iconOnly?: boolean;
+  dot?: boolean;
+  dotColor?: ButtonDotColor;
   loading?: boolean;
   active?: boolean;
   disabled?: boolean;
@@ -25,6 +27,8 @@ const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   size: 'md',
   iconOnly: false,
+  dot: false,
+  dotColor: 'current',
   loading: false,
   active: false,
   disabled: false,
@@ -44,6 +48,8 @@ const emit = defineEmits<{
     :variant="props.variant"
     :size="props.size"
     :icon-only="props.iconOnly"
+    :dot="props.dot"
+    :dot-color="props.dotColor"
     :loading="props.loading"
     :active="props.active"
     :disabled="props.disabled"

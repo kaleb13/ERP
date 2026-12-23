@@ -56,6 +56,7 @@
 | Tooltip | **`BaseTooltip`** | Never native `title` or bespoke `.th-dark-tooltip` | Figma `3345:33314` / `3345:33475`: `theme="dark\|light"`, `supportingText`, `placement`, `arrow`, `arrowAlign="center\|start\|end"`, `showButton`, `block`, `@action` |
 | Column-visibility icon | **`IconColumnSolid`** | No arbitrary UI SVGs | — |
 | Insights carousel / parked draft / star rating | **`InsightsCarouselCard`**, **`ParkedDraftBanner`**, **`StarRating`** | — | — |
+| Stacked 100% / `score_max` weight & block effective-share bar | **`WeightAllocationBar`** | Never ad-hoc percentage progress divs | `segments`, `targetTotal`, `unit`, `helperNote` |
 
 ### 3. Tables (`tables/`)
 | Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
@@ -63,6 +64,7 @@
 | Directory listing page table (full toolbar + pagination + floating bar) | **`AppDataTable`** | — | `searchPlaceholder="Search [entity]..."`, `#actions`, `#filter-panel` |
 | Low-level table shell (custom embedded tables) | **`BaseTable`** | Use `AppDataTable` for directories | — |
 | 1:N inline editable child lines inside Create/Edit forms | **`DynamicSubTable`** | Bottom CTA must stay **`+ Add Row`** | `:default-initial-row="true"`, `unique: true` on non-dup selects |
+| Self-referencing `parent_id` tree-row & leaf-vs-group lead cell | **`HierarchyLeadCell`** | Pair with `hierarchyRows.ts` inside `<DynamicSubTable #cell-*>` | `isChild`, `isGroupHeader`, `groupHint`, `canAddChild`, `@add-child` |
 | Expanded row detail modal | **`DynamicTableModal`** | No `<BaseAlert>` or summary strips inside | — |
 | Bulk selection floating bar | **`TableFloatingBar`** | Explicitly hide unused default buttons | `:show="selectedRowIds.length > 0"` |
 | Pagination | **`BasePagination`** | — | — |
@@ -81,8 +83,8 @@
 | Need | Use (Canonical) | Notes |
 | --- | --- | --- |
 | Centered working modal | **`BaseModal`** | Top-anchored working layout |
-| 1–5 field quick create modal | **`QuickCreateModal`** | Compact `#fafafa` footer, `size="sm"` buttons |
-| Right inspection drawer / bottom contextual Create drawer | **`BaseDrawer`** | `position="right"` or `position="bottom" :show-full-form="true"` |
+| `<= 10` required-field quick create modal (flat & `1:N` parents) | **`QuickCreateModal`** | Compact `#fafafa` footer, `size="sm"` buttons, `Expand Full Form` (`route.query` carry-over to `2+` tab `*Create.vue`); zero `DynamicSubTable` inside modal |
+| Right inspection drawer / bottom contextual Create drawer | **`BaseDrawer`** | `position="right"` (includes top-right `Printer` Print & `Download` icon buttons left of `×` Close by default) or `position="bottom" :show-full-form="true"` |
 | Dropdown / kebab menu | **`BaseDropdownMenu`** | `14px` panel radius, separated calm lifecycle/danger bottom section |
 | Confirmations & transitions | **`DeleteConfirmModal`**, **`UnsavedChangesModal`**, **`StatusTransitionModal`**, **`PrintPreviewDrawer`** | Use `await confirmDelete({ entityType, entityName, count })` |
 

@@ -468,7 +468,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/pms/action-plans/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/pms/action-plans/create')">
           <template #icon-left><Plus :size="15" /></template>
           Create Activity
         </AppButton>
@@ -514,7 +514,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

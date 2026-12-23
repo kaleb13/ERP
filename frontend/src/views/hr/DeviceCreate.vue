@@ -159,12 +159,12 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
       </AppBreadcrumb>
 
       <div class="top-actions-cluster">
-        <AppButton variant="outline" size="sm" @click="handleClearForm">
+        <AppButton variant="outline" size="md" @click="handleClearForm">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
 
-        <AppButton variant="primary" size="sm" @click="executeSave">
+        <AppButton variant="primary" size="md" @click="executeSave">
           Save Terminal
         </AppButton>
       </div>

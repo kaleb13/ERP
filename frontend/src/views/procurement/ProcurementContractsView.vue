@@ -827,7 +827,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
         <template #actions>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push('/procurement/contracts/create')"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -1147,7 +1147,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
         <template #actions>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push('/procurement/clauses/create')"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -1307,8 +1307,18 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
                   {{ cl.effective_to ? formatDisplayDate(cl.effective_to) : 'No Expiry' }}
                 </span>
               </td>
-              <td v-if="isClauseColVisible('state')">
-                <BaseBadge :color="cl.state === 'active' ? 'success' : 'gray'" size="sm">
+              <td v-if="isClauseColVisible('state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="cl.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  @click="openStateModal({
+                    entityType: 'Contract Clause',
+                    entityName: `${cl.title} (${cl.code})`,
+                    current: cl.state,
+                    onApply: (next) => { cl.state = next; }
+                  })"
+                >
                   {{ cl.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1424,7 +1434,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           <AppButton
             v-if="!isClauseVersionUsed(inspectedClause.id)"
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="router.push(`/procurement/clauses/${inspectedClause.id}/edit`)"
           >
             <template #icon-left><Edit2 :size="14" /></template>
@@ -1432,7 +1442,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           </AppButton>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push(`/procurement/clauses/create?newVersionFrom=${inspectedClause.id}`)"
           >
             <template #icon-left><CopyPlus :size="14" /></template>

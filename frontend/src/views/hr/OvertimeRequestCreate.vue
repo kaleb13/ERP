@@ -231,8 +231,8 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
         <!-- Dynamic 3-Dots More Menu [ ⋮ ] (Draft Support AGENTS.md Rule 4) -->
         <div class="dropdown-wrap">
           <AppButton
-            variant="outline"
-            size="sm"
+            variant="secondary-gray"
+            size="md"
             iconOnly
             @click="showDraftMenu = !showDraftMenu"
             title="More actions"
@@ -250,7 +250,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
         <!-- Clear Form Secondary Button -->
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -260,7 +260,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
         <!-- Save Primary Blue Button -->
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="executeSave('pending')"
         >
           Submit for Approval

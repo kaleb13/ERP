@@ -906,7 +906,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
         <template #actions>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push('/procurement/inspections/create')"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -1276,7 +1276,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
         <template #actions>
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push('/procurement/inspection-checklists/create')"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -1446,8 +1446,18 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
                   {{ tpl.effective_to ? formatDisplayDate(tpl.effective_to) : 'Open-ended' }}
                 </span>
               </td>
-              <td v-if="isClColVisible('state')">
-                <BaseBadge :color="tpl.state === 'active' ? 'success' : 'gray'" size="sm">
+              <td v-if="isClColVisible('state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="tpl.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  @click="openStateModal({
+                    entityType: 'Inspection Checklist',
+                    entityName: `${tpl.name} (${tpl.code})`,
+                    current: tpl.state,
+                    onApply: (next) => { tpl.state = next; }
+                  })"
+                >
                   {{ tpl.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1614,7 +1624,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
       <template v-if="inspectedChecklist" #footer>
         <AppButton
           variant="secondary-gray"
-          size="sm"
+          size="md"
           @click="handleCloneChecklistVersion(inspectedChecklist)"
         >
           <template #icon-left><Copy :size="14" /></template>
@@ -1623,7 +1633,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
         <AppButton
           v-if="!isChecklistInUse(inspectedChecklist.id) && inspectedChecklist.state === 'active'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="
             showChecklistDrawer = false;
             router.push(`/procurement/inspection-checklists/${inspectedChecklist.id}/edit`);

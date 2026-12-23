@@ -606,7 +606,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
           minWidth="210px"
         >
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -686,7 +686,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
                 <BaseBadge color="warning" size="sm">Quorum Required</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="attendanceOpen = true">
+                <AppButton variant="secondary-gray" size="md" @click="attendanceOpen = true">
                   Open Attendance
                 </AppButton>
               </template>
@@ -721,7 +721,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/receipts/${inspection.goods_receipt_id}`)"
                 >
                   Open Source GRN
@@ -985,7 +985,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
                     <AppButton
                       v-if="att.is_present && !att.signed_at"
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       @click="handleSignAttendance(att)"
                     >
                       <template #icon-left><PenLine :size="13" /></template>
@@ -1102,7 +1102,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
                   <td class="td-actions">
                     <AppButton
                       variant="secondary-gray"
-                      size="sm"
+                      size="md"
                       :icon-only="true"
                       title="Download file"
                       aria-label="Download file"

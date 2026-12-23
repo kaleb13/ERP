@@ -503,7 +503,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/returns/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

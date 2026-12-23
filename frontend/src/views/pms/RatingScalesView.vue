@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus,
@@ -8,6 +8,7 @@ import {
   MoreVertical,
   Eye,
   Edit2,
+  Lock,
   Power,
   Trash2
 } from 'lucide-vue-next';
@@ -18,8 +19,13 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
+import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
+import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -35,19 +41,27 @@ import {
   lookupValueStatusOptions,
   getScaleUseLabel,
   getScaleUseBadgeColor,
+  getScaleUseDescription,
+  computeNormalizedScorePercent,
   getShareStatusLabel,
   getShareStatusBadgeColor,
   getScalePoints,
   getTopPointValue,
   getScaleScopeLabel,
+  nextRatingScaleId,
+  nextRatingScalePointId,
   type RatingScaleRecord,
   type RatingScaleUse,
   type LookupValueStatus
 } from './ratingScaleData';
+import {
+  getRatingScaleLockInfo,
+  getRatingScaleReferenceInfo
+} from './pmsReferenceGuards';
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+const { confirmDelete } = useConfirmDelete();
 const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const searchQuery = ref('');
@@ -78,6 +92,16 @@ const drawerTopValue = computed(() =>
   drawerScale.value ? getTopPointValue(drawerScale.value.id) : null
 );
 
+const drawerLockInfo = computed(() =>
+  drawerScale.value ? getRatingScaleLockInfo(drawerScale.value.id) : { locked: false, reason: '' }
+);
+
+const drawerReferenceInfo = computed(() =>
+  drawerScale.value
+    ? getRatingScaleReferenceInfo(drawerScale.value.id)
+    : { referenced: false, summary: '', usedByAchievementBands: false, usedByCriteriaSets: false }
+);
+
 const columns = ref<ColumnDef[]>([
   { key: 'scale', label: 'Scale', visible: true, sortable: true, hideable: false },
   { key: 'use', label: 'Use', visible: true, sortable: true },
@@ -103,6 +127,15 @@ const scopeOptions = computed(() => [
   { value: 'platform', label: 'Platform Seed' },
   ...pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
 ]);
+
+const entityOptions = computed(() =>
+  pmsEntitiesCatalog.map((e) => ({
+    value: String(e.id),
+    label: e.name,
+    parentId: e.parent_id !== null && e.parent_id !== undefined ? String(e.parent_id) : null,
+    type: e.type
+  }))
+);
 
 const stateOptions = [
   { value: 'active', label: 'Active' },
@@ -310,27 +343,221 @@ function openEdit(row: RatingScaleRecord) {
   router.push(`/pms/rating-scales/${row.id}/edit`);
 }
 
-function openCreate() {
-  router.push('/pms/rating-scales/create');
+// ─── Quick-Create Modal (`<= 10` Required Parent Fields + Expand Full Form) ──
+const showQuickCreateModal = ref(false);
+const quickForm = reactive({
+  entity_id: '',
+  name: '',
+  use_lookup_value_id: '' as RatingScaleUse | ''
+});
+const quickErrors = reactive<Record<string, string>>({});
+
+function clearQuickError(key: string) {
+  if (quickErrors[key]) delete quickErrors[key];
 }
 
-async function handleToggleState(row: RatingScaleRecord) {
-  const ok =
-    row.state === 'active'
-      ? await confirmDeactivate({
-          entityType: 'Rating Scale',
-          entityName: `${row.name} (${row.code})`
-        })
-      : await confirmActivate({
-          entityType: 'Rating Scale',
-          entityName: `${row.name} (${row.code})`
-        });
-  if (!ok) return;
-  row.state = row.state === 'active' ? 'inactive' : 'active';
-  toast.info(`${row.code} marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
+function mintScaleCode(name: string, fallbackId: number): string {
+  const base =
+    name
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24) || `SCALE_${fallbackId}`;
+  const taken = new Set(ratingScalesStore.value.map((s) => s.code.toUpperCase()));
+  if (!taken.has(base)) return base;
+  let seq = 2;
+  while (taken.has(`${base}_${seq}`)) seq += 1;
+  return `${base}_${seq}`;
+}
+
+function openCreate() {
+  quickForm.entity_id = '';
+  quickForm.name = '';
+  quickForm.use_lookup_value_id = '';
+  Object.keys(quickErrors).forEach((k) => delete quickErrors[k]);
+  showQuickCreateModal.value = true;
+}
+
+function handleQuickCreateSave() {
+  Object.keys(quickErrors).forEach((k) => delete quickErrors[k]);
+  const cleanName = quickForm.name.trim();
+  const entityId = quickForm.entity_id ? Number(quickForm.entity_id) : null;
+
+  if (!cleanName) {
+    quickErrors.name = 'Name is required.';
+  } else if (
+    ratingScalesStore.value.some(
+      (s) =>
+        s.entity_id === entityId &&
+        s.name.trim().toLowerCase() === cleanName.toLowerCase()
+    )
+  ) {
+    quickErrors.name = 'A scale with this name already exists in this scope.';
+  }
+  if (!quickForm.use_lookup_value_id) quickErrors.use_lookup_value_id = 'Use is required.';
+  if (Object.keys(quickErrors).length > 0) return;
+
+  const newId = nextRatingScaleId();
+  const code = mintScaleCode(cleanName, newId);
+  ratingScalesStore.value.unshift({
+    id: newId,
+    uuid: `rs-${newId}`,
+    code,
+    name: cleanName,
+    use_lookup_value_id: quickForm.use_lookup_value_id as RatingScaleUse,
+    entity_id: entityId,
+    status_lookup_value_id: 'PENDING',
+    user_id: 1,
+    state: 'active'
+  });
+  showQuickCreateModal.value = false;
+  toast.success('Rating scale created.');
+}
+
+function handleExpandFullForm() {
+  const query: Record<string, string> = {};
+  if (quickForm.entity_id) query.entity_id = String(quickForm.entity_id);
+  if (quickForm.name.trim()) query.name = quickForm.name.trim();
+  if (quickForm.use_lookup_value_id) query.use_lookup_value_id = quickForm.use_lookup_value_id;
+  showQuickCreateModal.value = false;
+  router.push({ path: '/pms/rating-scales/create', query });
+}
+
+// ─── Row `⋯` Action: `+ Add Scale Point` Dedicated Modal ─────────────────────
+const addPointTargetScale = ref<RatingScaleRecord | null>(null);
+const showAddPointModal = computed({
+  get: () => addPointTargetScale.value !== null,
+  set: (val: boolean) => {
+    if (!val) addPointTargetScale.value = null;
+  }
+});
+const pointForm = reactive({
+  name: '',
+  value: '' as string | number,
+  score_percent: '' as string | number,
+  description: ''
+});
+const pointErrors = reactive<Record<string, string>>({});
+
+function clearPointError(key: string) {
+  if (pointErrors[key]) delete pointErrors[key];
+}
+
+function openAddPointModal(row: RatingScaleRecord) {
+  const lockInfo = getRatingScaleLockInfo(row.id);
+  if (lockInfo.locked) {
+    toast.error(lockInfo.reason);
+    return;
+  }
+  pointForm.name = '';
+  pointForm.value = '';
+  pointForm.score_percent = '';
+  pointForm.description = '';
+  Object.keys(pointErrors).forEach((k) => delete pointErrors[k]);
+  addPointTargetScale.value = row;
+}
+
+function handlePointValueUpdate(nextVal: string | number) {
+  clearPointError('value');
+  const raw = String(nextVal ?? '').trim();
+  const num = Number(raw);
+  if (
+    addPointTargetScale.value &&
+    raw !== '' &&
+    Number.isFinite(num) &&
+    num > 0 &&
+    String(pointForm.score_percent ?? '').trim() === ''
+  ) {
+    const existingTop = getTopPointValue(addPointTargetScale.value.id) ?? 0;
+    const refTop = Math.max(num, existingTop);
+    pointForm.score_percent = computeNormalizedScorePercent(num, refTop);
+  }
+}
+
+function handleSaveScalePoint() {
+  const target = addPointTargetScale.value;
+  if (!target) return;
+  const lockInfo = getRatingScaleLockInfo(target.id);
+  if (lockInfo.locked) {
+    toast.error(lockInfo.reason);
+    return;
+  }
+  Object.keys(pointErrors).forEach((k) => delete pointErrors[k]);
+
+  const existingPts = getScalePoints(target.id);
+  const cleanName = pointForm.name.trim();
+  if (!cleanName) {
+    pointErrors.name = 'Name is required.';
+  } else if (
+    existingPts.some((p) => p.name.trim().toLowerCase() === cleanName.toLowerCase())
+  ) {
+    pointErrors.name = 'Duplicate point name in scale.';
+  }
+
+  const rawVal = String(pointForm.value ?? '').trim();
+  const numVal = Number(rawVal);
+  const roundedVal = Math.round(numVal * 100) / 100;
+  if (rawVal === '') {
+    pointErrors.value = 'Value is required.';
+  } else if (!Number.isFinite(numVal) || numVal <= 0 || numVal > 9999.99) {
+    pointErrors.value = 'Enter 0.01 to 9,999.99.';
+  } else if (
+    existingPts.some((p) => Math.round(p.value * 100) / 100 === roundedVal)
+  ) {
+    pointErrors.value = 'Duplicate value in scale.';
+  }
+
+  const rawScore = String(pointForm.score_percent ?? '').trim();
+  const numScore = Number(rawScore);
+  if (rawScore === '') {
+    pointErrors.score_percent = 'Score (%) is required.';
+  } else if (!Number.isFinite(numScore) || numScore < 0 || numScore > 100) {
+    pointErrors.score_percent = 'Must be between 0 and 100.';
+  }
+
+  if (Object.keys(pointErrors).length > 0) return;
+
+  const newPtId = nextRatingScalePointId();
+  ratingScalePointsStore.value.push({
+    id: newPtId,
+    uuid: `rsp-${target.id}-${newPtId}`,
+    rating_scale_id: target.id,
+    name: cleanName,
+    value: roundedVal,
+    score_percent: Math.round(numScore * 100) / 100,
+    description: pointForm.description.trim() || null,
+    order: existingPts.length + 1,
+    state: 'active'
+  });
+
+  // Keep scale points ordered descending by value (`1 = highest point`)
+  const scalePts = ratingScalePointsStore.value
+    .filter((p) => p.rating_scale_id === target.id)
+    .sort((a, b) => b.value - a.value);
+  scalePts.forEach((p, idx) => {
+    p.order = idx + 1;
+  });
+
+  addPointTargetScale.value = null;
+  toast.success(`Scale point added to "${target.name}".`);
+}
+
+function handleToggleState(row: RatingScaleRecord) {
+  handleOpenStateTransition(row);
 }
 
 async function handleDelete(row: RatingScaleRecord) {
+  const lockInfo = getRatingScaleLockInfo(row.id);
+  if (lockInfo.locked) {
+    toast.error(lockInfo.reason);
+    return;
+  }
+  const refInfo = getRatingScaleReferenceInfo(row.id);
+  if (refInfo.referenced) {
+    toast.error(`Cannot delete "${row.name}" — ${refInfo.summary}`);
+    return;
+  }
   const ok = await confirmDelete({
     entityType: 'Rating Scale',
     entityName: `${row.name} (${row.code})`
@@ -347,13 +574,23 @@ async function handleDelete(row: RatingScaleRecord) {
 
 async function handleBulkDelete() {
   if (selectedRowIds.value.length === 0) return;
-  const count = selectedRowIds.value.length;
+  const deletable = ratingScalesStore.value.filter(
+    (s) =>
+      selectedRowIds.value.includes(s.id) &&
+      !getRatingScaleLockInfo(s.id).locked &&
+      !getRatingScaleReferenceInfo(s.id).referenced
+  );
+  if (deletable.length === 0) {
+    toast.error('Selected rating scales are locked or actively referenced by criteria sets or achievement bands.');
+    return;
+  }
+  const count = deletable.length;
   const ok = await confirmDelete({
     entityType: count === 1 ? 'Rating Scale' : 'Rating Scales',
     count
   });
   if (!ok) return;
-  const ids = new Set(selectedRowIds.value);
+  const ids = new Set(deletable.map((s) => s.id));
   ratingScalesStore.value = ratingScalesStore.value.filter((s) => !ids.has(s.id));
   ratingScalePointsStore.value = ratingScalePointsStore.value.filter(
     (p) => !ids.has(p.rating_scale_id)
@@ -364,14 +601,24 @@ async function handleBulkDelete() {
 }
 
 function getRowActionItems(row: RatingScaleRecord): DropdownMenuItem[] {
+  const lockInfo = getRatingScaleLockInfo(row.id);
+  const refInfo = getRatingScaleReferenceInfo(row.id);
   return [
     { key: 'view', label: 'View', icon: Eye, onClick: () => openView(row) },
     { key: 'edit', label: 'Edit', icon: Edit2, onClick: () => openEdit(row) },
+    {
+      key: 'add-point',
+      label: 'Add Scale Point',
+      icon: Plus,
+      disabled: lockInfo.locked,
+      onClick: () => openAddPointModal(row)
+    },
     { key: 'div-state', divider: true },
     {
       key: 'toggle-state',
       label: row.state === 'active' ? 'Deactivate' : 'Activate',
       icon: Power,
+      disabled: lockInfo.locked,
       onClick: () => handleToggleState(row)
     },
     {
@@ -379,6 +626,7 @@ function getRowActionItems(row: RatingScaleRecord): DropdownMenuItem[] {
       label: 'Delete',
       icon: Trash2,
       destructive: true,
+      disabled: lockInfo.locked || refInfo.referenced,
       onClick: () => handleDelete(row)
     }
   ];
@@ -414,7 +662,7 @@ function formatNumber(value: number | null): string {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreate">
+        <AppButton variant="primary" size="md" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Scale
         </AppButton>
@@ -460,7 +708,7 @@ function formatNumber(value: number | null): string {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -644,7 +892,21 @@ function formatNumber(value: number | null): string {
       :subtitle="drawerScale?.code ?? ''"
     >
       <template v-if="drawerScale" #badge>
+        <BaseTooltip
+          v-if="drawerLockInfo.locked"
+          text="Locked Rating Scale"
+          :supporting-text="drawerLockInfo.reason"
+          placement="bottom"
+          arrow-align="end"
+          :click-to-open="true"
+        >
+          <BaseBadge color="blue" size="sm" rounded="pill" clickable>
+            <template #icon-left><Lock :size="12" /></template>
+            Locked Scale
+          </BaseBadge>
+        </BaseTooltip>
         <BaseBadge
+          v-else
           clickable
           :color="drawerScale.state === 'active' ? 'success' : 'gray'"
           size="sm"
@@ -671,13 +933,12 @@ function formatNumber(value: number | null): string {
                   <th class="th-lead">Point</th>
                   <th>Value</th>
                   <th>Score (%)</th>
-                  <th>Order</th>
                   <th>Anchor</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="drawerPoints.length === 0">
-                  <td colspan="5" class="empty-cell">No scale points defined yet.</td>
+                  <td colspan="4" class="empty-cell">No scale points defined yet.</td>
                 </tr>
                 <tr v-for="pt in drawerPoints" :key="pt.id">
                   <td class="td-lead">
@@ -685,7 +946,6 @@ function formatNumber(value: number | null): string {
                   </td>
                   <td class="tabular-nums">{{ formatNumber(pt.value) }}</td>
                   <td class="tabular-nums">{{ formatNumber(pt.score_percent) }}%</td>
-                  <td class="tabular-nums">{{ pt.order }}</td>
                   <td>{{ pt.description || '—' }}</td>
                 </tr>
               </tbody>
@@ -730,19 +990,131 @@ function formatNumber(value: number | null): string {
               <span class="kv-label">State</span>
               <span class="kv-value">{{ drawerScale.state === 'active' ? 'Active' : 'Inactive' }}</span>
             </div>
+            <div v-if="drawerReferenceInfo.referenced" class="kv-item kv-span-full">
+              <span class="kv-label">Active References</span>
+              <span class="kv-value">{{ drawerReferenceInfo.summary }}</span>
+            </div>
           </div>
         </BaseCollapsible>
       </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showDrawer = false">
           Close
         </AppButton>
-        <AppButton v-if="drawerScale" variant="primary" size="sm" @click="openEdit(drawerScale)">
+        <BaseTooltip
+          v-if="drawerScale && drawerLockInfo.locked"
+          :text="drawerLockInfo.reason"
+          placement="top"
+          theme="dark"
+        >
+          <span>
+            <AppButton variant="primary" size="md" disabled>
+              Edit
+            </AppButton>
+          </span>
+        </BaseTooltip>
+        <AppButton v-else-if="drawerScale" variant="primary" size="md" @click="openEdit(drawerScale)">
           Edit
         </AppButton>
       </template>
     </BaseDrawer>
+
+    <!-- Quick-Create Modal: Create Rating Scale (`<= 10` Required Parent Fields + Expand Full Form) -->
+    <QuickCreateModal
+      v-model:show="showQuickCreateModal"
+      title="Create Scale"
+      save-label="Save"
+      :show-expand-button="true"
+      width="md"
+      @save="handleQuickCreateSave"
+      @expand="handleExpandFullForm"
+    >
+      <div class="modal-form-stack">
+        <div class="modal-grid-2">
+          <FormEntitySelect
+            v-model="quickForm.entity_id"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="entityOptions"
+            :clearable="true"
+            :teleport="true"
+          />
+          <FormInput
+            v-model="quickForm.name"
+            label="Name"
+            placeholder=""
+            required
+            :error="quickErrors.name"
+            @update:model-value="clearQuickError('name')"
+          />
+          <FormSelect
+            v-model="quickForm.use_lookup_value_id"
+            label="Use"
+            placeholder="Select Use"
+            :options="ratingScaleUseOptions"
+            required
+            :hint="getScaleUseDescription(quickForm.use_lookup_value_id)"
+            :error="quickErrors.use_lookup_value_id"
+            :teleport="true"
+            @update:model-value="clearQuickError('use_lookup_value_id')"
+          />
+        </div>
+      </div>
+    </QuickCreateModal>
+
+    <!-- Dedicated Modal: `+ Add Scale Point` (Small 4-Field Child Line Form) -->
+    <QuickCreateModal
+      v-model:show="showAddPointModal"
+      :title="addPointTargetScale ? `Add Scale Point — ${addPointTargetScale.name}` : 'Add Scale Point'"
+      save-label="Save"
+      :show-expand-button="false"
+      width="md"
+      @save="handleSaveScalePoint"
+    >
+      <div class="modal-form-stack">
+        <FormInput
+          v-model="pointForm.name"
+          label="Name"
+          placeholder=""
+          required
+          :error="pointErrors.name"
+          @update:model-value="clearPointError('name')"
+        />
+        <div class="modal-grid-2">
+          <FormInput
+            v-model="pointForm.value"
+            type="number"
+            :min="0.01"
+            :max="9999.99"
+            :step="0.5"
+            label="Value"
+            placeholder=""
+            required
+            :error="pointErrors.value"
+            @update:model-value="handlePointValueUpdate"
+          />
+          <FormInput
+            v-model="pointForm.score_percent"
+            type="number"
+            :min="0"
+            :max="100"
+            :step="1"
+            label="Score (%)"
+            placeholder=""
+            required
+            :error="pointErrors.score_percent"
+            @update:model-value="clearPointError('score_percent')"
+          />
+        </div>
+        <FormTextarea
+          v-model="pointForm.description"
+          label="Description"
+          placeholder=""
+          :rows="3"
+        />
+      </div>
+    </QuickCreateModal>
   </div>
 </template>
 
@@ -752,6 +1124,24 @@ function formatNumber(value: number | null): string {
   flex-direction: column;
   gap: 20px;
   font-family: var(--qmt-font-family-sans);
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .modal-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .erp-table tbody tr:last-child td {
@@ -801,7 +1191,7 @@ function formatNumber(value: number | null): string {
 }
 
 .th-sort-icon {
-  color: var(--alias-color-icon-secondary, #404040);
+  color: var(--alias-color-icon-secondary);
 }
 
 .th-actions,
@@ -813,18 +1203,18 @@ function formatNumber(value: number | null): string {
 }
 
 .cell-primary {
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 500;
   line-height: 18px;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
   white-space: nowrap;
 }
 
 .cell-subtext {
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 400;
   line-height: 16px;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .cell-nowrap {
@@ -838,8 +1228,8 @@ function formatNumber(value: number | null): string {
 .empty-cell {
   text-align: left;
   padding: 32px 24px !important;
-  color: var(--alias-color-text-tertiary, #737373) !important;
-  font-size: var(--qmt-font-size-sm, 13px);
+  color: var(--alias-color-text-tertiary) !important;
+  font-size: var(--qmt-font-size-sm);
 }
 
 .btn-action-dots {
@@ -849,9 +1239,9 @@ function formatNumber(value: number | null): string {
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--alias-radius-lg);
   background: transparent;
-  color: var(--alias-color-icon-tertiary, #737373);
+  color: var(--alias-color-icon-tertiary);
   cursor: pointer;
   outline: none !important;
   box-shadow: none !important;
@@ -859,8 +1249,8 @@ function formatNumber(value: number | null): string {
 }
 
 .btn-action-dots:hover {
-  background: var(--alias-color-background-hover, #f5f5f5);
-  color: var(--alias-color-icon-secondary, #404040);
+  background: var(--alias-color-background-hover);
+  color: var(--alias-color-icon-secondary);
 }
 
 .btn-action-dots:focus,
@@ -879,9 +1269,9 @@ function formatNumber(value: number | null): string {
 }
 
 .drawer-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-xl, 12px);
+  background: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-xl);
   padding: 20px;
 }
 
@@ -912,13 +1302,13 @@ function formatNumber(value: number | null): string {
 .drawer-table th {
   height: 34px;
   padding: 7px 14px;
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 600;
   line-height: 16px;
-  color: var(--alias-color-text-secondary, #404040);
-  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background: var(--alias-color-background-primary, #fafafa);
+  color: var(--alias-color-text-secondary);
+  border-top: 1px solid var(--alias-color-border-subtle);
+  border-bottom: 1px solid var(--alias-color-border-subtle);
+  background: var(--alias-color-background-primary);
   white-space: nowrap;
   letter-spacing: 0;
 }
@@ -926,11 +1316,11 @@ function formatNumber(value: number | null): string {
 .drawer-table td {
   height: 38px;
   padding: 7px 14px;
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 400;
   line-height: 18px;
-  color: var(--alias-color-text-secondary, #404040);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  color: var(--alias-color-text-secondary);
+  border-bottom: 1px solid var(--alias-color-border-subtle);
   vertical-align: middle;
   letter-spacing: 0;
 }
@@ -940,20 +1330,20 @@ function formatNumber(value: number | null): string {
 }
 
 .drawer-table tbody tr:hover td {
-  background: var(--alias-color-background-primary, #fafafa);
+  background: var(--alias-color-background-primary);
 }
 
 .section-heading {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 14px);
+  font-size: var(--qmt-font-size-md);
   font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .drawer-section-count {
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .kv-grid-3 {
@@ -969,16 +1359,20 @@ function formatNumber(value: number | null): string {
   gap: 4px;
 }
 
+.kv-span-full {
+  grid-column: 1 / -1;
+}
+
 .kv-label {
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .kv-value {
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 400;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .kv-strong {

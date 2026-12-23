@@ -492,7 +492,7 @@ const paginatedSettlements = computed(() => {
         <AppButton
           v-if="readyCount > 0"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleComputeNextReady"
         >
           <template #icon-left><Zap :size="15" /></template>

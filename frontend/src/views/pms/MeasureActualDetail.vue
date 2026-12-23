@@ -597,14 +597,14 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
       <div class="top-bar-actions">
         <BaseDropdownMenu :items="topMenuItems" align="right">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" :iconOnly="true" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" :iconOnly="true" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
         </BaseDropdownMenu>
 
         <BaseTooltip v-if="showSubmitCta && submitDisabledReason" :text="submitDisabledReason">
-          <AppButton variant="primary" size="sm" disabled>
+          <AppButton variant="primary" size="md" disabled>
             <span>Submit Reading</span>
             <ArrowRight :size="15" />
           </AppButton>
@@ -613,7 +613,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-else-if="showSubmitCta"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleSubmitReading"
         >
           <span>Submit Reading</span>
@@ -623,7 +623,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-else-if="showLockCta"
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleLockReading"
         >
           <Lock :size="15" />
@@ -665,7 +665,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             description="No actual value has been keyed for this bucket yet. Record the reading to begin assurance sign-off."
           >
             <template #button>
-              <AppButton variant="secondary-gray" size="sm" @click="openReadingModal(false)">
+              <AppButton variant="secondary-gray" size="md" @click="openReadingModal(false)">
                 Enter Reading
               </AppButton>
             </template>
@@ -679,7 +679,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             :description="approvals.find((a) => a.outcome === 'returned')?.note || 'Reviewer requested supporting reconciliation before resubmission.'"
           >
             <template #button>
-              <AppButton variant="secondary-gray" size="sm" @click="openReadingModal(false)">
+              <AppButton variant="secondary-gray" size="md" @click="openReadingModal(false)">
                 Update Reading
               </AppButton>
             </template>

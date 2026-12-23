@@ -16,6 +16,9 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -510,9 +513,16 @@ const handleInspect = (inst: InstitutionRecord) => {
 };
 
 const handleToggleState = (inst: InstitutionRecord) => {
-  inst.state = inst.state === 'active' ? 'inactive' : 'active';
-  showToast(`Institution "${inst.name}" is now ${inst.state}.`);
   closeActionMenu();
+  openStateModal({
+    entityType: 'Institution',
+    entityName: `${inst.name} (${inst.code})`,
+    current: inst.state,
+    onApply: (next) => {
+      inst.state = next;
+      showToast(`Institution "${inst.name}" is now ${inst.state}.`);
+    }
+  });
 };
 
 const handleDuplicate = (inst: InstitutionRecord) => {
@@ -641,7 +651,7 @@ const paginatedInstitutions = computed(() => {
 
       <!-- Primary Action: + Add Institution (Rule 10.2) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Add Institution
 </AppButton>
@@ -744,10 +754,12 @@ const paginatedInstitutions = computed(() => {
               </td>
 
               <!-- Lifecycle State (Rule 9.9: Reserved exclusively for State) -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="handleToggleState(item)"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>

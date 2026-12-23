@@ -566,7 +566,7 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
       <div class="top-bar-actions">
         <BaseDropdownMenu :items="headerMenuItems" align="right">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" :iconOnly="true" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" :iconOnly="true" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -574,12 +574,12 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" @click="saveActual(false)">
+        <AppButton variant="primary" size="md" @click="saveActual(false)">
           {{ isEditMode ? 'Save' : 'Submit' }}
         </AppButton>
       </div>

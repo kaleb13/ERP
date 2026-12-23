@@ -7,6 +7,9 @@ import {
   PackageCheck, FileCheck2, ShieldAlert, CheckCircle2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -1033,7 +1036,7 @@ const strictBlockCount = computed(
       >
         <!-- Primary Action inside Toolbar: Create Receipt Tolerance -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="goToCreate">
+          <AppButton variant="primary" size="md" @click="goToCreate">
             <template #icon-left>
               <Plus :size="15" />
             </template>
@@ -1084,7 +1087,7 @@ const strictBlockCount = computed(
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-            <AppButton variant="outline" size="sm" @click="resetFilters">
+            <AppButton variant="outline" size="md" @click="resetFilters">
               Reset Filters
             </AppButton>
           </div>
@@ -1263,10 +1266,17 @@ const strictBlockCount = computed(
               </td>
 
               <!-- State Badge -->
-              <td v-if="isColumnVisible('state')">
+              <td v-if="isColumnVisible('state')" @click.stop>
                 <BaseBadge
+                  clickable
                   size="sm"
                   :color="rule.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Tolerance Rule',
+                    entityName: `${rule.entity_name || 'Global'} Tolerance Rule #${rule.id}`,
+                    current: rule.state,
+                    onApply: (next) => { rule.state = next; }
+                  })"
                 >
                   {{ rule.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
@@ -1337,7 +1347,7 @@ const strictBlockCount = computed(
         @resetFilter="resetMatchFilters"
       >
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="goToCreateMatch">
+          <AppButton variant="primary" size="md" @click="goToCreateMatch">
             <template #icon-left>
               <Plus :size="15" />
             </template>
@@ -1544,8 +1554,17 @@ const strictBlockCount = computed(
                 <span class="secondary-cell-text">{{ formatDisplayDateRange(item.effective_from, item.effective_to, 'Indefinite') }}</span>
               </td>
 
-              <td v-if="isMatchColVisible('state')">
-                <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+              <td v-if="isMatchColVisible('state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Matching Rule',
+                    entityName: `${item.entity_name || 'Global'} Matching Rule #${item.id}`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>

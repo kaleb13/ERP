@@ -715,7 +715,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openQuickCreateModal">
+        <AppButton variant="primary" size="md" @click="openQuickCreateModal">
           <template #icon-left><Plus :size="15" /></template>
           Create Result
         </AppButton>
@@ -1086,7 +1086,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
               :rows="2"
             />
             <div class="drawer-confirm-actions">
-              <AppButton variant="primary" size="sm" @click="handleConfirmFromDrawer">
+              <AppButton variant="primary" size="md" @click="handleConfirmFromDrawer">
                 <template #icon-left><CheckCircle2 :size="14" /></template>
                 Confirm Result
               </AppButton>

@@ -555,7 +555,7 @@ const getFilterUnitOptions = computed(() => [
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" data-tour="plans-create-btn" @click="openQuickCreate">
+        <AppButton variant="primary" size="md" data-tour="plans-create-btn" @click="openQuickCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Procurement Plan
         </AppButton>
@@ -586,7 +586,7 @@ const getFilterUnitOptions = computed(() => [
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

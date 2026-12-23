@@ -563,7 +563,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       <div class="top-actions">
         <BaseDropdownMenu :items="moreMenuItems" align="right" minWidth="210px">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -572,7 +572,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="primaryNextAction"
           variant="primary"
-          size="sm"
+          size="md"
           @click="primaryNextAction.onClick"
         >
           <template #icon-left>
@@ -653,7 +653,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <BaseBadge color="warning" size="sm">Unassigned</BaseBadge>
         </template>
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="openStaffModal('assign')">
+          <AppButton variant="secondary-gray" size="md" @click="openStaffModal('assign')">
             Assign Receiving Staff
           </AppButton>
         </template>
@@ -852,7 +852,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                 <span class="doc-name">{{ file.file_name }}</span>
                 <span class="doc-size">{{ formatFileSize(file.file_size) }}</span>
               </div>
-              <AppButton variant="secondary-gray" size="sm" @click="handleDownloadFile(file)">
+              <AppButton variant="secondary-gray" size="md" @click="handleDownloadFile(file)">
                 <template #icon-left><Download :size="14" /></template>
                 Download
               </AppButton>
@@ -980,7 +980,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <template v-if="!isTerminal" #footer>
-        <AppButton variant="primary" size="sm" @click="handleSaveLineChanges">
+        <AppButton variant="primary" size="md" @click="handleSaveLineChanges">
           Save Line Changes
         </AppButton>
       </template>

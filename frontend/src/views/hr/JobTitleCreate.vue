@@ -189,7 +189,7 @@ onMounted(() => {
       <div class="header-actions">
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="clearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -197,7 +197,7 @@ onMounted(() => {
         </AppButton>
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="handleSave"
         >
           Save
@@ -365,7 +365,7 @@ onMounted(() => {
         </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="showIconPickerModal = false">
+        <AppButton variant="outline" size="md" @click="showIconPickerModal = false">
           Cancel
         </AppButton>
       </template>

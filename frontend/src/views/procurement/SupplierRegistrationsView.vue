@@ -341,7 +341,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="goToCreate">
+        <AppButton variant="primary" size="md" @click="goToCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Registration
         </AppButton>
@@ -383,7 +383,7 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="outline" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 

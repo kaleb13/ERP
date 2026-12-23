@@ -5,11 +5,11 @@
   - Primary button standard across the entire ERP for all actions, forms, headers, and dialogs.
   - Hierarchy Variants:
     * `primary`: Brand blue `#0B529C` (`Save`, `Create Entity`). Note: Zero icons on top Save buttons!
-    * `secondary-gray`: White background `#FFFFFF`, subtle border `#E5E5E5`, `#404040` text (Filter button, Sort button, Clear Form, Cancel).
-    * `secondary-color`: Brand subtle `#E1EEFD` background with brand blue text.
-    * `tertiary-gray`: Ghost button with `#737373` text, no border.
-    * `error`: Destructive red `#E7000B` (`Delete`, `Reject`).
-    * `success`: Emerald green `#009966` (`Approve`).
+    * `secondary-gray`: White background `#FFFFFF`, border `#D4D4D4`, `#404040` text (Filter button, Sort button, Clear Form, Cancel).
+    * `secondary-color`: Brand subtle `#F1F7FE` background with brand blue text.
+    * `tertiary-gray`: Ghost button with `#404040` text, no border.
+    * `error`: Destructive red `#FB2C36` (`Delete`, `Reject`).
+    * `success`: Emerald green `#00BC7D` (`Approve`).
 
   WHEN NOT TO USE:
   - DO NOT style the Sort button as brand blue (Sort MUST ALWAYS use `secondary-gray`, identical to Filter).
@@ -39,17 +39,21 @@ export type LegacyButtonVariant =
 
 export type ButtonVariant = QmtButtonHierarchy | LegacyButtonVariant;
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type ButtonDotColor = 'current' | 'success' | 'warning' | 'error' | 'brand' | 'gray';
 
 interface Props {
   variant?: ButtonVariant;
   size?: ButtonSize;
   iconOnly?: boolean;
+  /** Optional leading 10px status dot matching Figma Button base (3345:18055) Icon=Dot. */
+  dot?: boolean;
+  dotColor?: ButtonDotColor;
   loading?: boolean;
   active?: boolean;
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
   title?: string;
-  /** Optional QMT number badge counter inside the button (e.g. secondary filter or action count). */
+  /** Optional QMT number badge counter inside the button (Figma: sm · Gray · Pill color). */
   badge?: number | string;
   badgeColor?: BadgeColor;
 }
@@ -58,6 +62,8 @@ const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   size: 'md',
   iconOnly: false,
+  dot: false,
+  dotColor: 'current',
   loading: false,
   active: false,
   disabled: false,
@@ -67,11 +73,7 @@ const props = withDefaults(defineProps<Props>(), {
   badgeColor: undefined
 });
 
-const resolvedBadgeColor = computed<BadgeColor>(() => {
-  if (props.badgeColor) return props.badgeColor;
-  if (resolvedHierarchy.value === 'secondary-color') return 'primary';
-  return 'gray';
-});
+const resolvedBadgeColor = computed<BadgeColor>(() => props.badgeColor ?? 'gray');
 
 const emit = defineEmits<{
   (e: 'click', event: MouseEvent): void;
@@ -157,6 +159,11 @@ const handleClick = (e: MouseEvent) => {
       />
     </svg>
     <slot v-else name="icon-left" />
+    <span
+      v-if="!props.loading && !isIconOnly && props.dot"
+      :class="['qmt-btn__dot', `qmt-btn__dot--${props.dotColor}`]"
+      aria-hidden="true"
+    />
     <slot v-if="!isIconOnly" />
     <slot v-else-if="!props.loading" />
     <BaseBadge
@@ -194,6 +201,62 @@ const handleClick = (e: MouseEvent) => {
 
 .qmt-btn :deep(svg) {
   flex-shrink: 0;
+}
+
+/* Match Figma 3345:18055 direct-child icon sizing without touching nested badges */
+.qmt-btn > :deep(svg:not(.qmt-btn__spinner)) {
+  width: var(--qmt-button-md-icon-size, 20px);
+  height: var(--qmt-button-md-icon-size, 20px);
+}
+
+.qmt-btn--icon-only.qmt-btn--xs > :deep(svg:not(.qmt-btn__spinner)) {
+  width: var(--qmt-button-xs-icon-only-icon-size, 12px);
+  height: var(--qmt-button-xs-icon-only-icon-size, 12px);
+}
+
+.qmt-btn--icon-only.qmt-btn--sm > :deep(svg:not(.qmt-btn__spinner)) {
+  width: var(--qmt-button-sm-icon-only-icon-size, 16px);
+  height: var(--qmt-button-sm-icon-only-icon-size, 16px);
+}
+
+.qmt-btn--icon-only.qmt-btn--md > :deep(svg:not(.qmt-btn__spinner)) {
+  width: var(--qmt-button-md-icon-only-icon-size, 20px);
+  height: var(--qmt-button-md-icon-only-icon-size, 20px);
+}
+
+.qmt-btn--icon-only.qmt-btn--lg > :deep(svg:not(.qmt-btn__spinner)),
+.qmt-btn--icon-only.qmt-btn--xl > :deep(svg:not(.qmt-btn__spinner)) {
+  width: var(--qmt-button-lg-icon-only-icon-size, 24px);
+  height: var(--qmt-button-lg-icon-only-icon-size, 24px);
+}
+
+/* Status dot (Figma 3345:18055 Icon=Dot: 10px circle) */
+.qmt-btn__dot {
+  width: var(--qmt-button-dot-size, 10px);
+  height: var(--qmt-button-dot-size, 10px);
+  border-radius: var(--qmt-button-radius-circle, 9999px);
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.qmt-btn__dot--success {
+  background-color: var(--alias-color-icon-success);
+}
+
+.qmt-btn__dot--warning {
+  background-color: var(--alias-color-icon-warning);
+}
+
+.qmt-btn__dot--error {
+  background-color: var(--alias-color-icon-error);
+}
+
+.qmt-btn__dot--brand {
+  background-color: var(--alias-color-icon-brand);
+}
+
+.qmt-btn__dot--gray {
+  background-color: var(--alias-color-icon-tertiary);
 }
 
 /* SIZES (QMT Button 4503:1152) */
@@ -238,23 +301,23 @@ const handleClick = (e: MouseEvent) => {
 }
 
 .qmt-btn--icon-only.qmt-btn--xs {
-  width: var(--qmt-button-xs-icon-only-size, 28px);
-  height: var(--qmt-button-xs-icon-only-size, 28px);
+  width: var(--qmt-button-xs-icon-only-size, 32px);
+  height: var(--qmt-button-xs-icon-only-size, 32px);
 }
 
 .qmt-btn--icon-only.qmt-btn--sm {
-  width: var(--qmt-button-sm-icon-only-size, 32px);
-  height: var(--qmt-button-sm-icon-only-size, 32px);
+  width: var(--qmt-button-sm-icon-only-size, 36px);
+  height: var(--qmt-button-sm-icon-only-size, 36px);
 }
 
 .qmt-btn--icon-only.qmt-btn--md {
-  width: var(--qmt-button-md-icon-only-size, 36px);
-  height: var(--qmt-button-md-icon-only-size, 36px);
+  width: var(--qmt-button-md-icon-only-size, 40px);
+  height: var(--qmt-button-md-icon-only-size, 40px);
 }
 
 .qmt-btn--icon-only.qmt-btn--lg {
-  width: var(--qmt-button-lg-icon-only-size, 40px);
-  height: var(--qmt-button-lg-icon-only-size, 40px);
+  width: var(--qmt-button-lg-icon-only-size, 44px);
+  height: var(--qmt-button-lg-icon-only-size, 44px);
 }
 
 .qmt-btn--icon-only.qmt-btn--xl {
@@ -511,6 +574,11 @@ const handleClick = (e: MouseEvent) => {
 .qmt-btn--icon-only.qmt-btn--sm .qmt-btn__spinner {
   width: var(--qmt-button-sm-icon-only-icon-size, 16px);
   height: var(--qmt-button-sm-icon-only-icon-size, 16px);
+}
+
+.qmt-btn--icon-only.qmt-btn--md .qmt-btn__spinner {
+  width: var(--qmt-button-md-icon-only-icon-size, 20px);
+  height: var(--qmt-button-md-icon-only-icon-size, 20px);
 }
 
 .qmt-btn--icon-only.qmt-btn--lg .qmt-btn__spinner,

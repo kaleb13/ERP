@@ -249,12 +249,14 @@ export function resolveActivityOwnerLabel(act: ScorecardActivityRecord): string 
 export function resolveAssignmentPartyDisplay(a: ScorecardActivityAssignmentRecord): {
   name: string;
   partyType: string;
+  avatar?: string;
 } {
   if (a.employee_id) {
     const emp = pmsEmployeesCatalog.find((e) => e.id === a.employee_id);
     return {
       name: emp ? `${emp.name} (${emp.title})` : `Employee #${a.employee_id}`,
-      partyType: 'Employee'
+      partyType: 'Employee',
+      avatar: emp?.avatar
     };
   }
   if (a.job_position_id) {

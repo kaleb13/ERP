@@ -471,12 +471,12 @@ function handleSave() {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLockedInUse"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" :disabled="isLockedInUse" @click="handleSave">
+        <AppButton variant="primary" size="md" :disabled="isLockedInUse" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -494,7 +494,7 @@ function handleSave() {
           description="This template version is already referenced by scorecards, progress reports, or agreements. Create a new version to modify its layout."
         >
           <template #button>
-            <AppButton variant="secondary-gray" size="sm" @click="startNewVersionFromCurrent">
+            <AppButton variant="secondary-gray" size="md" @click="startNewVersionFromCurrent">
               New Version
             </AppButton>
           </template>

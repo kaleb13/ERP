@@ -280,7 +280,7 @@ onMounted(() => {
           </span>
         </template>
         <template #button>
-          <AppButton variant="primary" size="sm" @click="openCreateExceptionModal">
+          <AppButton variant="primary" size="md" @click="openCreateExceptionModal">
             <template #icon-left><AlertTriangle :size="15" /></template>
             Create Attendance Exception
           </AppButton>
@@ -577,14 +577,14 @@ onMounted(() => {
       </div>
 
       <template v-if="reviewingException && reviewingException.exception_state === 'open'" #footer>
-        <AppButton variant="destructive" size="sm" @click="submitReview('rejected')">
+        <AppButton variant="destructive" size="md" @click="submitReview('rejected')">
           <template #icon-left><XCircle :size="14" /></template>
           Reject
         </AppButton>
-        <AppButton variant="outline" size="sm" @click="submitReview('justified')">
+        <AppButton variant="outline" size="md" @click="submitReview('justified')">
           Mark Justified
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="submitReview('regularized')">
+        <AppButton variant="primary" size="md" @click="submitReview('regularized')">
           <template #icon-left><CheckCircle2 :size="14" /></template>
           Regularize &amp; Apply
         </AppButton>

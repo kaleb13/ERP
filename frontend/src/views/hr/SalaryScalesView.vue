@@ -16,9 +16,11 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 
 // ─── Types Strictly Mapped to HR_Schema_final-v4.sql lines 1044–1064 ───
 // SalaryMatrix has NO name, NO code, NO description — zero phantom fields.
@@ -231,9 +233,16 @@ const handleDelete = (item: SalaryScaleListItem) => {
 };
 
 const handleToggleState = (item: SalaryScaleListItem) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
   closeActionMenu();
-  showToast(`Updated state for ${item.entity_name} scale.`);
+  openStateModal({
+    entityType: 'Salary Scale',
+    entityName: `${item.entity_name} (${item.currency_code})`,
+    current: item.state,
+    onApply: (next) => {
+      item.state = next;
+      showToast(`Updated state for ${item.entity_name} scale to ${next}.`);
+    }
+  });
 };
 
 const handleViewDetails = (item: SalaryScaleListItem) => {
@@ -333,7 +342,7 @@ const paginatedScales = computed(() => {
       >
         <!-- Primary Action (Rule 10.2 / Rule 4) -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="showQuickModal = true">
+          <AppButton variant="primary" size="md" @click="showQuickModal = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Salary Scale
 </AppButton>
@@ -425,8 +434,12 @@ const paginatedScales = computed(() => {
                 </td>
 
                 <!-- State (Lifecycle badge — only state gets a badge, Rule 6) -->
-                <td v-if="isColumnVisible('state')" class="col-state">
-                  <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                  <BaseBadge
+                    clickable
+                    :color="item.state === 'active' ? 'success' : 'gray'"
+                    @click="handleToggleState(item)"
+                  >
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>

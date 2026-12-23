@@ -1066,7 +1066,7 @@ const filteredActivityLogs = computed(() => {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -1079,7 +1079,7 @@ const filteredActivityLogs = computed(() => {
         <AppButton
           v-if="isActiveRecord && scorecard.scorecard_state === 'draft'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="submitDraftScorecard"
         >
           <template #icon-left><Send :size="14" /></template>
@@ -1089,7 +1089,7 @@ const filteredActivityLogs = computed(() => {
         <AppButton
           v-else-if="isActiveRecord && scorecard.scorecard_state === 'approved' && level.requires_agreement"
           variant="primary"
-          size="sm"
+          size="md"
           @click="markScorecardAgreed"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
@@ -1103,7 +1103,7 @@ const filteredActivityLogs = computed(() => {
               (scorecard.scorecard_state === 'approved' && !level.requires_agreement))
           "
           variant="primary"
-          size="sm"
+          size="md"
           @click="lockAndStartExecution"
         >
           <template #icon-left><Lock :size="14" /></template>
@@ -1173,7 +1173,7 @@ const filteredActivityLogs = computed(() => {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/scorecards/${scorecard.id}/edit`)"
               >
                 Edit Scorecard
@@ -1195,7 +1195,7 @@ const filteredActivityLogs = computed(() => {
             <template v-if="parentScorecard" #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/scorecards/${parentScorecard.id}`)"
               >
                 Open {{ parentScorecard.code }}
@@ -1221,7 +1221,7 @@ const filteredActivityLogs = computed(() => {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="showVersionCompareModal = true"
               >
                 Compare
@@ -1254,7 +1254,7 @@ const filteredActivityLogs = computed(() => {
               <AppButton
                 v-if="linkedAgreement"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/agreements/${linkedAgreement.id}`)"
               >
                 Open {{ linkedAgreement.code }}
@@ -1263,7 +1263,7 @@ const filteredActivityLogs = computed(() => {
               <AppButton
                 v-else
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="openCreateAgreementDrawer"
               >
                 <template #icon-left><Plus :size="14" /></template>
@@ -2097,10 +2097,10 @@ const filteredActivityLogs = computed(() => {
       </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="showAgreementDrawer = false">
+        <AppButton variant="secondary-gray" size="md" @click="showAgreementDrawer = false">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="submitAgreementFromDrawer">
+        <AppButton variant="primary" size="md" @click="submitAgreementFromDrawer">
           Submit
         </AppButton>
       </template>

@@ -2385,8 +2385,8 @@ onUnmounted(() => {
         <!-- 3-Dots Action Menu (Available for Draft support) -->
         <div class="header-more-menu-wrapper">
           <AppButton 
-            variant="outline" 
-            size="sm" 
+            variant="secondary-gray" 
+            size="md" 
             iconOnly
             @click.stop="showMoreMenu = !showMoreMenu"
             aria-label="More Options"
@@ -2402,11 +2402,11 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <AppButton variant="outline" size="sm" @click="clearForm">
+        <AppButton variant="outline" size="md" @click="clearForm">
           <template #icon-left><X :size="14" /></template>
           Clear Form
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <AppButton variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -2438,7 +2438,7 @@ onUnmounted(() => {
           </div>
           <div class="avatar-meta-col">
             <input ref="fileInput" type="file" accept="image/*" class="hidden-file-input" @change="onFileSelected" />
-            <AppButton variant="outline" size="sm" @click="triggerFileInput">
+            <AppButton variant="outline" size="md" @click="triggerFileInput">
               Upload New Photo
             </AppButton>
             <span class="avatar-advice-text">
@@ -2460,7 +2460,7 @@ onUnmounted(() => {
             </div>
             <AppButton 
               variant="primary" 
-              size="sm" 
+              size="md" 
               :disabled="!form.fayda_id || isVerifying"
               :loading="isVerifying"
               @click="verifyFayda"
@@ -2582,7 +2582,7 @@ onUnmounted(() => {
                 <BaseButton 
                   type="button" 
                   variant="tertiary-gray" 
-                  size="sm"
+                  size="md"
                   destructive
                   :icon="Trash2"
                   title="Remove Address"
@@ -2692,7 +2692,7 @@ onUnmounted(() => {
             <BaseButton
               type="button"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :icon="Plus"
               @click="addAddressItem"
             >
@@ -2718,9 +2718,7 @@ onUnmounted(() => {
                 <BaseTabs
                   v-model="signatureMode"
                   :tabs="signatureTabs"
-                  type="underline"
                   size="sm"
-                  color="brand"
                 />
               </div>
             </div>
@@ -2796,7 +2794,7 @@ onUnmounted(() => {
                     <BaseButton 
                       type="button" 
                       variant="secondary-gray" 
-                      size="sm" 
+                      size="md" 
                       @click="clearSignatureCanvas"
                     >
                       Clear
@@ -2804,7 +2802,7 @@ onUnmounted(() => {
                     <BaseButton 
                       type="button" 
                       variant="primary" 
-                      size="sm" 
+                      size="md" 
                       :icon="Check" 
                       @click="adoptDrawnSignature"
                     >
@@ -3465,7 +3463,7 @@ onUnmounted(() => {
                   v-if="form.guaranteed_amount !== currentPositionGuarantee.amount.toString()" 
                   type="button" 
                   variant="primary" 
-                  size="sm"
+                  size="md"
                   @click="applyPositionGuarantee"
                 >
                   Apply Required Amount ({{ currentPositionGuarantee.amount.toLocaleString() }} ETB)

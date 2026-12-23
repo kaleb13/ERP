@@ -135,4 +135,32 @@ describe('BaseTooltip (Figma 3345:33314 / 3345:33475)', () => {
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
     w.unmount();
   });
+
+  it('opens and pins on click when clickToOpen=true and closes on second click', async () => {
+    const w = mount(BaseTooltip, {
+      props: {
+        text: 'Locked by Owning Framework Version',
+        supportingText: 'Issue a new framework version to modify rules.',
+        clickToOpen: true,
+        delay: 100
+      },
+      slots: { default: '<span class="badge-trigger">Locked Scheme</span>' }
+    });
+
+    await w.find('.badge-trigger').trigger('click');
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+
+    // Mouseleave keeps it open while pinned by click
+    await w.find('.qmt-tooltip-target-wrapper').trigger('mouseleave');
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+
+    // Second click closes it
+    await w.find('.badge-trigger').trigger('click');
+    await nextTick();
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+
+    w.unmount();
+  });
 });

@@ -745,7 +745,7 @@ const paginatedExceptions = computed(() => {
                 <AppButton
                   v-if="ex.exception_state === 'open'"
                   variant="primary"
-                  size="sm"
+                  size="md"
                   @click="openJustifyModal(ex)"
                 >
                   <template #icon-left><Send :size="13" /></template>
@@ -823,10 +823,10 @@ const paginatedExceptions = computed(() => {
         </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="closeJustifyModal">
+        <AppButton variant="outline" size="md" @click="closeJustifyModal">
           Dismiss
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSubmitJustification">
+        <AppButton variant="primary" size="md" @click="handleSubmitJustification">
           <template #icon-left><Send :size="14" /></template>
           Submit to Supervisor
         </AppButton>
@@ -874,7 +874,7 @@ const paginatedExceptions = computed(() => {
         </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="closeDetailModal">
+        <AppButton variant="outline" size="md" @click="closeDetailModal">
           Close
         </AppButton>
       </template>

@@ -6,6 +6,9 @@ import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Trash2, Route, ShieldCheck, FileText, ShoppingCart, Filter, Check, Layers
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -716,7 +719,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
       >
         <!-- Primary Action inside Toolbar: Direct to Full Create Page (Full Information Standard) -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="() => router.push('/procurement/approval-routes/create')">
+          <AppButton variant="primary" size="md" @click="() => router.push('/procurement/approval-routes/create')">
             <template #icon-left>
               <Plus :size="15" />
             </template>
@@ -768,7 +771,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-            <AppButton variant="outline" size="sm" @click="resetFilters">
+            <AppButton variant="outline" size="md" @click="resetFilters">
               Reset Filters
             </AppButton>
           </div>
@@ -960,10 +963,17 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
               </td>
 
               <!-- Lifecycle State Badge -->
-              <td v-if="isColumnVisible('state')">
+              <td v-if="isColumnVisible('state')" @click.stop>
                 <BaseBadge
+                  clickable
                   size="sm"
                   :color="item.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Approval Route',
+                    entityName: `${item.document_type_name} — ${item.workflow_name}`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>

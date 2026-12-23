@@ -420,8 +420,8 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
         <!-- Dynamic 3-Dots More Menu [ ⋮ ] (Draft Support per Rule 4) -->
         <div class="more-menu-wrapper" @click.stop>
           <AppButton 
-            variant="outline" 
-            size="sm" 
+            variant="secondary-gray" 
+            size="md" 
             iconOnly
             title="More actions"
             @click="showMoreDropdown = !showMoreDropdown"
@@ -439,12 +439,12 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
           </Transition>
         </div>
 
-        <FormClearUndoButton size="sm" @clear="handleClearForm" />
+        <FormClearUndoButton size="md" @clear="handleClearForm" />
 
         <!-- Save Primary Button -->
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleSubmit"
         >
           Save

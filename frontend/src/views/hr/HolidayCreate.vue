@@ -98,7 +98,7 @@ const handleSave = () => {
       <div class="right-actions">
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -107,7 +107,7 @@ const handleSave = () => {
 
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           :disabled="isSubmitting"
           :loading="isSubmitting"
           @click="handleSave"

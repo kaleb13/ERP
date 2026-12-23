@@ -336,7 +336,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click.stop="toggle"
@@ -654,7 +654,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   <AppButton
                     v-if="entry.actionLabel"
                     variant="secondary-gray"
-                    size="sm"
+                    size="md"
                     class="activity-inline-btn"
                     @click="entry.onAction?.()"
                   >
@@ -696,7 +696,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         description="The requested AP Handover pack could not be found."
       >
         <template #button>
-          <AppButton variant="secondary-gray" size="sm" @click="router.push('/procurement/ap-handovers')">
+          <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/ap-handovers')">
             Open AP Handovers
           </AppButton>
         </template>

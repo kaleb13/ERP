@@ -246,8 +246,8 @@ const handleSubmit = () => {
       <div class="header-actions">
         <div class="header-more-menu-wrapper" @click.stop>
           <AppButton
-            variant="outline"
-            size="sm"
+            variant="secondary-gray"
+            size="md"
             iconOnly
             title="More Options"
             @click="showMoreDropdown = !showMoreDropdown"
@@ -265,9 +265,9 @@ const handleSubmit = () => {
           </Transition>
         </div>
 
-        <FormClearUndoButton size="sm" @clear="handleClearForm" />
+        <FormClearUndoButton size="md" @clear="handleClearForm" />
 
-        <AppButton variant="primary" size="sm" @click="handleSubmit">
+        <AppButton variant="primary" size="md" @click="handleSubmit">
           Save
         </AppButton>
       </div>

@@ -17,6 +17,7 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
@@ -413,7 +414,7 @@ const filteredActivityLogs = computed(() => {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -426,7 +427,7 @@ const filteredActivityLogs = computed(() => {
         <AppButton
           v-if="isActiveRecord && activity.activity_state === 'planned'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="transitionActivityState('in_progress')"
         >
           Start Execution
@@ -439,7 +440,7 @@ const filteredActivityLogs = computed(() => {
             ['in_progress', 'delayed'].includes(activity.activity_state)
           "
           variant="primary"
-          size="sm"
+          size="md"
           @click="transitionActivityState('done')"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
@@ -651,7 +652,16 @@ const filteredActivityLogs = computed(() => {
           </tr>
           <tr v-for="asgn in assignments" :key="asgn.id">
             <td class="td-lead">
-              <span class="cell-primary">{{ resolveAssignmentPartyDisplay(asgn).name }}</span>
+              <div class="party-lead-cell">
+                <BaseAvatar
+                  v-if="resolveAssignmentPartyDisplay(asgn).partyType === 'Employee'"
+                  :src="resolveAssignmentPartyDisplay(asgn).avatar"
+                  :name="resolveAssignmentPartyDisplay(asgn).name"
+                  size="xs"
+                  shape="circle"
+                />
+                <span class="cell-primary">{{ resolveAssignmentPartyDisplay(asgn).name }}</span>
+              </div>
             </td>
             <td class="cell-nowrap">{{ resolveAssignmentPartyDisplay(asgn).partyType }}</td>
             <td class="cell-nowrap">
@@ -1076,6 +1086,12 @@ const filteredActivityLogs = computed(() => {
 .cell-primary {
   font-weight: 500;
   color: var(--alias-color-text-secondary, #404040);
+}
+
+.party-lead-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cell-sub {

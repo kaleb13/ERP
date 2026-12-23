@@ -651,11 +651,11 @@ const handleSavePolicy = () => {
       <div class="header-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="handleClearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSavePolicy">
+        <AppButton variant="primary" size="md" @click="handleSavePolicy">
           Save
         </AppButton>
       </div>

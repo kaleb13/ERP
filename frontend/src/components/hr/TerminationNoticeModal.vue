@@ -133,10 +133,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
         <!-- Footer -->
         <div class="tn-footer">
-          <AppButton variant="secondary-gray" size="sm" @click="emit('update:modelValue', false)">
+          <AppButton variant="secondary-gray" size="md" @click="emit('update:modelValue', false)">
             Close
           </AppButton>
-          <AppButton variant="primary" size="sm" @click="emit('view-case', notice)">
+          <AppButton variant="primary" size="md" @click="emit('view-case', notice)">
             View Case
             <template #icon-right><ArrowRight :size="14" /></template>
           </AppButton>

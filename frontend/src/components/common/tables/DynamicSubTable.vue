@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
-  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, Percent, AlertCircle, TableProperties
+  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, Percent, AlertCircle, TableProperties, ChevronUp, ChevronDown
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
 import BaseBadge from '../ui/BaseBadge.vue';
@@ -350,6 +350,50 @@ const getHeaderDisplayLabel = (col: DynamicTableColumn): string => {
 const getRowDisplayUnit = (col: DynamicTableColumn, row: Record<string, any>): string => {
   if (isStaticColumnUnit(col)) return '';
   return resolveCellUnit(col, row);
+};
+
+const countDecimalPlaces = (num: number): number => {
+  if (!Number.isFinite(num)) return 0;
+  const str = String(num);
+  if (str.includes('e-')) {
+    const [base, exp] = str.split('e-');
+    const frac = base.includes('.') ? base.split('.')[1].length : 0;
+    return frac + Number(exp);
+  }
+  const dot = str.indexOf('.');
+  return dot >= 0 ? str.length - dot - 1 : 0;
+};
+
+const stepCellNumber = (row: Record<string, any>, col: DynamicTableColumn, dir: 1 | -1) => {
+  if (!row || isCellDisabled(col, row)) return;
+  const rawStep = resolveNumericBound(col.step, row);
+  const stepVal = rawStep !== undefined && rawStep > 0 ? rawStep : 1;
+  const minVal = resolveNumericBound(col.min, row);
+  const maxVal = resolveNumericBound(col.max, row);
+
+  const raw = row[col.key];
+  const hasCurrent =
+    raw !== '' && raw !== null && raw !== undefined && !Number.isNaN(Number(raw));
+  const current = hasCurrent ? Number(raw) : 0;
+
+  let next = hasCurrent
+    ? current + stepVal * dir
+    : dir > 0
+      ? minVal !== undefined && minVal > 0
+        ? minVal
+        : stepVal
+      : minVal !== undefined
+        ? Math.max(minVal, 0)
+        : -stepVal;
+
+  const decimals = Math.max(countDecimalPlaces(current), countDecimalPlaces(stepVal));
+  next = Number(next.toFixed(Math.min(decimals, 8)));
+
+  if (minVal !== undefined && next < minVal) next = minVal;
+  if (maxVal !== undefined && next > maxVal) next = maxVal;
+
+  row[col.key] = next;
+  markSubtableDirty();
 };
 
 const resolveCellSubtitle = (col: DynamicTableColumn, row: Record<string, any>): string => {
@@ -1021,7 +1065,7 @@ const parseAndImportCsv = (text: string) => {
                         </span>
                       </div>
 
-                      <!-- 2. Number Cell (Strictly Left-Aligned, No Spinner Buttons; Row-Dynamic Unit Indicator Only) -->
+                      <!-- 2. Number Cell (Strictly Left-Aligned, QMT Chevron Stepper Matching FormInput 5274:6434) -->
                       <div
                         v-else-if="col.type === 'number'"
                         class="cell-grid-wrap cell-grid-number-wrap"
@@ -1065,6 +1109,28 @@ const parseAndImportCsv = (text: string) => {
                             class="cell-number-error-icon"
                             aria-hidden="true"
                           />
+                          <div class="cell-number-spinner">
+                            <button
+                              type="button"
+                              class="cell-spinner-btn cell-spinner-up"
+                              :disabled="isCellDisabled(col, row)"
+                              tabindex="-1"
+                              aria-label="Increase value"
+                              @click.stop="stepCellNumber(row, col, 1)"
+                            >
+                              <ChevronUp :size="12" stroke-width="2.2" />
+                            </button>
+                            <button
+                              type="button"
+                              class="cell-spinner-btn cell-spinner-down"
+                              :disabled="isCellDisabled(col, row)"
+                              tabindex="-1"
+                              aria-label="Decrease value"
+                              @click.stop="stepCellNumber(row, col, -1)"
+                            >
+                              <ChevronDown :size="12" stroke-width="2.2" />
+                            </button>
+                          </div>
                         </div>
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
                           {{ getCellError(row, col) }}
@@ -1199,7 +1265,7 @@ const parseAndImportCsv = (text: string) => {
         <BaseButton
           v-if="canAddRow"
           variant="secondary-gray"
-          size="sm"
+          size="md"
           @click="handleAddRow"
         >
           <template #icon-left>
@@ -1211,7 +1277,7 @@ const parseAndImportCsv = (text: string) => {
         <BaseButton
           v-if="canAddMultiple"
           variant="secondary-gray"
-          size="sm"
+          size="md"
           @click="openAddMultipleModal"
         >
           <template #icon-left>
@@ -1226,7 +1292,7 @@ const parseAndImportCsv = (text: string) => {
         <BaseButton
           v-if="canExport"
           variant="secondary-gray"
-          size="sm"
+          size="md"
           title="Export data in CSV format"
           @click="handleExportCsv"
         >
@@ -1239,7 +1305,7 @@ const parseAndImportCsv = (text: string) => {
         <BaseButton
           v-if="canImport"
           variant="secondary-gray"
-          size="sm"
+          size="md"
           title="Import data in CSV format"
           @click="triggerImportClick"
         >
@@ -1475,7 +1541,7 @@ const parseAndImportCsv = (text: string) => {
               <BaseButton
                 type="button"
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="closeAddMultipleModal"
               >
                 Close
@@ -1483,7 +1549,7 @@ const parseAndImportCsv = (text: string) => {
               <BaseButton
                 type="button"
                 variant="primary"
-                size="sm"
+                size="md"
                 :disabled="selectedCatalogIds.length === 0"
                 @click="handleConfirmAddMultiple"
               >
@@ -1979,27 +2045,27 @@ const parseAndImportCsv = (text: string) => {
 
 .cell-grid-number-input {
   text-align: left;
-  padding-right: 12px;
+  padding-right: 30px;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
   -moz-appearance: textfield;
 }
 
 .cell-grid-number-input.with-cell-unit {
-  padding-right: 48px;
+  padding-right: 68px;
 }
 
 .cell-grid-number-input.with-cell-error {
-  padding-right: 34px;
+  padding-right: 48px;
 }
 
 .cell-grid-number-input.with-cell-unit.with-cell-error {
-  padding-right: 68px;
+  padding-right: 86px;
 }
 
 .cell-number-unit {
   position: absolute;
-  right: 12px;
+  right: 28px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -2013,7 +2079,7 @@ const parseAndImportCsv = (text: string) => {
 }
 
 .cell-number-unit.with-cell-error {
-  right: 34px;
+  right: 46px;
 }
 
 .cell-grid-number-input::-webkit-outer-spin-button,
@@ -2024,12 +2090,54 @@ const parseAndImportCsv = (text: string) => {
 
 .cell-number-error-icon {
   position: absolute;
-  right: 12px;
+  right: 28px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--qmt-input-error-icon, #e7000b);
   pointer-events: none;
   flex-shrink: 0;
+}
+
+.cell-number-spinner {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 26px;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  gap: 0;
+}
+
+.cell-spinner-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--qmt-input-icon, #737373);
+  padding: 0;
+  line-height: 1;
+  border-radius: 2px;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.cell-spinner-btn:hover:not(:disabled) {
+  background-color: var(--qmt-input-option-bg-active, #f5f5f5);
+  color: var(--qmt-input-fg, #404040);
+}
+
+.cell-spinner-btn:active:not(:disabled) {
+  background-color: var(--qmt-input-popover-border, #e5e5e5);
+}
+
+.cell-spinner-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .cell-grid-date,

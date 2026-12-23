@@ -576,7 +576,7 @@ function handleCardKeydown(event: KeyboardEvent) {
         </div>
         <BaseButton
           variant="secondary-gray"
-          size="sm"
+          size="md"
           class="metric-retry-btn"
           @click.stop="emit('retry')"
         >

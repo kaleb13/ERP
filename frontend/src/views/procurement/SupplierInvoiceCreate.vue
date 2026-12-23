@@ -565,11 +565,11 @@ function handleSave() {
       <div class="top-bar-actions">
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="handleClearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <AppButton variant="primary" size="md" @click="handleSave">
           {{ isEditMode ? 'Save Changes' : 'Save' }}
         </AppButton>
       </div>
@@ -595,7 +595,7 @@ function handleSave() {
           <template #button>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="router.push(`/procurement/invoices/${exactDuplicate.id}`)"
             >
               Open {{ exactDuplicate.reference_number }}

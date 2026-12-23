@@ -554,7 +554,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/guarantees/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

@@ -18,6 +18,7 @@ import {
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
+import AvatarGroup, { type AvatarItem } from '../../components/common/ui/AvatarGroup.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -38,6 +39,7 @@ import {
   performanceTeamTypeOptions,
   getTeamTypeLabel,
   getTeamTypeBadgeColor,
+  getTeamRoleLabel,
   getActiveTeamMembers,
   getTeamLeader,
   getEntityById,
@@ -165,6 +167,32 @@ function resolveLeaderName(teamId: number): string {
   const leader = getTeamLeader(teamId);
   if (!leader) return 'Unassigned';
   return getEmployeeRefById(leader.employee_id)?.name ?? `Employee #${leader.employee_id}`;
+}
+
+const ROLE_SORT_ORDER: Record<string, number> = {
+  leader: 0,
+  secretary: 1,
+  member: 2
+};
+
+function getActiveMemberAvatars(teamId: number): AvatarItem[] {
+  const seenEmployees = new Set<number>();
+  return [...getActiveTeamMembers(teamId)]
+    .sort((a, b) => (ROLE_SORT_ORDER[a.role] ?? 9) - (ROLE_SORT_ORDER[b.role] ?? 9))
+    .filter((m) => {
+      if (seenEmployees.has(m.employee_id)) return false;
+      seenEmployees.add(m.employee_id);
+      return true;
+    })
+    .map((m) => {
+      const emp = getEmployeeRefById(m.employee_id);
+      return {
+        id: m.id,
+        name: emp?.name ?? `Employee #${m.employee_id}`,
+        role: getTeamRoleLabel(m.role),
+        src: emp?.avatar
+      };
+    });
 }
 
 function formatTeamWindow(row: PerformanceTeamRecord): string {
@@ -466,7 +494,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/pms/teams/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/pms/teams/create')">
           <template #icon-left><Plus :size="15" /></template>
           Create Team
         </AppButton>
@@ -510,7 +538,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -614,8 +642,16 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
               <td v-if="isColVisible('leader')">
                 {{ resolveLeaderName(row.id) }}
               </td>
-              <td v-if="isColVisible('members')" class="tabular-nums">
-                {{ getActiveTeamMembers(row.id).length }} active
+              <td v-if="isColVisible('members')" @click.stop>
+                <AvatarGroup
+                  v-if="getActiveMemberAvatars(row.id).length > 0"
+                  :items="getActiveMemberAvatars(row.id)"
+                  size="xs"
+                  :max="5"
+                  :show-roster-menu="true"
+                  :roster-title="row.name"
+                />
+                <span v-else class="cell-muted">—</span>
               </td>
               <td v-if="isColVisible('window')" class="cell-nowrap">
                 {{ formatTeamWindow(row) }}
@@ -623,7 +659,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
               <td v-if="isColVisible('entity')">
                 {{ getEntityById(row.entity_id)?.name ?? '—' }}
               </td>
-              <td v-if="isColVisible('state')">
+              <td v-if="isColVisible('state')" @click.stop>
                 <BaseBadge
                   clickable
                   :color="row.state === 'active' ? 'success' : 'gray'"
@@ -825,6 +861,10 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
   white-space: nowrap;
 }
 
+.cell-muted {
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -852,5 +892,12 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
 .btn-action-dots:hover {
   background: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
+}
+
+.btn-action-dots:focus,
+.btn-action-dots:focus-visible,
+.btn-action-dots:active {
+  outline: none;
+  box-shadow: none;
 }
 </style>

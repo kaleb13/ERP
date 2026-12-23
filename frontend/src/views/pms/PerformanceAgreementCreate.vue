@@ -492,7 +492,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More save options"
               @click="toggle"
@@ -504,12 +504,12 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
 
-        <AppButton variant="primary" size="sm" @click="persistAgreement(false)">
+        <AppButton variant="primary" size="md" @click="persistAgreement(false)">
           Submit
         </AppButton>
       </div>

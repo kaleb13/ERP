@@ -17,6 +17,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { 
   leavePoliciesData, 
   leaveTypesData, 
@@ -72,6 +73,7 @@ const setupTabs = computed<BaseTabItem<SetupTab>[]>(() => [
 
 // Toast Notification
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 const showToast = (msg: string) => {
   toast.success(msg);
 };
@@ -159,9 +161,16 @@ const goToPolicyDetail = (id: number) => {
 };
 
 const handleTogglePolicyState = (item: LeavePolicyRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
   activePolicyMenuId.value = null;
-  showToast(`Policy "${item.code}" marked as ${item.state}.`);
+  openStateModal({
+    entityType: 'Leave Policy',
+    entityName: `${item.name} (${item.code})`,
+    current: item.state,
+    onApply: (next) => {
+      item.state = next;
+      showToast(`Policy "${item.code}" marked as ${next}.`);
+    }
+  });
 };
 
 // =========================================================================
@@ -276,9 +285,16 @@ const handleExpandTypeCreate = () => {
 };
 
 const handleToggleTypeState = (item: LeaveTypeRecord) => {
-  item.state = item.state === 'active' ? 'inactive' : 'active';
   activeTypeMenuId.value = null;
-  showToast(`Leave type "${item.code}" marked as ${item.state}.`);
+  openStateModal({
+    entityType: 'Leave Type',
+    entityName: `${item.name} (${item.code})`,
+    current: item.state,
+    onApply: (next) => {
+      item.state = next;
+      showToast(`Leave type "${item.code}" marked as ${next}.`);
+    }
+  });
 };
 
 const policyPage = ref(1);
@@ -337,7 +353,7 @@ const paginatedTypes = computed(() => {
       >
         <!-- Top Action Slot: Create Policy Button -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="goToCreatePolicy">
+          <AppButton variant="primary" size="md" @click="goToCreatePolicy">
             <template #icon-left><Plus :size="16" /></template>
             Create Leave Policy
           </AppButton>
@@ -373,7 +389,7 @@ const paginatedTypes = computed(() => {
                   <th v-if="isPolicyColVisible('effective_period')">Effective Period</th>
                   <th v-if="isPolicyColVisible('rules_count')">Entitlement Rules</th>
                   <th v-if="isPolicyColVisible('state')">State</th>
-                  <th v-if="isPolicyColVisible('actions')" width="48" class="th-actions text-center"></th>
+                  <th v-if="isPolicyColVisible('actions')" width="64" class="th-actions text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -423,8 +439,12 @@ const paginatedTypes = computed(() => {
                   </td>
 
                   <!-- State -->
-                  <td v-if="isPolicyColVisible('state')">
-                    <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <td v-if="isPolicyColVisible('state')" @click.stop>
+                    <BaseBadge
+                      clickable
+                      :color="item.state === 'active' ? 'success' : 'gray'"
+                      @click="handleTogglePolicyState(item)"
+                    >
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>
@@ -460,7 +480,7 @@ const paginatedTypes = computed(() => {
                       <AlertCircle :size="32" class="empty-icon" />
                       <p class="empty-title">No Leave Policies Found</p>
                       <p class="empty-desc">Create your first organizational leave policy rulebook to configure statutory accrual formulas.</p>
-                      <AppButton variant="primary" size="sm" @click="goToCreatePolicy">
+                      <AppButton variant="primary" size="md" @click="goToCreatePolicy">
                         <template #icon-left><Plus :size="15" /></template>
                         Create Leave Policy
                       </AppButton>
@@ -501,7 +521,7 @@ const paginatedTypes = computed(() => {
       >
         <!-- Top Action Slot: Quick Create Type Button -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="openQuickCreateType">
+          <AppButton variant="primary" size="md" @click="openQuickCreateType">
             <template #icon-left><Plus :size="16" /></template>
             Create Leave Type
           </AppButton>
@@ -522,7 +542,7 @@ const paginatedTypes = computed(() => {
                   <th v-if="isTypeColVisible('requires_attachment')">Document Evidence</th>
                   <th v-if="isTypeColVisible('affects_attendance')">Affects Attendance</th>
                   <th v-if="isTypeColVisible('state')">State</th>
-                  <th v-if="isTypeColVisible('actions')" width="48" class="th-actions text-center"></th>
+                  <th v-if="isTypeColVisible('actions')" width="64" class="th-actions text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -533,7 +553,7 @@ const paginatedTypes = computed(() => {
                   :class="{ 'row-selected': selectedTypeIds.includes(item.id) }"
                 >
                   <!-- Checkbox -->
-                  <td class="td-checkbox">
+                  <td class="td-checkbox" @click.stop>
                     <FormCheckbox :model-value="selectedTypeIds.includes(item.id)" @update:model-value="toggleSelectTypeRow(item.id)" aria-label="Select type row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((typePage - 1) * typePerPage) + _rowIdx + 1 }}</td>
@@ -568,8 +588,12 @@ const paginatedTypes = computed(() => {
                   </td>
 
                   <!-- State -->
-                  <td v-if="isTypeColVisible('state')">
-                    <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                  <td v-if="isTypeColVisible('state')" @click.stop>
+                    <BaseBadge
+                      clickable
+                      :color="item.state === 'active' ? 'success' : 'gray'"
+                      @click="handleToggleTypeState(item)"
+                    >
                       {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                     </BaseBadge>
                   </td>
@@ -604,7 +628,7 @@ const paginatedTypes = computed(() => {
                       <AlertCircle :size="32" class="empty-icon" />
                       <p class="empty-title">No Leave Types Found</p>
                       <p class="empty-desc">Register standard leave categories (Annual, Sick, Maternity, etc.) in the catalog.</p>
-                      <AppButton variant="primary" size="sm" @click="openQuickCreateType">
+                      <AppButton variant="primary" size="md" @click="openQuickCreateType">
                         <template #icon-left><Plus :size="15" /></template>
                         Create Leave Type
                       </AppButton>

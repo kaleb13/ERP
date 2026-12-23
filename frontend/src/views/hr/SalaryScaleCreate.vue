@@ -278,7 +278,7 @@ const breadcrumbItems = [
       <div class="top-bar-right">
         <AppButton 
           variant="outline" 
-          size="sm" 
+          size="md" 
           @click="clearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -286,7 +286,7 @@ const breadcrumbItems = [
         </AppButton>
         <AppButton 
           variant="primary" 
-          size="sm" 
+          size="md" 
           @click="handleSave"
         >
           Save
@@ -561,7 +561,7 @@ const breadcrumbItems = [
       </div>
 
       <template #footer>
-        <AppButton variant="primary" size="sm" @click="handleApplyAdjustment">
+        <AppButton variant="primary" size="md" @click="handleApplyAdjustment">
           Apply Adjustment
         </AppButton>
       </template>
@@ -612,7 +612,7 @@ const breadcrumbItems = [
       </template>
 
       <template #footer>
-        <AppButton variant="primary" size="sm" @click="saveStepModal">
+        <AppButton variant="primary" size="md" @click="saveStepModal">
           Save Details
         </AppButton>
       </template>

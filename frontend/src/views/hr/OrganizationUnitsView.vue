@@ -16,6 +16,9 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -738,7 +741,7 @@ const paginatedUnits = computed(() => {
         :showPagination="true"
       >
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+          <AppButton variant="primary" size="md" @click="showQuickCreate = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Organization Unit
 </AppButton>
@@ -848,10 +851,17 @@ const paginatedUnits = computed(() => {
                 <span class="text-tertiary">{{ item.current_head?.employee_name || '—' }}</span>
               </td>
 
-              <td v-if="isColumnVisible('state')" class="col-status">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-status" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="openStateModal({
+                    entityType: 'Organization Unit',
+                    entityName: `${item.name} (${item.code})`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
@@ -931,7 +941,7 @@ const paginatedUnits = computed(() => {
       <div class="detail-top-bar">
         <AppButton 
           variant="primary" 
-          size="sm"
+          size="md"
           @click="openAppointModal(selectedUnit)"
         >
           <template #icon-left><UserPlus :size="14" /></template>
@@ -1011,7 +1021,7 @@ const paginatedUnits = computed(() => {
 
           <AppButton
             variant="secondary-gray"
-            size="sm"
+            size="md"
             @click="openAppointModal(selectedUnit)"
           >
             <UserPlus :size="13" />

@@ -304,7 +304,7 @@ const filteredActivityEntries = computed(() => {
       <div class="top-actions">
         <BaseDropdownMenu :items="moreMenuItems" align="right" minWidth="200px">
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
@@ -312,7 +312,7 @@ const filteredActivityEntries = computed(() => {
         <AppButton
           v-if="primaryNextAction"
           variant="primary"
-          size="sm"
+          size="md"
           @click="primaryNextAction.onClick"
         >
           <template #icon-left>
@@ -356,7 +356,7 @@ const filteredActivityEntries = computed(() => {
           </BaseBadge>
         </template>
         <template v-if="isActiveRecord" #button>
-          <AppButton variant="secondary-gray" size="sm" @click="openTransitionModal('locked')">
+          <AppButton variant="secondary-gray" size="md" @click="openTransitionModal('locked')">
             <template #icon-left><Lock :size="14" /></template>
             Re-Lock Now
           </AppButton>

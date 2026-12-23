@@ -10,15 +10,18 @@ This document defines the mandatory creation pattern across all modules (Human R
 
 ## 1. The Core Philosophy of Quick Create vs. Direct Create Form
 
-### **Why Was Quick Create Needed?**
-The Quick Create Modal exists to provide a high-velocity, frictionless entry path when an entity is **simple enough to be created with a small number of essential inputs (3 to 5 fields)**. Instead of burdening the user with ten, twelve, or more secondary parameters, policy flags, audit memo boxes, or validity windows upfront, the quick create modal captures *only* the minimum viable data needed to instantiate an operative record immediately. 
+### **Why Quick Create Is Default Up to 10 Required Fields (Including `1:N` Parents)**
+The Quick Create Modal (`<QuickCreateModal />`) provides a high-velocity, frictionless entry path whenever a flat or `1:N` parent entity has **`<= 10` required (`NOT NULL`) user inputs**. Instead of burdening the user with optional parameters, rich-text narratives, or child-line grids upfront, `<QuickCreateModal />` captures the essential parent fields (respecting Slot-1 `<FormEntitySelect>` when `entity_id` exists) so the master record can be created immediately — **never** placing `<DynamicSubTable />` rows inside `<QuickCreateModal />` itself.
 
-The user will find all remaining, secondary, specialized, and full inputs **once they expand the full form** via the **"Expand Full Form"** (`<Maximize2 />`) button.
+- **Adding `[LINE]` Child Entries After Quick Create (`Add [Line Name]` with `icon: Plus` in Row `⋯` Menu)**:
+  Even when an entity owns `1:N` `[LINE]` child tables, if its required parent fields are `<= 10`, clicking `+ Create [Entity]` opens `<QuickCreateModal />` first. Once the parent record appears in the directory table, its 3-dot row action menu (`⋯`) exposes **`Add [Line Name]`** (`icon: Plus`, zero literal `'+'` inside `label` — e.g. `Add Scale Point`, `Add Rating Level`):
+  - **Small / simple line form** (few fields): opens a **dedicated modal** right there to add line entries.
+  - **Large / complex line form** (many fields or complex configuration): **navigates to a full page** to fill the line entries.
+- **`Expand Full Form` (`<Maximize2 />`)**:
+  Clicking bottom-left **"Expand Full Form"** inside `<QuickCreateModal />` navigates to `[Entity]Create.vue` (carrying over any already-entered values via `route.query`), structured with **2 or more `<BaseTabs />` as needed** (`Tab 1`: Master Details; `Tab 2+`: child `[LINE]` `<DynamicSubTable />` sections with reactive `count` badges) plus optional/conditional/rich-text fields.
 
-### **When the Quick Create Modal is NOT Needed (Direct Page Rule)**
-If an entity inherently requires **full information—such as several, ten, or more inputs, multi-stage configurations, statutory compliance profiles, or 1:N relational child lines—in order to even be created or operative, the quick modal is NOT needed at all.**
-- In these scenarios, placing a quick modal creates an artificial, frustrating double-step for the user.
-- Clicking the primary **"+ Create [Entity]"** button MUST **go straight to the dedicated creation page/route** (`[Entity]Create.vue`).
+### **When to Bypass the Quick Create Modal (`> 10` Required Fields Rule)**
+Bypass `<QuickCreateModal />` and navigate straight from **`+ Create [Entity]`** to `[Entity]Create.vue` **ONLY** when the parent entity has **`> 10` required user fields** or heavy upfront multi-rule configuration that cannot fit comfortably in a modal.
 
 ---
 
@@ -26,33 +29,34 @@ If an entity inherently requires **full information—such as several, ten, or m
 
 Our schema interpretation directly dictates the creation architecture:
 
-| Schema Characteristics | Creation Flow | UI Representation & Flow | Examples |
+| Schema Characteristics | Primary `+ Create [Entity]` Flow | Child `[LINE]` & `Expand Full Form` Flow | Examples |
 | :--- | :--- | :--- | :--- |
-| **Simple Flat & Essential-Field Entities**<br>($\le 5$ required `NOT NULL` user fields, no mandatory child tables; optional overrides live in full form) | **Quick Create Modal**<br>(with "Expand Full Form") | Clicking `+ Create` opens `<QuickCreateModal />` with 3–5 core inputs. Bottom-left footer has **"Expand Full Form"** (`<Maximize2 />`) which navigates to `[Entity]Create.vue` passing already-typed values via `route.query`. | `ProcurementCategory`<br>`ProcurementApprovalRoute`<br>`ProcurementAssignmentRule`<br>`ProcurementCommitteeMandate`<br>`LeaveType`<br>`JobPosition`<br>`Customer`<br>`Warehouse` |
-| **Comprehensive / Full Information Entities**<br>($> 5$ required inputs, multi-parameter tolerances, or multi-field dependencies required upfront) | **Direct Create Page**<br>(Immediate Route Navigation) | Clicking `+ Create` **bypasses any modal entirely** and navigates directly to `[Entity]Create.vue`. Form is laid out in a clean master card with collapsible cards for rich text descriptions. | `ReceiptToleranceRule`<br>`MatchingToleranceRule`<br>`LeavePolicy`<br>`WorkCalendar` |
-| **Aggregate Roots with Child Schemas**<br>(1:N lines, threshold bands, rosters, committee members) | **Direct Tabular Create Page**<br>(Unified Master-Child Tabs) | Clicking `+ Create` navigates directly to `[Entity]Create.vue`. Tab 1 hosts master entity configuration; Tab 2+ hosts `<DynamicSubTable />` for child records with row expansion modal. | `PurchaseMethod` (+ Thresholds)<br>`ProcurementUnit` (+ Members)<br>`WorkShift` (+ Patterns)<br>`Employee` (+ Details) |
+| **Flat Entities (`<= 10` Required Fields)**<br>($\le 10$ required `NOT NULL` user fields, no `[LINE]` child tables) | **Quick Create Modal**<br>(with "Expand Full Form") | Clicking `+ Create` opens `<QuickCreateModal />` with essential inputs (zero `<DynamicSubTable />`, zero rich text). Bottom-left **"Expand Full Form"** (`<Maximize2 />`) navigates to `[Entity]Create.vue` passing typed values via `route.query`. | `ProcurementCategory`<br>`ProcurementApprovalRoute`<br>`ProcurementAssignmentRule`<br>`ProcurementCommitteeMandate`<br>`LeaveType`<br>`JobPosition` |
+| **`1:N` Parent + `[LINE]` Child Entities (`<= 10` Required Parent Fields)**<br>($\le 10$ required parent fields + `1:N` child lines) | **Quick Create Modal First**<br>+ Row `⋯` **`Add [Line Name]`** (`icon: Plus`) | 1) `+ Create [Entity]` opens `<QuickCreateModal />` for the parent record.<br>2) Directory row `⋯` menu exposes **`Add [Line Name]`** (`icon: Plus`, no `'+'` in text; dedicated modal for simple lines, full page for complex lines).<br>3) **"Expand Full Form"** navigates to `2+` tab `[Entity]Create.vue` (`Tab 1` Master Details; `Tab 2+` `<DynamicSubTable />`) carrying over typed values via `route.query`. | `RatingScale` (`Add Scale Point`)<br>`RatingLevelSet` (`Add Rating Level`)<br>`PurchaseMethod`<br>`ProcurementUnit` |
+| **Heavy / Comprehensive Entities (`> 10` Required Fields)**<br>($> 10$ required inputs or heavy upfront multi-rule configuration) | **Direct Create Page**<br>(Immediate Route Navigation) | Clicking `+ Create` bypasses the modal and navigates directly to `[Entity]Create.vue` (multi-card or `2+` `<BaseTabs />` with `<DynamicSubTable />` when child lines exist). | `Employee`<br>`ReceiptToleranceRule`<br>`MatchingToleranceRule`<br>`LeavePolicy`<br>`WorkCalendar` |
 
 ---
 
-## 3. The Core Creation Rules ($\le 5$ vs. $> 5$ Required Fields)
+## 3. The Core Creation Rules ($\le 10$ vs. $> 10$ Required Fields)
 
-Every entity creation flow MUST adhere to the following rule based on the number of required fields:
+Every entity creation flow MUST adhere to the following rule based on the number of required parent fields:
 
-### **Case A: $\le 5$ Essential / Required Fields $\rightarrow$ Quick Create Modal (`<QuickCreateModal />`)**
-When an entity can be created with 5 or fewer essential fields (e.g. Customer, Organization Unit, Job Title, Leave Type, Shift, Supplier, Product Group):
-1. Clicking the **"+ Add / Create"** button MUST open a **`<QuickCreateModal />`**.
-2. The modal presents only schema-backed essential fields (e.g. Name, Type, Primary Identifier). Do not add manual business-code inputs or lifecycle-state controls to create forms.
-3. **No Notes/Descriptions in Quick Modals**: Descriptions, remarks, long texts, or note sections MUST NEVER appear in `<QuickCreateModal />`. They belong strictly in dedicated expanded full-form creation pages.
-4. **"Save as draft" Prohibition in Quick Modals**: The "Save as draft" action will NEVER appear in a quick create modal. It is strictly reserved for expanded full creation pages.
+### **Case A: $\le 10$ Essential / Required Parent Fields $\rightarrow$ Quick Create Modal (`<QuickCreateModal />`)**
+When a flat or `1:N` parent entity can be created with 10 or fewer essential required fields:
+1. Clicking **`+ Create [Entity]`** MUST open **`<QuickCreateModal />`** (with `<FormEntitySelect>` in Slot 1 whenever `entity_id` exists, and **zero** `<DynamicSubTable />` rows inside the modal).
+2. The modal presents only schema-backed essential parent fields. Do not add manual business-code inputs or lifecycle-state controls to create forms.
+3. **No Notes/Descriptions in Parent Quick Modals**: Master rich-text descriptions/narratives belong in the expanded full-form creation page (`<FormRichText />`).
+4. **"Save as draft" Prohibition in Quick Modals**: `"Save as Draft"` never appears in `<QuickCreateModal />`; it is reserved for expanded full creation pages whose schema supports `draft`.
 5. **Footer Action Hierarchy:**
-   - **Bottom-Left**: **"Expand Full Form"** styled as a **Secondary Button** (`<Maximize2 />` icon) $\rightarrow$ Navigates/switches to the dedicated full creation page/drawer, carrying over any already-typed state.
-   - **Bottom-Right**: **"Save"** styled as the **Primary Button** (strictly plain text **"Save"**, **ZERO icons**) $\rightarrow$ Instantly validates, creates the record, adds it to the table/directory, and closes the modal. (Cancel button is omitted; modal dismisses via Esc/Close/Backdrop).
+   - **Bottom-Left**: **"Expand Full Form"** styled as a **Secondary Button** (`<Maximize2 />` icon) $\rightarrow$ Navigates to `[Entity]Create.vue` (`2+` `<BaseTabs />` with `<DynamicSubTable />` when `[LINE]` tables exist), carrying over any already-typed state via `route.query`.
+   - **Bottom-Right**: **"Save"** styled as the **Primary Button** (strictly plain text **"Save"**, **ZERO icons**) $\rightarrow$ Instantly validates, creates the parent record, adds it to the directory table, and closes the modal.
+6. **Adding `[LINE]` Child Entries on `1:N` Parents**: In the directory row's 3-dot action menu (`⋯`), include **`Add [Line Name]`** with `icon: Plus` (no literal `'+'` character in `label`, e.g., `Add Scale Point`, `Add Rating Level`) — opening a dedicated modal for small/simple line forms or navigating to a full page for large/complex line forms.
 
-### **Case B: $> 5$ Required Fields or Full Information Required $\rightarrow$ Direct Page / Wizard Form**
-When an entity fundamentally requires more than 5 complex inputs or full information (several, ten, or more inputs, 1:N relations, or statutory compliance profiles):
-1. Clicking **"+ Add / Create"** goes **directly to the dedicated creation page/route** (e.g. `/procurement/methods/create`, `/procurement/units/create`, `/hr/employees/create`, `/stock-reservation/create`).
-2. The modal is completely omitted.
-3. The page utilizes a multi-step tabbed interface (`<BaseTabs />`) or clean form card with collapsible cards for notes (`<FormRichText />`).
+### **Case B: $> 10$ Required Fields or Heavy Multi-Rule Configuration $\rightarrow$ Direct Full Page**
+When an entity requires more than 10 required user inputs or heavy upfront multi-rule configuration that cannot fit comfortably in a modal:
+1. Clicking **`+ Create [Entity]`** goes **directly to `[Entity]Create.vue`**.
+2. The modal is omitted.
+3. The page uses `<BaseTabs />` (`2+` tabs with `<DynamicSubTable />` for child lines) or clean 3-column form cards with collapsible `<FormRichText />` cards.
 
 ---
 

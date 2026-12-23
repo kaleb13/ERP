@@ -221,14 +221,14 @@ onMounted(() => {
         <template v-if="userRole === 'creator'">
           <FormClearUndoButton
             :is-undo="canUndo"
-            size="sm"
+            size="md"
             @clear="handleClearForm"
             @undo="undoChanges"
           />
 
           <AppButton 
             variant="primary" 
-            size="sm" 
+            size="md" 
             @click="handleSave"
           >
             Save
@@ -239,7 +239,7 @@ onMounted(() => {
         <template v-else>
           <AppButton 
             variant="outline" 
-            size="sm" 
+            size="md" 
             @click="handleCancel"
           >
             Cancel
@@ -247,7 +247,7 @@ onMounted(() => {
 
           <AppButton 
             variant="primary" 
-            size="sm" 
+            size="md" 
             @click="handleApprove"
           >
             Approve

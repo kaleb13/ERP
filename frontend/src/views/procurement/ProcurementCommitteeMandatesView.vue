@@ -6,6 +6,9 @@ import {
   Plus, ArrowDown, ArrowUp, MoreVertical, Eye, Edit2, Check, Trash2, Users
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -626,7 +629,7 @@ onUnmounted(() => {
       >
         <!-- Primary Action inside Toolbar (Direct Create Page per Tier 2 Rule) -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="goToCreateMandate">
+          <AppButton variant="primary" size="md" @click="goToCreateMandate">
             <template #icon-left>
               <Plus :size="15" />
             </template>
@@ -686,7 +689,7 @@ onUnmounted(() => {
             />
           </div>
           <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-            <AppButton variant="outline" size="sm" @click="resetFilters">
+            <AppButton variant="outline" size="md" @click="resetFilters">
               Reset Filters
             </AppButton>
           </div>
@@ -870,8 +873,18 @@ onUnmounted(() => {
               </td>
 
               <!-- State (Always BaseBadge: success / gray) -->
-              <td v-if="isColumnVisible('state')">
-                <BaseBadge size="sm" :color="item.state === 'active' ? 'success' : 'gray'">
+              <td v-if="isColumnVisible('state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  size="sm"
+                  :color="item.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Committee Mandate',
+                    entityName: `${item.committee_name} (${item.committee_code})`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
+                >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>

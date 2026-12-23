@@ -502,7 +502,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/import-shipments/create')"
         >
           <template #icon-left><Plus :size="15" /></template>

@@ -22,7 +22,7 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
 import { getSupplierLogoUrl } from './supplierData';
@@ -590,7 +590,7 @@ const termsSummary = computed(() => {
   ].join(' · ');
 });
 
-const breakdownTabs = computed<UnderlineTabItem<'entity' | 'unit'>[]>(() => [
+const breakdownTabs = computed<BaseTabItem<'entity' | 'unit'>[]>(() => [
   {
     id: 'entity',
     label: 'By Entity',
@@ -715,13 +715,13 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           minWidth="220px"
         >
           <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="sm" aria-label="More actions" @click="toggle">
+            <AppButton variant="secondary-gray" size="md" aria-label="More actions" @click="toggle">
               <MoreVertical :size="16" />
             </AppButton>
           </template>
         </BaseDropdownMenu>
 
-        <AppButton v-if="canCreateCallOff" variant="primary" size="sm" @click="handleCreateCallOff">
+        <AppButton v-if="canCreateCallOff" variant="primary" size="md" @click="handleCreateCallOff">
           <template #icon-left><Plus :size="15" /></template>
           Create Call-Off PO
         </AppButton>
@@ -803,7 +803,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               </BaseBadge>
             </template>
             <template v-if="contextualAlert.showResumeButton" #button>
-              <AppButton variant="secondary-gray" size="sm" @click="handleResumeAgreement">
+              <AppButton variant="secondary-gray" size="md" @click="handleResumeAgreement">
                 <template #icon-left><PlayCircle :size="14" /></template>
                 Resume Agreement
               </AppButton>
@@ -1002,12 +1002,10 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
 
           <div class="breakdown-tabs-bar">
-            <UnderlineTabs
+            <BaseTabs
               v-model="breakdownTab"
               :tabs="breakdownTabs"
-              :show-bottom-border="false"
               size="sm"
-              color="brand"
             />
           </div>
 

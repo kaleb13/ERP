@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Award, Layers } from 'lucide-vue-next';
+import { Award, Layers, Lock } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import FormColorPicker from '../../components/common/forms/FormColorPicker.vue';
+import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -22,11 +25,17 @@ import {
   ratingLevelSetsStore,
   ratingLevelsStore,
   pmsEntitiesCatalog,
-  pmsFrameworksCatalog,
   getSetLevels,
+  getFrameworkScoreMaxForSet,
+  getExistingDefaultSetForFramework,
   nextRatingLevelSetId,
   nextRatingLevelId
 } from './ratingLevelSetData';
+import {
+  performanceFrameworksStore,
+  isFrameworkVersionLocked
+} from './performanceFrameworkData';
+import { getRatingLevelSetLockInfo } from './pmsReferenceGuards';
 
 const route = useRoute();
 const router = useRouter();
@@ -40,9 +49,14 @@ const existingSet = computed(() =>
     : null
 );
 
+const setLockInfo = computed(() => getRatingLevelSetLockInfo(existingSet.value));
+const isLockedSet = computed(() => setLockInfo.value.locked);
+
 const isSaved = ref(false);
 const isHydrating = ref(false);
 const hasAttemptedSave = ref(false);
+const isDescriptionOpen = ref(false);
+const useDistributionGuide = ref(false);
 
 type FormTabId = 'details' | 'levels';
 const activeTab = ref<FormTabId>('details');
@@ -71,17 +85,10 @@ interface LevelDraftRow {
   is_underperformance: boolean;
   description: string;
   colour: string;
-  order: string | number;
   state: 'active' | 'inactive';
 }
 
-function createDefaultLevelRow(order?: number): LevelDraftRow {
-  const nextOrder =
-    typeof order === 'number'
-      ? order
-      : levelRows.value.length > 0
-        ? levelRows.value.length + 1
-        : 1;
+function createDefaultLevelRow(): LevelDraftRow {
   return {
     id: Date.now() + Math.random(),
     code: '',
@@ -91,14 +98,13 @@ function createDefaultLevelRow(order?: number): LevelDraftRow {
     is_reward_eligible: false,
     is_underperformance: false,
     description: '',
-    colour: '#0B529C',
-    order: nextOrder,
+    colour: '',
     state: 'active'
   };
 }
 
 const levelRows = ref<LevelDraftRow[]>([]);
-levelRows.value = [createDefaultLevelRow(1)];
+levelRows.value = [createDefaultLevelRow()];
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -106,11 +112,13 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isHydrating,
   captureState: () => ({
     form: { ...form },
-    levelRows: levelRows.value
+    useDistributionGuide: useDistributionGuide.value,
+    levelRows: levelRows.value.map((r) => ({ ...r }))
   }),
   restoreState: (snap) => {
     Object.assign(form, snap.form);
-    levelRows.value = snap.levelRows;
+    useDistributionGuide.value = snap.useDistributionGuide;
+    levelRows.value = snap.levelRows.map((r: LevelDraftRow) => ({ ...r }));
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
@@ -122,6 +130,17 @@ function stripRichHtml(html: string): string {
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function handleToggleDistributionGuide(enabled: boolean) {
+  if (isLockedSet.value) return;
+  useDistributionGuide.value = enabled;
+  if (!enabled) {
+    // Clear hidden stale guide_percent values so NULL is saved on every band
+    for (const row of levelRows.value) {
+      row.guide_percent = '';
+    }
+  }
+}
+
 function hydrateForEdit() {
   if (!isEditMode.value || !existingSet.value) {
     isSaved.value = false;
@@ -130,13 +149,16 @@ function hydrateForEdit() {
   isHydrating.value = true;
   hasAttemptedSave.value = false;
   const setRec = existingSet.value;
+  const locked = getRatingLevelSetLockInfo(setRec).locked;
   form.name = setRec.name;
   form.entity_id = setRec.entity_id !== null ? String(setRec.entity_id) : '';
   form.performance_framework_id = String(setRec.performance_framework_id);
   form.is_default = setRec.is_default;
   form.description = setRec.description ?? '';
+  isDescriptionOpen.value = Boolean(stripRichHtml(form.description));
 
   const lvls = getSetLevels(setRec.id);
+  useDistributionGuide.value = lvls.some((l) => l.guide_percent !== null);
   levelRows.value =
     lvls.length > 0
       ? lvls.map((l) => ({
@@ -148,11 +170,12 @@ function hydrateForEdit() {
           is_reward_eligible: l.is_reward_eligible,
           is_underperformance: l.is_underperformance,
           description: l.description ?? '',
-          colour: l.colour ?? '#0B529C',
-          order: l.order,
+          colour: l.colour ?? '',
           state: l.state
         }))
-      : [createDefaultLevelRow(1)];
+      : locked
+        ? []
+        : [createDefaultLevelRow()];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -164,26 +187,96 @@ function hydrateForEdit() {
 
 watch(existingSet, hydrateForEdit, { immediate: true });
 
+onMounted(() => {
+  if (isEditMode.value) return;
+  if (route.query.entity_id !== undefined && route.query.entity_id !== '') {
+    form.entity_id = String(route.query.entity_id);
+  }
+  if (route.query.name) {
+    form.name = String(route.query.name);
+  }
+  if (route.query.performance_framework_id) {
+    form.performance_framework_id = String(route.query.performance_framework_id);
+  }
+  if (route.query.is_default !== undefined) {
+    form.is_default = route.query.is_default === 'true';
+  }
+  if (route.query.tab === 'levels') {
+    activeTab.value = 'levels';
+  }
+});
+
+const prevFlagSnapshot = new Map<number, { reward: boolean; underperf: boolean }>();
+
 watch(
-  [form, levelRows],
+  [form, levelRows, useDistributionGuide],
   () => {
-    if (isHydrating.value) return;
+    for (const row of levelRows.value) {
+      const prev = prevFlagSnapshot.get(row.id) ?? {
+        reward: false,
+        underperf: false
+      };
+      if (row.is_reward_eligible && row.is_underperformance) {
+        if (!prev.underperf && row.is_underperformance) {
+          row.is_reward_eligible = false;
+        } else {
+          row.is_underperformance = false;
+        }
+      }
+      prevFlagSnapshot.set(row.id, {
+        reward: Boolean(row.is_reward_eligible),
+        underperf: Boolean(row.is_underperformance)
+      });
+    }
+    if (isHydrating.value || isLockedSet.value) return;
     isSaved.value = false;
   },
-  { deep: true }
+  { deep: true, immediate: true }
 );
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Rating Level Sets', to: '/pms/rating-level-sets' },
-  { label: isEditMode.value ? `Edit ${existingSet.value?.code ?? 'Set'}` : 'Create Set' }
+  { label: isEditMode.value ? 'Edit Set' : 'Create Set' }
 ]);
 
 const frameworkOptions = computed(() =>
-  pmsFrameworksCatalog.value.map((f) => ({ value: String(f.id), label: f.name }))
+  performanceFrameworksStore.value
+    .filter(
+      (f) =>
+        f.state === 'active' &&
+        (!isFrameworkVersionLocked(f) || String(f.id) === form.performance_framework_id)
+    )
+    .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
+const targetScoreMax = computed(() =>
+  getFrameworkScoreMaxForSet(form.performance_framework_id)
+);
+
+const existingDefaultForFramework = computed(() =>
+  getExistingDefaultSetForFramework(form.performance_framework_id, existingSet.value?.id)
+);
+
+const defaultCheckboxDescription = computed(() => {
+  if (!form.performance_framework_id) {
+    return 'Used when an evaluation scheme names no specific set for this framework.';
+  }
+  if (form.is_default && existingDefaultForFramework.value) {
+    return `Will replace "${existingDefaultForFramework.value.name} (${existingDefaultForFramework.value.code})" as default band set for this framework version.`;
+  }
+  if (!form.is_default && !existingDefaultForFramework.value) {
+    return 'No default band set is configured for this framework version yet.';
+  }
+  return 'Used when an evaluation scheme names no specific set for this framework.';
+});
+
 const entityOptions = computed(() =>
-  pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
+  pmsEntitiesCatalog.map((e) => ({
+    value: String(e.id),
+    label: e.name,
+    parentId: e.parent_id !== null && e.parent_id !== undefined ? String(e.parent_id) : null,
+    type: e.type
+  }))
 );
 
 function isRowBlank(row: LevelDraftRow): boolean {
@@ -191,6 +284,9 @@ function isRowBlank(row: LevelDraftRow): boolean {
     !String(row.name ?? '').trim() &&
     String(row.min_score ?? '').trim() === '' &&
     String(row.guide_percent ?? '').trim() === '' &&
+    !row.is_reward_eligible &&
+    !row.is_underperformance &&
+    !String(row.colour ?? '').trim() &&
     !String(row.description ?? '').trim()
   );
 }
@@ -203,20 +299,20 @@ const formTabs = computed<TabItem<FormTabId>[]>(() => [
 ]);
 
 const guideStats = computed(() => {
+  if (!useDistributionGuide.value) return { mode: 'none' as const, total: 0 };
   const filled = filledLevels.value;
   const withGuide = filled.filter((r) => String(r.guide_percent ?? '').trim() !== '');
-  if (withGuide.length === 0) return { mode: 'none' as const, total: 0 };
   const total = withGuide.reduce((sum, r) => sum + (Number(r.guide_percent) || 0), 0);
   const rounded = Math.round(total * 100) / 100;
-  if (withGuide.length < filled.length) {
+  if (filled.length === 0 || withGuide.length < filled.length) {
     return { mode: 'partial' as const, total: rounded };
   }
   return { mode: rounded === 100 ? ('valid' as const) : ('mismatch' as const), total: rounded };
 });
 
 const guideTotalDisplay = computed(() => {
-  if (guideStats.value.mode === 'none') return 'None';
-  return `${Number.isInteger(guideStats.value.total) ? guideStats.value.total : guideStats.value.total.toFixed(2)}%`;
+  if (!useDistributionGuide.value) return 'None';
+  return `${guideStats.value.total.toFixed(2)}% / 100%`;
 });
 
 const hasZeroFloor = computed(() =>
@@ -258,94 +354,146 @@ const bandsAlert = computed<{ status: 'warning' | 'error'; title: string; descri
   return null;
 });
 
-function shouldValidateLevelRow(row: LevelDraftRow): boolean {
+function shouldShowLevelSaveErrors(row: LevelDraftRow): boolean {
+  if (!hasAttemptedSave.value) return false;
   if (!isRowBlank(row)) return true;
-  return hasAttemptedSave.value && filledLevels.value.length === 0 && levelRows.value[0]?.id === row.id;
+  return filledLevels.value.length === 0 && levelRows.value[0]?.id === row.id;
+}
+
+function hasFilledLevelColumnAfter(
+  row: LevelDraftRow,
+  colKey: 'name' | 'min_score'
+): boolean {
+  const hasMin = String(row.min_score ?? '').trim() !== '';
+  const hasGuide = String(row.guide_percent ?? '').trim() !== '';
+  const hasFlags = Boolean(row.is_reward_eligible) || Boolean(row.is_underperformance);
+  const hasColour = Boolean(String(row.colour ?? '').trim());
+  const hasDesc = Boolean(String(row.description ?? '').trim());
+  if (colKey === 'name') return hasMin || hasGuide || hasFlags || hasColour || hasDesc;
+  return hasGuide || hasFlags || hasColour || hasDesc;
 }
 
 function getLevelNameError(row: Record<string, any>): string | undefined {
-  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
-  if (!String(row.name ?? '').trim()) return 'Name is required';
+  if (isLockedSet.value) return undefined;
+  const r = row as LevelDraftRow;
+  const clean = String(r.name ?? '').trim();
+  if (!clean) {
+    if (hasFilledLevelColumnAfter(r, 'name') || shouldShowLevelSaveErrors(r)) {
+      return 'Name is required';
+    }
+    return undefined;
+  }
+  const dupCount = filledLevels.value.filter(
+    (item) => String(item.name ?? '').trim().toLowerCase() === clean.toLowerCase()
+  ).length;
+  if (dupCount > 1) return 'Duplicate name';
   return undefined;
 }
 
 function getLevelMinScoreError(row: Record<string, any>): string | undefined {
-  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
-  const raw = String(row.min_score ?? '').trim();
-  if (raw === '') return 'Min score is required';
+  if (isLockedSet.value) return undefined;
+  const r = row as LevelDraftRow;
+  const raw = String(r.min_score ?? '').trim();
+  if (raw === '') {
+    if (hasFilledLevelColumnAfter(r, 'min_score') || shouldShowLevelSaveErrors(r)) {
+      return 'Min score is required';
+    }
+    return undefined;
+  }
   const num = Number(raw);
-  if (!Number.isFinite(num) || num < 0) return 'Enter >= 0';
+  const max = targetScoreMax.value;
+  if (!Number.isFinite(num) || num < 0 || num > max) return `Enter 0–${max.toFixed(2)}`;
+  const rounded = Math.round(num * 100) / 100;
   const dup = filledLevels.value.filter(
-    (r) => String(r.min_score ?? '').trim() !== '' && Number(r.min_score) === num
+    (item) =>
+      String(item.min_score ?? '').trim() !== '' &&
+      Math.round(Number(item.min_score) * 100) / 100 === rounded
   ).length;
   if (dup > 1) return 'Duplicate min score';
   return undefined;
 }
 
 function getLevelGuideError(row: Record<string, any>): string | undefined {
-  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
-  const raw = String(row.guide_percent ?? '').trim();
-  if (raw === '') return undefined;
+  if (isLockedSet.value || !useDistributionGuide.value) return undefined;
+  const r = row as LevelDraftRow;
+  const raw = String(r.guide_percent ?? '').trim();
+  if (raw === '') {
+    if (
+      Boolean(r.is_reward_eligible) ||
+      Boolean(r.is_underperformance) ||
+      shouldShowLevelSaveErrors(r)
+    ) {
+      return 'Guide (%) is required';
+    }
+    return undefined;
+  }
   const num = Number(raw);
   if (!Number.isFinite(num) || num < 0 || num > 100) return 'Must be 0–100';
   return undefined;
 }
 
-function getLevelOrderError(row: Record<string, any>): string | undefined {
-  if (!shouldValidateLevelRow(row as LevelDraftRow)) return undefined;
-  const raw = String(row.order ?? '').trim();
-  if (raw === '') return 'Order is required';
-  const num = Number(raw);
-  if (!Number.isInteger(num) || num < 1) return 'Use integer >= 1';
-  return undefined;
-}
+const levelColumns = computed<DynamicTableColumn[]>(() => {
+  const cols: DynamicTableColumn[] = [
+    {
+      key: 'name',
+      label: 'Name',
+      minWidth: '180px',
+      type: 'text',
+      placeholder: '',
+      disabled: isLockedSet.value,
+      error: getLevelNameError
+    },
+    {
+      key: 'min_score',
+      label: 'Min Score',
+      minWidth: '120px',
+      type: 'number',
+      min: 0,
+      max: targetScoreMax.value,
+      step: 1,
+      disabled: isLockedSet.value,
+      error: getLevelMinScoreError
+    }
+  ];
 
-const levelColumns = computed<DynamicTableColumn[]>(() => [
-  {
-    key: 'name',
-    label: 'Name',
-    minWidth: '180px',
-    type: 'text',
-    placeholder: '',
-    error: getLevelNameError
-  },
-  {
-    key: 'min_score',
-    label: 'Min Score',
-    minWidth: '120px',
-    type: 'number',
-    min: 0,
-    step: 1,
-    error: getLevelMinScoreError
-  },
-  {
-    key: 'guide_percent',
-    label: 'Guide (%)',
-    minWidth: '120px',
-    type: 'number',
-    min: 0,
-    max: 100,
-    step: 1,
-    unit: '%',
-    error: getLevelGuideError
-  },
-  {
-    key: 'is_reward_eligible',
-    label: 'Reward',
-    minWidth: '110px',
-    type: 'checkbox',
-    modalLabel: 'Reward Eligible',
-    modalDescription: 'Evaluations in this band qualify for rewards and recognition.'
-  },
-  {
-    key: 'is_underperformance',
-    label: 'Underperf.',
-    minWidth: '110px',
-    type: 'checkbox',
-    modalLabel: 'Underperformance Band',
-    modalDescription: 'Starts capacity-building and consequence counters for this band.'
+  if (useDistributionGuide.value) {
+    cols.push({
+      key: 'guide_percent',
+      label: 'Guide (%)',
+      minWidth: '120px',
+      type: 'number',
+      min: 0,
+      max: 100,
+      step: 1,
+      unit: '%',
+      disabled: isLockedSet.value,
+      error: getLevelGuideError
+    });
   }
-]);
+
+  cols.push(
+    {
+      key: 'is_reward_eligible',
+      label: 'Reward',
+      minWidth: '110px',
+      type: 'checkbox',
+      disabled: isLockedSet.value,
+      modalLabel: 'Reward Eligible',
+      modalDescription: 'Evaluations in this band qualify for rewards and recognition.'
+    },
+    {
+      key: 'is_underperformance',
+      label: 'Underperf.',
+      minWidth: '110px',
+      type: 'checkbox',
+      disabled: isLockedSet.value,
+      modalLabel: 'Underperformance Band',
+      modalDescription: 'Starts capacity-building and consequence counters for this band.'
+    }
+  );
+
+  return cols;
+});
 
 function mintSlugCode(rawName: string, fallbackPrefix: string, taken: Set<string>): string {
   const base =
@@ -367,12 +515,15 @@ function mintSlugCode(rawName: string, fallbackPrefix: string, taken: Set<string
 }
 
 function clearForm() {
+  if (isLockedSet.value) return;
   form.name = '';
   form.entity_id = '';
   form.performance_framework_id = '';
   form.is_default = false;
   form.description = '';
-  levelRows.value = [createDefaultLevelRow(1)];
+  isDescriptionOpen.value = false;
+  useDistributionGuide.value = false;
+  levelRows.value = [createDefaultLevelRow()];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
@@ -383,10 +534,29 @@ function validate(): boolean {
   hasAttemptedSave.value = true;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
+  const cleanName = form.name.trim();
+
+  if (!cleanName) fieldErrors.name = 'Name is required.';
 
   if (!form.performance_framework_id) {
     fieldErrors.performance_framework_id = 'Framework is required.';
+  } else {
+    const fwId = Number(form.performance_framework_id);
+    const fwRec = performanceFrameworksStore.value.find((f) => f.id === fwId);
+    if (!isEditMode.value && fwRec && isFrameworkVersionLocked(fwRec)) {
+      fieldErrors.performance_framework_id =
+        'Selected framework version is locked. Choose a draft version.';
+    } else if (cleanName) {
+      const duplicate = ratingLevelSetsStore.value.some(
+        (s) =>
+          s.id !== existingSet.value?.id &&
+          s.performance_framework_id === fwId &&
+          s.name.trim().toLowerCase() === cleanName.toLowerCase()
+      );
+      if (duplicate) {
+        fieldErrors.name = 'A set with this name already exists for this framework.';
+      }
+    }
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -397,7 +567,7 @@ function validate(): boolean {
 
   if (filledLevels.value.length === 0) {
     activeTab.value = 'levels';
-    toast.error('Add at least one rating level band.');
+    toast.error('Add at least 2 rating level bands.');
     return false;
   }
 
@@ -405,8 +575,7 @@ function validate(): boolean {
     if (
       getLevelNameError(row) ||
       getLevelMinScoreError(row) ||
-      getLevelGuideError(row) ||
-      getLevelOrderError(row)
+      getLevelGuideError(row)
     ) {
       activeTab.value = 'levels';
       toast.error('Please fix the highlighted errors in Rating Levels.');
@@ -414,10 +583,32 @@ function validate(): boolean {
     }
   }
 
+  if (filledLevels.value.length < 2) {
+    activeTab.value = 'levels';
+    toast.error('Add at least 2 rating level bands.');
+    return false;
+  }
+
+  if (!hasZeroFloor.value) {
+    activeTab.value = 'levels';
+    toast.error('Include one rating level band with Min Score = 0.');
+    return false;
+  }
+
+  if (guideStats.value.mode === 'partial' || guideStats.value.mode === 'mismatch') {
+    activeTab.value = 'levels';
+    toast.error('Guide (%) must be blank on every band or sum to 100% across all bands.');
+    return false;
+  }
+
   return true;
 }
 
 function handleSave() {
+  if (isLockedSet.value) {
+    toast.error(setLockInfo.value.reason);
+    return;
+  }
   if (!validate()) return;
 
   const fwId = Number(form.performance_framework_id);
@@ -451,6 +642,7 @@ function handleSave() {
     const code = mintSlugCode(form.name, `RLS_${savedSetId}`, takenSetCodes);
     ratingLevelSetsStore.value.unshift({
       id: savedSetId,
+      uuid: `rls-${savedSetId}`,
       performance_framework_id: fwId,
       code,
       name: form.name.trim(),
@@ -458,17 +650,21 @@ function handleSave() {
       is_default: form.is_default,
       entity_id: entityId,
       status_lookup_value_id: 'PENDING',
+      user_id: 1,
       state: 'active'
     });
   }
 
-  // Replace RatingLevel rows
+  // Replace RatingLevel rows (order derived automatically: 1 = best / highest min_score)
   ratingLevelsStore.value = ratingLevelsStore.value.filter(
     (l) => l.rating_level_set_id !== savedSetId
   );
   const takenBandCodes = new Set<string>();
   let nextLvlId = nextRatingLevelId();
-  for (const row of filledLevels.value) {
+  const orderedLevels = [...filledLevels.value].sort(
+    (a, b) => Number(b.min_score) - Number(a.min_score)
+  );
+  orderedLevels.forEach((row, idx) => {
     const existingRowCode = String(row.code ?? '').trim().toUpperCase();
     const bandCode =
       existingRowCode && !takenBandCodes.has(existingRowCode)
@@ -477,20 +673,24 @@ function handleSave() {
 
     ratingLevelsStore.value.push({
       id: nextLvlId,
+      uuid: `rl-${savedSetId}-${nextLvlId}`,
       rating_level_set_id: savedSetId,
       code: bandCode,
       name: String(row.name).trim(),
-      min_score: Number(row.min_score),
-      guide_percent: String(row.guide_percent ?? '').trim() === '' ? null : Number(row.guide_percent),
+      min_score: Math.round(Number(row.min_score) * 100) / 100,
+      guide_percent:
+        !useDistributionGuide.value || String(row.guide_percent ?? '').trim() === ''
+          ? null
+          : Math.round(Number(row.guide_percent) * 100) / 100,
       is_reward_eligible: Boolean(row.is_reward_eligible),
       is_underperformance: Boolean(row.is_underperformance),
       description: String(row.description ?? '').trim() || null,
       colour: String(row.colour ?? '').trim() || null,
-      order: Number(row.order) || 1,
+      order: idx + 1,
       state: row.state || 'active'
     });
     nextLvlId += 1;
-  }
+  });
 
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Rating level set updated.' : 'Rating level set created.');
@@ -503,18 +703,35 @@ function handleSave() {
     <div class="create-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <SaveStateBadge :isSaved="isSaved" :isDraft="false" />
+          <BaseBadge v-if="isLockedSet" color="blue" size="sm">
+            <template #icon-left><Lock :size="12" /></template>
+            Locked Set
+          </BaseBadge>
+          <SaveStateBadge v-else :isSaved="isSaved" :isDraft="false" />
         </template>
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
         <FormClearUndoButton
+          v-if="!isLockedSet"
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSave">
+        <BaseTooltip
+          v-if="isLockedSet"
+          :text="setLockInfo.reason"
+          placement="bottom"
+          theme="dark"
+        >
+          <span>
+            <AppButton variant="primary" size="md" disabled>
+              Save
+            </AppButton>
+          </span>
+        </BaseTooltip>
+        <AppButton v-else variant="primary" size="md" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -524,6 +741,14 @@ function handleSave() {
 
     <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
+        <BaseAlert
+          v-if="isLockedSet"
+          type="subtle"
+          status="info"
+          title="Locked by Owning Framework Version"
+          :description="setLockInfo.reason"
+        />
+
         <div class="form-grid-3">
           <FormEntitySelect
             v-model="form.entity_id"
@@ -531,6 +756,7 @@ function handleSave() {
             placeholder="Select Entity"
             :options="entityOptions"
             :clearable="true"
+            :disabled="isLockedSet"
             :teleport="true"
           />
 
@@ -539,6 +765,7 @@ function handleSave() {
             label="Name"
             placeholder=""
             required
+            :disabled="isLockedSet"
             :error="fieldErrors.name"
             @update:model-value="clearFieldError('name')"
           />
@@ -549,6 +776,8 @@ function handleSave() {
             placeholder="Select Framework"
             :options="frameworkOptions"
             required
+            :disabled="isLockedSet"
+            :hint="form.performance_framework_id ? `Score scale ceiling: ${targetScoreMax.toFixed(2)}` : ''"
             :error="fieldErrors.performance_framework_id"
             :teleport="true"
             @update:model-value="clearFieldError('performance_framework_id')"
@@ -560,26 +789,36 @@ function handleSave() {
             v-model="form.is_default"
             size="md"
             label="Default Set"
-            description="Used when an evaluation scheme names no specific set for this framework."
+            :description="defaultCheckboxDescription"
+            :disabled="isLockedSet"
           />
         </div>
       </section>
 
-      <BaseCollapsible title="Description" :default-open="false" radius="lg">
+      <BaseCollapsible v-model="isDescriptionOpen" title="Description" :default-open="false" radius="lg">
         <FormRichText
           v-model="form.description"
           placeholder=""
           :max-length="5000"
+          :disabled="isLockedSet"
         />
       </BaseCollapsible>
     </div>
 
     <section v-else class="subtable-card">
+      <BaseAlert
+        v-if="isLockedSet"
+        type="subtle"
+        status="info"
+        title="Locked by Owning Framework Version"
+        :description="setLockInfo.reason"
+      />
+
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Rating Levels</h3>
           <p class="subtable-subtitle">
-            Define ordered result bands, minimum score cutoffs, optional guide percentages, and reward/consequence flags.
+            Define ordered result bands, minimum score cutoffs (0.00–{{ targetScoreMax.toFixed(2) }}), optional distribution guide shares, and reward/consequence flags.
           </p>
         </div>
         <div class="subtable-stats-group">
@@ -592,6 +831,17 @@ function handleSave() {
             <span class="subtable-stat-value tabular-nums">{{ guideTotalDisplay }}</span>
           </div>
         </div>
+      </div>
+
+      <div class="guide-toggle-strip">
+        <FormCheckbox
+          :model-value="useDistributionGuide"
+          size="md"
+          label="Use Distribution Guide (%)"
+          description="Enables expected population share percentages across all bands (must sum to 100.00%, or remain unchecked so every band saves NULL)."
+          :disabled="isLockedSet"
+          @update:model-value="(v) => handleToggleDistributionGuide(Boolean(v))"
+        />
       </div>
 
       <BaseAlert
@@ -607,6 +857,9 @@ function handleSave() {
         :columns="levelColumns"
         entityName="Band"
         entityNamePlural="Bands"
+        :canAddRow="!isLockedSet"
+        :canDelete="!isLockedSet"
+        :canDuplicate="!isLockedSet"
         :defaultInitialRow="true"
         :newRowFactory="() => createDefaultLevelRow()"
       >
@@ -618,54 +871,65 @@ function handleSave() {
                 label="Name"
                 placeholder=""
                 required
+                :disabled="isLockedSet"
                 :error="getLevelNameError(row)"
-              />
-              <FormInput
-                v-model="row.order"
-                type="number"
-                label="Order"
-                placeholder=""
-                required
-                :error="getLevelOrderError(row)"
-              />
-              <FormInput
-                v-model="row.min_score"
-                type="number"
-                label="Min Score"
-                placeholder=""
-                required
-                :error="getLevelMinScoreError(row)"
-              />
-              <FormInput
-                v-model="row.guide_percent"
-                type="number"
-                label="Guide (%)"
-                placeholder=""
-                :error="getLevelGuideError(row)"
               />
               <FormColorPicker
                 v-model="row.colour"
                 label="Colour"
+                :clearable="true"
+                :disabled="isLockedSet"
+                :teleport="true"
+              />
+              <FormInput
+                v-model="row.min_score"
+                type="number"
+                :min="0"
+                :max="targetScoreMax"
+                :step="1"
+                label="Min Score"
+                placeholder=""
+                required
+                :disabled="isLockedSet"
+                :error="getLevelMinScoreError(row)"
+              />
+              <FormInput
+                v-if="useDistributionGuide"
+                v-model="row.guide_percent"
+                type="number"
+                :min="0"
+                :max="100"
+                :step="1"
+                label="Guide (%)"
+                placeholder=""
+                required
+                :disabled="isLockedSet"
+                :error="getLevelGuideError(row)"
               />
             </div>
             <div class="modal-toggle-row">
               <FormCheckbox
-                v-model="row.is_reward_eligible"
+                :model-value="row.is_reward_eligible"
                 size="sm"
                 label="Reward Eligible"
                 description="Qualifies evaluations in this band for rewards."
+                :disabled="isLockedSet"
+                @update:model-value="(v) => { row.is_reward_eligible = Boolean(v); if (v) row.is_underperformance = false; }"
               />
               <FormCheckbox
-                v-model="row.is_underperformance"
+                :model-value="row.is_underperformance"
                 size="sm"
                 label="Underperformance"
                 description="Starts capacity-building and consequence counters."
+                :disabled="isLockedSet"
+                @update:model-value="(v) => { row.is_underperformance = Boolean(v); if (v) row.is_reward_eligible = false; }"
               />
             </div>
             <FormTextarea
               v-model="row.description"
               label="Description"
               placeholder=""
+              :disabled="isLockedSet"
               :rows="3"
             />
           </div>
@@ -708,9 +972,12 @@ function handleSave() {
 }
 
 .form-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-2xl, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-2xl);
   padding: 24px;
 }
 
@@ -722,7 +989,11 @@ function handleSave() {
 }
 
 .form-toggle-row {
-  margin-top: 20px;
+  margin-top: 0;
+}
+
+.guide-toggle-strip {
+  padding: 2px 0;
 }
 
 @media (max-width: 960px) {
@@ -741,9 +1012,9 @@ function handleSave() {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-2xl, 16px);
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-2xl);
   padding: 24px;
 }
 
@@ -763,16 +1034,16 @@ function handleSave() {
 
 .subtable-title {
   margin: 0;
-  font-size: var(--qmt-font-size-md, 14px);
+  font-size: var(--qmt-font-size-md);
   font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .subtable-subtitle {
   margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .subtable-stats-group {
@@ -785,22 +1056,22 @@ function handleSave() {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
+  background-color: var(--alias-color-background-surface-elevated);
+  border: 1px solid var(--alias-color-border-subtle);
+  border-radius: var(--alias-radius-lg);
   padding: 6px 12px;
 }
 
 .subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 11px);
+  font-size: var(--qmt-font-size-xs);
   font-weight: 500;
-  color: var(--alias-color-text-tertiary, #737373);
+  color: var(--alias-color-text-tertiary);
 }
 
 .subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-sm);
   font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
+  color: var(--alias-color-text-secondary);
 }
 
 .tabular-nums {

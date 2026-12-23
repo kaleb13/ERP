@@ -455,7 +455,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/delivery-notices/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
@@ -494,7 +494,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="outline" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 

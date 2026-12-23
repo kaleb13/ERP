@@ -538,14 +538,14 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">Reset Filters</AppButton>
+          <AppButton variant="outline" size="md" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/procurement/receipts/create')"
         >
           <template #icon-left>

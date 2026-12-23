@@ -387,7 +387,7 @@ const paginatedAgreements = computed(() => {
       >
         <!-- Table Toolbar Actions Slot -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="handleCreateAgreement">
+          <AppButton variant="primary" size="md" @click="handleCreateAgreement">
   <template #icon-left><Plus :size="15" /></template>
   Create Service Agreement
 </AppButton>
@@ -412,7 +412,7 @@ const paginatedAgreements = computed(() => {
                 <th v-if="isColumnVisible('valid_period')">Effective Timeline</th>
                 <th v-if="isColumnVisible('status')">Status</th>
                 <th v-if="isColumnVisible('state')">State</th>
-                <th v-if="isColumnVisible('actions')" class="th-actions"></th>
+                <th v-if="isColumnVisible('actions')" class="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>

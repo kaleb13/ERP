@@ -479,7 +479,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -553,7 +553,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <AppButton
               v-if="isInspectingPreviousStage"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="inspectedStage = liveStageId"
             >
               Go to Current Stage
@@ -562,10 +562,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
             <template v-else-if="inspectedStage === 'remediation'">
               <template v-if="status === 'open' || status === 'overdue'">
-                <AppButton variant="secondary-gray" size="sm" @click="openTransitionModal('complete')">
+                <AppButton variant="secondary-gray" size="md" @click="openTransitionModal('complete')">
                   Record Completion
                 </AppButton>
-                <AppButton variant="primary" size="sm" @click="handleStartProgress">
+                <AppButton variant="primary" size="md" @click="handleStartProgress">
                   Mark In Progress
                   <template #icon-right><ArrowRight :size="16" /></template>
                 </AppButton>
@@ -573,7 +573,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <AppButton
                 v-else-if="status === 'in_progress' || status === 'escalated'"
                 variant="primary"
-                size="sm"
+                size="md"
                 @click="openTransitionModal('complete')"
               >
                 Record Completion
@@ -582,10 +582,10 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             </template>
 
             <template v-else-if="inspectedStage === 'verification' && status === 'completed'">
-              <AppButton variant="secondary-gray" size="sm" @click="openTransitionModal('return')">
+              <AppButton variant="secondary-gray" size="md" @click="openTransitionModal('return')">
                 Return to Supplier
               </AppButton>
-              <AppButton variant="primary" size="sm" @click="openTransitionModal('verify')">
+              <AppButton variant="primary" size="md" @click="openTransitionModal('verify')">
                 Verify Completion
                 <template #icon-right><ArrowRight :size="16" /></template>
               </AppButton>
@@ -594,7 +594,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <AppButton
               v-else-if="inspectedStage === 'effectiveness' && status === 'verified' && !actionItem.effectiveness_verified_at"
               variant="primary"
-              size="sm"
+              size="md"
               @click="openTransitionModal('effectiveness')"
             >
               Confirm Effectiveness
@@ -718,14 +718,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <div class="activity-header-actions">
             <BaseDropdownMenu :items="logFilterMenu" minWidth="200px">
               <template #trigger="{ isOpen, toggle }">
-                <AppButton variant="secondary-gray" size="sm" :iconOnly="true" :active="isOpen || logFilter !== 'all'" title="Filter activity" @click.stop="toggle">
+                <AppButton variant="secondary-gray" size="md" :iconOnly="true" :active="isOpen || logFilter !== 'all'" title="Filter activity" @click.stop="toggle">
                   <Filter :size="16" />
                 </AppButton>
               </template>
             </BaseDropdownMenu>
             <BaseDropdownMenu :items="logMoreMenu" minWidth="210px">
               <template #trigger="{ isOpen, toggle }">
-                <AppButton variant="secondary-gray" size="sm" :iconOnly="true" :active="isOpen" title="Activity actions" @click.stop="toggle">
+                <AppButton variant="secondary-gray" size="md" :iconOnly="true" :active="isOpen" title="Activity actions" @click.stop="toggle">
                   <MoreVertical :size="16" />
                 </AppButton>
               </template>
@@ -744,7 +744,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               <p class="activity-text">
                 <strong>{{ entry.actor }}</strong> {{ entry.action }} — {{ entry.timestamp }}
                 <span v-if="entry.linkLabel && entry.linkTo" class="activity-inline-actions">
-                  <AppButton variant="secondary-gray" size="sm" @click="router.push(entry.linkTo)">
+                  <AppButton variant="secondary-gray" size="md" @click="router.push(entry.linkTo)">
                     {{ entry.linkLabel }}
                     <template #icon-right><ExternalLink :size="13" /></template>
                   </AppButton>

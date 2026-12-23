@@ -46,6 +46,8 @@ interface Props {
   buttonLabel?: string;
   /** Delay in milliseconds before opening */
   delay?: number;
+  /** Allow clicking the trigger to open and pin the tooltip until clicked again or outside */
+  clickToOpen?: boolean;
   /** Whether tooltip is disabled */
   disabled?: boolean;
   /** Render trigger wrapper as full-width block flex (e.g. listbox options) */
@@ -62,6 +64,7 @@ const props = withDefaults(defineProps<Props>(), {
   showButton: false,
   buttonLabel: 'Learn More',
   delay: 100,
+  clickToOpen: false,
   disabled: false,
   block: false
 });
@@ -73,6 +76,7 @@ const emit = defineEmits<{
 const triggerRef = ref<HTMLElement | null>(null);
 const bubbleRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
+const isPinnedByClick = ref(false);
 const resolvedPlacement = ref<TooltipPlacement>(props.placement);
 const bubbleStyle = ref<Record<string, string>>({});
 const arrowStyle = ref<Record<string, string>>({});
@@ -82,7 +86,7 @@ let hideTimer: ReturnType<typeof setTimeout> | null = null;
 let listenersAttached = false;
 
 const hasSupportingLayout = computed(() => Boolean(props.supportingText || props.showButton));
-const isInteractive = computed(() => props.showButton);
+const isInteractive = computed(() => props.showButton || isPinnedByClick.value);
 
 const clearTimers = () => {
   if (showTimer) {
@@ -105,11 +109,20 @@ const handleKeyDown = (event: KeyboardEvent) => {
   }
 };
 
+const handleDocumentPointerDown = (event: MouseEvent) => {
+  if (!isPinnedByClick.value) return;
+  const target = event.target as Node | null;
+  if (!target) return;
+  if (triggerRef.value?.contains(target) || bubbleRef.value?.contains(target)) return;
+  hideImmediate();
+};
+
 const attachListeners = () => {
   if (listenersAttached || typeof window === 'undefined') return;
   window.addEventListener('scroll', handleScrollOrResize, true);
   window.addEventListener('resize', handleScrollOrResize);
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('mousedown', handleDocumentPointerDown, true);
   listenersAttached = true;
 };
 
@@ -118,6 +131,7 @@ const detachListeners = () => {
   window.removeEventListener('scroll', handleScrollOrResize, true);
   window.removeEventListener('resize', handleScrollOrResize);
   window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('mousedown', handleDocumentPointerDown, true);
   listenersAttached = false;
 };
 
@@ -224,11 +238,13 @@ const showTooltip = () => {
 
 const hideImmediate = () => {
   clearTimers();
+  isPinnedByClick.value = false;
   isVisible.value = false;
   detachListeners();
 };
 
 const scheduleHide = () => {
+  if (isPinnedByClick.value) return;
   if (showTimer) {
     clearTimeout(showTimer);
     showTimer = null;
@@ -241,6 +257,20 @@ const scheduleHide = () => {
     return;
   }
   hideImmediate();
+};
+
+const handleTriggerClick = () => {
+  if (!props.clickToOpen || props.disabled) return;
+  if (isPinnedByClick.value && isVisible.value) {
+    hideImmediate();
+    return;
+  }
+  clearTimers();
+  isPinnedByClick.value = true;
+  resolvedPlacement.value = props.placement;
+  isVisible.value = true;
+  attachListeners();
+  nextTick(() => updatePosition());
 };
 
 const cancelHide = () => {
@@ -265,6 +295,7 @@ onBeforeUnmount(() => {
   <div
     ref="triggerRef"
     :class="['qmt-tooltip-target-wrapper', { 'is-block': block }]"
+    @click.capture="handleTriggerClick"
     @mouseenter="showTooltip"
     @mouseleave="scheduleHide"
     @focusin="showTooltip"
@@ -310,7 +341,7 @@ onBeforeUnmount(() => {
             <BaseButton
               v-if="showButton"
               variant="secondary-gray"
-              size="sm"
+              size="md"
               class="qmt-tooltip-action"
               @click="handleActionClick"
             >

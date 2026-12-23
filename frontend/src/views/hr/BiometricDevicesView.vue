@@ -17,9 +17,11 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
 
 // ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3: Exact Sidebar Page Name Only) ───
 const breadcrumbItems = [
@@ -593,7 +595,7 @@ const paginatedEnrollments = computed(() => {
         >
           <!-- Table Toolbar Primary Action (AGENTS.md Rule 6: 8-10px radius) -->
           <template #actions>
-            <AppButton variant="primary" size="sm" @click="handleOpenRegisterDevice">
+            <AppButton variant="primary" size="md" @click="handleOpenRegisterDevice">
   <template #icon-left><Plus :size="15" /></template>
   Register Device
 </AppButton>
@@ -733,7 +735,7 @@ const paginatedEnrollments = computed(() => {
           <template #actions>
             <AppButton
               variant="primary"
-              size="sm"
+              size="md"
               @click="handleOpenEnrollCredential"
             >
               <template #icon-left><Plus :size="15" /></template>
@@ -827,8 +829,20 @@ const paginatedEnrollments = computed(() => {
                   </td>
 
                   <!-- State -->
-                  <td v-if="enrollmentColumns.find(c => c.key === 'state')?.visible">
-                    <BaseBadge type="pill-color" :color="enr.state === 'active' ? 'success' : 'error'" :dot="true" size="sm">
+                  <td v-if="enrollmentColumns.find(c => c.key === 'state')?.visible" @click.stop>
+                    <BaseBadge
+                      clickable
+                      type="pill-color"
+                      :color="enr.state === 'active' ? 'success' : 'error'"
+                      :dot="true"
+                      size="sm"
+                      @click="openStateModal({
+                        entityType: 'Biometric Enrollment',
+                        entityName: `${enr.employee_name} (${enr.credential_ref})`,
+                        current: enr.state,
+                        onApply: (next) => { enr.state = next; }
+                      })"
+                    >
                       {{ enr.state.toUpperCase() }}
                     </BaseBadge>
                   </td>

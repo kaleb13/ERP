@@ -16,6 +16,16 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
+
+const governanceStatusLabels: Record<GovernanceStatus, string> = {
+  acceptForAll: 'Approved for All',
+  acceptForThis: 'Approved for This',
+  pending: 'Pending Approval',
+  reject: 'Rejected'
+};
 
 const router = useRouter();
 
@@ -400,7 +410,7 @@ const paginatedJobTitles = computed(() => {
       >
         <!-- Primary Action -->
         <template #actions>
-          <AppButton variant="primary" size="sm" @click="showQuickCreate = true">
+          <AppButton variant="primary" size="md" @click="showQuickCreate = true">
   <template #icon-left><Plus :size="15" /></template>
   Create Job Title
 </AppButton>
@@ -503,10 +513,22 @@ const paginatedJobTitles = computed(() => {
                 <span class="text-tertiary">{{ item.entity_name }}</span>
               </td>
 
-              <td v-if="isColumnVisible('status')" class="col-status">
-                <BaseBadge 
-                  :color="item.status === 'acceptForAll' ? 'indigo' : item.status === 'acceptForThis' ? 'blue' : item.status === 'pending' ? 'warning' : 'error'"
+              <td v-if="isColumnVisible('status')" class="col-status" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="item.status === 'acceptForAll' ? 'success' : item.status === 'acceptForThis' ? 'primary' : item.status === 'pending' ? 'warning' : 'error'"
                   size="sm"
+                  @click="openStatusModal({
+                    entityType: 'Job Title',
+                    entityName: `${item.name} (${item.code})`,
+                    current: item.status,
+                    preset: 'governance',
+                    onApply: (next) => {
+                      const nextGov = next as GovernanceStatus;
+                      item.status = nextGov;
+                      item.status_label = governanceStatusLabels[nextGov];
+                    }
+                  })"
                 >
                   {{ item.status_label }}
                 </BaseBadge>
@@ -517,10 +539,17 @@ const paginatedJobTitles = computed(() => {
               </td>
 
               <!-- Badges reserved strictly for lifecycle state -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="openStateModal({
+                    entityType: 'Job Title',
+                    entityName: `${item.name} (${item.code})`,
+                    current: item.state,
+                    onApply: (next) => { item.state = next; }
+                  })"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>

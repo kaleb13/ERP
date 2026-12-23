@@ -426,7 +426,7 @@ const handlePublishRoster = () => {
       <div class="top-bar-actions">
         <AppButton
           variant="outline"
-          size="sm"
+          size="md"
           @click="handleClearPlanned"
         >
           <template #icon-left><RotateCcw :size="13" /></template>
@@ -435,7 +435,7 @@ const handlePublishRoster = () => {
 
         <AppButton
           variant="outline"
-          size="sm"
+          size="md"
           @click="handleSaveDraft"
         >
           <template #icon-left><Save :size="13" /></template>
@@ -444,7 +444,7 @@ const handlePublishRoster = () => {
 
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="handlePublishRoster"
         >
           Publish Roster
@@ -662,8 +662,8 @@ const handlePublishRoster = () => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="showPatternModal = false">Cancel</AppButton>
-        <AppButton variant="primary" size="sm" @click="handleApplyPattern">Apply Pattern</AppButton>
+        <AppButton variant="outline" size="md" @click="showPatternModal = false">Cancel</AppButton>
+        <AppButton variant="primary" size="md" @click="handleApplyPattern">Apply Pattern</AppButton>
       </template>
     </BaseModal>
 
@@ -717,8 +717,8 @@ const handlePublishRoster = () => {
       </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="showSlotModal = false">Cancel</AppButton>
-        <AppButton variant="primary" size="sm" @click="handleSaveSlot">Save Slot</AppButton>
+        <AppButton variant="outline" size="md" @click="showSlotModal = false">Cancel</AppButton>
+        <AppButton variant="primary" size="md" @click="handleSaveSlot">Save Slot</AppButton>
       </template>
     </BaseModal>
   </div>

@@ -78,7 +78,7 @@ const router = useRouter();
 const route = useRoute();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
-const { openStatusModal } = useStatusTransitionModal();
+const { openStatusModal, openStateModal } = useStatusTransitionModal();
 
 const handleOpenDelegationStatusTransition = (item: ApprovalDelegationRecord) => {
   const reasonRequired = new Set(['revoked', 'rejected']);
@@ -1705,8 +1705,18 @@ const handleQuickSaveDelegation = () => {
               </td>
               <td><span class="table-category-text">{{ getApprovalCategoryLabel(r.procurement_category_id) }}</span></td>
               <td><span class="table-workflow-text">{{ r.workflow_name }}</span></td>
-              <td>
-                <BaseBadge size="sm" :color="r.state === 'active' ? 'success' : 'gray'">
+              <td @click.stop>
+                <BaseBadge
+                  clickable
+                  size="sm"
+                  :color="r.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Approval Rule',
+                    entityName: `Rule #${r.id}`,
+                    current: r.state,
+                    onApply: (next) => { r.state = next; }
+                  })"
+                >
                   {{ r.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1847,8 +1857,18 @@ const handleQuickSaveDelegation = () => {
               <td><span class="table-category-text">{{ getAssignmentCategoryName(r.procurement_category_id) }}</span></td>
               <td><span class="table-reason-text">{{ getOriginLabel(r.origin_lookup_value_id) }}</span></td>
               <td><span class="table-buyer-name">{{ r.buyer_name || 'Desk Lead' }}</span></td>
-              <td>
-                <BaseBadge size="sm" :color="r.state === 'active' ? 'success' : 'gray'">
+              <td @click.stop>
+                <BaseBadge
+                  clickable
+                  size="sm"
+                  :color="r.state === 'active' ? 'success' : 'gray'"
+                  @click="openStateModal({
+                    entityType: 'Assignment Rule',
+                    entityName: `Rule #${r.id}`,
+                    current: r.state,
+                    onApply: (next) => { r.state = next; }
+                  })"
+                >
                   {{ r.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -2063,7 +2083,7 @@ const handleQuickSaveDelegation = () => {
         >
           <!-- Primary Action inside Toolbar: Quick Create Modal (<= 5 Required Fields) -->
           <template #actions>
-            <AppButton variant="primary" size="sm" @click="openApprovalQuickModal">
+            <AppButton variant="primary" size="md" @click="openApprovalQuickModal">
               <template #icon-left>
                 <Plus :size="15" />
               </template>
@@ -2115,7 +2135,7 @@ const handleQuickSaveDelegation = () => {
               />
             </div>
             <div v-if="activeApprovalFilterCount > 0" class="filter-panel-footer">
-              <AppButton variant="outline" size="sm" @click="resetApprovalFilters">
+              <AppButton variant="outline" size="md" @click="resetApprovalFilters">
                 Reset Filters
               </AppButton>
             </div>
@@ -2300,10 +2320,17 @@ const handleQuickSaveDelegation = () => {
                   </span>
                 </td>
 
-                <td v-if="isApprovalColVisible('state')">
+                <td v-if="isApprovalColVisible('state')" @click.stop>
                   <BaseBadge
+                    clickable
                     size="sm"
                     :color="item.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Approval Route',
+                      entityName: `${item.document_type_name} — ${item.workflow_name}`,
+                      current: item.state,
+                      onApply: (next) => { item.state = next; }
+                    })"
                   >
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
@@ -2366,7 +2393,7 @@ const handleQuickSaveDelegation = () => {
         >
           <!-- Primary Action inside Toolbar: Quick Create Modal (3 Required Fields) -->
           <template #actions>
-            <AppButton variant="primary" size="sm" @click="openAssignmentQuickModal">
+            <AppButton variant="primary" size="md" @click="openAssignmentQuickModal">
               <template #icon-left>
                 <Plus :size="15" />
               </template>
@@ -2426,7 +2453,7 @@ const handleQuickSaveDelegation = () => {
               />
             </div>
             <div v-if="activeAssignmentFilterCount > 0" class="filter-panel-footer">
-              <AppButton variant="outline" size="sm" @click="resetAssignmentFilters">
+              <AppButton variant="outline" size="md" @click="resetAssignmentFilters">
                 Reset Filters
               </AppButton>
             </div>
@@ -2659,10 +2686,17 @@ const handleQuickSaveDelegation = () => {
                   </span>
                 </td>
 
-                <td v-if="isAssignmentColVisible('state')">
+                <td v-if="isAssignmentColVisible('state')" @click.stop>
                   <BaseBadge
+                    clickable
                     size="sm"
                     :color="item.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Assignment Rule',
+                      entityName: `${item.unit_name} Rule #${item.id}`,
+                      current: item.state,
+                      onApply: (next) => { item.state = next; }
+                    })"
                   >
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
@@ -2725,7 +2759,7 @@ const handleQuickSaveDelegation = () => {
         >
           <!-- Primary Action inside Toolbar: Quick Create Modal (<= 5 Required Fields) -->
           <template #actions>
-            <AppButton variant="primary" size="sm" @click="openDelegationQuickModal">
+            <AppButton variant="primary" size="md" @click="openDelegationQuickModal">
               <template #icon-left>
                 <Plus :size="15" />
               </template>
@@ -2773,7 +2807,7 @@ const handleQuickSaveDelegation = () => {
               />
             </div>
             <div v-if="activeDelegationFilterCount > 0" class="filter-panel-footer">
-              <AppButton variant="outline" size="sm" @click="resetDelegationFilters">
+              <AppButton variant="outline" size="md" @click="resetDelegationFilters">
                 Reset Filters
               </AppButton>
             </div>

@@ -316,7 +316,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
     >
       <!-- Actions Slot -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="handleOpenCreateDrawer">
+        <AppButton variant="primary" size="md" @click="handleOpenCreateDrawer">
           <template #icon-left>
             <Plus :size="16" />
           </template>
@@ -593,12 +593,12 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
         <!-- Drawer Footer (Figma 7454:138747) -->
         <div class="drawer-footer">
-          <AppButton variant="outline" size="sm" @click="isCreateDrawerOpen = false">
+          <AppButton variant="outline" size="md" @click="isCreateDrawerOpen = false">
             <template #icon-left><X :size="14" /></template>
             <span>Close</span>
           </AppButton>
 
-          <AppButton variant="primary" size="sm" @click="handleSaveTemplate">
+          <AppButton variant="primary" size="md" @click="handleSaveTemplate">
             Save
           </AppButton>
         </div>
@@ -670,7 +670,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
         </div>
 
       <template #footer>
-        <AppButton variant="secondary-gray" size="sm" @click="isInspectionModalOpen = false">
+        <AppButton variant="secondary-gray" size="md" @click="isInspectionModalOpen = false">
           Close
         </AppButton>
       </template>

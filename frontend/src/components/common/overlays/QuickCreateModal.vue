@@ -1,19 +1,22 @@
 <!--
   ══════════════════════════════════════════════════════════════════════════════
   AUTHORITATIVE ARCHITECTURAL CONTRACT FOR AGENTS & DEVELOPERS:
-  1. CORE PHILOSOPHY OF QUICK CREATE: QuickCreateModal is needed ONLY when a form/entity
-     is simple enough to be created with a small number of essential inputs (3 to 5 fields),
-     sparing the user from being burdened with all inputs upfront. All extended inputs,
-     policies, and secondary parameters are found once the user clicks "Expand Full Form".
-  2. WHEN QUICK CREATE IS NOT NEEDED (DIRECT CREATE FORM RULE): If an entity fundamentally
-     requires full information—such as several, ten, or more inputs, complex configurations,
-     or 1:N child lines in order to be created or operative—the quick modal is NOT needed.
-     The primary "+ Create" button must go straight to the dedicated creation page ([Entity]Create.vue).
-  3. NO DESCRIPTIONS: NEVER place description inputs, textareas, or WYSIWYG editors inside
-     QuickCreateModal.
-  4. EXPAND FULL FORM MANDATE: Whenever an entity schema has an expanded view, always enable
-     :showExpandButton="true" and preserve typed state in route.query.
-  5. ZERO DYNAMIC ROWS: Never use QuickCreateModal for child table rows. Use <DynamicTableModal />.
+  1. CORE PHILOSOPHY OF QUICK CREATE (`<= 10` REQUIRED FIELDS, INCLUDING `1:N` PARENTS):
+     Use QuickCreateModal whenever a flat or 1:N parent entity has <= 10 required (`NOT NULL`)
+     user fields (respecting Slot-1 <FormEntitySelect> when `entity_id` exists), letting the
+     user create the master record quickly without upfront clutter.
+  2. 1:N PARENT + `[LINE]` CHILD WORKFLOW: Even when an entity owns 1:N `[LINE]` child tables,
+     if its required parent fields are <= 10, `+ Create [Entity]` opens QuickCreateModal first;
+     after creation, expose `Add [Line Name]` (`icon: Plus`, zero literal '+' inside `label`)
+     in the directory row's 3-dot (`⋯`) action menu (opening a dedicated modal for simple lines
+     or a full page for complex lines).
+  3. WHEN TO BYPASS MODAL (`> 10` REQUIRED FIELDS): Bypass QuickCreateModal straight to
+     `[Entity]Create.vue` ONLY when required user fields exceed 10 or require heavy upfront
+     multi-rule configuration that cannot fit comfortably in a modal.
+  4. EXPAND FULL FORM MANDATE: Keep `:showExpandButton="true"` on parent QuickCreateModals so
+     clicking "Expand Full Form" navigates to `[Entity]Create.vue` (2+ `<BaseTabs>` with
+     `<DynamicSubTable />` on child `[LINE]` tabs), carrying over typed values via `route.query`.
+  5. ZERO DYNAMIC SUB-TABLES IN MODAL: Never embed `<DynamicSubTable />` inside QuickCreateModal.
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
@@ -217,7 +220,7 @@ watch(
                 <BaseButton
                   v-if="isExpandVisible"
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="handleExpand"
                 >
                   <template #icon-left>
@@ -232,7 +235,7 @@ watch(
             <div class="footer-right">
               <BaseButton
                 variant="primary"
-                size="sm"
+                size="md"
                 :loading="loading"
                 :disabled="disabled"
                 @click="handleSave"

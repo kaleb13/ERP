@@ -452,7 +452,7 @@ const submitQueueHandover = () => {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openQueueModal">
+        <AppButton variant="primary" size="md" @click="openQueueModal">
           <template #icon-left><Send :size="15" /></template>
           Prepare AP Handover
         </AppButton>

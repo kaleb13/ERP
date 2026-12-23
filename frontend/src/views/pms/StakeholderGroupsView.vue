@@ -471,7 +471,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/pms/stakeholder-groups/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
@@ -517,7 +517,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetFilters">
+          <AppButton variant="outline" size="md" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>

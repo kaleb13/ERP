@@ -478,7 +478,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -491,11 +491,11 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="clearForm"
           @undo="undoChanges"
         />
-        <AppButton variant="primary" size="sm" @click="handleSave('dispatched')">
+        <AppButton variant="primary" size="md" @click="handleSave('dispatched')">
           Submit
         </AppButton>
       </div>

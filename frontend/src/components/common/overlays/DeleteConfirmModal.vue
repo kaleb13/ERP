@@ -231,7 +231,7 @@ onUnmounted(() => {
             </div>
             <AppButton
               variant="tertiary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               title="Close (Esc)"
               aria-label="Close confirmation modal"
@@ -300,10 +300,10 @@ onUnmounted(() => {
 
           <!-- Footer: subtle #FAFAFA surface, top divider, right-aligned buttons -->
           <div class="qmt-confirm-footer">
-            <AppButton variant="secondary-gray" size="sm" @click="handleCancel">
+            <AppButton variant="secondary-gray" size="md" @click="handleCancel">
               {{ resolvedCancelLabel }}
             </AppButton>
-            <AppButton :variant="confirmButtonVariant" size="sm" @click="handleConfirm">
+            <AppButton :variant="confirmButtonVariant" size="md" @click="handleConfirm">
               {{ resolvedConfirmLabel }}
             </AppButton>
           </div>

@@ -521,7 +521,7 @@ const filteredActivityLogs = computed(() => {
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -534,7 +534,7 @@ const filteredActivityLogs = computed(() => {
         <AppButton
           v-if="isActiveRecord && agreement.agreement_state === 'draft'"
           variant="primary"
-          size="sm"
+          size="md"
           @click="issueForSignature"
         >
           <template #icon-left><Send :size="14" /></template>
@@ -599,7 +599,7 @@ const filteredActivityLogs = computed(() => {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="router.push(`/pms/agreements/create?amendId=${agreement.id}`)"
               >
                 New Offer
@@ -621,7 +621,7 @@ const filteredActivityLogs = computed(() => {
             <template #button>
               <AppButton
                 variant="secondary-gray"
-                size="sm"
+                size="md"
                 @click="showVersionCompareModal = true"
               >
                 Compare Versions

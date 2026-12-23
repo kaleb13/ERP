@@ -11,6 +11,7 @@ import { useConfirmModal } from '../../../composables/useConfirmDelete';
 import { useToast } from '../../../composables/useToast';
 import { getModuleTargetRoute } from '../../../composables/useModuleState';
 import { useGuidedTour } from '../../../composables/useGuidedTour';
+import { pmsSidebarMenu } from '../../../views/pms/sidebar';
 
 interface ERPModuleItem {
   id: string;
@@ -126,7 +127,7 @@ const { activeTourId, activeStep } = useGuidedTour();
 
 const MODULES_RAIL_TOUR_ID = 'haleta-modules-rail-update-v1';
 /** Preserved toggle: set true when highlighting a collapsed modules-rail update with <NewFeatureHint>. */
-const ENABLE_MODULES_RAIL_FEATURE_HINT = false;
+const ENABLE_MODULES_RAIL_FEATURE_HINT = true;
 
 const sidebarNavRef = ref<HTMLElement | null>(null);
 const railRestoreBtnRef = ref<HTMLButtonElement | null>(null);
@@ -135,7 +136,7 @@ const railFeatureHintRef = ref<InstanceType<typeof NewFeatureHint> | null>(null)
 // Dropdown & collapsed group popover state
 const isDropdownOpen = ref(false);
 const isSubmenuOpen = ref(false);
-const isModuleRailCollapsed = ref(false);
+const isModuleRailCollapsed = ref(true);
 
 const showModulesRailFeatureHint = computed(
   () => ENABLE_MODULES_RAIL_FEATURE_HINT && isModuleRailCollapsed.value
@@ -564,26 +565,7 @@ const activeModule = computed(() => {
       icon: 'Gauge',
       iconColor: 'var(--alias-color-icon-warning, #E17100)',
       iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',
-      menu: [
-        { isHeader: true, label: 'Planning' },
-        { to: '/pms/periods', label: 'Performance Periods', icon: 'CalendarRange' },
-        { to: '/pms/scorecards', label: 'Scorecards', icon: 'Target' },
-        { to: '/pms/agreements', label: 'Performance Agreements', icon: 'FileText' },
-        { isHeader: true, label: 'Execution' },
-        { to: '/pms/action-plans', label: 'Action Plans', icon: 'ClipboardList' },
-        { to: '/pms/measure-actuals', label: 'Measure Actuals', icon: 'Activity' },
-        { to: '/pms/progress-reports', label: 'Progress Reports', icon: 'BarChart3' },
-        { isHeader: true, label: 'Monitoring' },
-        { to: '/pms/reviews', label: 'Performance Reviews', icon: 'ClipboardCheck' },
-        { to: '/pms/monthly-results', label: 'Monthly Results', icon: 'PieChart' },
-        { to: '/pms/feedback', label: 'Performance Feedback', icon: 'Megaphone' },
-        { isHeader: true, label: 'Setup' },
-        { to: '/pms/teams', label: 'Performance Teams', icon: 'Users' },
-        { to: '/pms/stakeholder-groups', label: 'Stakeholder Groups', icon: 'Globe' },
-        { to: '/pms/rating-scales', label: 'Rating Scales', icon: 'Scale' },
-        { to: '/pms/rating-level-sets', label: 'Rating Level Sets', icon: 'Award' },
-        { to: '/pms/monitoring-setup', label: 'Monitoring Setup', icon: 'Sliders' }
-      ]
+      menu: pmsSidebarMenu
     };
   } else if (path.startsWith('/hr')) {
     return {
@@ -968,14 +950,33 @@ onUnmounted(() => {
       <!-- Main Navigation List (Figma QMT Node 3345:24551 Type=Sidebar & Sub item) -->
       <nav class="sidebar-nav" ref="sidebarNavRef">
         <ul class="sidebar-nav-list">
-          <li v-for="(item, idx) in activeModule.menu" :key="item.isHeader ? `hdr-${item.label}` : item.to || `grp-${item.label}`">
-            <!-- SECTION HEADER TITLE -->
-            <template v-if="item.isHeader">
-              <div v-if="!props.collapsed" :class="['nav-section-title', idx > 0 ? 'mt-5' : '']">
-                {{ item.label }}
+          <li v-for="(item, idx) in activeModule.menu" :key="item.isDivider ? `div-${item.label}` : item.isHeader ? `hdr-${item.label}` : item.to || `grp-${item.label}`">
+            <!-- TEMPORARY DESIGNER SECTION DIVIDER LINE -->
+            <template v-if="item.isDivider">
+              <div
+                v-if="!props.collapsed"
+                :class="['nav-designer-divider', idx > 0 ? 'has-top-space' : '']"
+                role="separator"
+                :aria-label="item.label"
+              >
+                <span class="nav-designer-divider-line" />
+                <span v-if="item.label" class="nav-designer-divider-label">{{ item.label }}</span>
+                <span class="nav-designer-divider-line" />
               </div>
               <div
                 v-else-if="idx > 0"
+                class="collapsed-section-divider"
+                :title="item.label"
+              />
+            </template>
+
+            <!-- SECTION HEADER TITLE -->
+            <template v-else-if="item.isHeader">
+              <div v-if="!props.collapsed" :class="['nav-section-title', idx > 0 && !activeModule.menu[idx - 1]?.isDivider ? 'mt-5' : '']">
+                {{ item.label }}
+              </div>
+              <div
+                v-else-if="idx > 0 && !activeModule.menu[idx - 1]?.isDivider"
                 class="collapsed-section-divider"
                 :title="item.label"
               />
@@ -988,7 +989,7 @@ onUnmounted(() => {
                 <BaseNavItem
                   v-if="item.isGroup && item.children && item.children.length > 0"
                   type="collapsed"
-                  :icon="iconsMap[item.icon] || Database"
+                  :icon="(item.icon && iconsMap[item.icon]) || Database"
                   :label="item.label"
                   :active="isGroupActive(item) || activeCollapsedGroup?.label === item.label"
                   :expanded="activeCollapsedGroup?.label === item.label"
@@ -1022,7 +1023,7 @@ onUnmounted(() => {
                 <div v-else class="nav-group" :class="{ 'is-expanded': isGroupExpanded(item) }">
                   <BaseNavItem
                     type="sidebar"
-                    :icon="iconsMap[item.icon] || Database"
+                    :icon="(item.icon && iconsMap[item.icon]) || Database"
                     :label="item.label"
                     :show-chevron="true"
                     :expanded="isGroupExpanded(item)"
@@ -1037,7 +1038,7 @@ onUnmounted(() => {
                       class="nav-branch-row"
                       :class="{
                         'is-first': cIdx === 0,
-                        'is-last': cIdx === item.children.length - 1,
+                        'is-last': cIdx === (item.children?.length ?? 0) - 1,
                         'is-active': getActiveChildIndex(item) === cIdx,
                         'is-before-active': getActiveChildIndex(item) > cIdx
                       }"
@@ -1053,7 +1054,7 @@ onUnmounted(() => {
                       <BaseNavItem
                         type="sub-item"
                         :to="child.to"
-                        :icon="iconsMap[child.icon] || Users"
+                        :icon="(child.icon && iconsMap[child.icon]) || Users"
                         :label="child.label"
                         :title="child.label"
                         :active="isChildActive(child.to)"
@@ -1706,6 +1707,33 @@ onUnmounted(() => {
   border-radius: 9999px;
   background-color: var(--alias-color-border-subtle, #e5e5e5);
   margin: 6px auto;
+}
+
+.nav-designer-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  margin-bottom: 2px;
+}
+
+.nav-designer-divider.has-top-space {
+  margin-top: 16px;
+}
+
+.nav-designer-divider-line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.nav-designer-divider-label {
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 600;
+  line-height: var(--qmt-line-height-sm, 18px);
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .collapsed-group-popover {

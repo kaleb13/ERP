@@ -524,7 +524,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="router.push('/pms/measure-actuals/create')">
+        <AppButton variant="primary" size="md" @click="router.push('/pms/measure-actuals/create')">
           <Plus :size="16" />
           <span>Create Actual</span>
         </AppButton>

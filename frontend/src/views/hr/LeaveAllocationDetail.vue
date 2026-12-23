@@ -667,7 +667,7 @@ const formatDate = (val?: string | null) => {
             <div class="context-actions-stack">
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="openRescheduleModal"
               >
@@ -677,7 +677,7 @@ const formatDate = (val?: string | null) => {
 
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handleMarkConsumed"
               >
@@ -687,7 +687,7 @@ const formatDate = (val?: string | null) => {
 
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handlePrintSlip"
               >
@@ -721,7 +721,7 @@ const formatDate = (val?: string | null) => {
 
             <AppButton
               variant="outline"
-              size="sm"
+              size="md"
               class="w-full"
               @click="handlePrintSlip"
             >
@@ -745,7 +745,7 @@ const formatDate = (val?: string | null) => {
             <AppButton
               v-if="allocation.rescheduled_to_id"
               variant="primary"
-              size="sm"
+              size="md"
               class="w-full"
               @click="router.push(`/hr/leave-allocations/${allocation.rescheduled_to_id}`)"
             >
@@ -922,10 +922,10 @@ const formatDate = (val?: string | null) => {
         </div>
 
       <template #footer>
-        <AppButton variant="outline" size="sm" @click="isRescheduleModalOpen = false">
+        <AppButton variant="outline" size="md" @click="isRescheduleModalOpen = false">
           Cancel
         </AppButton>
-        <AppButton variant="primary" size="sm" @click="submitReschedule">
+        <AppButton variant="primary" size="md" @click="submitReschedule">
           <template #icon-left><RefreshCw :size="14" /></template>
           Confirm &amp; Spawn Forward-Chain
         </AppButton>

@@ -68,10 +68,8 @@ Used for master entity profiles containing broad relational data spanning multip
   * Right: Direct contact group with Lucide icons (Email link, Phone, Reports-to manager).
 * **Card 2: Master Workspace & Navigation Card**:
   * **Row of 4 Metric Cards**: Full-width 4-column metric grid (`Total Leave Balance`, `Attendance (This Month)`, `Performance Rating`, `Current Gross Package` with `%` trends).
-  * **Explanatory Narrative with Inline Action Link**:
-    `"All records and documentation for this employee are centralized below. While the Overview tab presents high-level highlights and key indicators, you can access detailed, granular information by navigating through each specific tab. If any details are outdated or need to be updated in any way, please click on the [Edit Record] to make the necessary changes."`
-    * `[Edit Record]` is styled as a brand blue text link (`text-[#0b529c] font-semibold underline`) that triggers the edit workflow.
-  * **Secondary Underline Tabs** (`UnderlineTabs`):
+  * **Primary Action Placement**: Place **`Edit` / `Edit Record` / `Edit Policy`** strictly inside the **top-right 3-dot menu (`MoreVertical` / `<BaseDropdownMenu />`)** next to the transparent breadcrumb bar — NEVER as an inline link inside narrative text or hero metadata, and NEVER as a standalone header `Edit` button.
+  * **Tabs**: Always use primary capsule tabs (`<BaseTabs />`, default `type="rounded"`) unless a primary `<BaseTabs />` already sits directly above (in which case use `<UnderlineTabs />` below it).
     * Tabs: `Overview | Personal | Employment | Compensation (2) | Qualifications (4) | Compliance (5) | Family (4)`.
     * Counter pills use secondary gray styling.
 * **Overview Tab Content (2x2 Balanced Section Grid)**:
@@ -149,14 +147,16 @@ Used for structural, policy, or budgetary master plans where an authorized direc
      * Border radius on all card containers, metric items, and modals (`border-radius: 16px`).
      * Horizontal padding inside table header and body cells (`padding: 0 16px`).
      * Spacing between small clusters, avatar-to-text, and metadata item rows.
-8. **Action Placement on Detail & View Pages (Zero Header Action Buttons)**:
-   * The top breadcrumb row on read-only detail/view pages contains **ZERO action buttons** (`Edit`, `Mark Inactive`, `Delete`).
-   * **"Mark Inactive"**: Belongs strictly on the edit/create form, NEVER in the view/detail page header.
-   * **"Edit Record" / "Edit Policy"**: Belongs exclusively as an **inline semi-bold brand-blue text link** (`[Edit Record]` / `[Edit Policy]`) within the narrative statement inside the Master Workspace Card.
-9. **Secondary Underline Tabs Integration (Zero Extra Box, Zero Gap)**:
-   * `UnderlineTabs` sit directly inside the Master Workspace Card at the bottom, flush with its bottom border.
-   * NEVER wrap `UnderlineTabs` in a separate bordered box (`border: 1px solid #e2e8f0; border-radius: 10px`) or add artificial margin/padding gaps around them.
-   * The underline border of `UnderlineTabs` spans cleanly across the card.
+8. **Action Placement on Detail & View Pages (Edit Strictly in Top-Right 3-Dot Menu)**:
+   * On read-only / master detail & view pages, **`Edit` (`Edit Record`, `Edit Policy`, etc.) MUST ALWAYS live inside the top-right 3-dot menu (`MoreVertical` / `<BaseDropdownMenu />`)** alongside the transparent breadcrumb bar.
+   * **NEVER** place `Edit` as an inline text link inside narrative paragraphs or hero metadata rows, and **NEVER** render a standalone floating `Edit` button in the page header.
+   * **"Mark Inactive" / "Close"**: Belongs in the edit/create form or as a calm bottom-section item inside the top-right 3-dot menu, NEVER as a floating header button.
+   * **Hero Banner Roster Rule**: Do NOT place an `<AvatarGroup />` stack in a detail page's top hero banner when the members are already listed in the table below. Reserve `<AvatarGroup />` for directory/listing table cells.
+   * **Alert Action Slots**: Contextual recovery actions on returned/rejected documents (e.g., `Edit Scorecard`, `Edit Report`) may still appear strictly inside `<BaseAlert><template #button>...</template></BaseAlert>`.
+9. **Tab Hierarchy Rule (Primary `<BaseTabs />` First)**:
+   * Always use **primary capsule tabs (`<BaseTabs />`, default `type="rounded"`)** as the first/only tab bar on any page or detail card.
+   * Use **secondary `<UnderlineTabs />`** ONLY when a primary `<BaseTabs />` already sits directly above it (2-tier nesting).
+   * In master cards, mount `<BaseTabs />` cleanly inside the bottom of the card without adding extra bordered wrapper boxes.
 10. **Persistent Workspace & Independent Tab Content**:
     * The Hero Card and the Master Workspace Card (with 4 KPIs, narrative directive, and tabs) remain permanently mounted and visible above the tabs across all tab switches.
     * Switching tabs toggles ONLY the child content below the Master Workspace Card with a clean `20px` vertical gap.

@@ -45,7 +45,7 @@ const handleRetry = () => {
         <p class="route-error-detail">{{ capturedError }}</p>
       </div>
       <div class="route-error-actions">
-        <BaseButton variant="secondary-gray" size="sm" @click="handleRetry">
+        <BaseButton variant="secondary-gray" size="md" @click="handleRetry">
           <template #icon-left>
             <RotateCw :size="14" />
           </template>

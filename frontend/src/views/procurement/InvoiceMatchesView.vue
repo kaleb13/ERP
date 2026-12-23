@@ -482,7 +482,7 @@ const submitRunMatch = () => {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openRunMatchModal">
+        <AppButton variant="primary" size="md" @click="openRunMatchModal">
           <template #icon-left><GitCompare :size="15" /></template>
           Run New Match
         </AppButton>

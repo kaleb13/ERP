@@ -3,9 +3,9 @@ import { computed, onActivated, onDeactivated, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import {
   Plus,
-  Activity,
-  Clock,
   FileText,
+  Columns,
+  Building2,
   Sliders,
   ArrowUp,
   ArrowDown,
@@ -26,18 +26,16 @@ import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
-import FormColorPicker from '../../components/common/forms/FormColorPicker.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
-  statusBandsStore,
-  reviewCadenceRulesStore,
   performanceFormTemplatesStore,
   performanceFormColumnsStore,
   evaluationSchemeScopesStore,
@@ -47,14 +45,9 @@ import {
   pmsScorecardLevelsCatalog,
   pmsOrgUnitsCatalog,
   pmsJobPositionsCatalog,
-  bandColourOptions,
   formPurposeOptions,
   templateGovernanceOptions,
   positionCategoryOptions,
-  reviewLevelOptions,
-  reviewCadenceOptions,
-  resolveBandBadgeColor,
-  getBandColourLabel,
   getFormPurposeLabel,
   getFormPurposeBadgeColor,
   getTemplateGovernanceLabel,
@@ -69,13 +62,8 @@ import {
   getJobPositionById,
   getEntityById,
   getFrameworkById,
-  getReviewLevelLabel,
-  getReviewCadenceLabel,
   syncMonitoringCatalogs,
-  nextStatusBandId,
   nextSchemeScopeId,
-  type StatusBandRecord,
-  type ReviewCadenceRuleRecord,
   type PerformanceFormTemplateRecord,
   type EvaluationSchemeScopeRecord,
   type FormPurposeType,
@@ -83,18 +71,26 @@ import {
   type PositionCategoryType
 } from './monitoringSetupData';
 import { getOrgUnitRefById } from './scorecardData';
-import type { ReviewLevelType, ReviewCadenceType } from './performanceReviewData';
 
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 
-type SetupTabKey = 'bands' | 'cadence' | 'templates' | 'scopes';
+const templateGovernanceTransitionOptions: StatusTransitionOption[] = templateGovernanceOptions.map((o) => ({
+  value: o.value,
+  label: o.label,
+  color: getTemplateGovernanceBadgeColor(o.value),
+  requiresReason: o.value === 'reject',
+  reasonLabel: o.value === 'reject' ? 'Rejection Reason' : undefined
+}));
+
+type SetupTabKey = 'templates' | 'scopes';
 
 function parseTabQuery(val: unknown): SetupTabKey {
-  if (val === 'cadence' || val === 'templates' || val === 'scopes') return val;
-  return 'bands';
+  if (val === 'scopes') return 'scopes';
+  return 'templates';
 }
 
 const activeTab = ref<SetupTabKey>(parseTabQuery(route.query.tab));
@@ -110,9 +106,7 @@ onActivated(() => {
 
 onDeactivated(() => {
   isViewActive.value = false;
-  inspectedCadenceId.value = null;
   inspectedTemplateId.value = null;
-  bandModal.open = false;
   scopeModal.open = false;
 });
 
@@ -132,8 +126,6 @@ watch(activeTab, (tab) => {
 });
 
 const setupTabs = computed<TabItem<SetupTabKey>[]>(() => [
-  { id: 'bands', label: 'Status Bands', icon: Activity, count: statusBandsStore.value.length },
-  { id: 'cadence', label: 'Cadence Rules', icon: Clock, count: reviewCadenceRulesStore.value.length },
   {
     id: 'templates',
     label: 'Form Templates',
@@ -168,423 +160,6 @@ const stateOptions = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' }
 ];
-
-// ═════════════════════════════════════════════════════════════════════════════
-// TAB 1: STATUS BANDS
-// ═════════════════════════════════════════════════════════════════════════════
-
-const bandSearch = ref('');
-const bandFwFilter = ref('');
-const bandColourFilter = ref('');
-const bandStateFilter = ref<'active' | 'inactive' | ''>('');
-const bandSort = ref('order');
-const bandSortOrder = ref<'asc' | 'desc'>('asc');
-const bandPage = ref(1);
-const bandPerPage = ref(10);
-const selectedBandIds = ref<number[]>([]);
-
-const bandColumns = ref<ColumnDef[]>([
-  { key: 'band', label: 'Band', visible: true, sortable: true, hideable: false },
-  { key: 'framework', label: 'Framework', visible: true, sortable: true },
-  { key: 'floor', label: 'Floor (%)', visible: true, sortable: true },
-  { key: 'colour', label: 'Traffic Light', visible: true, sortable: false },
-  { key: 'alert', label: 'Triggers Alert', visible: true, sortable: false },
-  { key: 'order', label: 'Order', visible: true, sortable: true },
-  { key: 'state', label: 'State', visible: true, sortable: true },
-  { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
-]);
-
-const bandSortOptions: SortOption[] = [
-  { key: 'order', label: 'Order' },
-  { key: 'name', label: 'Band' },
-  { key: 'framework', label: 'Framework' },
-  { key: 'floor', label: 'Floor (%)' }
-];
-
-const bandFilterCount = computed(() => {
-  let c = 0;
-  if (bandFwFilter.value) c += 1;
-  if (bandColourFilter.value) c += 1;
-  if (bandStateFilter.value) c += 1;
-  return c;
-});
-
-function resetBandFilters() {
-  bandSearch.value = '';
-  bandFwFilter.value = '';
-  bandColourFilter.value = '';
-  bandStateFilter.value = '';
-  bandPage.value = 1;
-}
-
-const filteredBands = computed(() => {
-  const q = bandSearch.value.trim().toLowerCase();
-  const list = statusBandsStore.value.filter((b) => {
-    if (bandFwFilter.value && b.performance_framework_id !== Number(bandFwFilter.value)) {
-      return false;
-    }
-    if (bandColourFilter.value && b.colour !== bandColourFilter.value) return false;
-    if (bandStateFilter.value && b.state !== bandStateFilter.value) return false;
-    if (q) {
-      const fw = getFrameworkById(b.performance_framework_id)?.name ?? '';
-      if (!`${b.name} ${b.code} ${fw}`.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
-  return [...list].sort((a, b) => {
-    const dir = bandSortOrder.value === 'asc' ? 1 : -1;
-    if (bandSort.value === 'floor') {
-      return (a.min_achievement_percent - b.min_achievement_percent) * dir;
-    }
-    if (bandSort.value === 'order') {
-      return (a.order - b.order || b.min_achievement_percent - a.min_achievement_percent) * dir;
-    }
-    if (bandSort.value === 'framework') {
-      const fa = getFrameworkById(a.performance_framework_id)?.name ?? '';
-      const fb = getFrameworkById(b.performance_framework_id)?.name ?? '';
-      return fa.localeCompare(fb) * dir;
-    }
-    return a.name.localeCompare(b.name) * dir;
-  });
-});
-
-const paginatedBands = computed(() => {
-  const start = (bandPage.value - 1) * bandPerPage.value;
-  return filteredBands.value.slice(start, start + bandPerPage.value);
-});
-
-// Status Band QuickCreateModal
-const bandModal = reactive({
-  open: false,
-  editId: null as number | null,
-  performance_framework_id: '',
-  code: '',
-  name: '',
-  min_achievement_percent: '',
-  colour: '',
-  triggers_alert: false,
-  order: '',
-  error: ''
-});
-
-function openBandModal(row: StatusBandRecord | null) {
-  bandModal.error = '';
-  if (row) {
-    if (isFrameworkLocked(row.performance_framework_id)) {
-      toast.error('Locked framework versions cannot modify status bands.');
-      return;
-    }
-    bandModal.editId = row.id;
-    bandModal.performance_framework_id = String(row.performance_framework_id);
-    bandModal.code = row.code;
-    bandModal.name = row.name;
-    bandModal.min_achievement_percent = String(row.min_achievement_percent);
-    bandModal.colour = row.colour;
-    bandModal.triggers_alert = row.triggers_alert;
-    bandModal.order = String(row.order);
-  } else {
-    bandModal.editId = null;
-    bandModal.performance_framework_id = '';
-    bandModal.code = '';
-    bandModal.name = '';
-    bandModal.min_achievement_percent = '';
-    bandModal.colour = '';
-    bandModal.triggers_alert = false;
-    bandModal.order = '';
-  }
-  bandModal.open = true;
-}
-
-function submitBandModal() {
-  bandModal.error = '';
-  const fwId = Number(bandModal.performance_framework_id);
-  const code = bandModal.code.trim().toUpperCase();
-  const name = bandModal.name.trim();
-  const floor = Number(bandModal.min_achievement_percent);
-
-  if (!fwId || !code || !name || bandModal.min_achievement_percent === '' || !bandModal.colour) {
-    bandModal.error = 'Framework, code, name, floor percentage, and colour are required.';
-    return;
-  }
-  if (isFrameworkLocked(fwId)) {
-    bandModal.error = 'Selected framework version is locked.';
-    return;
-  }
-  if (!Number.isFinite(floor) || floor < 0 || floor > 200) {
-    bandModal.error = 'Floor percentage must be between 0 and 200.';
-    return;
-  }
-
-  const dupThreshold = statusBandsStore.value.find(
-    (b) =>
-      b.id !== bandModal.editId &&
-      b.performance_framework_id === fwId &&
-      Math.abs(b.min_achievement_percent - floor) < 0.001
-  );
-  if (dupThreshold) {
-    bandModal.error = 'Another band on this framework already uses that floor percentage.';
-    return;
-  }
-
-  const dupCode = statusBandsStore.value.find(
-    (b) => b.id !== bandModal.editId && b.performance_framework_id === fwId && b.code === code
-  );
-  if (dupCode) {
-    bandModal.error = 'Another band on this framework already uses that code.';
-    return;
-  }
-
-  const orderNum =
-    bandModal.order && Number.isFinite(Number(bandModal.order))
-      ? Number(bandModal.order)
-      : statusBandsStore.value.filter((b) => b.performance_framework_id === fwId).length + 1;
-
-  if (bandModal.editId !== null) {
-    const target = statusBandsStore.value.find((b) => b.id === bandModal.editId);
-    if (target) {
-      target.performance_framework_id = fwId;
-      target.code = code;
-      target.name = name;
-      target.min_achievement_percent = floor;
-      target.colour = bandModal.colour;
-      target.badge_color = resolveBandBadgeColor(bandModal.colour);
-      target.triggers_alert = bandModal.triggers_alert;
-      target.order = orderNum;
-    }
-    toast.success('Status band updated.');
-  } else {
-    statusBandsStore.value.push({
-      id: nextStatusBandId(),
-      performance_framework_id: fwId,
-      code,
-      name,
-      min_achievement_percent: floor,
-      colour: bandModal.colour,
-      badge_color: resolveBandBadgeColor(bandModal.colour),
-      triggers_alert: bandModal.triggers_alert,
-      order: orderNum,
-      state: 'active'
-    });
-    toast.success('Status band created.');
-  }
-
-  syncMonitoringCatalogs();
-  bandModal.open = false;
-}
-
-function getBandActionItems(row: StatusBandRecord): DropdownMenuItem[] {
-  const locked = isFrameworkLocked(row.performance_framework_id);
-  return [
-    {
-      key: 'edit',
-      label: 'Edit',
-      icon: Edit2,
-      disabled: locked,
-      onClick: () => openBandModal(row)
-    },
-    { key: 'div', divider: true },
-    {
-      key: 'toggle',
-      label: row.state === 'active' ? 'Deactivate' : 'Activate',
-      icon: Power,
-      disabled: locked,
-      onClick: async () => {
-        if (locked) {
-          toast.error('Locked framework versions cannot modify status bands.');
-          return;
-        }
-        const ok = await (row.state === 'active' ? confirmDeactivate : confirmActivate)({
-          entityType: 'Status Band',
-          entityName: `${row.name} (${row.code})`
-        });
-        if (!ok) return;
-        row.state = row.state === 'active' ? 'inactive' : 'active';
-        syncMonitoringCatalogs();
-        toast.info(`Status band marked ${row.state}.`);
-      }
-    },
-    {
-      key: 'delete',
-      label: 'Delete',
-      icon: Trash2,
-      destructive: true,
-      disabled: locked,
-      onClick: async () => {
-        if (locked) {
-          toast.error('Locked framework versions cannot delete status bands.');
-          return;
-        }
-        const ok = await confirmDelete({
-          entityType: 'Status Band',
-          entityName: `${row.name} (${row.code})`
-        });
-        if (!ok) return;
-        statusBandsStore.value = statusBandsStore.value.filter((b) => b.id !== row.id);
-        selectedBandIds.value = selectedBandIds.value.filter((id) => id !== row.id);
-        syncMonitoringCatalogs();
-        toast.success('Status band deleted.');
-      }
-    }
-  ];
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// TAB 2: REVIEW CADENCE RULES
-// ═════════════════════════════════════════════════════════════════════════════
-
-const cadenceSearch = ref('');
-const cadenceFwFilter = ref('');
-const cadenceLevelFilter = ref<ReviewLevelType | ''>('');
-const cadenceFreqFilter = ref<ReviewCadenceType | ''>('');
-const cadenceStateFilter = ref<'active' | 'inactive' | ''>('');
-const cadenceSort = ref('order');
-const cadenceSortOrder = ref<'asc' | 'desc'>('asc');
-const cadencePage = ref(1);
-const cadencePerPage = ref(10);
-const selectedCadenceIds = ref<number[]>([]);
-const inspectedCadenceId = ref<number | null>(null);
-
-const cadenceColumns = ref<ColumnDef[]>([
-  { key: 'rule', label: 'Rule', visible: true, sortable: true, hideable: false },
-  { key: 'framework', label: 'Framework', visible: true, sortable: true },
-  { key: 'tier', label: 'Plan Tier', visible: true, sortable: false },
-  { key: 'review_level', label: 'Review Body', visible: true, sortable: true },
-  { key: 'cadence', label: 'Cadence', visible: true, sortable: true },
-  { key: 'rates', label: 'Rates', visible: true, sortable: false },
-  { key: 'report', label: 'Report Due', visible: true, sortable: false },
-  { key: 'mandatory', label: 'Mandatory', visible: true, sortable: false },
-  { key: 'state', label: 'State', visible: true, sortable: true },
-  { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
-]);
-
-const cadenceSortOptions: SortOption[] = [
-  { key: 'order', label: 'Order' },
-  { key: 'name', label: 'Rule' },
-  { key: 'framework', label: 'Framework' },
-  { key: 'cadence', label: 'Cadence' }
-];
-
-const cadenceFilterCount = computed(() => {
-  let c = 0;
-  if (cadenceFwFilter.value) c += 1;
-  if (cadenceLevelFilter.value) c += 1;
-  if (cadenceFreqFilter.value) c += 1;
-  if (cadenceStateFilter.value) c += 1;
-  return c;
-});
-
-function resetCadenceFilters() {
-  cadenceSearch.value = '';
-  cadenceFwFilter.value = '';
-  cadenceLevelFilter.value = '';
-  cadenceFreqFilter.value = '';
-  cadenceStateFilter.value = '';
-  cadencePage.value = 1;
-}
-
-const filteredCadenceRules = computed(() => {
-  const q = cadenceSearch.value.trim().toLowerCase();
-  const list = reviewCadenceRulesStore.value.filter((r) => {
-    if (cadenceFwFilter.value && r.performance_framework_id !== Number(cadenceFwFilter.value)) {
-      return false;
-    }
-    if (cadenceLevelFilter.value && r.review_level !== cadenceLevelFilter.value) return false;
-    if (cadenceFreqFilter.value && r.cadence !== cadenceFreqFilter.value) return false;
-    if (cadenceStateFilter.value && r.state !== cadenceStateFilter.value) return false;
-    if (q) {
-      const fw = getFrameworkById(r.performance_framework_id)?.name ?? '';
-      if (!`${r.name} ${r.code} ${fw}`.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
-  return [...list].sort((a, b) => {
-    const dir = cadenceSortOrder.value === 'asc' ? 1 : -1;
-    if (cadenceSort.value === 'order') return (a.order - b.order) * dir;
-    if (cadenceSort.value === 'framework') {
-      const fa = getFrameworkById(a.performance_framework_id)?.name ?? '';
-      const fb = getFrameworkById(b.performance_framework_id)?.name ?? '';
-      return fa.localeCompare(fb) * dir;
-    }
-    if (cadenceSort.value === 'cadence') return a.cadence.localeCompare(b.cadence) * dir;
-    return a.name.localeCompare(b.name) * dir;
-  });
-});
-
-const paginatedCadenceRules = computed(() => {
-  const start = (cadencePage.value - 1) * cadencePerPage.value;
-  return filteredCadenceRules.value.slice(start, start + cadencePerPage.value);
-});
-
-const inspectedCadenceRule = computed(() =>
-  inspectedCadenceId.value === null
-    ? null
-    : reviewCadenceRulesStore.value.find((r) => r.id === inspectedCadenceId.value) ?? null
-);
-
-function getCadenceActionItems(row: ReviewCadenceRuleRecord): DropdownMenuItem[] {
-  const locked = isFrameworkLocked(row.performance_framework_id);
-  return [
-    {
-      key: 'view',
-      label: 'View',
-      icon: Eye,
-      onClick: () => {
-        inspectedCadenceId.value = row.id;
-      }
-    },
-    {
-      key: 'edit',
-      label: 'Edit',
-      icon: Edit2,
-      onClick: () => router.push(`/pms/monitoring-setup/cadence-rules/${row.id}/edit`)
-    },
-    { key: 'div', divider: true },
-    {
-      key: 'toggle',
-      label: row.state === 'active' ? 'Deactivate' : 'Activate',
-      icon: Power,
-      disabled: locked,
-      onClick: async () => {
-        if (locked) {
-          toast.error('Locked framework versions cannot modify cadence rules.');
-          return;
-        }
-        const ok = await (row.state === 'active' ? confirmDeactivate : confirmActivate)({
-          entityType: 'Cadence Rule',
-          entityName: row.name
-        });
-        if (!ok) return;
-        row.state = row.state === 'active' ? 'inactive' : 'active';
-        syncMonitoringCatalogs();
-        toast.info(`Cadence rule marked ${row.state}.`);
-      }
-    },
-    {
-      key: 'delete',
-      label: 'Delete',
-      icon: Trash2,
-      destructive: true,
-      disabled: locked,
-      onClick: async () => {
-        if (locked) {
-          toast.error('Locked framework versions cannot delete cadence rules.');
-          return;
-        }
-        const ok = await confirmDelete({
-          entityType: 'Cadence Rule',
-          entityName: row.name
-        });
-        if (!ok) return;
-        reviewCadenceRulesStore.value = reviewCadenceRulesStore.value.filter(
-          (r) => r.id !== row.id
-        );
-        selectedCadenceIds.value = selectedCadenceIds.value.filter((id) => id !== row.id);
-        syncMonitoringCatalogs();
-        toast.success('Cadence rule deleted.');
-      }
-    }
-  ];
-}
 
 // ═════════════════════════════════════════════════════════════════════════════
 // TAB 3: FORM TEMPLATES (PerformanceFormTemplate + PerformanceFormColumn)
@@ -1045,21 +620,10 @@ function toggleColumnVisibility(cols: ColumnDef[], key: string) {
   }
 }
 
-function toggleBandSort(key: string) {
-  if (bandSort.value === key) {
-    bandSortOrder.value = bandSortOrder.value === 'asc' ? 'desc' : 'asc';
-  } else {
-    bandSort.value = key;
-    bandSortOrder.value = 'asc';
-  }
-}
-
-type SelectionTarget = 'bands' | 'cadence' | 'templates' | 'scopes';
+type SelectionTarget = 'templates' | 'scopes';
 
 function getSelectionRef(target: SelectionTarget) {
   switch (target) {
-    case 'bands': return selectedBandIds;
-    case 'cadence': return selectedCadenceIds;
     case 'templates': return selectedTplIds;
     case 'scopes': return selectedScopeIds;
   }
@@ -1099,10 +663,6 @@ function setRowSelected(target: SelectionTarget, id: number, checked: boolean) {
 
 const activeSelectedCount = computed(() => {
   switch (activeTab.value) {
-    case 'bands':
-      return selectedBandIds.value.length;
-    case 'cadence':
-      return selectedCadenceIds.value.length;
     case 'templates':
       return selectedTplIds.value.length;
     case 'scopes':
@@ -1111,8 +671,6 @@ const activeSelectedCount = computed(() => {
 });
 
 function clearActiveSelection() {
-  selectedBandIds.value = [];
-  selectedCadenceIds.value = [];
   selectedTplIds.value = [];
   selectedScopeIds.value = [];
 }
@@ -1120,44 +678,6 @@ function clearActiveSelection() {
 async function handleActiveBulkDelete() {
   const count = activeSelectedCount.value;
   if (count === 0) return;
-
-  if (activeTab.value === 'bands') {
-    const locked = selectedBandIds.value.some((id) => {
-      const b = statusBandsStore.value.find((x) => x.id === id);
-      return b ? isFrameworkLocked(b.performance_framework_id) : false;
-    });
-    if (locked) {
-      toast.error('Selected bands belong to a locked framework version.');
-      return;
-    }
-    const ok = await confirmDelete({ entityType: 'Status Bands', count });
-    if (!ok) return;
-    const set = new Set(selectedBandIds.value);
-    statusBandsStore.value = statusBandsStore.value.filter((b) => !set.has(b.id));
-    selectedBandIds.value = [];
-    syncMonitoringCatalogs();
-    toast.success(`Deleted ${count} status band(s).`);
-    return;
-  }
-
-  if (activeTab.value === 'cadence') {
-    const locked = selectedCadenceIds.value.some((id) => {
-      const r = reviewCadenceRulesStore.value.find((x) => x.id === id);
-      return r ? isFrameworkLocked(r.performance_framework_id) : false;
-    });
-    if (locked) {
-      toast.error('Selected rules belong to a locked framework version.');
-      return;
-    }
-    const ok = await confirmDelete({ entityType: 'Cadence Rules', count });
-    if (!ok) return;
-    const set = new Set(selectedCadenceIds.value);
-    reviewCadenceRulesStore.value = reviewCadenceRulesStore.value.filter((r) => !set.has(r.id));
-    selectedCadenceIds.value = [];
-    syncMonitoringCatalogs();
-    toast.success(`Deleted ${count} cadence rule(s).`);
-    return;
-  }
 
   if (activeTab.value === 'templates') {
     const blocked = selectedTplIds.value.some((id) => {
@@ -1199,24 +719,17 @@ async function handleActiveBulkDelete() {
     <section class="setup-top-card">
       <div class="metrics-grid">
         <MetricCard
-          label="Status Bands"
-          :value="statusBandsStore.filter((b) => b.state === 'active').length"
-          subtext="Traffic-light thresholds"
-          :icon="Activity"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Cadence Rules"
-          :value="reviewCadenceRulesStore.filter((r) => r.state === 'active').length"
-          subtext="Scheduled review rhythms"
-          :icon="Clock"
-          :show-menu="false"
-        />
-        <MetricCard
           label="Form Templates"
           :value="performanceFormTemplatesStore.filter((t) => t.state === 'active').length"
           subtext="Controlled directive & unit sheets"
           :icon="FileText"
+          :show-menu="false"
+        />
+        <MetricCard
+          label="Template Columns"
+          :value="performanceFormColumnsStore.filter((c) => c.state === 'active').length"
+          subtext="Active columns & sub-columns"
+          :icon="Columns"
           :show-menu="false"
         />
         <MetricCard
@@ -1226,358 +739,21 @@ async function handleActiveBulkDelete() {
           :icon="Sliders"
           :show-menu="false"
         />
+        <MetricCard
+          label="Covered Entities"
+          :value="new Set(evaluationSchemeScopesStore.filter((s) => s.state === 'active').map((s) => s.entity_id)).size"
+          subtext="Entities with scoped schemes"
+          :icon="Building2"
+          :show-menu="false"
+        />
       </div>
 
       <BaseTabs v-model="activeTab" :tabs="setupTabs" type="rounded" size="sm" />
     </section>
 
-    <!-- TAB 1: STATUS BANDS -->
-    <AppDataTable
-      v-if="activeTab === 'bands'"
-      title="Status Bands"
-      subtitle="Achievement percentage thresholds that colour measure actuals and raise owner alerts."
-      v-model:searchQuery="bandSearch"
-      searchPlaceholder="Search band..."
-      :columns="bandColumns"
-      v-model:currentSort="bandSort"
-      v-model:sortOrder="bandSortOrder"
-      v-model:currentPage="bandPage"
-      v-model:perPage="bandPerPage"
-      :totalEntries="filteredBands.length"
-      :filterCount="bandFilterCount"
-      :showSort="true"
-      :sortOptions="bandSortOptions"
-      cellDensity="compact"
-      headerColor="gray"
-      @toggleColumn="(k) => toggleColumnVisibility(bandColumns, k)"
-      @resetFilter="resetBandFilters"
-    >
-      <template #actions>
-        <AppButton variant="primary" size="sm" @click="openBandModal(null)">
-          <template #icon-left><Plus :size="15" /></template>
-          Create Band
-        </AppButton>
-      </template>
-
-      <template #filter-panel>
-        <div class="filter-panel-grid">
-          <FormSelect
-            v-model="bandFwFilter"
-            label="Framework"
-            placeholder="Select Framework"
-            :options="[{ value: '', label: 'All Frameworks' }, ...frameworkOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormColorPicker
-            v-model="bandColourFilter"
-            label="Colour"
-            placeholder="All Colours"
-            :options="bandColourOptions"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormSelect
-            v-model="bandStateFilter"
-            label="State"
-            placeholder="Select State"
-            :options="[{ value: '', label: 'All States' }, ...stateOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-        </div>
-        <div v-if="bandFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetBandFilters">
-            Reset Filters
-          </AppButton>
-        </div>
-      </template>
-
-      <div class="table-scroll">
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-checkbox">
-                <FormCheckbox
-                    :modelValue="isPageAllSelected(paginatedBands, selectedBandIds)"
-                    :indeterminate="isPagePartial(paginatedBands, selectedBandIds)"
-                    aria-label="Select all status bands on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedBands, 'bands', Boolean(v))"
-                  />
-              </th>
-              <th class="th-row-num">#</th>
-              <th v-if="isColVisible(bandColumns, 'band')" class="th-lead">
-                <div class="lead-cell-wrap">
-
-                  <button type="button" class="th-sort-btn" @click="toggleBandSort('name')">
-                    <span>Band</span>
-                    <ArrowUp v-if="bandSort === 'name' && bandSortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                    <ArrowDown v-else-if="bandSort === 'name' && bandSortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                  </button>
-                </div>
-              </th>
-              <th v-if="isColVisible(bandColumns, 'framework')">Framework</th>
-              <th v-if="isColVisible(bandColumns, 'floor')">Floor (%)</th>
-              <th v-if="isColVisible(bandColumns, 'colour')">Traffic Light</th>
-              <th v-if="isColVisible(bandColumns, 'alert')">Triggers Alert</th>
-              <th v-if="isColVisible(bandColumns, 'order')">Order</th>
-              <th v-if="isColVisible(bandColumns, 'state')">State</th>
-              <th v-if="isColVisible(bandColumns, 'actions')" class="th-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="paginatedBands.length === 0">
-              <td :colspan="bandColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
-                No status bands match the active filters.
-              </td>
-            </tr>
-            <tr v-for="(row, _rowIdx) in paginatedBands" :key="row.id" :class="{ 'row-selected': selectedBandIds.includes(row.id) }">
-              <td class="td-checkbox" @click.stop>
-                <FormCheckbox
-                    :modelValue="selectedBandIds.includes(row.id)"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => setRowSelected('bands', row.id, Boolean(v))"
-                  />
-              </td>
-              <td class="td-row-num tabular-nums">{{ ((bandPage - 1) * bandPerPage) + _rowIdx + 1 }}</td>
-              <td v-if="isColVisible(bandColumns, 'band')" class="td-lead">
-                <div class="lead-cell-wrap">
-
-                  <div class="lead-text-stack">
-                    <span class="cell-primary">{{ row.name }}</span>
-                    <span class="cell-subtext tabular-nums">{{ row.code }}</span>
-                  </div>
-                </div>
-              </td>
-              <td v-if="isColVisible(bandColumns, 'framework')">
-                {{ getFrameworkById(row.performance_framework_id)?.name ?? '—' }}
-              </td>
-              <td v-if="isColVisible(bandColumns, 'floor')" class="tabular-nums">
-                &ge; {{ row.min_achievement_percent }}%
-              </td>
-              <td v-if="isColVisible(bandColumns, 'colour')">
-                <BaseBadge :color="row.badge_color" size="sm" rounded="pill">
-                  {{ getBandColourLabel(row.colour) }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible(bandColumns, 'alert')">
-                <div class="inline-bool-cell">
-                  <FormCheckbox :modelValue="row.triggers_alert" size="sm" disabled />
-                  <span>{{ row.triggers_alert ? 'Yes' : 'No' }}</span>
-                </div>
-              </td>
-              <td v-if="isColVisible(bandColumns, 'order')" class="tabular-nums">
-                {{ row.order }}
-              </td>
-              <td v-if="isColVisible(bandColumns, 'state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm" rounded="pill">
-                  {{ row.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible(bandColumns, 'actions')" class="td-actions">
-                <BaseDropdownMenu :items="getBandActionItems(row)" align="right" minWidth="180px">
-                  <template #trigger="{ toggle }">
-                    <button type="button" class="btn-action-dots" aria-label="Band actions" @click.stop="toggle">
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </AppDataTable>
-
-    <!-- TAB 2: CADENCE RULES -->
-    <AppDataTable
-      v-else-if="activeTab === 'cadence'"
-      title="Review Cadence Rules"
-      subtitle="Follow-up frequency, reporting levels, progress-report mandates, and weekly rating flags."
-      v-model:searchQuery="cadenceSearch"
-      searchPlaceholder="Search rule..."
-      :columns="cadenceColumns"
-      v-model:currentSort="cadenceSort"
-      v-model:sortOrder="cadenceSortOrder"
-      v-model:currentPage="cadencePage"
-      v-model:perPage="cadencePerPage"
-      :totalEntries="filteredCadenceRules.length"
-      :filterCount="cadenceFilterCount"
-      :showSort="true"
-      :sortOptions="cadenceSortOptions"
-      cellDensity="compact"
-      headerColor="gray"
-      @toggleColumn="(k) => toggleColumnVisibility(cadenceColumns, k)"
-      @resetFilter="resetCadenceFilters"
-    >
-      <template #actions>
-        <AppButton
-          variant="primary"
-          size="sm"
-          @click="router.push('/pms/monitoring-setup/cadence-rules/create')"
-        >
-          <template #icon-left><Plus :size="15" /></template>
-          Create Rule
-        </AppButton>
-      </template>
-
-      <template #filter-panel>
-        <div class="filter-panel-grid">
-          <FormSelect
-            v-model="cadenceFwFilter"
-            label="Framework"
-            placeholder="Select Framework"
-            :options="[{ value: '', label: 'All Frameworks' }, ...frameworkOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormSelect
-            v-model="cadenceLevelFilter"
-            label="Level"
-            placeholder="Select Level"
-            :options="[{ value: '', label: 'All Levels' }, ...reviewLevelOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormSelect
-            v-model="cadenceFreqFilter"
-            label="Cadence"
-            placeholder="Select Cadence"
-            :options="[{ value: '', label: 'All Cadences' }, ...reviewCadenceOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormSelect
-            v-model="cadenceStateFilter"
-            label="State"
-            placeholder="Select State"
-            :options="[{ value: '', label: 'All States' }, ...stateOptions]"
-            :clearable="true"
-            :teleport="true"
-          />
-        </div>
-        <div v-if="cadenceFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetCadenceFilters">
-            Reset Filters
-          </AppButton>
-        </div>
-      </template>
-
-      <div class="table-scroll">
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-checkbox">
-                <FormCheckbox
-                    :modelValue="isPageAllSelected(paginatedCadenceRules, selectedCadenceIds)"
-                    :indeterminate="isPagePartial(paginatedCadenceRules, selectedCadenceIds)"
-                    aria-label="Select all cadence rules on page"
-                    @update:modelValue="(v) => setPageSelected(paginatedCadenceRules, 'cadence', Boolean(v))"
-                  />
-              </th>
-              <th class="th-row-num">#</th>
-              <th v-if="isColVisible(cadenceColumns, 'rule')" class="th-lead">
-                <div class="lead-cell-wrap">
-
-                  <span>Rule</span>
-                </div>
-              </th>
-              <th v-if="isColVisible(cadenceColumns, 'framework')">Framework</th>
-              <th v-if="isColVisible(cadenceColumns, 'tier')">Plan Tier</th>
-              <th v-if="isColVisible(cadenceColumns, 'review_level')">Review Body</th>
-              <th v-if="isColVisible(cadenceColumns, 'cadence')">Cadence</th>
-              <th v-if="isColVisible(cadenceColumns, 'rates')">Rates</th>
-              <th v-if="isColVisible(cadenceColumns, 'report')">Report Due</th>
-              <th v-if="isColVisible(cadenceColumns, 'mandatory')">Mandatory</th>
-              <th v-if="isColVisible(cadenceColumns, 'state')">State</th>
-              <th v-if="isColVisible(cadenceColumns, 'actions')" class="th-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="paginatedCadenceRules.length === 0">
-              <td :colspan="cadenceColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
-                No cadence rules match the active filters.
-              </td>
-            </tr>
-            <tr
-              v-for="(row, _rowIdx) in paginatedCadenceRules"
-              :key="row.id"
-              class="clickable-row"
-              :class="{ 'row-selected': selectedCadenceIds.includes(row.id) }"
-              @click="inspectedCadenceId = row.id"
-            >
-              <td class="td-checkbox" @click.stop>
-                <FormCheckbox
-                    :modelValue="selectedCadenceIds.includes(row.id)"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => setRowSelected('cadence', row.id, Boolean(v))"
-                  />
-              </td>
-              <td class="td-row-num tabular-nums">{{ ((cadencePage - 1) * cadencePerPage) + _rowIdx + 1 }}</td>
-              <td v-if="isColVisible(cadenceColumns, 'rule')" class="td-lead" @click.stop>
-                <div class="lead-cell-wrap">
-
-                  <div class="lead-text-stack" @click="inspectedCadenceId = row.id">
-                    <span class="cell-primary">{{ row.name }}</span>
-                    <span class="cell-subtext tabular-nums">{{ row.code }}</span>
-                  </div>
-                </div>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'framework')">
-                {{ getFrameworkById(row.performance_framework_id)?.name ?? '—' }}
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'tier')">
-                {{ getScorecardLevelLabel(row.scorecard_level_id) }}
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'review_level')">
-                <BaseBadge color="indigo" size="sm" rounded="pill">
-                  {{ getReviewLevelLabel(row.review_level) }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'cadence')" class="cell-nowrap">
-                {{ getReviewCadenceLabel(row.cadence) }}{{ row.interval_days ? ` (${row.interval_days}d)` : '' }}
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'rates')">
-                <div class="inline-bool-cell">
-                  <FormCheckbox :modelValue="row.rates_performance" size="sm" disabled />
-                  <span>{{ row.rates_performance ? 'Yes' : 'No' }}</span>
-                </div>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'report')">
-                <div class="inline-bool-cell">
-                  <FormCheckbox :modelValue="row.requires_progress_report" size="sm" disabled />
-                  <span>{{ row.requires_progress_report ? 'Yes' : 'No' }}</span>
-                </div>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'mandatory')">
-                <div class="inline-bool-cell">
-                  <FormCheckbox :modelValue="row.is_mandatory" size="sm" disabled />
-                  <span>{{ row.is_mandatory ? 'Yes' : 'No' }}</span>
-                </div>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm" rounded="pill">
-                  {{ row.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-              <td v-if="isColVisible(cadenceColumns, 'actions')" class="td-actions" @click.stop>
-                <BaseDropdownMenu :items="getCadenceActionItems(row)" align="right" minWidth="180px">
-                  <template #trigger="{ toggle }">
-                    <button type="button" class="btn-action-dots" aria-label="Rule actions" @click.stop="toggle">
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </AppDataTable>
-
     <!-- TAB 3: FORM TEMPLATES -->
     <AppDataTable
-      v-else-if="activeTab === 'templates'"
+      v-if="activeTab === 'templates'"
       title="Form Templates"
       subtitle="Versioned directive and custom forms binding columns directly to scorecard, report, and evaluation elements."
       v-model:searchQuery="tplSearch"
@@ -1599,7 +775,7 @@ async function handleActiveBulkDelete() {
       <template #actions>
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="router.push('/pms/monitoring-setup/form-templates/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
@@ -1643,7 +819,7 @@ async function handleActiveBulkDelete() {
           />
         </div>
         <div v-if="tplFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetTplFilters">
+          <AppButton variant="outline" size="md" @click="resetTplFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -1733,13 +909,36 @@ async function handleActiveBulkDelete() {
                     : formatDisplayDate(row.effective_from)
                 }}
               </td>
-              <td v-if="isColVisible(tplColumns, 'status')">
-                <BaseBadge :color="getTemplateGovernanceBadgeColor(row.governance_status)" size="sm" rounded="pill">
+              <td v-if="isColVisible(tplColumns, 'status')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="getTemplateGovernanceBadgeColor(row.governance_status)"
+                  size="sm"
+                  rounded="pill"
+                  @click="openStatusModal({
+                    entityType: 'Form Template',
+                    entityName: `${row.name} (${row.code})`,
+                    current: row.governance_status,
+                    options: templateGovernanceTransitionOptions,
+                    onApply: (next) => { row.governance_status = next as GovernanceStatusType; }
+                  })"
+                >
                   {{ getTemplateGovernanceLabel(row.governance_status) }}
                 </BaseBadge>
               </td>
-              <td v-if="isColVisible(tplColumns, 'state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm" rounded="pill">
+              <td v-if="isColVisible(tplColumns, 'state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="row.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  rounded="pill"
+                  @click="openStateModal({
+                    entityType: 'Form Template',
+                    entityName: `${row.name} (${row.code})`,
+                    current: row.state,
+                    onApply: (next) => { row.state = next; }
+                  })"
+                >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1780,7 +979,7 @@ async function handleActiveBulkDelete() {
       @resetFilter="resetScopeFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openScopeModal(null)">
+        <AppButton variant="primary" size="md" @click="openScopeModal(null)">
           <template #icon-left><Plus :size="15" /></template>
           Create Scope
         </AppButton>
@@ -1823,7 +1022,7 @@ async function handleActiveBulkDelete() {
           />
         </div>
         <div v-if="scopeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="sm" @click="resetScopeFilters">
+          <AppButton variant="outline" size="md" @click="resetScopeFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -1916,8 +1115,19 @@ async function handleActiveBulkDelete() {
                     : formatDisplayDate(row.effective_from)
                 }}
               </td>
-              <td v-if="isColVisible(scopeColumns, 'state')">
-                <BaseBadge :color="row.state === 'active' ? 'success' : 'gray'" size="sm" rounded="pill">
+              <td v-if="isColVisible(scopeColumns, 'state')" @click.stop>
+                <BaseBadge
+                  clickable
+                  :color="row.state === 'active' ? 'success' : 'gray'"
+                  size="sm"
+                  rounded="pill"
+                  @click="openStateModal({
+                    entityType: 'Evaluation Scheme Scope',
+                    entityName: `Scope #${row.id}`,
+                    current: row.state,
+                    onApply: (next) => { row.state = next; }
+                  })"
+                >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
               </td>
@@ -1949,119 +1159,6 @@ async function handleActiveBulkDelete() {
       @close="clearActiveSelection"
     />
 
-    <!-- Right Drawer: Cadence Rule Inspector -->
-    <BaseDrawer
-      :show="Boolean(inspectedCadenceRule)"
-      position="right"
-      width="680px"
-      :title="inspectedCadenceRule ? inspectedCadenceRule.name : ''"
-      @close="inspectedCadenceId = null"
-    >
-      <template v-if="inspectedCadenceRule" #badge>
-        <BaseBadge color="indigo" size="sm" rounded="pill">
-          {{ getReviewLevelLabel(inspectedCadenceRule.review_level) }}
-        </BaseBadge>
-      </template>
-
-      <div v-if="inspectedCadenceRule" class="drawer-stack">
-        <BaseAlert
-          v-if="isFrameworkLocked(inspectedCadenceRule.performance_framework_id)"
-          type="subtle"
-          status="info"
-          title="Framework Locked"
-          description="This rule is pinned to an active framework version and cannot be deleted."
-        />
-
-        <section class="drawer-card">
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">Code</span>
-              <span class="kv-value kv-strong tabular-nums">{{ inspectedCadenceRule.code }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Framework</span>
-              <span class="kv-value">
-                {{ getFrameworkById(inspectedCadenceRule.performance_framework_id)?.name ?? '—' }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Plan Tier</span>
-              <span class="kv-value">
-                {{ getScorecardLevelLabel(inspectedCadenceRule.scorecard_level_id) }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Reports To</span>
-              <span class="kv-value">
-                {{
-                  inspectedCadenceRule.reports_to_scorecard_level_id
-                    ? getScorecardLevelLabel(inspectedCadenceRule.reports_to_scorecard_level_id)
-                    : 'None'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Cadence</span>
-              <span class="kv-value">
-                {{ getReviewCadenceLabel(inspectedCadenceRule.cadence) }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Interval Days</span>
-              <span class="kv-value tabular-nums">
-                {{ inspectedCadenceRule.interval_days ?? 'Calendar' }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Due Offset</span>
-              <span class="kv-value tabular-nums">
-                {{
-                  inspectedCadenceRule.due_days_after_window !== null
-                    ? `+${inspectedCadenceRule.due_days_after_window} days`
-                    : 'Window End'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Reminder Lead</span>
-              <span class="kv-value tabular-nums">
-                {{
-                  inspectedCadenceRule.reminder_days_before !== null
-                    ? `-${inspectedCadenceRule.reminder_days_before} days`
-                    : 'None'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Order</span>
-              <span class="kv-value tabular-nums">{{ inspectedCadenceRule.order }}</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="drawer-card drawer-bool-grid">
-          <FormCheckbox
-            :modelValue="inspectedCadenceRule.rates_performance"
-            label="Rates Performance"
-            description="Populates PerformanceReviewEmployee scores."
-            disabled
-          />
-          <FormCheckbox
-            :modelValue="inspectedCadenceRule.requires_progress_report"
-            label="Requires Progress Report"
-            description="Requires a ProgressReport per review window."
-            disabled
-          />
-          <FormCheckbox
-            :modelValue="inspectedCadenceRule.is_mandatory"
-            label="Mandatory Follow-Up"
-            description="Flags missed sittings on dashboards."
-            disabled
-          />
-        </section>
-      </div>
-    </BaseDrawer>
-
     <!-- Right Drawer: Form Template & Columns Inspector -->
     <BaseDrawer
       :show="Boolean(inspectedTemplate)"
@@ -2087,7 +1184,7 @@ async function handleActiveBulkDelete() {
           <template #button>
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               @click="
                 router.push({
                   path: '/pms/monitoring-setup/form-templates/create',
@@ -2186,78 +1283,6 @@ async function handleActiveBulkDelete() {
         </BaseCollapsible>
       </div>
     </BaseDrawer>
-
-    <!-- Status Band QuickCreateModal -->
-    <QuickCreateModal
-      v-model:show="bandModal.open"
-      :title="bandModal.editId !== null ? 'Edit Band' : 'Create Band'"
-      save-label="Save"
-      :show-expand-button="false"
-      width="md"
-      @save="submitBandModal"
-      @cancel="bandModal.open = false"
-    >
-      <div class="modal-form-stack">
-        <BaseAlert
-          v-if="bandModal.error"
-          type="subtle"
-          status="error"
-          title="Cannot Save Band"
-          :description="bandModal.error"
-        />
-        <div class="modal-grid-2">
-          <FormSelect
-            v-model="bandModal.performance_framework_id"
-            label="Framework"
-            placeholder="Select Framework"
-            :options="bandModal.editId !== null ? frameworkOptions : unlockedFrameworkOptions"
-            required
-            :teleport="true"
-          />
-          <FormColorPicker
-            v-model="bandModal.colour"
-            label="Colour"
-            placeholder="Select Colour"
-            :options="bandColourOptions"
-            required
-            :teleport="true"
-          />
-          <FormInput
-            v-model="bandModal.code"
-            label="Code"
-            placeholder=""
-            required
-          />
-          <FormInput
-            v-model="bandModal.name"
-            label="Name"
-            placeholder=""
-            required
-          />
-          <FormInput
-            v-model="bandModal.min_achievement_percent"
-            type="number"
-            label="Floor (%)"
-            placeholder=""
-            :min="0"
-            :max="200"
-            required
-          />
-          <FormInput
-            v-model="bandModal.order"
-            type="number"
-            label="Order"
-            placeholder=""
-            :min="1"
-          />
-        </div>
-        <FormCheckbox
-          v-model="bandModal.triggers_alert"
-          label="Triggers Alert"
-          description="Notify the measure owner whenever an actual falls in this band."
-        />
-      </div>
-    </QuickCreateModal>
 
     <!-- Evaluation Scheme Scope QuickCreateModal -->
     <QuickCreateModal

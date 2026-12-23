@@ -1585,7 +1585,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More options"
               :disabled="isLockedNonDraft"
@@ -1598,7 +1598,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           :disabled="isLockedNonDraft"
           @clear="clearForm"
           @undo="undoChanges"
@@ -1606,7 +1606,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           :disabled="isLockedNonDraft"
           @click="persistContract(false)"
         >
@@ -2136,7 +2136,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             <BaseBadge color="warning" size="sm">Required</BaseBadge>
           </template>
           <template #button>
-            <AppButton variant="secondary-gray" size="sm" @click="restoreMissingMandatoryClauses">
+            <AppButton variant="secondary-gray" size="md" @click="restoreMissingMandatoryClauses">
               <template #icon-left><RotateCcw :size="14" /></template>
               Restore Clauses
             </AppButton>

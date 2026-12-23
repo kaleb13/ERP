@@ -311,7 +311,7 @@ const handleSave = () => {
         <template v-if="isUsedVersionLocked && existingClause">
           <AppButton
             variant="primary"
-            size="sm"
+            size="md"
             @click="router.push(`/procurement/clauses/create?newVersionFrom=${existingClause.id}`)"
           >
             <template #icon-left><CopyPlus :size="14" /></template>
@@ -321,11 +321,11 @@ const handleSave = () => {
         <template v-else>
           <FormClearUndoButton
             :is-undo="canUndo"
-            size="sm"
+            size="md"
             @clear="clearForm"
             @undo="undoChanges"
           />
-          <AppButton variant="primary" size="sm" @click="handleSave">
+          <AppButton variant="primary" size="md" @click="handleSave">
             {{ isEditMode ? 'Save Changes' : 'Save' }}
           </AppButton>
         </template>

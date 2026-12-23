@@ -313,8 +313,8 @@ const handleClear = () => {
         <!-- 3-Dots More Menu for Draft State (Rule 4) -->
         <div class="relative-more-dropdown">
           <AppButton
-            variant="outline"
-            size="sm"
+            variant="secondary-gray"
+            size="md"
             iconOnly
             title="More Options"
             @click="toggleMoreMenu"
@@ -337,7 +337,7 @@ const handleClear = () => {
         <!-- Clear Form / Undo Change Secondary Button -->
         <FormClearUndoButton
           :is-undo="canUndo"
-          size="sm"
+          size="md"
           @clear="handleClear"
           @undo="undoChanges"
         />
@@ -345,7 +345,7 @@ const handleClear = () => {
         <!-- Save Primary Button (Rule 27: Plain text "Save", zero icon) -->
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="() => handleSave()"
         >
           Save

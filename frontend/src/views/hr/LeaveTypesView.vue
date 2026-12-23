@@ -8,7 +8,7 @@ import {
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
-import AppDataTable from '../../components/common/tables/AppDataTable.vue';
+import AppDataTable, { type SortOption } from '../../components/common/tables/AppDataTable.vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
@@ -18,6 +18,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import {
   leaveTypesData,
   createLeaveType,
@@ -36,6 +37,29 @@ const searchQuery = ref('');
 const isQuickCreateOpen = ref(false);
 const activeActionMenuId = ref<number | null>(null);
 const { toast } = useToast();
+const { openStateModal } = useStatusTransitionModal();
+const currentSort = ref('name');
+const sortOrder = ref<'asc' | 'desc'>('asc');
+
+const sortOptions: SortOption[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'requires_attachment', label: 'Document Required' },
+  { key: 'affects_attendance', label: 'Affects Attendance' },
+  { key: 'state', label: 'State' }
+];
+
+const openTypeStatePicker = (item: LeaveTypeRecord) => {
+  activeActionMenuId.value = null;
+  openStateModal({
+    entityType: 'Leave Type',
+    entityName: `${item.name} (${item.code})`,
+    current: item.state,
+    onApply: (next) => {
+      item.state = next;
+      showToast(`Leave type "${item.name}" marked as ${next}.`);
+    }
+  });
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -99,13 +123,26 @@ const isColVisible = (colKey: string) =>
   tableColumns.value.find((c) => c.key === colKey)?.visible !== false;
 
 const filteredTypes = computed(() => {
-  if (!searchQuery.value) return leaveTypes.value;
-  const q = searchQuery.value.toLowerCase().trim();
-  return leaveTypes.value.filter(t =>
-    t.name.toLowerCase().includes(q) ||
-    t.code.toLowerCase().includes(q) ||
-    t.description.toLowerCase().includes(q)
-  );
+  const list = !searchQuery.value
+    ? leaveTypes.value
+    : (() => {
+        const q = searchQuery.value.toLowerCase().trim();
+        return leaveTypes.value.filter(t =>
+          t.name.toLowerCase().includes(q) ||
+          t.code.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q)
+        );
+      })();
+
+  const dir = sortOrder.value === 'asc' ? 1 : -1;
+  return [...list].sort((a, b) => {
+    if (currentSort.value === 'requires_attachment' || currentSort.value === 'affects_attendance') {
+      return ((a[currentSort.value] ? 1 : 0) - (b[currentSort.value] ? 1 : 0)) * dir;
+    }
+    const valA = String((a as Record<string, any>)[currentSort.value] || '');
+    const valB = String((b as Record<string, any>)[currentSort.value] || '');
+    return valA.localeCompare(valB) * dir;
+  });
 });
 
 // ─── Selection for Batch Operations ───
@@ -215,6 +252,10 @@ const paginatedTypes = computed(() => {
       :data="filteredTypes"
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search type..."
+      :showSort="true"
+      :sortOptions="sortOptions"
+      v-model:currentSort="currentSort"
+      v-model:sortOrder="sortOrder"
       :totalEntries="filteredTypes.length"
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
@@ -223,7 +264,7 @@ const paginatedTypes = computed(() => {
     >
       <!-- Top-Right Actions Slot -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="isQuickCreateOpen = true">
+        <AppButton variant="primary" size="md" @click="isQuickCreateOpen = true">
           <template #icon-left><Plus :size="15" /></template>
           Create Leave Type
         </AppButton>
@@ -252,7 +293,7 @@ const paginatedTypes = computed(() => {
             <tbody>
               <tr v-for="(item, _rowIdx) in paginatedTypes" :key="item.id" class="erp-row" :class="{ 'row-selected': selectedIds.includes(item.id) }">
                 <!-- Checkbox -->
-                <td class="td-checkbox">
+                <td class="td-checkbox" @click.stop>
                   <FormCheckbox
                     :model-value="selectedIds.includes(item.id)"
                     @update:model-value="toggleSelectRow(item.id)"
@@ -285,8 +326,12 @@ const paginatedTypes = computed(() => {
                 </td>
 
                 <!-- State Column -->
-                <td v-if="isColVisible('state')">
-                  <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                <td v-if="isColVisible('state')" @click.stop>
+                  <BaseBadge
+                    clickable
+                    :color="item.state === 'active' ? 'success' : 'gray'"
+                    @click="openTypeStatePicker(item)"
+                  >
                     {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                   </BaseBadge>
                 </td>
@@ -295,7 +340,7 @@ const paginatedTypes = computed(() => {
                 <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
                   <BaseDropdownMenu
                     :items="[
-                      { key: 'toggle-state', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: ShieldCheck, onClick: () => { item.state = item.state === 'active' ? 'inactive' : 'active'; showToast(`Status updated to ${item.state}.`); } },
+                      { key: 'toggle-state', label: item.state === 'active' ? 'Deactivate' : 'Activate', icon: ShieldCheck, onClick: () => openTypeStatePicker(item) },
                       { key: 'delete', label: 'Delete', icon: Trash2, destructive: true, onClick: () => handleDeleteType(item.id) }
                     ]"
                     align="right"
@@ -317,7 +362,7 @@ const paginatedTypes = computed(() => {
                     <AlertCircle :size="32" class="empty-icon" />
                     <p class="empty-title">No Leave Types Found</p>
                     <p class="empty-desc">Register standard leave categories (Annual, Sick, Maternity, etc.) in the catalog.</p>
-                    <AppButton variant="primary" size="sm" @click="isQuickCreateOpen = true">
+                    <AppButton variant="primary" size="md" @click="isQuickCreateOpen = true">
                       <template #icon-left><Plus :size="15" /></template>
                       Create Leave Type
                     </AppButton>
@@ -333,7 +378,7 @@ const paginatedTypes = computed(() => {
     <!-- Floating Batch Action Bar -->
     <TableFloatingBar
       :show="selectedIds.length > 0"
-      :count="selectedIds.length"
+      :selected-count="selectedIds.length"
       :show-change-status="false"
       :show-activate="false"
       :show-duplicate="false"

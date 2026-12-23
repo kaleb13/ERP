@@ -12,19 +12,21 @@ import {
   Filter,
   Copy,
   Plus,
-  XCircle
+  XCircle,
+  Edit2
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
-import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/navigation/UnderlineTabs.vue';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
@@ -110,7 +112,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: group.value ? group.value.code : 'Stakeholder Group' }
 ]);
 
-const detailTabs = computed<UnderlineTabItem<DetailTabId>[]>(() => [
+const detailTabs = computed<BaseTabItem<DetailTabId>[]>(() => [
   { id: 'members', label: 'Members', icon: Users, count: activeMembers.value.length },
   { id: 'reviews', label: 'Reviews', icon: ClipboardCheck, count: linkedReviews.value.length }
 ]);
@@ -126,6 +128,12 @@ watch(groupId, () => {
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!group.value) return [];
   const items: DropdownMenuItem[] = [
+    {
+      key: 'edit',
+      label: 'Edit Group',
+      icon: Edit2,
+      onClick: () => router.push(`/pms/stakeholder-groups/${group.value?.id}/edit`)
+    },
     {
       key: 'print',
       label: 'Print Group',
@@ -448,12 +456,6 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
                 : `Standing from ${formatDisplayDate(group.start_date)}`
             }}
           </span>
-          <router-link
-            :to="`/pms/stakeholder-groups/${group.id}/edit`"
-            class="inline-entity-link"
-          >
-            Edit Record
-          </router-link>
         </div>
 
         <p v-if="mandateSummary" class="hero-mandate">{{ mandateSummary }}</p>
@@ -490,13 +492,13 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         />
       </div>
 
-      <UnderlineTabs
-        v-model="activeTab"
-        :tabs="detailTabs"
-        :show-bottom-border="false"
-        size="sm"
-        color="brand"
-      />
+      <div class="master-tabs-wrap">
+        <BaseTabs
+          v-model="activeTab"
+          :tabs="detailTabs"
+          size="sm"
+        />
+      </div>
     </section>
 
     <!-- Card 2: Active Tab Flush Table Card -->
@@ -507,7 +509,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           <AppButton
             v-if="group.state === 'active'"
             variant="primary"
-            size="sm"
+            size="md"
             @click="openAddMemberModal"
           >
             <template #icon-left><Plus :size="15" /></template>
@@ -535,17 +537,25 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
               </tr>
               <tr v-for="m in groupMembers" :key="m.id">
                 <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">
-                      {{ getPartyById(m.party_id)?.name ?? `Party #${m.party_id}` }}
-                    </span>
-                    <span class="cell-sub tabular-nums">
-                      {{
-                        getPartyById(m.party_id)
-                          ? `${getPartyById(m.party_id)?.code} · ${getPartyById(m.party_id)?.party_kind}`
-                          : ''
-                      }}
-                    </span>
+                  <div class="person-cell">
+                    <BaseAvatar
+                      :name="getPartyById(m.party_id)?.name ?? `Party #${m.party_id}`"
+                      size="sm"
+                      shape="circle"
+                      :status="getPartyById(m.party_id)?.party_kind === 'Organization' ? 'company' : false"
+                    />
+                    <div class="cell-stack">
+                      <span class="cell-primary">
+                        {{ getPartyById(m.party_id)?.name ?? `Party #${m.party_id}` }}
+                      </span>
+                      <span class="cell-sub tabular-nums">
+                        {{
+                          getPartyById(m.party_id)
+                            ? `${getPartyById(m.party_id)?.code} · ${getPartyById(m.party_id)?.party_kind}`
+                            : ''
+                        }}
+                      </span>
+                    </div>
                   </div>
                 </td>
                 <td>{{ m.represents || '—' }}</td>
@@ -1011,6 +1021,18 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.master-tabs-wrap {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .cell-primary {

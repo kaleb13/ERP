@@ -3,7 +3,7 @@
   ===========================================================
   Informed by Figma `Haleta-Systems` nodes `2218:16696` (Message-Modal) and `1120:10252`
   (Message Container variants), rebuilt strictly with current QMT components & CSS tokens:
-  - Header CTA: `<AppButton variant="tertiary-color" size="sm">` + `CheckCheck`
+  - Header CTA: `<AppButton variant="tertiary-color" size="md">` + `CheckCheck`
   - Toolbar: Search (`<FormInput>`) + Filter (`<BaseDropdownMenu>`) + Sort (`<BaseDropdownMenu>`)
   - Row quick actions on hover: `<AppButton variant="secondary-gray-circle" size="xs" :iconOnly="true">`
   - Footer CTA: `<AppButton variant="secondary-gray" size="md">` opening `<BaseDrawer position="right">`
@@ -578,7 +578,7 @@ onUnmounted(() => {
             <h3 class="notif-title">Notifications</h3>
             <AppButton
               variant="tertiary-color"
-              size="sm"
+              size="md"
               :disabled="unreadCount === 0"
               @click="handleMarkAllRead"
             >
@@ -603,7 +603,7 @@ onUnmounted(() => {
               <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   :active="menuOpen || popoverFilterCount > 0"
                   :badge="popoverFilterCount > 0 ? popoverFilterCount : undefined"
                   badge-color="primary"
@@ -622,7 +622,7 @@ onUnmounted(() => {
               <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   :active="menuOpen || popoverSort !== 'newest'"
                   title="Sort notifications"
                   @click="toggleMenu"
@@ -835,7 +835,7 @@ onUnmounted(() => {
       <template #header-actions>
         <AppButton
           variant="tertiary-color"
-          size="sm"
+          size="md"
           :disabled="unreadCount === 0"
           @click="handleMarkAllRead"
         >
@@ -859,7 +859,7 @@ onUnmounted(() => {
           <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :active="menuOpen || drawerFilterCount > 0"
               :badge="drawerFilterCount > 0 ? drawerFilterCount : undefined"
               badge-color="primary"
@@ -878,7 +878,7 @@ onUnmounted(() => {
           <template #trigger="{ toggle: toggleMenu, isOpen: menuOpen }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :active="menuOpen || drawerSort !== 'newest'"
               title="Sort notifications"
               @click="toggleMenu"

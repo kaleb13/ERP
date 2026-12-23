@@ -268,7 +268,7 @@ const closeMenus = () => {
           <template #trigger="{ isOpen, toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               :active="isOpen"
               title="More actions"
@@ -282,7 +282,7 @@ const closeMenus = () => {
         <!-- Clear Form Button -->
         <AppButton
           variant="secondary-gray"
-          size="sm"
+          size="md"
           @click="handleClearForm"
         >
           <template #icon-left><X :size="14" /></template>
@@ -292,7 +292,7 @@ const closeMenus = () => {
         <!-- Primary Workflow Submit Button -->
         <AppButton
           variant="primary"
-          size="sm"
+          size="md"
           @click="handleSave"
         >
           Submit

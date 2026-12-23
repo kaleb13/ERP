@@ -1153,7 +1153,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
       </AppBreadcrumb>
 
       <div v-if="plan && plan.plan_status_lookup_value_id === 'draft'" class="detail-top-actions">
-        <AppButton variant="primary" size="sm" @click="handleSubmitDraftPlan">
+        <AppButton variant="primary" size="md" @click="handleSubmitDraftPlan">
           Submit
         </AppButton>
       </div>
@@ -1887,7 +1887,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                       <AppButton
                         v-if="idx === 0 || ver.version_number > 0"
                         variant="secondary-gray"
-                        size="sm"
+                        size="md"
                         @click="openChangePreview(ver)"
                       >
                         See Change Preview
@@ -1896,7 +1896,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
                       <AppButton
                         v-if="String(ver.id) !== selectedVersionId"
                         variant="secondary-gray"
-                        size="sm"
+                        size="md"
                         @click="selectVersion(ver.id)"
                       >
                         View v{{ ver.version_number }} Lines
@@ -2037,7 +2037,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
         </template>
 
         <template #footer>
-          <AppButton variant="secondary-gray" size="sm" @click="closeChangePreview">
+          <AppButton variant="secondary-gray" size="md" @click="closeChangePreview">
             Close
           </AppButton>
         </template>

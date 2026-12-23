@@ -379,7 +379,7 @@ const paginatedEncashments = computed(() => {
 
       <!-- Primary Action in Top Right Slot (Rule 10 & Rule 6) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Request Encashment
 </AppButton>

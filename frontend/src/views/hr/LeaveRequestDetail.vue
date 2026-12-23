@@ -661,7 +661,7 @@ const handleDownloadPass = () => {
             <div class="context-actions-stack">
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handlePrintSlip"
               >
@@ -671,7 +671,7 @@ const handleDownloadPass = () => {
 
               <AppButton
                 variant="outline"
-                size="sm"
+                size="md"
                 class="w-full"
                 @click="handleDownloadPass"
               >
@@ -705,7 +705,7 @@ const handleDownloadPass = () => {
 
             <AppButton
               variant="outline"
-              size="sm"
+              size="md"
               class="w-full"
               @click="handlePrintSlip"
             >

@@ -764,7 +764,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
-              size="sm"
+              size="md"
               :iconOnly="true"
               aria-label="More actions"
               @click="toggle"
@@ -777,7 +777,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         <AppButton
           v-if="canRaiseAmendment"
           variant="primary"
-          size="sm"
+          size="md"
           @click="openAmendmentModal"
         >
           <template #icon-left><Plus :size="15" /></template>
@@ -854,7 +854,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton
                   variant="secondary-gray"
-                  size="sm"
+                  size="md"
                   @click="router.push(`/procurement/contracts/${contract.id}/edit`)"
                 >
                   <template #icon-left><Edit2 :size="14" /></template>
@@ -874,7 +874,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                 <BaseBadge color="warning" size="sm">Signatures Required</BaseBadge>
               </template>
               <template #button>
-                <AppButton variant="secondary-gray" size="sm" @click="signatoriesOpen = true">
+                <AppButton variant="secondary-gray" size="md" @click="signatoriesOpen = true">
                   Open Signatories
                 </AppButton>
               </template>

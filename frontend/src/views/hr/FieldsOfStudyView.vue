@@ -16,6 +16,9 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+
+const { openStateModal } = useStatusTransitionModal();
 
 const router = useRouter();
 
@@ -437,9 +440,16 @@ const handleInspect = (field: FieldOfStudyRecord) => {
 };
 
 const handleToggleState = (field: FieldOfStudyRecord) => {
-  field.state = field.state === 'active' ? 'inactive' : 'active';
-  showToast(`Field of Study "${field.name}" is now ${field.state}.`);
   closeActionMenu();
+  openStateModal({
+    entityType: 'Field of Study',
+    entityName: `${field.name} (${field.code})`,
+    current: field.state,
+    onApply: (next) => {
+      field.state = next;
+      showToast(`Field of Study "${field.name}" is now ${field.state}.`);
+    }
+  });
 };
 
 const handleDuplicate = (field: FieldOfStudyRecord) => {
@@ -571,7 +581,7 @@ const paginatedFields = computed(() => {
 
       <!-- Primary Action: + Add Field of Study (Rule 10.2) -->
       <template #actions>
-        <AppButton variant="primary" size="sm" @click="openCreateModal">
+        <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
   Add Field of Study
 </AppButton>
@@ -645,10 +655,12 @@ const paginatedFields = computed(() => {
               </td>
 
               <!-- Lifecycle State (Rule 9.9: Rounded State Pills solely for Active/Inactive) -->
-              <td v-if="isColumnVisible('state')" class="col-state">
-                <BaseBadge 
+              <td v-if="isColumnVisible('state')" class="col-state" @click.stop>
+                <BaseBadge
+                  clickable
                   :color="item.state === 'active' ? 'success' : 'gray'"
                   size="sm"
+                  @click="handleToggleState(item)"
                 >
                   {{ item.state === 'active' ? 'Active' : 'Inactive' }}
                 </BaseBadge>
