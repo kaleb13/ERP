@@ -6,33 +6,53 @@ import type { RouteRecordRaw } from 'vue-router';
  * Only checked/active pages are enabled below — uncomment each route as we build/review one by one.
  */
 export const pmsD1Routes: RouteRecordRaw[] = [
-  // ── 1.1 Frameworks (ACTIVE — Page 1 review) ──────────────────────────────
+  // ── 1.1 Performance Frameworks (Designer 1 — replaces Frameworks) ─────────
   {
     path: '/pms/frameworks',
     name: 'pmsFrameworks',
-    component: () => import('./FrameworksView.vue')
+    component: () => import('./PerformanceFrameworksView.vue')
   },
   {
     path: '/pms/frameworks/create',
     name: 'pmsFrameworkCreate',
-    component: () => import('./FrameworkCreate.vue')
+    component: () => import('./PerformanceFrameworkCreate.vue')
   },
   {
     path: '/pms/frameworks/:id',
     name: 'pmsFrameworkDetail',
-    component: () => import('./FrameworkDetail.vue')
-  },
-  {
-    path: '/pms/frameworks/:id/edit',
-    name: 'pmsFrameworkEdit',
-    component: () => import('./FrameworkCreate.vue')
+    component: () => import('./PerformanceFrameworkDetail.vue')
   },
 
-  // ── 1.2 Framework Setup (ACTIVE — Page 2) ────────────────────────────────
+  // ── 1.2 Setup pages (Designer 1 — split from Framework Setup) ─────────────
   {
-    path: '/pms/framework-setup',
-    name: 'pmsFrameworkSetup',
-    component: () => import('./FrameworkSetupView.vue')
+    path: '/pms/directives',
+    name: 'pmsDirectives',
+    component: () => import('./PerformanceDirectivesView.vue')
+  },
+  {
+    path: '/pms/directives/create',
+    name: 'pmsDirectiveCreate',
+    component: () => import('./PerformanceDirectiveCreate.vue')
+  },
+  {
+    path: '/pms/initiative-criteria',
+    name: 'pmsInitiativeCriteria',
+    component: () => import('./InitiativeCriteriaView.vue')
+  },
+  {
+    path: '/pms/initiative-criteria/create',
+    name: 'pmsInitiativeCriterionCreate',
+    component: () => import('./InitiativeCriterionCreate.vue')
+  },
+  {
+    path: '/pms/retention-rules',
+    name: 'pmsRetentionRules',
+    component: () => import('./PerformanceRetentionRulesView.vue')
+  },
+  {
+    path: '/pms/retention-rules/create',
+    name: 'pmsRetentionRuleCreate',
+    component: () => import('./PerformanceRetentionRuleCreate.vue')
   },
 
   // ── 1.3 Performance Mandates (ACTIVE — Page 3) ───────────────────────────
@@ -42,11 +62,11 @@ export const pmsD1Routes: RouteRecordRaw[] = [
     component: () => import('./MandatesView.vue')
   },
 
-  // ── 1.4 Readiness Checklist (ACTIVE — Page 4) ────────────────────────────
+  // ── 1.4 Readiness Checklist (Designer 1) ─────────────────────────────────
   {
     path: '/pms/readiness',
     name: 'pmsReadiness',
-    component: () => import('./ReadinessView.vue')
+    component: () => import('./PerformanceReadinessView.vue')
   },
 
   // ── 2.1 Strategic Plans (ACTIVE — Page 5 review) ─────────────────────────

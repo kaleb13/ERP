@@ -2,15 +2,18 @@
 import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Target, Layers, ClipboardList, Award, MoreVertical, Save
+  Target, Layers, ClipboardList, Award, MoreVertical, Save, Plus, Trash2
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseButton from '../../components/common/ui/BaseButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseModal from '../../components/common/overlays/BaseModal.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -45,6 +48,7 @@ import {
   pmsEvaluationSchemesCatalog,
   pmsFormTemplatesCatalog,
   objectiveOriginOptions,
+  rollupMethodOptions,
   measureUnitOptions,
   measurePolarityOptions,
   measureScoringOptions,
@@ -56,12 +60,14 @@ import {
   getScorecardMeasures,
   generateScorecardCode,
   type ScorecardObjectiveOrigin,
+  type RollupMethod,
   type MeasureUnitType,
   type MeasurePolarity,
   type MeasureScoringMethod,
   type MeasureFrequency,
   type MeasureRollupRelation
 } from './scorecardData';
+import { getSchemeComponentsOrdered } from './evaluationSchemeData';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -127,6 +133,10 @@ interface ObjectiveDraftRow {
   name: string;
   weight_percent: number;
   origin: ScorecardObjectiveOrigin;
+  rollup_method: RollupMethod;
+  assigned_by_employee_id: string;
+  committee_id: string;
+  evaluation_scheme_component_id: string;
   is_mandatory: boolean;
   statement: string;
 }
@@ -188,6 +198,10 @@ const createDefaultObjectiveRow = (): ObjectiveDraftRow => {
     name: '',
     weight_percent: 25,
     origin: 'planned',
+    rollup_method: 'average',
+    assigned_by_employee_id: '',
+    committee_id: '',
+    evaluation_scheme_component_id: '',
     is_mandatory: false,
     statement: ''
   };
@@ -214,18 +228,30 @@ const createDefaultMeasureRow = (): MeasureDraftRow => {
   };
 };
 
-const createDefaultChildObjectiveRow = (parentCode?: string): ObjectiveDraftRow => {
+interface ChildObjectiveSection {
+  id: number;
+  parent_code: string;
+  isOpen?: boolean;
+  rows: ObjectiveDraftRow[];
+}
+
+const createDefaultChildObjectiveRow = (
+  parentCode: string,
+  existingRows: ObjectiveDraftRow[] = []
+): ObjectiveDraftRow => {
   const firstPersp = availablePerspectives.value[0];
-  const key = parentCode || selectedParentCode.value;
-  const existing = key ? childObjectivesByParent[key] || [] : [];
-  const nextNum = existing.length + 1;
+  const nextNum = existingRows.length + 1;
   return {
     id: Date.now() + Math.random(),
     perspective_id: firstPersp ? String(firstPersp.id) : '',
-    code: key ? `${key}.${nextNum}` : `SUB-${nextNum}`,
+    code: parentCode ? `${parentCode}.${nextNum}` : `SUB-${nextNum}`,
     name: '',
-    weight_percent: 100,
+    weight_percent: existingRows.length === 0 ? 100 : 0,
     origin: 'planned',
+    rollup_method: 'average',
+    assigned_by_employee_id: '',
+    committee_id: '',
+    evaluation_scheme_component_id: '',
     is_mandatory: false,
     statement: ''
   };
@@ -233,8 +259,7 @@ const createDefaultChildObjectiveRow = (parentCode?: string): ObjectiveDraftRow 
 
 const perspectiveRows = ref<PerspectiveDraftRow[]>([]);
 const objectiveRows = ref<ObjectiveDraftRow[]>([]);
-const childObjectivesByParent = reactive<Record<string, ObjectiveDraftRow[]>>({});
-const selectedParentCode = ref('');
+const childSections = ref<ChildObjectiveSection[]>([]);
 const measureRows = ref<MeasureDraftRow[]>([]);
 
 const parentObjectiveOptions = computed(() =>
@@ -242,61 +267,102 @@ const parentObjectiveOptions = computed(() =>
     .filter((o) => o.code.trim())
     .map((o) => ({
       value: o.code.trim(),
-      label: `${o.code.trim()} — ${o.name.trim() || 'Untitled Objective'}`
+      label: o.name.trim() || 'Untitled Objective'
     }))
 );
 
-const selectedParentObjective = computed(() =>
-  objectiveRows.value.find((o) => o.code.trim() === selectedParentCode.value) || null
+const isChildPickerOpen = ref(false);
+const selectedPickerCodes = ref<string[]>([]);
+
+const lockedParentCodes = computed(() =>
+  new Set(childSections.value.map((s) => s.parent_code.trim()).filter(Boolean))
 );
 
-const activeChildRows = computed<ObjectiveDraftRow[]>({
-  get() {
-    const key = selectedParentCode.value;
-    if (!key) return [];
-    if (!childObjectivesByParent[key]) {
-      childObjectivesByParent[key] = [];
-    }
-    return childObjectivesByParent[key];
-  },
-  set(rows) {
-    const key = selectedParentCode.value;
-    if (!key) return;
-    childObjectivesByParent[key] = rows;
+const availableParentsForPicker = computed(() =>
+  parentObjectiveOptions.value.filter((opt) => !lockedParentCodes.value.has(opt.value))
+);
+
+const canAddChildSection = computed(() => availableParentsForPicker.value.length > 0);
+
+const addChildDisabledReason = computed(() => {
+  if (parentObjectiveOptions.value.length === 0) {
+    return 'Add at least one top-level objective first.';
   }
+  if (!canAddChildSection.value) {
+    return 'All top-level objectives already have a child section.';
+  }
+  return '';
 });
 
-const activeChildTotalWeight = computed(() =>
-  Number(
-    activeChildRows.value.reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0).toFixed(2)
-  )
-);
+const isObjectiveLockedByChildren = (row: ObjectiveDraftRow) => {
+  const code = (row?.code || '').trim();
+  return Boolean(code) && lockedParentCodes.value.has(code);
+};
+
+const getParentObjectiveByCode = (code: string) =>
+  objectiveRows.value.find((o) => o.code.trim() === code.trim()) || null;
+
+const getSectionTitle = (section: ChildObjectiveSection, idx: number) => {
+  if (!section.parent_code) return `Child Section ${idx + 1}`;
+  const parent = getParentObjectiveByCode(section.parent_code);
+  return parent?.name.trim() || 'Untitled Objective';
+};
+
+const getSectionTotalWeight = (section: ChildObjectiveSection) =>
+  Number(section.rows.reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0).toFixed(2));
+
+const openChildPickerModal = () => {
+  if (!canAddChildSection.value) return;
+  selectedPickerCodes.value = [];
+  isChildPickerOpen.value = true;
+};
+
+const togglePickerCode = (code: string, checked: boolean) => {
+  const exists = selectedPickerCodes.value.includes(code);
+  if (checked && !exists) {
+    selectedPickerCodes.value.push(code);
+  } else if (!checked && exists) {
+    selectedPickerCodes.value = selectedPickerCodes.value.filter((c) => c !== code);
+  }
+};
+
+const confirmAddChildSections = () => {
+  selectedPickerCodes.value.forEach((code) => {
+    if (lockedParentCodes.value.has(code)) return;
+    childSections.value.push({
+      id: Date.now() + Math.random(),
+      parent_code: code,
+      isOpen: true,
+      rows: [createDefaultChildObjectiveRow(code, [])]
+    });
+  });
+  selectedPickerCodes.value = [];
+  isChildPickerOpen.value = false;
+};
+
+const removeChildSection = (index: number) => {
+  childSections.value.splice(index, 1);
+};
 
 const totalChildObjectives = computed(() =>
-  Object.values(childObjectivesByParent).reduce((sum, list) => sum + list.length, 0)
+  childSections.value.reduce((sum, s) => sum + s.rows.length, 0)
 );
 
-const resetChildObjectivesMap = (next: Record<string, ObjectiveDraftRow[]> = {}) => {
-  Object.keys(childObjectivesByParent).forEach((k) => {
-    delete childObjectivesByParent[k];
-  });
-  Object.entries(next).forEach(([k, rows]) => {
-    childObjectivesByParent[k] = rows.map((r) => ({ ...r }));
-  });
-};
-
-const cloneChildObjectivesMap = (): Record<string, ObjectiveDraftRow[]> => {
-  const copy: Record<string, ObjectiveDraftRow[]> = {};
-  Object.entries(childObjectivesByParent).forEach(([k, rows]) => {
-    copy[k] = rows.map((r) => ({ ...r }));
-  });
-  return copy;
-};
+const cloneChildSections = (): ChildObjectiveSection[] =>
+  childSections.value.map((s) => ({
+    id: s.id,
+    parent_code: s.parent_code,
+    isOpen: s.isOpen,
+    rows: s.rows.map((r) => ({ ...r }))
+  }));
 
 watch(parentObjectiveOptions, (opts) => {
-  if (selectedParentCode.value && !opts.some((o) => o.value === selectedParentCode.value)) {
-    selectedParentCode.value = opts[0]?.value || '';
-  }
+  const validCodes = new Set(opts.map((o) => o.value));
+  childSections.value.forEach((section) => {
+    if (section.parent_code && !validCodes.has(section.parent_code)) {
+      section.parent_code = '';
+    }
+  });
 });
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
@@ -308,16 +374,14 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     form: { ...form },
     perspectiveRows: perspectiveRows.value,
     objectiveRows: objectiveRows.value,
-    childObjectivesByParent: cloneChildObjectivesMap(),
-    selectedParentCode: selectedParentCode.value,
+    childSections: cloneChildSections(),
     measureRows: measureRows.value
   }),
   restoreState: (snap) => {
     Object.assign(form, snap.form);
     perspectiveRows.value = snap.perspectiveRows;
     objectiveRows.value = snap.objectiveRows;
-    resetChildObjectivesMap(snap.childObjectivesByParent);
-    selectedParentCode.value = snap.selectedParentCode;
+    childSections.value = snap.childSections;
     measureRows.value = snap.measureRows;
   },
   onAfterUndo: () => {
@@ -447,6 +511,14 @@ const schemeOptions = computed(() =>
     .map((s) => ({ value: String(s.id), label: `${s.name} (${s.code})` }))
 );
 
+const schemeComponentOptions = computed(() => {
+  if (!form.evaluation_scheme_id) return [];
+  return getSchemeComponentsOrdered(Number(form.evaluation_scheme_id)).map((c) => ({
+    value: String(c.id),
+    label: c.name
+  }));
+});
+
 const templateOptions = computed(() =>
   pmsFormTemplatesCatalog
     .filter(
@@ -471,18 +543,21 @@ const objectiveCodeOptions = computed(() => {
   const opts: Array<{ value: string; label: string }> = [];
   objectiveRows.value.forEach((o, idx) => {
     const code = o.code.trim() || `OBJ-${idx + 1}`;
+    const parentLabel = o.name.trim() || 'Untitled Objective';
     opts.push({
       value: code,
-      label: `${code} — ${o.name.trim() || 'Untitled Objective'}`
+      label: parentLabel
     });
-    const children = childObjectivesByParent[code] || [];
-    children.forEach((c, cIdx) => {
-      const childCode = c.code.trim() || `${code}.${cIdx + 1}`;
-      opts.push({
-        value: childCode,
-        label: `${code} › ${childCode} — ${c.name.trim() || 'Untitled Child'}`
+    const section = childSections.value.find((s) => s.parent_code === code);
+    if (section) {
+      section.rows.forEach((c, cIdx) => {
+        const childCode = c.code.trim() || `${code}.${cIdx + 1}`;
+        opts.push({
+          value: childCode,
+          label: `${parentLabel} › ${c.name.trim() || 'Untitled Child'}`
+        });
       });
-    });
+    }
   });
   return opts;
 });
@@ -522,15 +597,9 @@ const perspectiveColumns = computed<DynamicTableColumn[]>(() => [
 const objectiveColumns = computed<DynamicTableColumn[]>(() => {
   const cols: DynamicTableColumn[] = [
     {
-      key: 'code',
-      label: 'Code',
-      minWidth: '110px',
-      type: 'text'
-    },
-    {
       key: 'name',
       label: 'Objective',
-      minWidth: '240px',
+      minWidth: '280px',
       type: 'text'
     }
   ];
@@ -667,6 +736,10 @@ function seedDefaultNewRows() {
       name: 'Raise Citizen Satisfaction',
       weight_percent: 50,
       origin: 'planned',
+      rollup_method: 'average',
+      assigned_by_employee_id: '',
+      committee_id: '',
+      evaluation_scheme_component_id: '',
       is_mandatory: true,
       statement: 'Meet statutory service delivery standards across assigned workload.'
     },
@@ -677,6 +750,10 @@ function seedDefaultNewRows() {
       name: 'Shorten Process Turnaround',
       weight_percent: 50,
       origin: 'planned',
+      rollup_method: 'average',
+      assigned_by_employee_id: '',
+      committee_id: '',
+      evaluation_scheme_component_id: '',
       is_mandatory: false,
       statement: 'Reduce cycle time and maintain verified records.'
     }
@@ -815,6 +892,12 @@ function hydrateForm() {
             name: o.name,
             weight_percent: o.weight_percent,
             origin: o.origin,
+            rollup_method: o.rollup_method || 'average',
+            assigned_by_employee_id: o.assigned_by_employee_id ? String(o.assigned_by_employee_id) : '',
+            committee_id: o.committee_id ? String(o.committee_id) : '',
+            evaluation_scheme_component_id: o.evaluation_scheme_component_id
+              ? String(o.evaluation_scheme_component_id)
+              : '',
             is_mandatory: o.is_mandatory,
             statement: o.statement
           }))
@@ -836,12 +919,22 @@ function hydrateForm() {
           name: o.name,
           weight_percent: o.weight_percent,
           origin: o.origin,
+          rollup_method: o.rollup_method || 'average',
+          assigned_by_employee_id: o.assigned_by_employee_id ? String(o.assigned_by_employee_id) : '',
+          committee_id: o.committee_id ? String(o.committee_id) : '',
+          evaluation_scheme_component_id: o.evaluation_scheme_component_id
+            ? String(o.evaluation_scheme_component_id)
+            : '',
           is_mandatory: o.is_mandatory,
           statement: o.statement
         });
       });
-    resetChildObjectivesMap(groupedChildren);
-    selectedParentCode.value = Object.keys(groupedChildren)[0] || '';
+    childSections.value = Object.entries(groupedChildren).map(([parentCode, rows], idx) => ({
+      id: Date.now() + idx + 1,
+      parent_code: parentCode,
+      isOpen: false,
+      rows
+    }));
 
     const objCodeById = new Map(objs.map((o) => [o.id, o.code]));
     const meas = getScorecardMeasures(s.id);
@@ -892,8 +985,7 @@ function hydrateForm() {
     form.monitoring_modality = '';
     form.revision_reason = '';
     seedDefaultNewRows();
-    resetChildObjectivesMap({});
-    selectedParentCode.value = '';
+    childSections.value = [];
     isDraft.value = false;
     isSaved.value = false;
   }
@@ -906,7 +998,7 @@ function hydrateForm() {
 watch([editId, reviseId], hydrateForm, { immediate: true });
 
 watch(
-  [form, perspectiveRows, objectiveRows, childObjectivesByParent, measureRows],
+  [form, perspectiveRows, objectiveRows, childSections, measureRows],
   () => {
     if (!isHydrating.value) {
       isSaved.value = false;
@@ -934,8 +1026,7 @@ function clearForm() {
   form.monitoring_modality = '';
   form.revision_reason = '';
   seedDefaultNewRows();
-  resetChildObjectivesMap({});
-  selectedParentCode.value = '';
+  childSections.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -1009,16 +1100,16 @@ function validateHeader(asDraft: boolean): boolean {
       toast.error(`Objective weights must total 100% before submitting (currently ${totalObjectiveWeight.value}%).`);
       return false;
     }
-    for (const parent of nonEmptyObjectives) {
-      const pCode = parent.code.trim();
-      const children = (childObjectivesByParent[pCode] || []).filter((c) => c.name.trim());
+    for (const section of childSections.value) {
+      const pCode = section.parent_code.trim();
+      if (!pCode) continue;
+      const children = section.rows.filter((c) => c.name.trim());
       if (children.length > 0) {
         const childTotal = Number(
           children.reduce((sum, r) => sum + (Number(r.weight_percent) || 0), 0).toFixed(2)
         );
         if (Math.abs(childTotal - 100) > 0.01) {
           activeTab.value = 'objectives';
-          selectedParentCode.value = pCode;
           toast.error(
             `Child objectives under ${pCode} must total 100% before submitting (currently ${childTotal}%).`
           );
@@ -1223,23 +1314,33 @@ function persistScorecard(asDraft: boolean) {
         statement: o.statement.trim(),
         weight_percent: Number(o.weight_percent) || 0,
         absolute_weight_percent: Number(o.weight_percent) || 0,
-        rollup_method: 'average',
+        rollup_method: o.rollup_method || 'average',
         realignment_required: false,
         realignment_note: null,
         origin: o.origin,
-        committee_id: null,
+        assigned_by_employee_id:
+          o.origin === 'unplanned_assignment' && o.assigned_by_employee_id
+            ? Number(o.assigned_by_employee_id)
+            : null,
+        committee_id:
+          o.origin === 'committee_work' && o.committee_id ? Number(o.committee_id) : null,
+        evaluation_scheme_component_id: o.evaluation_scheme_component_id
+          ? Number(o.evaluation_scheme_component_id)
+          : null,
         is_mandatory: o.is_mandatory,
         order: idx + 1
       });
     });
 
-  // Persist child objectives grouped by parent objective code
-  Object.entries(childObjectivesByParent).forEach(([parentCode, children]) => {
+  // Persist child objectives from each parent section card
+  childSections.value.forEach((section) => {
+    const parentCode = section.parent_code.trim();
+    if (!parentCode) return;
     const parentRecId = objIdByCode.get(parentCode);
     if (!parentRecId) return;
     const parentRow = objectiveRows.value.find((o) => o.code.trim() === parentCode);
     const parentWeight = Number(parentRow?.weight_percent) || 0;
-    children
+    section.rows
       .filter((c) => c.name.trim() || asDraft)
       .forEach((c, cIdx) => {
         const recId = nextObjId++;
@@ -1259,11 +1360,19 @@ function persistScorecard(asDraft: boolean) {
           statement: c.statement.trim(),
           weight_percent: childWeight,
           absolute_weight_percent: Number(((parentWeight * childWeight) / 100).toFixed(2)),
-          rollup_method: 'average',
+          rollup_method: c.rollup_method || 'average',
           realignment_required: false,
           realignment_note: null,
           origin: c.origin,
-          committee_id: null,
+          assigned_by_employee_id:
+            c.origin === 'unplanned_assignment' && c.assigned_by_employee_id
+              ? Number(c.assigned_by_employee_id)
+              : null,
+          committee_id:
+            c.origin === 'committee_work' && c.committee_id ? Number(c.committee_id) : null,
+          evaluation_scheme_component_id: c.evaluation_scheme_component_id
+            ? Number(c.evaluation_scheme_component_id)
+            : null,
           is_mandatory: c.is_mandatory,
           order: cIdx + 1
         });
@@ -1598,7 +1707,7 @@ function persistScorecard(asDraft: boolean) {
       </div>
 
       <BaseAlert
-        v-if="Math.abs(totalPerspectiveWeight - 100) > 0.01"
+        v-if="perspectiveRows.length > 0 && Math.abs(totalPerspectiveWeight - 100) > 0.01"
         type="subtle"
         status="warning"
         :title="`Perspective Weight Gap (${totalPerspectiveWeight}% / 100%)`"
@@ -1673,7 +1782,7 @@ function persistScorecard(asDraft: boolean) {
         </div>
 
         <BaseAlert
-          v-if="Math.abs(totalObjectiveWeight - 100) > 0.01"
+          v-if="objectiveRows.length > 0 && Math.abs(totalObjectiveWeight - 100) > 0.01"
           type="subtle"
           status="warning"
           :title="`Objective Weight Gap (${totalObjectiveWeight}% / 100%)`"
@@ -1693,11 +1802,12 @@ function persistScorecard(asDraft: boolean) {
           entityNamePlural="Objectives"
           :defaultInitialRow="true"
           :newRowFactory="createDefaultObjectiveRow"
+          :is-row-locked="isObjectiveLockedByChildren"
+          row-locked-title="Remove its child objective section first to delete this objective."
         >
           <template #expand-modal="{ row }">
             <div class="modal-form-stack">
               <div class="modal-grid-2">
-                <FormInput v-model="row.code" label="Code" required />
                 <FormInput v-model="row.name" label="Objective" required />
                 <FormSelect
                   v-if="usesPerspectives"
@@ -1712,6 +1822,41 @@ function persistScorecard(asDraft: boolean) {
                   label="Origin"
                   placeholder="Select Origin"
                   :options="objectiveOriginOptions"
+                  :teleport="true"
+                />
+                <FormSelect
+                  v-if="row.origin === 'unplanned_assignment'"
+                  v-model="row.assigned_by_employee_id"
+                  label="Assigned By"
+                  placeholder="Select Employee"
+                  :options="employeeOptions"
+                  :searchable="true"
+                  :clearable="true"
+                  :teleport="true"
+                />
+                <FormSelect
+                  v-if="row.origin === 'committee_work'"
+                  v-model="row.committee_id"
+                  label="Committee"
+                  placeholder="Select Committee"
+                  :options="committeeOptions"
+                  :clearable="true"
+                  :teleport="true"
+                />
+                <FormSelect
+                  v-model="row.rollup_method"
+                  label="Rollup Method"
+                  placeholder="Select Method"
+                  :options="rollupMethodOptions"
+                  :teleport="true"
+                />
+                <FormSelect
+                  v-if="schemeComponentOptions.length > 0"
+                  v-model="row.evaluation_scheme_component_id"
+                  label="Scheme Component"
+                  placeholder="Select Component"
+                  :options="schemeComponentOptions"
+                  :clearable="true"
                   :teleport="true"
                 />
                 <FormInput
@@ -1739,115 +1884,227 @@ function persistScorecard(asDraft: boolean) {
       </section>
 
       <BaseCollapsible
-        title="Child Objectives"
+        v-for="(section, idx) in childSections"
+        :key="section.id"
+        v-model="section.isOpen"
+        :title="getSectionTitle(section, idx)"
         chevron-position="inline"
-        :default-open="false"
+        :default-open="Boolean(section.isOpen)"
         radius="lg"
       >
-        <div class="form-stack">
-          <div class="form-grid-3">
-            <FormSelect
-              v-model="selectedParentCode"
-              label="Parent Objective"
-              placeholder="Select Objective"
-              :options="parentObjectiveOptions"
-              :clearable="true"
-              :teleport="true"
-            />
-          </div>
-
-          <BaseAlert
-            v-if="parentObjectiveOptions.length === 0"
-            type="subtle"
-            status="info"
-            title="Add a top-level objective first"
-            description="Create at least one objective with a code in the section above to attach child objectives."
-          />
-
-          <template v-else-if="selectedParentCode">
-            <div class="subtable-header-row">
-              <div class="subtable-heading">
-                <h3 class="subtable-title">
-                  {{ selectedParentCode }} — {{ selectedParentObjective?.name || 'Untitled Objective' }}
-                </h3>
-                <p class="subtable-subtitle">
-                  Each parent maintains its own child objectives table totaling 100% weight.
-                </p>
-              </div>
-              <div class="subtable-stat-outline">
-                <span class="subtable-stat-label">Total Weight</span>
-                <span class="subtable-stat-value tabular-nums">{{ activeChildTotalWeight }}%</span>
-              </div>
+        <template #header-right>
+          <div class="child-section-header-actions" @click.stop>
+            <div class="subtable-stat-outline">
+              <span class="subtable-stat-label">Total Weight</span>
+              <span class="subtable-stat-value tabular-nums">{{ getSectionTotalWeight(section) }}%</span>
             </div>
-
-            <BaseAlert
-              v-if="activeChildRows.length > 0 && Math.abs(activeChildTotalWeight - 100) > 0.01"
-              type="subtle"
-              status="warning"
-              :title="`Child Weight Gap (${activeChildTotalWeight}% / 100%)`"
-              description="Child objectives under this parent must reconcile to 100% on submission."
+            <BaseTooltip
+              text="Remove child section"
+              placement="top"
+              theme="dark"
+              :arrow="true"
             >
-              <template #title-badge>
-                <BaseBadge color="warning" size="sm">
-                  Gap {{ (100 - activeChildTotalWeight).toFixed(1) }}%
-                </BaseBadge>
-              </template>
-            </BaseAlert>
+              <span
+                role="button"
+                tabindex="0"
+                class="btn-delete-child-section"
+                aria-label="Remove Child Section"
+                @click.stop="removeChildSection(idx)"
+                @keydown.enter.stop.prevent="removeChildSection(idx)"
+                @keydown.space.stop.prevent="removeChildSection(idx)"
+              >
+                <Trash2 :size="16" />
+              </span>
+            </BaseTooltip>
+          </div>
+        </template>
 
-            <DynamicSubTable
-              :key="selectedParentCode"
-              v-model="activeChildRows"
-              :columns="objectiveColumns"
-              entityName="Child Objective"
-              entityNamePlural="Child Objectives"
-              :defaultInitialRow="false"
-              :newRowFactory="() => createDefaultChildObjectiveRow(selectedParentCode)"
-            >
-              <template #expand-modal="{ row }">
-                <div class="modal-form-stack">
-                  <div class="modal-grid-2">
-                    <FormInput v-model="row.code" label="Code" required />
-                    <FormInput v-model="row.name" label="Objective" required />
-                    <FormSelect
-                      v-if="usesPerspectives"
-                      v-model="row.perspective_id"
-                      label="Perspective"
-                      placeholder="Select Perspective"
-                      :options="perspectiveSelectOptions"
-                      :teleport="true"
-                    />
-                    <FormSelect
-                      v-model="row.origin"
-                      label="Origin"
-                      placeholder="Select Origin"
-                      :options="objectiveOriginOptions"
-                      :teleport="true"
-                    />
-                    <FormInput
-                      v-model="row.weight_percent"
-                      type="number"
-                      label="Weight (%)"
-                      required
-                    />
-                  </div>
+        <div class="form-stack">
+          <BaseAlert
+            v-if="section.rows.length > 0 && Math.abs(getSectionTotalWeight(section) - 100) > 0.01"
+            type="subtle"
+            status="warning"
+            :title="`Child Weight Gap (${getSectionTotalWeight(section)}% / 100%)`"
+            description="Child objectives under this parent must reconcile to 100% on submission."
+          >
+            <template #title-badge>
+              <BaseBadge color="warning" size="sm">
+                Gap {{ (100 - getSectionTotalWeight(section)).toFixed(1) }}%
+              </BaseBadge>
+            </template>
+          </BaseAlert>
 
-                  <FormCheckbox
-                    v-model="row.is_mandatory"
-                    label="Mandatory Objective"
-                    description="Pushed to scorecards at this tier and cannot be removed."
+          <DynamicSubTable
+            :key="`${section.id}-${section.parent_code}`"
+            v-model="section.rows"
+            :columns="objectiveColumns"
+            entityName="Child Objective"
+            entityNamePlural="Child Objectives"
+            :defaultInitialRow="true"
+            :newRowFactory="() => createDefaultChildObjectiveRow(section.parent_code, section.rows)"
+          >
+            <template #expand-modal="{ row }">
+              <div class="modal-form-stack">
+                <div class="modal-grid-2">
+                  <FormInput v-model="row.name" label="Objective" required />
+                  <FormSelect
+                    v-if="usesPerspectives"
+                    v-model="row.perspective_id"
+                    label="Perspective"
+                    placeholder="Select Perspective"
+                    :options="perspectiveSelectOptions"
+                    :teleport="true"
                   />
-
-                  <FormTextarea
-                    v-model="row.statement"
-                    label="Statement"
-                    :rows="3"
+                  <FormSelect
+                    v-model="row.origin"
+                    label="Origin"
+                    placeholder="Select Origin"
+                    :options="objectiveOriginOptions"
+                    :teleport="true"
+                  />
+                  <FormSelect
+                    v-if="row.origin === 'unplanned_assignment'"
+                    v-model="row.assigned_by_employee_id"
+                    label="Assigned By"
+                    placeholder="Select Employee"
+                    :options="employeeOptions"
+                    :searchable="true"
+                    :clearable="true"
+                    :teleport="true"
+                  />
+                  <FormSelect
+                    v-if="row.origin === 'committee_work'"
+                    v-model="row.committee_id"
+                    label="Committee"
+                    placeholder="Select Committee"
+                    :options="committeeOptions"
+                    :clearable="true"
+                    :teleport="true"
+                  />
+                  <FormSelect
+                    v-model="row.rollup_method"
+                    label="Rollup Method"
+                    placeholder="Select Method"
+                    :options="rollupMethodOptions"
+                    :teleport="true"
+                  />
+                  <FormSelect
+                    v-if="schemeComponentOptions.length > 0"
+                    v-model="row.evaluation_scheme_component_id"
+                    label="Scheme Component"
+                    placeholder="Select Component"
+                    :options="schemeComponentOptions"
+                    :clearable="true"
+                    :teleport="true"
+                  />
+                  <FormInput
+                    v-model="row.weight_percent"
+                    type="number"
+                    label="Weight (%)"
+                    required
                   />
                 </div>
-              </template>
-            </DynamicSubTable>
-          </template>
+
+                <FormCheckbox
+                  v-model="row.is_mandatory"
+                  label="Mandatory Objective"
+                  description="Pushed to scorecards at this tier and cannot be removed."
+                />
+
+                <FormTextarea
+                  v-model="row.statement"
+                  label="Statement"
+                  :rows="3"
+                />
+              </div>
+            </template>
+          </DynamicSubTable>
         </div>
       </BaseCollapsible>
+
+      <section class="add-child-card">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Child Objectives</h3>
+          <p v-if="parentObjectiveOptions.length === 0" class="subtable-subtitle">
+            Add at least one top-level objective above to start adding child objectives.
+          </p>
+          <p v-else-if="!canAddChildSection" class="subtable-subtitle">
+            All top-level objectives already have a child objectives section.
+          </p>
+          <p v-else class="subtable-subtitle">
+            Break down any top-level objective into weighted child objectives totaling 100%.
+          </p>
+        </div>
+        <BaseTooltip
+          v-if="addChildDisabledReason"
+          :text="addChildDisabledReason"
+          placement="top"
+          theme="dark"
+          :arrow="true"
+        >
+          <span class="tooltip-trigger-wrap">
+            <BaseButton
+              type="button"
+              variant="secondary-gray"
+              size="md"
+              :disabled="true"
+            >
+              <Plus :size="16" />
+              <span>Add Child</span>
+            </BaseButton>
+          </span>
+        </BaseTooltip>
+        <BaseButton
+          v-else
+          type="button"
+          variant="secondary-gray"
+          size="md"
+          @click="openChildPickerModal"
+        >
+          <Plus :size="16" />
+          <span>Add Child</span>
+        </BaseButton>
+      </section>
+
+      <BaseModal
+        v-model="isChildPickerOpen"
+        title="Add Child"
+        subtitle="Select one or more top-level objectives to add child tables for."
+        size="sm"
+      >
+        <div class="child-picker-list">
+          <div
+            v-for="opt in availableParentsForPicker"
+            :key="opt.value"
+            class="child-picker-item"
+          >
+            <FormCheckbox
+              :model-value="selectedPickerCodes.includes(opt.value)"
+              :label="opt.label"
+              @update:model-value="(val) => togglePickerCode(opt.value, Boolean(val))"
+            />
+          </div>
+        </div>
+        <template #footer>
+          <BaseButton
+            type="button"
+            variant="secondary-gray"
+            size="md"
+            @click="isChildPickerOpen = false"
+          >
+            Cancel
+          </BaseButton>
+          <BaseButton
+            type="button"
+            variant="primary"
+            size="md"
+            :disabled="selectedPickerCodes.length === 0"
+            @click="confirmAddChildSections"
+          >
+            Add Selected
+          </BaseButton>
+        </template>
+      </BaseModal>
     </div>
 
     <!-- TAB 4: MEASURES & TARGETS (ScorecardMeasure DynamicSubTable) -->
@@ -1866,7 +2123,7 @@ function persistScorecard(asDraft: boolean) {
       </div>
 
       <BaseAlert
-        v-if="Math.abs(totalMeasureWeight - 100) > 0.01"
+        v-if="measureRows.length > 0 && Math.abs(totalMeasureWeight - 100) > 0.01"
         type="subtle"
         status="warning"
         :title="`Measure Weight Gap (${totalMeasureWeight}% / 100%)`"
@@ -2078,6 +2335,58 @@ function persistScorecard(asDraft: boolean) {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.add-child-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: var(--alias-radius-2xl, 16px);
+  padding: 16px 24px;
+}
+
+.tooltip-trigger-wrap {
+  display: inline-flex;
+  cursor: not-allowed;
+}
+
+.child-section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-delete-child-section {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-text-tertiary, #737373);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-delete-child-section:hover {
+  color: var(--alias-color-icon-error, #e7000b);
+  background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+}
+
+.child-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.child-picker-item {
+  padding: 2px 0;
 }
 
 .modal-form-stack {

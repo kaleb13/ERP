@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../../components/common/ui/BaseBadge.vue';
-import type { MeasureScoringMethod } from './frameworksData';
+import type { MeasureScoringMethod } from './pmsFrameworkData';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // GROUP 3 — MEASURES & INITIATIVES (11 tables: 14.3 [4] + 14.4 [7])
@@ -569,7 +569,7 @@ export const measuresStore = ref<MeasureRecord[]>([
     name: 'Customer satisfaction index',
     description: 'Percentage of surveyed citizens rating Federal Trade Bureau licensing services satisfactory or higher.',
     entity_id: 20,
-    perspective_id: 5,
+    perspective_id: 11,
     indicator_type: 'lag',
     frequency: 'half_yearly',
     unit: 'percent',
@@ -616,7 +616,7 @@ export const measuresStore = ref<MeasureRecord[]>([
     name: 'Avg licence processing days',
     description: 'Mean elapsed working days from complete trade licence application intake to final certificate issuance.',
     entity_id: 20,
-    perspective_id: 7,
+    perspective_id: 13,
     indicator_type: 'lead',
     frequency: 'monthly',
     unit: 'days',
@@ -663,7 +663,7 @@ export const measuresStore = ref<MeasureRecord[]>([
     name: 'Total Revenue',
     description: 'Consolidated operating revenue recognized across Haleta Group retail and commercial subsidiaries.',
     entity_id: 3,
-    perspective_id: 9,
+    perspective_id: 5,
     indicator_type: 'lag',
     frequency: 'monthly',
     unit: 'currency',
@@ -710,7 +710,7 @@ export const measuresStore = ref<MeasureRecord[]>([
     name: 'Stock cover days',
     description: 'Days of inventory on hand across retail outlets kept inside the target operating band.',
     entity_id: 7,
-    perspective_id: 11,
+    perspective_id: 7,
     indicator_type: 'lead',
     frequency: 'weekly',
     unit: 'days',
@@ -757,7 +757,7 @@ export const measuresStore = ref<MeasureRecord[]>([
     name: '% households, safe water',
     description: 'Share of target rural households in Afar accessing a safely-managed water point within 30 minutes.',
     entity_id: 30,
-    perspective_id: 13,
+    perspective_id: 9,
     indicator_type: 'lag',
     frequency: 'half_yearly',
     unit: 'percent',

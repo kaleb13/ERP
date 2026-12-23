@@ -43,7 +43,7 @@ import {
   frameworksStore,
   perspectiveColourOptions,
   perspectivesStore
-} from './frameworksData';
+} from './pmsFrameworkData';
 import {
   strategicPlansStore,
   planPerspectivesStore,
@@ -244,11 +244,11 @@ const propositionRows = ref<Array<Record<string, any>>>([makeEmptyProposition(1)
 const ratingRows = ref<Array<Record<string, any>>>([makeEmptyRating()]);
 
 const selectedFramework = computed(() =>
-  frameworksStore.value.find((f) => String(f.id) === form.performance_framework_id) || null
+  frameworksStore.find((f) => String(f.id) === form.performance_framework_id) || null
 );
 
 const frameworkOptions = computed(() =>
-  frameworksStore.value.map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
+  frameworksStore.map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
 const employeeOptions = computed(() =>
@@ -270,14 +270,14 @@ const parentPlanOptions = computed(() =>
 );
 
 const directiveOptions = computed(() =>
-  directivesStore.value.map((d) => ({ value: String(d.id), label: d.name }))
+  directivesStore.map((d) => ({ value: String(d.id), label: d.name }))
 );
 
 const frameworkPerspectiveOptions = computed(() => {
   const fwId = selectedFramework.value?.id;
   const list = fwId
-    ? perspectivesStore.value.filter((p) => p.performance_framework_id === fwId)
-    : perspectivesStore.value;
+    ? perspectivesStore.filter((p) => p.performance_framework_id === fwId)
+    : perspectivesStore;
   return list.map((p) => ({ value: String(p.id), label: p.name }));
 });
 
@@ -597,7 +597,7 @@ watch(
   () => form.performance_framework_id,
   (newFwId, oldFwId) => {
     if (isHydrating.value || !newFwId || newFwId === oldFwId || isEditMode.value) return;
-    const fwPersps = perspectivesStore.value
+    const fwPersps = perspectivesStore
       .filter((p) => String(p.performance_framework_id) === newFwId)
       .sort((a, b) => a.order - b.order);
     if (fwPersps.length) {
@@ -674,7 +674,7 @@ function save(asDraft: boolean) {
     name: form.name.trim(),
     description: form.description.trim(),
     entity_id: Number(form.entity_id),
-    performance_framework_id: Number(form.performance_framework_id || frameworksStore.value[0]?.id || 1),
+    performance_framework_id: Number(form.performance_framework_id || frameworksStore[0]?.id || 1),
     value_discipline: (form.value_discipline || null) as ValueDiscipline | null,
     plan_state: asDraft ? ('draft' as const) : existing.value?.plan_state && existing.value.plan_state !== 'draft' ? existing.value.plan_state : ('consultation' as const),
     period_start: form.period_start || new Date().toISOString().slice(0, 10),
@@ -1127,7 +1127,7 @@ function save(asDraft: boolean) {
     <!-- TAB 4: ASSESSMENT -->
     <template v-else-if="activeTab === 'assessment'">
       <BaseAlert
-        v-if="selectedFramework?.framework_type === 'balanced_scorecard' && namedAssessmentCount === 0"
+        v-if="selectedFramework?.framework_type_lookup_value_id === 'balanced_scorecard' && namedAssessmentCount === 0"
         type="subtle"
         status="warning"
         title="Assessment Required Before Consultation"

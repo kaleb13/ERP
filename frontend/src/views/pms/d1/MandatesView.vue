@@ -53,7 +53,7 @@ import {
   type MandateRole,
   type MandateHolderType,
   type EvaluationSubject
-} from './frameworksData';
+} from './mandatesData';
 
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();

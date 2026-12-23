@@ -88,6 +88,10 @@ interface Props {
   multiSelectCatalog?: CatalogItem[];
   newRowFactory?: () => any;
   defaultInitialRow?: boolean;
+  /** Optional predicate returning true when a row cannot be selected or deleted (e.g. referenced by child sections). */
+  isRowLocked?: (row: any, index: number) => boolean;
+  /** Optional tooltip shown when a row's selection checkbox is locked. */
+  rowLockedTitle?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -106,7 +110,9 @@ const props = withDefaults(defineProps<Props>(), {
   useCustomModal: false,
   multiSelectCatalog: () => [],
   newRowFactory: undefined,
-  defaultInitialRow: true
+  defaultInitialRow: true,
+  isRowLocked: undefined,
+  rowLockedTitle: undefined
 });
 
 const emit = defineEmits<{
@@ -124,27 +130,52 @@ const emit = defineEmits<{
 // ─── Selection State ────────────────────────────────────────────────────────
 const selectedIndices = ref<number[]>([]);
 
+const isRowSelectionLocked = (row: any, index: number): boolean => {
+  if (!row || !props.isRowLocked) return false;
+  return Boolean(props.isRowLocked(row, index));
+};
+
+const selectableIndices = computed(() =>
+  props.modelValue
+    .map((row, i) => (isRowSelectionLocked(row, i) ? -1 : i))
+    .filter((i) => i >= 0)
+);
+
 const isAllSelected = computed(() => {
-  return props.modelValue.length > 0 && selectedIndices.value.length === props.modelValue.length;
+  return (
+    selectableIndices.value.length > 0 &&
+    selectableIndices.value.every((i) => selectedIndices.value.includes(i))
+  );
 });
+
+watch(
+  () => props.modelValue.map((row, i) => isRowSelectionLocked(row, i)),
+  () => {
+    if (selectedIndices.value.length === 0) return;
+    selectedIndices.value = selectedIndices.value.filter(
+      (i) => i < props.modelValue.length && !isRowSelectionLocked(props.modelValue[i], i)
+    );
+  }
+);
 
 const toggleSelectAll = () => {
   if (isAllSelected.value) {
     selectedIndices.value = [];
   } else {
-    selectedIndices.value = props.modelValue.map((_, i) => i);
+    selectedIndices.value = [...selectableIndices.value];
   }
 };
 
 const handleSelectAllChange = (checked: boolean | (string | number)[]) => {
   if (Boolean(checked)) {
-    selectedIndices.value = props.modelValue.map((_, i) => i);
+    selectedIndices.value = [...selectableIndices.value];
   } else {
     selectedIndices.value = [];
   }
 };
 
 const toggleRowSelection = (index: number) => {
+  if (isRowSelectionLocked(props.modelValue[index], index)) return;
   const pos = selectedIndices.value.indexOf(index);
   if (pos >= 0) {
     selectedIndices.value.splice(pos, 1);
@@ -154,6 +185,7 @@ const toggleRowSelection = (index: number) => {
 };
 
 const handleRowCheckboxChange = (index: number, checked: boolean) => {
+  if (isRowSelectionLocked(props.modelValue[index], index)) return;
   const pos = selectedIndices.value.indexOf(index);
   if (checked && pos === -1) {
     selectedIndices.value.push(index);
@@ -163,7 +195,7 @@ const handleRowCheckboxChange = (index: number, checked: boolean) => {
 };
 
 const handleSelectAllTotal = () => {
-  selectedIndices.value = props.modelValue.map((_, i) => i);
+  selectedIndices.value = [...selectableIndices.value];
 };
 
 // ─── Column Visibility State (Figma 6095:96580 & 3345:71204) ────────────────
@@ -569,17 +601,20 @@ const handleCellEnter = (rowIndex: number, columnKey: string) => {
 
 // ─── Batch Delete Action ───────────────────────────────────────────────────
 const handleBatchDelete = async () => {
-  if (selectedIndices.value.length === 0) return;
-  const count = selectedIndices.value.length;
+  const deletableIndices = selectedIndices.value.filter(
+    (i) => i < props.modelValue.length && !isRowSelectionLocked(props.modelValue[i], i)
+  );
+  if (deletableIndices.length === 0) return;
+  const count = deletableIndices.length;
   const ok = await confirmDelete({
     entityType: count === 1 ? 'Table Row' : 'Table Rows',
-    entityName: count === 1 ? `Row #${selectedIndices.value[0] + 1}` : `${count} selected rows`,
+    entityName: count === 1 ? `Row #${deletableIndices[0] + 1}` : `${count} selected rows`,
     count
   });
   if (!ok) return;
-  const deletedRows = selectedIndices.value.map(i => props.modelValue[i]);
-  const deletedIndices = [...selectedIndices.value];
-  const next = props.modelValue.filter((_, i) => !selectedIndices.value.includes(i));
+  const deletedRows = deletableIndices.map(i => props.modelValue[i]);
+  const deletedIndices = [...deletableIndices];
+  const next = props.modelValue.filter((_, i) => !deletableIndices.includes(i));
   selectedIndices.value = [];
   emit('update:modelValue', next);
   emit('batchDelete', deletedIndices, deletedRows);
@@ -708,6 +743,7 @@ const handleModalInsertBelow = () => {
 
 const handleModalDeleteRow = async () => {
   if (activeRowIndex.value < 0) return;
+  if (isRowSelectionLocked(props.modelValue[activeRowIndex.value], activeRowIndex.value)) return;
   const ok = await confirmDelete({
     entityType: 'Table Row',
     entityName: `Row #${activeRowIndex.value + 1}`
@@ -992,9 +1028,29 @@ const parseAndImportCsv = (text: string) => {
               :class="{ 'row-selected': selectedIndices.includes(idx) }"
             >
               <!-- Lead Checkbox + Sequence Cell (Figma 7009:114120) -->
-              <td class="td-cell td-lead" @click.stop="toggleRowSelection(idx)">
+              <td
+                class="td-cell td-lead"
+                @click.stop="toggleRowSelection(idx)"
+              >
                 <div class="lead-td-content">
+                  <BaseTooltip
+                    v-if="isRowSelectionLocked(row, idx) && props.rowLockedTitle"
+                    :text="props.rowLockedTitle"
+                    placement="right"
+                    theme="dark"
+                    :arrow="true"
+                  >
+                    <span class="locked-checkbox-wrap" @click.stop>
+                      <FormCheckbox
+                        :model-value="selectedIndices.includes(idx)"
+                        :disabled="true"
+                        size="sm"
+                        aria-label="Row locked"
+                      />
+                    </span>
+                  </BaseTooltip>
                   <FormCheckbox
+                    v-else
                     :model-value="selectedIndices.includes(idx)"
                     size="sm"
                     @click.stop
@@ -1350,7 +1406,7 @@ const parseAndImportCsv = (text: string) => {
       :title="`Create ${entityName}`"
       :row-index="activeRowIndex"
       :total-rows="modelValue.length"
-      :can-delete="canDelete && activeRowIndex >= 0"
+      :can-delete="canDelete && activeRowIndex >= 0 && !isRowSelectionLocked(modelValue[activeRowIndex], activeRowIndex)"
       :can-navigate-down="canNavigateDown"
       :can-navigate-up="canNavigateUp"
       :can-duplicate="canDuplicate"

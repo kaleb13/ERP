@@ -338,6 +338,11 @@ onUnmounted(() => {
       <slot name="header-extra" />
     </div>
 
+    <!-- Card-level alert: sits under the title, above the toolbar -->
+    <div v-if="$slots.alert" class="table-alert-slot">
+      <slot name="alert" />
+    </div>
+
     <!-- Action Controls Toolbar -->
     <div class="toolbar-wrapper">
       <div class="toolbar-left">
@@ -576,6 +581,10 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.table-alert-slot {
+  padding: 0 24px 4px;
+}
+
 /* TABLE SECTION CARD CONTAINER */
 .table-section-card {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);

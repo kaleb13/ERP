@@ -43,7 +43,7 @@ import {
   nextNumericId,
   stateFilterOptions
 } from './d1Shared';
-import { directivesStore, getDirectiveName } from './frameworksData';
+import { directivesStore, getDirectiveName } from './pmsFrameworkData';
 import {
   complianceCasesStore,
   integrityChecksStore,
@@ -101,7 +101,7 @@ const sortOptions: SortOption[] = [
 const periodOptions = computed(() =>
   performancePeriodsStore.value.map((p) => ({ value: String(p.id), label: `${p.name} (${p.code})` }))
 );
-const directiveOptions = computed(() => directivesStore.value.map((d) => ({ value: String(d.id), label: d.name })));
+const directiveOptions = computed(() => directivesStore.map((d) => ({ value: String(d.id), label: d.name })));
 const unitOptions = computed(() => d1UnitsCatalog.map((u) => ({ value: String(u.id), label: u.name })));
 const employeeOptions = computed(() => d1EmployeesCatalog.map((e) => ({ value: String(e.id), label: e.name })));
 const committeeOptions = computed(() => d1CommitteesCatalog.map((c) => ({ value: String(c.id), label: c.name })));
@@ -276,7 +276,7 @@ function openCreate() {
   Object.assign(form, {
     entity_id: '20',
     performance_period_id: String(performancePeriodsStore.value[0]?.id ?? ''),
-    performance_directive_id: String(directivesStore.value[0]?.id ?? ''),
+    performance_directive_id: String(directivesStore[0]?.id ?? ''),
     case_type: 'late_planning',
     organization_unit_id: '',
     employee_id: '',

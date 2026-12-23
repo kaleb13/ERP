@@ -22,7 +22,7 @@ import {
   getD1UnitName,
   humanizeCode
 } from './d1Shared';
-import { frameworksStore, getDirectiveName, getFrameworkName, getPerspectiveName } from './frameworksData';
+import { frameworksStore, getDirectiveName, getFrameworkName, getPerspectiveName } from './pmsFrameworkData';
 import {
   strategicPlansStore,
   planPerspectivesStore,
@@ -55,7 +55,7 @@ const plan = computed(() =>
 );
 
 const framework = computed(() =>
-  frameworksStore.value.find((f) => f.id === plan.value?.performance_framework_id) || null
+  frameworksStore.find((f) => f.id === plan.value?.performance_framework_id) || null
 );
 
 const isImmutable = computed(() => Boolean(plan.value?.locked_at) || plan.value?.plan_state === 'closed');

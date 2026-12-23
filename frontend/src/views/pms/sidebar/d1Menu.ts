@@ -9,10 +9,12 @@ export const pmsD1Menu: PmsSidebarItem[] = [
   { isDivider: true, label: 'Designer 1' },
 
   { isHeader: true, label: 'Framework & Setup' },
-  { to: '/pms/frameworks', label: 'Frameworks', icon: 'Layers' },
-  { to: '/pms/framework-setup', label: 'Framework Setup', icon: 'Settings' },
+  { to: '/pms/frameworks', label: 'Performance Frameworks', icon: 'Layers' },
+  { to: '/pms/directives', label: 'Performance Directives', icon: 'FileText' },
+  { to: '/pms/initiative-criteria', label: 'Initiative Criteria', icon: 'Target' },
+  { to: '/pms/retention-rules', label: 'Record Retention Rules', icon: 'Lock' },
   { to: '/pms/mandates', label: 'Mandates', icon: 'ShieldCheck' },
-  { to: '/pms/readiness', label: 'Readiness', icon: 'CheckSquare' },
+  { to: '/pms/readiness', label: 'Readiness Checklist', icon: 'ClipboardCheck' },
 
   { isHeader: true, label: 'Strategy' },
   { to: '/pms/strategic-plans', label: 'Strategic Plans', icon: 'FolderTree' },

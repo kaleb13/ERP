@@ -41,7 +41,7 @@ import {
   nextNumericId,
   stateFilterOptions
 } from './d1Shared';
-import { initiativeCriteriaStore } from './frameworksData';
+import { initiativeCriteriaStore } from './pmsFrameworkData';
 import {
   currencyOptions,
   planAssessmentsStore,
@@ -240,8 +240,8 @@ const hmlOptions = computed(() =>
     .map((p) => ({ value: String(p.id), label: p.name }))
 );
 const criterionOptions = computed(() =>
-  initiativeCriteriaStore.value
-    .filter((c) => c.state === 'active')
+  initiativeCriteriaStore
+    .filter((c) => c.state === 1)
     .map((c) => ({ value: String(c.id), label: `${c.name} (${c.weight_percent}%)` }))
 );
 const employeeOptions = computed(() => d1EmployeesCatalog.map((e) => ({ value: String(e.id), label: e.name })));
@@ -262,7 +262,7 @@ const totalWeightedScore = computed(() => {
   return (
     Math.round(
       scoreRows.value.reduce((sum, r) => {
-        const crit = initiativeCriteriaStore.value.find((c) => String(c.id) === String(r.initiative_criterion_id));
+        const crit = initiativeCriteriaStore.find((c) => String(c.id) === String(r.initiative_criterion_id));
         if (!crit || r.points === '') return sum;
         return sum + (Number(r.points) * crit.weight_percent) / 100;
       }, 0) * 1000
@@ -634,7 +634,7 @@ function save(asProposed: boolean) {
     ...scoreRows.value
       .filter((r) => r.initiative_criterion_id && r.points !== '')
       .map((r, idx) => {
-        const crit = initiativeCriteriaStore.value.find((c) => String(c.id) === String(r.initiative_criterion_id));
+        const crit = initiativeCriteriaStore.find((c) => String(c.id) === String(r.initiative_criterion_id));
         const pts = Number(r.points);
         const w = crit ? Math.round(((pts * crit.weight_percent) / 100) * 1000) / 1000 : 0;
         return {

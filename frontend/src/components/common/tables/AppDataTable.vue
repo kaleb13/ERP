@@ -129,6 +129,7 @@ const emit = defineEmits<{
       <slot name="custom-filters" />
       <slot name="filterContent" />
     </template>
+    <template v-if="$slots.alert" #alert><slot name="alert" /></template>
     <template v-if="$slots['pre-table']" #pre-table><slot name="pre-table" /></template>
     <slot name="customTable" />
     <slot />

@@ -41,7 +41,7 @@ import {
   scorecardLevelsStore,
   scoringMethodOptions,
   type MeasureScoringMethod
-} from './frameworksData';
+} from './pmsFrameworkData';
 import { currencyOptions } from './strategyData';
 import {
   measuresStore,
@@ -156,7 +156,7 @@ const makeEmptyAccountability = (order = 1) => ({
 const accountabilityRows = ref<Array<Record<string, any>>>([makeEmptyAccountability(1)]);
 
 const perspectiveOptions = computed(() =>
-  perspectivesStore.value.map((p) => ({ value: String(p.id), label: p.name }))
+  perspectivesStore.map((p) => ({ value: String(p.id), label: p.name }))
 );
 const ratingScaleOptions = computed(() =>
   ratingScalesStore.value.map((s) => ({ value: String(s.id), label: s.name }))
@@ -171,7 +171,7 @@ const unitOptions = computed(() => d1UnitsCatalog.map((u) => ({ value: String(u.
 const positionOptions = computed(() => d1PositionsCatalog.map((p) => ({ value: String(p.id), label: p.name })));
 const committeeOptions = computed(() => d1CommitteesCatalog.map((c) => ({ value: String(c.id), label: c.name })));
 const scorecardLevelOptions = computed(() =>
-  scorecardLevelsStore.value.map((l) => ({ value: String(l.id), label: `${l.name} (${l.code})` }))
+  scorecardLevelsStore.map((l) => ({ value: String(l.id), label: `${l.name} (${l.code})` }))
 );
 
 const accountabilityCols: DynamicTableColumn[] = [

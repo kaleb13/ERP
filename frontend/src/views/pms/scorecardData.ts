@@ -384,7 +384,9 @@ export interface ScorecardObjectiveRecord {
   realignment_required: boolean;
   realignment_note: string | null;
   origin: ScorecardObjectiveOrigin;
+  assigned_by_employee_id?: number | null;
   committee_id: number | null;
+  evaluation_scheme_component_id?: number | null;
   is_mandatory: boolean;
   order: number;
 }
@@ -530,6 +532,15 @@ export const objectiveOriginOptions: Array<{ value: ScorecardObjectiveOrigin; la
   { value: 'committee_work', label: 'Committee' },
   { value: 'carried_over', label: 'Carried Over' },
   { value: 'extra_achievement', label: 'Extra' }
+];
+
+export const rollupMethodOptions: Array<{ value: RollupMethod; label: string }> = [
+  { value: 'average', label: 'Average' },
+  { value: 'weighted_average', label: 'Weighted Average' },
+  { value: 'sum', label: 'Sum' },
+  { value: 'highest', label: 'Highest' },
+  { value: 'lowest', label: 'Lowest' },
+  { value: 'none', label: 'None' }
 ];
 
 export const measureUnitOptions: Array<{ value: MeasureUnitType; label: string }> = [

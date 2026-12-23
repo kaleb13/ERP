@@ -42,7 +42,7 @@ import {
   nextNumericId,
   stateFilterOptions
 } from './d1Shared';
-import { scorecardLevelsStore } from './frameworksData';
+import { scorecardLevelsStore } from './pmsFrameworkData';
 import {
   strategicPlansStore,
   strategicObjectivesStore,
@@ -141,7 +141,7 @@ const allObjectiveOptions = computed(() =>
 const unitOptions = computed(() => d1UnitsCatalog.map((u) => ({ value: String(u.id), label: u.name })));
 const positionOptions = computed(() => d1PositionsCatalog.map((p) => ({ value: String(p.id), label: p.name })));
 const scorecardLevelOptions = computed(() =>
-  scorecardLevelsStore.value.map((l) => ({ value: String(l.id), label: `${l.name} (${l.code})` }))
+  scorecardLevelsStore.map((l) => ({ value: String(l.id), label: `${l.name} (${l.code})` }))
 );
 
 const activeFilterCount = computed(() =>
@@ -150,7 +150,7 @@ const activeFilterCount = computed(() =>
 
 function getScorecardLevelName(id: number | null): string {
   if (!id) return '—';
-  return scorecardLevelsStore.value.find((l) => l.id === id)?.name || `Level #${id}`;
+  return scorecardLevelsStore.find((l) => l.id === id)?.name || `Level #${id}`;
 }
 
 function getTargetLabel(row: StrategicObjectiveAssignmentRecord): string {

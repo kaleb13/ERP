@@ -22,7 +22,7 @@ import {
   getD1UnitName,
   humanizeCode
 } from './d1Shared';
-import { getPerspectiveName } from './frameworksData';
+import { getPerspectiveName } from './pmsFrameworkData';
 import {
   measuresStore,
   measureAccountabilitiesStore,

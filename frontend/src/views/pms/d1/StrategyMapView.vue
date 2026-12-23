@@ -49,7 +49,7 @@ import {
   getPerspectiveName,
   objectiveLevelsStore,
   scorecardLevelsStore
-} from './frameworksData';
+} from './pmsFrameworkData';
 import {
   strategicPlansStore,
   planPerspectivesStore,
@@ -138,7 +138,7 @@ watch(
 const planIdNum = computed(() => Number(selectedPlanId.value));
 const activePlan = computed(() => strategicPlansStore.value.find((p) => p.id === planIdNum.value) || null);
 const activeFramework = computed(() =>
-  frameworksStore.value.find((f) => f.id === activePlan.value?.performance_framework_id) || null
+  frameworksStore.find((f) => f.id === activePlan.value?.performance_framework_id) || null
 );
 
 const planOptions = computed(() =>
@@ -177,13 +177,13 @@ const planAssessmentOptions = computed(() =>
 const employeeOptions = computed(() => d1EmployeesCatalog.map((e) => ({ value: String(e.id), label: e.name })));
 
 const frameworkObjLevelOptions = computed(() =>
-  objectiveLevelsStore.value
+  objectiveLevelsStore
     .filter((l) => l.performance_framework_id === activeFramework.value?.id)
     .map((l) => ({ value: String(l.id), label: l.name }))
 );
 
 const frameworkScorecardLevelOptions = computed(() =>
-  scorecardLevelsStore.value
+  scorecardLevelsStore
     .filter((l) => l.performance_framework_id === activeFramework.value?.id)
     .map((l) => ({ value: String(l.id), label: l.name }))
 );

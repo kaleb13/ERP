@@ -38,7 +38,7 @@ import {
   humanizeCode,
   stateFilterOptions
 } from './d1Shared';
-import { frameworksStore, getFrameworkName } from './frameworksData';
+import { frameworksStore, getFrameworkName } from './pmsFrameworkData';
 import {
   strategicPlansStore,
   planStateOptions,
@@ -95,7 +95,7 @@ const sortOptions: SortOption[] = [
 ];
 
 const frameworkOptions = computed(() =>
-  frameworksStore.value.map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
+  frameworksStore.map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
 const isColVisible = (key: string) => columns.value.find((c) => c.key === key)?.visible ?? true;

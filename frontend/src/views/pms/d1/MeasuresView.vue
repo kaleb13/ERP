@@ -37,7 +37,7 @@ import {
   humanizeCode,
   stateFilterOptions
 } from './d1Shared';
-import { scoringMethodOptions } from './frameworksData';
+import { scoringMethodOptions } from './pmsFrameworkData';
 import {
   measuresStore,
   indicatorTypeOptions,

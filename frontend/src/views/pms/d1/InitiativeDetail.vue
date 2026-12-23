@@ -23,7 +23,7 @@ import {
   getD1UnitName,
   humanizeCode
 } from './d1Shared';
-import { initiativeCriteriaStore } from './frameworksData';
+import { initiativeCriteriaStore } from './pmsFrameworkData';
 import { getObjectiveLabel, getStrategicPlanName } from './strategyData';
 import {
   initiativesStore,
@@ -109,11 +109,11 @@ function getRatingLabel(pointId: number | null): string {
 }
 
 function getCriterionName(criterionId: number): string {
-  return initiativeCriteriaStore.value.find((c) => c.id === criterionId)?.name || `Criterion #${criterionId}`;
+  return initiativeCriteriaStore.find((c) => c.id === criterionId)?.name || `Criterion #${criterionId}`;
 }
 
 function getCriterionWeight(criterionId: number): number {
-  return initiativeCriteriaStore.value.find((c) => c.id === criterionId)?.weight_percent ?? 0;
+  return initiativeCriteriaStore.find((c) => c.id === criterionId)?.weight_percent ?? 0;
 }
 
 function getHolderLabel(row: InitiativeResponsibilityRow): string {
