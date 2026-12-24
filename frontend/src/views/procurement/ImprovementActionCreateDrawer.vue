@@ -9,7 +9,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Plus } from 'lucide-vue-next';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
@@ -96,7 +95,7 @@ const supplierScorecardOptions = computed(() => {
 const form = ref({
   title: '',
   action_type_lookup_value_id: 'corrective' as ImprovementActionType,
-  owner_employee_id: 'EMP-88',
+  owner_employee_id: '',
   target_date: plusDaysIso(30),
   supplier_scorecard_id: '',
   supplier_claim_id: '',
@@ -114,7 +113,7 @@ watch(
     form.value = {
       title: '',
       action_type_lookup_value_id: props.defaultType || 'corrective',
-      owner_employee_id: 'EMP-88',
+      owner_employee_id: '',
       target_date: plusDaysIso(30),
       supplier_scorecard_id: props.scorecardId ? String(props.scorecardId) : '',
       supplier_claim_id: '',
@@ -335,8 +334,7 @@ const handleSubmit = () => {
         Cancel
       </AppButton>
       <AppButton variant="primary" size="md" @click="handleSubmit">
-        <template #icon-left><Plus :size="14" /></template>
-        Create Improvement Action
+        Save
       </AppButton>
     </template>
   </BaseDrawer>

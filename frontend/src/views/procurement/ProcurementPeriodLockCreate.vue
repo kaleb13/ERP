@@ -61,7 +61,7 @@ function clearFieldError(key: string) {
 const form = reactive({
   entity_name: 'Haleta Hospitality Group HQ',
   accounting_period_id: '',
-  fiscal_year_id: '2026',
+  fiscal_year_id: '',
   period_from: todayIso(),
   period_to: '',
   document_type_id: '',
@@ -86,7 +86,7 @@ function onAccountingPeriodSelected(val: string | number | null) {
   clearFieldError('period_from');
   clearFieldError('period_to');
   if (!p) {
-    form.fiscal_year_id = '2026';
+    form.fiscal_year_id = '';
     form.period_from = todayIso();
     form.period_to = '';
     return;
@@ -102,7 +102,7 @@ function stripHtml(html: string): string {
 
 function clearForm() {
   form.accounting_period_id = '';
-  form.fiscal_year_id = '2026';
+  form.fiscal_year_id = '';
   form.period_from = todayIso();
   form.period_to = '';
   form.document_type_id = '';
@@ -184,7 +184,7 @@ watch(
       captureBaseline();
     } else {
       form.accounting_period_id = '';
-      form.fiscal_year_id = '2026';
+      form.fiscal_year_id = '';
       form.document_type_id = '';
       form.period_from = todayIso();
       form.period_to = '';

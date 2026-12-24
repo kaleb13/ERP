@@ -268,7 +268,7 @@ const handleSave = () => {
     <QuickCreateModal
       v-model:show="isIconPickerOpen"
       title="Select Icon"
-      save-label="Done"
+      save-label="Save"
       @save="isIconPickerOpen = false"
     >
       <div class="icon-library-grid">

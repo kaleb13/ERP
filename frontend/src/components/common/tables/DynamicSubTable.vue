@@ -7,7 +7,7 @@
      placed inside the #expand-modal="{ row, index }" template slot (<DynamicTableModal>).
   3. CONTAINER INSET PADDING: The parent card container hosting this component MUST
      apply 24px padding (padding: 24px). NEVER wrap this table in an unpadded container (padding: 0).
-  4. DEFAULT INITIAL ROW: Always initialize with at least 1 default row (:default-initial-row="true").
+  4. EMPTY START: Tables open empty on Web; never seed a blank or sample row on Create.
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
@@ -110,7 +110,7 @@ const props = withDefaults(defineProps<Props>(), {
   useCustomModal: false,
   multiSelectCatalog: () => [],
   newRowFactory: undefined,
-  defaultInitialRow: true,
+  defaultInitialRow: false,
   isRowLocked: undefined,
   rowLockedTitle: undefined
 });
@@ -309,7 +309,7 @@ onMounted(() => {
   window.addEventListener('scroll', handleWindowScrollOrResize, true);
   window.addEventListener('resize', handleWindowScrollOrResize);
 
-  // Authoritative Rule: Dynamic tables must never initialize with an empty state; ensure at least 1 default row exists
+  // Tables open empty; a starting row is added only when a screen explicitly opts in
   if (props.defaultInitialRow && props.modelValue.length === 0) {
     handleAddRow();
   }
@@ -1009,12 +1009,7 @@ const parseAndImportCsv = (text: string) => {
               <td :colspan="visibleColumnsCount + 2" class="empty-cell">
                 <div class="empty-state-content">
                   <TableProperties :size="15" class="empty-state-icon" />
-                  <span class="empty-text">
-                    No data added yet.
-                    <template v-if="canAddRow">
-                      Click <strong>+ Add Row</strong> to start adding.
-                    </template>
-                  </span>
+                  <span class="empty-text">No rows yet</span>
                 </div>
               </td>
             </tr>
@@ -1609,7 +1604,7 @@ const parseAndImportCsv = (text: string) => {
                 :disabled="selectedCatalogIds.length === 0"
                 @click="handleConfirmAddMultiple"
               >
-                Add Selected ({{ selectedCatalogIds.length }})
+                Save
               </BaseButton>
             </div>
           </div>
@@ -2312,11 +2307,6 @@ const parseAndImportCsv = (text: string) => {
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
   font-weight: 400;
-}
-
-.empty-text strong {
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 /* ─── Bottom Action Strip (Always Below Table) ────────────────────────────── */

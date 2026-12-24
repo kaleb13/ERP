@@ -519,7 +519,7 @@ const handleBackToList = () => {
 // Quick Create Form State
 // Quick Create Form State (Zero Manual Code Input Standard)
 const quickForm = ref({
-  org_structure_code: 'CORP - 2027',
+  org_structure_code: '',
   name: '',
   type: 'department',
   parent_id: '',
@@ -529,7 +529,10 @@ const quickForm = ref({
 });
 
 const handleSaveQuickUnit = () => {
-  if (!quickForm.value.name.trim()) return;
+  if (!quickForm.value.name.trim() || !quickForm.value.org_structure_code) {
+    toast.warning('Please enter a unit name and select an org structure.');
+    return;
+  }
 
   const parentUnit = units.value.find(u => String(u.id) === quickForm.value.parent_id);
   const headEmp = availableEmployees.find(e => String(e.id) === quickForm.value.head_employee_id);
@@ -591,7 +594,7 @@ const handleSaveQuickUnit = () => {
 
   // Reset form
   quickForm.value = {
-    org_structure_code: 'CORP - 2027',
+    org_structure_code: '',
     name: '',
     type: 'department',
     parent_id: '',
@@ -777,7 +780,7 @@ const paginatedUnits = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -828,7 +831,7 @@ const paginatedUnits = computed(() => {
               @click="viewUnitDetail(item)"
             >
               <td class="col-checkbox" @click.stop>
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1034,7 +1037,7 @@ const paginatedUnits = computed(() => {
             <thead>
               <tr>
                 <th class="child-th-check">
-                  <FormCheckbox :model-value="isAllHeadsSelected" @update:model-value="toggleSelectAllHeads" aria-label="Select All Leadership Records" />
+                  <FormCheckbox size="sm" :model-value="isAllHeadsSelected" @update:model-value="toggleSelectAllHeads" aria-label="Select All Leadership Records" />
                 </th>
                 <th class="child-th-no">#</th>
                 <th class="child-th-head">Appointed Unit Head</th>
@@ -1053,7 +1056,7 @@ const paginatedUnits = computed(() => {
                 :class="{ 'row-selected': selectedHeadRowIds.includes(head.id) }"
               >
                 <td class="child-th-check" @click.stop>
-                  <FormCheckbox :model-value="selectedHeadRowIds.includes(head.id)" @update:model-value="toggleHeadSelection(head.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedHeadRowIds.includes(head.id)" @update:model-value="toggleHeadSelection(head.id)" aria-label="Select row" />
                 </td>
 
                 <td class="child-th-no tabular-nums text-xs text-slate-500">{{ idx + 1 }}</td>
@@ -1216,7 +1219,7 @@ const paginatedUnits = computed(() => {
     <QuickCreateModal
       v-model:show="showAppointModal"
       title="Appoint Organization Unit Head"
-      saveLabel="Appoint as Current Head"
+      saveLabel="Save"
       :showExpandButton="false"
       @save="handleSaveAppointHead"
       @cancel="showAppointModal = false"

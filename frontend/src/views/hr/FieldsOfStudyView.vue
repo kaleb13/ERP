@@ -583,7 +583,7 @@ const paginatedFields = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
-  Add Field of Study
+  Create Field of Study
 </AppButton>
       </template>
 
@@ -594,7 +594,7 @@ const paginatedFields = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -627,7 +627,7 @@ const paginatedFields = computed(() => {
             >
               <!-- Checkbox Cell -->
               <td class="col-checkbox">
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -708,7 +708,7 @@ const paginatedFields = computed(() => {
     <!-- ═══ QUICK CREATE / EDIT MODAL (< 5 Required Fields Flow: Rule 4) ═══ -->
     <QuickCreateModal
       :show="showQuickCreate"
-      :title="editingFieldId ? 'Edit Field of Study' : 'Add Field of Study'"
+      :title="editingFieldId ? 'Edit Field of Study' : 'Create Field of Study'"
       :showExpandButton="false"
       saveLabel="Save"
       @update:show="showQuickCreate = $event"

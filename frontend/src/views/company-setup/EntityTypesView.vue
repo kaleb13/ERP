@@ -623,7 +623,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
     <QuickCreateModal
       :visible="showModal"
       :title="editingId ? 'Edit Entity Type' : 'Create Entity Type'"
-      :save-label="editingId ? 'Save Changes' : 'Save'"
+      save-label="Save"
       :show-expand="false"
       width="md"
       @close="showModal = false"

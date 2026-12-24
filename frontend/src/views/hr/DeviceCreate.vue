@@ -15,7 +15,7 @@ const { toast } = useToast();
 // ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 4) ───
 const breadcrumbItems = [
   { label: 'Biometric Devices', to: '/hr/attendance-devices' },
-  { label: 'Register Device' }
+  { label: 'Create Device' }
 ];
 
 const isSaved = ref(false);
@@ -50,12 +50,12 @@ const deviceTypeOptions = [
 
 // ─── Form State Strictly Conforming to AttendanceDevice Schema (Lines 1828–1842) ───
 const form = ref({
-  code: 'DEV-BOLE-02',
+  code: '',
   name: '',
   entity_id: '7',
   device_type: 'biometric_fingerprint',
   serial_number: '',
-  ip_address: '192.168.20.15',
+  ip_address: '',
   // geo_fence jsonb: { lat, lng, radius_m }
   geo_lat: 8.9950,
   geo_lng: 38.7885,
@@ -113,12 +113,12 @@ const handleUseCurrentLocation = () => {
 // ─── Clear Form ───
 const handleClearForm = () => {
   form.value = {
-    code: 'DEV-BOLE-02',
+    code: '',
     name: '',
     entity_id: '7',
     device_type: 'biometric_fingerprint',
     serial_number: '',
-    ip_address: '192.168.20.15',
+    ip_address: '',
     geo_lat: 8.9950,
     geo_lng: 38.7885,
     geo_radius: 150
@@ -165,7 +165,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
         </AppButton>
 
         <AppButton variant="primary" size="md" @click="executeSave">
-          Save Terminal
+          Save
         </AppButton>
       </div>
     </div>

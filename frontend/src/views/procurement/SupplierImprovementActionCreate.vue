@@ -96,7 +96,7 @@ const clearForm = () => {
     action_type_lookup_value_id: 'corrective',
     supplier_id: '',
     entity_id: 'ENT-SA',
-    owner_employee_id: 'EMP-88',
+    owner_employee_id: '',
     target_date: '',
     supplier_scorecard_id: '',
     supplier_claim_id: '',

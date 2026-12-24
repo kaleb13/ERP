@@ -729,7 +729,7 @@ const handleModuleClick = (mod: any) => {
           size="md"
           @click="showToast(`Request sent to unlock ${selectedModule?.title}!`, 'success'); closeUpgradeModal()"
         >
-          Request Access
+          Request
         </AppButton>
       </template>
     </BaseModal>

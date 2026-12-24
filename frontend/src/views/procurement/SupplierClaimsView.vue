@@ -462,14 +462,14 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
   },
   {
     key: 'negotiate',
-    label: 'Log Negotiation',
+    label: 'Create Negotiation',
     icon: MessageSquare,
     disabled: !canNegotiate(c),
     onClick: () => openNegotiateModal(c)
   },
   {
     key: 'recover',
-    label: 'Record Recovery',
+    label: 'Create Recovery',
     icon: Wallet,
     disabled: !canRecover(c),
     onClick: () => openRecoveryModal(c)
@@ -593,7 +593,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all claims"
@@ -700,7 +700,7 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
             @click="router.push(`/procurement/claims/${c.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(c.id)"
                   :aria-label="`Select ${c.claim_number}`"
                   @update:modelValue="toggleSelectRow(c.id)"
@@ -834,8 +834,8 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
     <!-- Log Negotiation Modal -->
     <QuickCreateModal
       v-model:show="showNegotiateModal"
-      :title="modalTarget ? `Log Negotiation — ${modalTarget.claim_number}` : 'Log Negotiation'"
-      save-label="Save Negotiation"
+      :title="modalTarget ? `Create Negotiation — ${modalTarget.claim_number}` : 'Create Negotiation'"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveNegotiation"
@@ -884,8 +884,8 @@ const getRowActionItems = (c: SupplierClaimRecord): DropdownMenuItem[] => [
     <!-- Record Recovery Modal -->
     <QuickCreateModal
       v-model:show="showRecoveryModal"
-      :title="modalTarget ? `Record Recovery — ${modalTarget.claim_number}` : 'Record Recovery'"
-      save-label="Save Recovery"
+      :title="modalTarget ? `Create Recovery — ${modalTarget.claim_number}` : 'Create Recovery'"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveRecovery"

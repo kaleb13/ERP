@@ -812,7 +812,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
     },
     {
       key: 'clone',
-      label: 'New Version',
+      label: 'Create Version',
       icon: Copy,
       onClick: () => handleCloneChecklistVersion(tpl)
     },
@@ -955,7 +955,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllSelected"
                     :indeterminate="isPartiallySelected"
                     aria-label="Select all quality inspections"
@@ -1091,7 +1091,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
               @click="router.push(`/procurement/inspections/${insp.id}`)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedRowIds.includes(insp.id)"
                     :aria-label="`Select ${insp.inspection_number}`"
                     @update:modelValue="toggleSelectRow(insp.id)"
@@ -1317,7 +1317,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllChecklistsSelected"
                     :indeterminate="isPartiallyChecklistsSelected"
                     aria-label="Select all inspection checklists"
@@ -1397,7 +1397,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
               @click="openChecklistDrawer(tpl)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedChecklistIds.includes(tpl.id)"
                     :aria-label="`Select ${tpl.name}`"
                     @update:modelValue="toggleSelectChecklist(tpl.id)"
@@ -1628,7 +1628,7 @@ const getChecklistRowActions = (tpl: InspectionChecklistRecord): DropdownMenuIte
           @click="handleCloneChecklistVersion(inspectedChecklist)"
         >
           <template #icon-left><Copy :size="14" /></template>
-          Clone as New Version
+          Create Version
         </AppButton>
         <AppButton
           v-if="!isChecklistInUse(inspectedChecklist.id) && inspectedChecklist.state === 'active'"

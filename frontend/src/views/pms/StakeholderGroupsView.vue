@@ -528,7 +528,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllSelected"
                     :indeterminate="isPartiallySelected"
                     aria-label="Select all stakeholder groups on page"
@@ -594,7 +594,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
               @click="router.push(`/pms/stakeholder-groups/${row.id}`)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"

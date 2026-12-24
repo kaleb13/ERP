@@ -182,7 +182,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
   1: {
     id: 101,
     code: 'OU - EAST',
-    name: 'East Region Operations',
+    name: '',
     type: 'Department',
     head_name: 'Almaz Ayana',
     head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -194,7 +194,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
       {
         id: 102,
         code: 'OU - EAST',
-        name: 'East Region Operations',
+        name: '',
         type: 'Department',
         head_name: 'Almaz Ayana',
         head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -206,7 +206,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
           {
             id: 105,
             code: 'OU - EAST',
-            name: 'East Region Operations',
+            name: '',
             type: 'Department',
             head_name: 'Almaz Ayana',
             head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -220,7 +220,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
       {
         id: 103,
         code: 'OU - EAST',
-        name: 'East Region Operations',
+        name: '',
         type: 'Department',
         head_name: 'Almaz Ayana',
         head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -232,7 +232,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
           {
             id: 106,
             code: 'OU - EAST',
-            name: 'East Region Operations',
+            name: '',
             type: 'Department',
             head_name: 'Almaz Ayana',
             head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -244,7 +244,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
               {
                 id: 107,
                 code: 'OU - EAST',
-                name: 'East Region Operations',
+                name: '',
                 type: 'Department',
                 head_name: 'Almaz Ayana',
                 head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -732,9 +732,9 @@ const handleOpenCreateUnitsGlobal = () => {
   editingNodeRef.value = null;
 
   unitForm.value = {
-    name: 'East Region Operations',
+    name: '',
     type: 'Department',
-    head_employee_id: '1',
+    head_employee_id: '',
     parent_id: selectedNodeId.value ? String(selectedNodeId.value) : '',
     order: 1,
     is_visible: true
@@ -756,7 +756,7 @@ const handleAddDivisionToNode = (node: StructureTreeNode) => {
   editingNodeRef.value = null;
 
   unitForm.value = {
-    name: 'East Region Operations',
+    name: '',
     type: 'Department',
     head_employee_id: '1',
     parent_id: String(node.id),
@@ -776,7 +776,7 @@ const handleEditNode = (node: StructureTreeNode) => {
   unitForm.value = {
     name: node.name,
     type: node.type,
-    head_employee_id: emp ? String(emp.id) : '1',
+    head_employee_id: emp ? String(emp.id) : '',
     parent_id: '',
     order: node.order,
     is_visible: node.is_visible
@@ -787,14 +787,14 @@ const handleEditNode = (node: StructureTreeNode) => {
 const handleSaveUnit = () => {
   if (!unitForm.value.name.trim()) return;
   const tree = hierarchyTrees.value[selectedStructureId.value];
-  const emp = availableEmployees.find(e => String(e.id) === unitForm.value.head_employee_id) || availableEmployees[0];
+  const emp = availableEmployees.find(e => String(e.id) === unitForm.value.head_employee_id) ;
 
   if (isEditingNode.value && editingNodeRef.value) {
     editingNodeRef.value.name = unitForm.value.name.trim();
     editingNodeRef.value.type = unitForm.value.type;
-    editingNodeRef.value.head_name = emp.name;
-    editingNodeRef.value.head_avatar = emp.avatar;
-    editingNodeRef.value.head_title = emp.title;
+    editingNodeRef.value.head_name = emp?.name ?? '';
+    editingNodeRef.value.head_avatar = emp?.avatar ?? '';
+    editingNodeRef.value.head_title = emp?.title ?? '';
     editingNodeRef.value.order = unitForm.value.order;
     editingNodeRef.value.is_visible = unitForm.value.is_visible;
     showToast(`Unit "${editingNodeRef.value.name}" updated successfully.`);
@@ -805,9 +805,9 @@ const handleSaveUnit = () => {
       code: 'OU - EAST',
       name: unitForm.value.name.trim(),
       type: unitForm.value.type,
-      head_name: emp.name,
-      head_avatar: emp.avatar,
-      head_title: emp.title,
+      head_name: emp?.name ?? '',
+      head_avatar: emp?.avatar ?? '',
+      head_title: emp?.title ?? '',
       order: unitForm.value.order,
       path: '',
       is_visible: unitForm.value.is_visible,
@@ -975,7 +975,7 @@ const paginatedTableStructures = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -1028,7 +1028,7 @@ const paginatedTableStructures = computed(() => {
               @click="selectedStructureId = item.id; activeMainTab = 'tree'"
             >
               <td class="col-checkbox" @click.stop>
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1077,7 +1077,7 @@ const paginatedTableStructures = computed(() => {
                 <BaseDropdownMenu
                   :items="[
                     { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { handleEditStructure(item); } },
-                    { key: 'act-1', label: 'Add Unit', icon: Plus, onClick: () => { handleOpenAddUnitForStructure(item); } },
+                    { key: 'act-1', label: 'Create Unit', icon: Plus, onClick: () => { handleOpenAddUnitForStructure(item); } },
                     { key: 'act-2', label: 'Copy Structure', icon: Copy, onClick: () => { handleOpenCopyStructure(item); } },
                     ...((item.structure_state_lookup_value_id === 'draft') ? [{ key: 'act-3', label: 'Publish', icon: CheckCircle2, onClick: () => { handlePublishStructure(item); } }] : []),
                     { key: 'act-4', label: 'Delete', icon: Trash2, destructive: true, onClick: () => { handleDeleteStructure(item.id); } }
@@ -1170,7 +1170,7 @@ const paginatedTableStructures = computed(() => {
                   </button>
                   <button class="popover-menu-item" @click="handleOpenAddUnitForStructure(item)">
                     <Plus :size="16" />
-                    <span>Add Unit</span>
+                    <span>Create Unit</span>
                   </button>
                   <button class="popover-menu-item" @click="handleOpenCopyStructure(item)">
                     <Copy :size="16" />
@@ -1291,7 +1291,7 @@ const paginatedTableStructures = computed(() => {
                         </button>
                         <button class="popover-menu-item" @click="handleAddDivisionToNode(hierarchyTrees[selectedStructure.id])">
                           <Plus :size="16" />
-                          <span>Add Division</span>
+                          <span>Create Division</span>
                         </button>
                         <button class="popover-menu-item item-delete" @click="handleDeleteNode(hierarchyTrees[selectedStructure.id].id)">
                           <Trash2 :size="16" />
@@ -1365,7 +1365,7 @@ const paginatedTableStructures = computed(() => {
                           </button>
                           <button class="popover-menu-item" @click="handleAddDivisionToNode(childNode)">
                             <Plus :size="16" />
-                            <span>Add Division</span>
+                            <span>Create Division</span>
                           </button>
                           <button class="popover-menu-item item-delete" @click="handleDeleteNode(childNode.id)">
                             <Trash2 :size="16" />
@@ -1436,7 +1436,7 @@ const paginatedTableStructures = computed(() => {
                               </button>
                               <button class="popover-menu-item" @click="handleAddDivisionToNode(subNode)">
                                 <Plus :size="16" />
-                                <span>Add Division</span>
+                                <span>Create Division</span>
                               </button>
                               <button class="popover-menu-item item-delete" @click="handleDeleteNode(subNode.id)">
                                 <Trash2 :size="16" />
@@ -1494,7 +1494,7 @@ const paginatedTableStructures = computed(() => {
                                 </button>
                                 <button class="popover-menu-item" @click="handleAddDivisionToNode(deepNode)">
                                   <Plus :size="16" />
-                                  <span>Add Division</span>
+                                  <span>Create Division</span>
                                 </button>
                                 <button class="popover-menu-item item-delete" @click="handleDeleteNode(deepNode.id)">
                                   <Trash2 :size="16" />
@@ -1652,7 +1652,7 @@ const paginatedTableStructures = computed(() => {
     <QuickCreateModal
       v-model:show="showCopyModal"
       title="Copy Organization Structure"
-      saveLabel="Clone Blueprint"
+      saveLabel="Save"
       :showExpandButton="false"
       @save="handleSaveCopyStructure"
       @cancel="showCopyModal = false"

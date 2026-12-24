@@ -104,7 +104,7 @@ function createDefaultLevelRow(): LevelDraftRow {
 }
 
 const levelRows = ref<LevelDraftRow[]>([]);
-levelRows.value = [createDefaultLevelRow()];
+levelRows.value = [];
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -175,7 +175,7 @@ function hydrateForEdit() {
         }))
       : locked
         ? []
-        : [createDefaultLevelRow()];
+        : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -523,7 +523,7 @@ function clearForm() {
   form.description = '';
   isDescriptionOpen.value = false;
   useDistributionGuide.value = false;
-  levelRows.value = [createDefaultLevelRow()];
+  levelRows.value = [];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
@@ -860,7 +860,6 @@ function handleSave() {
         :canAddRow="!isLockedSet"
         :canDelete="!isLockedSet"
         :canDuplicate="!isLockedSet"
-        :defaultInitialRow="true"
         :newRowFactory="() => createDefaultLevelRow()"
       >
         <template #expand-modal="{ row }">

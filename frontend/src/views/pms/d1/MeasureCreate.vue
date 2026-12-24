@@ -153,7 +153,7 @@ const makeEmptyAccountability = (order = 1) => ({
   state: 'active'
 });
 
-const accountabilityRows = ref<Array<Record<string, any>>>([makeEmptyAccountability(1)]);
+const accountabilityRows = ref<Array<Record<string, any>>>([]);
 
 const perspectiveOptions = computed(() =>
   perspectivesStore.map((p) => ({ value: String(p.id), label: p.name }))
@@ -293,7 +293,7 @@ if (existing.value) {
         effective_to: a.effective_to || '',
         state: a.state
       }))
-    : [makeEmptyAccountability(1)];
+    : [];
 
   captureBaseline();
   isDraft.value = m.state === 'inactive';
@@ -306,7 +306,7 @@ function clearError(field: string) {
 
 function clearForm() {
   Object.assign(form, defaultForm());
-  accountabilityRows.value = [makeEmptyAccountability(1)];
+  accountabilityRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
@@ -602,7 +602,6 @@ function save(asInactive: boolean) {
           :columns="accountabilityCols"
           entityName="Role"
           entityNamePlural="Roles"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyAccountability(accountabilityRows.length + 1)"
         >
           <template #expand-modal="{ row }">

@@ -291,8 +291,8 @@ const toggleSuspend = async (s: SupplierRecord) => {
 
 const getRowActionItems = (s: SupplierRecord): DropdownMenuItem[] => [
   { key: 'view', label: 'View 360° Profile', icon: Eye, onClick: () => goToDetail(s) },
-  { key: 'rate', label: 'Record Performance', icon: Star, onClick: () => goToDetail(s, 'performance') },
-  { key: 'risk', label: 'Log Risk Event', icon: ShieldAlert, onClick: () => goToDetail(s, 'risk') },
+  { key: 'rate', label: 'Create Scorecard', icon: Star, onClick: () => goToDetail(s, 'performance') },
+  { key: 'risk', label: 'Create Risk Event', icon: ShieldAlert, onClick: () => goToDetail(s, 'risk') },
   { key: 'prices', label: 'Manage Price Lists', icon: FileText, onClick: () => goToDetail(s, 'price_lists') },
   { key: 'div', divider: true },
   {
@@ -498,7 +498,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
@@ -532,7 +532,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
             @click="goToDetail(supplier)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(supplier.id)"
                   @update:modelValue="(v) => toggleSelectRow(supplier.id, Boolean(v))"
                 />

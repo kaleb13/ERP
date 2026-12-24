@@ -252,7 +252,7 @@ interface DocumentRow {
 }
 
 const createDocumentRow = (): DocumentRow => ({
-  document_type_lookup_value_id: 'trade_license',
+  document_type_lookup_value_id: '',
   reference_number: '',
   issued_at: '',
   expires_at: '',
@@ -260,7 +260,7 @@ const createDocumentRow = (): DocumentRow => ({
   remarks: ''
 });
 
-const documentRows = ref<DocumentRow[]>([createDocumentRow()]);
+const documentRows = ref<DocumentRow[]>([]);
 
 const documentColumns: DynamicTableColumn[] = [
   {
@@ -330,7 +330,7 @@ const createPortalUserRow = (isFirst = false): PortalUserRow => ({
   is_primary_contact: isFirst
 });
 
-const portalUserRows = ref<PortalUserRow[]>([createPortalUserRow(true)]);
+const portalUserRows = ref<PortalUserRow[]>([]);
 const portalUserValidationActive = ref(false);
 
 const portalUserColumns: DynamicTableColumn[] = [
@@ -746,8 +746,8 @@ const clearForm = () => {
   form.value = createEmptyForm();
   selectedCategoryIds.value = [];
   existingCategoryMeta.clear();
-  documentRows.value = [createDocumentRow()];
-  portalUserRows.value = [createPortalUserRow(true)];
+  documentRows.value = [];
+  portalUserRows.value = [];
   portalUserValidationActive.value = false;
   fieldErrors.value = {};
   isSaved.value = false;
@@ -1542,7 +1542,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :columns="documentColumns"
           entityName="Compliance Document"
           entityNamePlural="Compliance Documents"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDocumentRow"
         >
           <template #expand-modal="{ row, getRowOptions }">
@@ -1600,7 +1600,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :columns="portalUserColumns"
           entityName="Portal User"
           entityNamePlural="Portal Users"
-          :defaultInitialRow="true"
+
           :newRowFactory="() => createPortalUserRow(portalUserRows.length === 0)"
         >
           <!-- Column 1: Email-first lookup / inline create -->

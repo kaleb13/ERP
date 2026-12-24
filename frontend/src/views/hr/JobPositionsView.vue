@@ -298,12 +298,12 @@ const reportsToOptions = [
 
 // ─── Quick Create Form State (Strictly Using FK IDs) ───
 const quickForm = ref({
-  job_title_id: 12,
-  job_level_id: 2,
+  job_title_id: '' as number | '',
+  job_level_id: '' as number | '',
   entity_id: 3,
-  organization_unit_id: 1,
-  job_grade_id: 5,
-  reports_to_position_id: 30 as number | null,
+  organization_unit_id: '' as number | '',
+  job_grade_id: '' as number | '',
+  reports_to_position_id: null as number | null,
   authorized_headcount: 1,
   is_key_position: false,
   guarantee_required_amount: ''
@@ -413,6 +413,12 @@ const handleQuickSave = () => {
     return;
   }
 
+  const { job_level_id, organization_unit_id, job_grade_id } = quickForm.value;
+  if (!job_level_id || !organization_unit_id || !job_grade_id) {
+    toast.warning('Please select a Job Level, Organization Unit and Job Grade.');
+    return;
+  }
+
   const selectedTitle = jobTitleOptions.find(t => t.value === quickForm.value.job_title_id);
   const selectedLevel = jobLevelOptions.find(l => l.value === quickForm.value.job_level_id);
   const selectedEntity = entityOptions.find(e => e.value === quickForm.value.entity_id);
@@ -434,15 +440,15 @@ const handleQuickSave = () => {
     code: `POS-${titleAbbr}-00${jobPositions.value.length + 1}`,
     job_title_id: quickForm.value.job_title_id,
     title_name: titleName,
-    job_level_id: quickForm.value.job_level_id,
+    job_level_id,
     level_name: levelName,
     full_name: `${titleName} — ${levelName}`,
     tenant_id: 1,
     entity_id: quickForm.value.entity_id,
     entity_name: selectedEntity ? selectedEntity.label : 'Haleta Addis Ababa HQ',
-    organization_unit_id: quickForm.value.organization_unit_id,
+    organization_unit_id,
     organization_unit_name: unitName,
-    job_grade_id: quickForm.value.job_grade_id,
+    job_grade_id,
     job_grade_name: gradeName,
     reports_to_position_id: quickForm.value.reports_to_position_id,
     reports_to_title: reportsTitle,
@@ -590,7 +596,7 @@ const paginatedJobPositions = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -627,7 +633,7 @@ const paginatedJobPositions = computed(() => {
               @click="openDetailModal(item)"
             >
               <td class="col-checkbox" @click.stop>
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

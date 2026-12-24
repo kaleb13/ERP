@@ -448,7 +448,7 @@ const paginatedJobTitles = computed(() => {
           <thead>
             <tr>
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -487,7 +487,7 @@ const paginatedJobTitles = computed(() => {
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
               <td class="col-checkbox" @click.stop>
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelection(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

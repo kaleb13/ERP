@@ -516,7 +516,7 @@ const formTabs = computed<BaseTabItem<'details' | 'lines' | 'docs'>[]>(() => {
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Supplier Quotations', to: '/procurement/quotations' },
-  { label: isEditMode.value && existing.value ? `Edit ${existing.value.quotation_number}` : 'Record Quotation' }
+  { label: isEditMode.value && existing.value ? `Edit ${existing.value.quotation_number}` : 'Create Quotation' }
 ]);
 
 const errors = ref<Record<string, string>>({});
@@ -559,8 +559,8 @@ const clearForm = () => {
     quoted_at: todayIso(),
     valid_until: '',
     currency_id: 'ETB',
-    incoterm_lookup_value_id: 'ddp',
-    payment_term_id: 'NET-30',
+    incoterm_lookup_value_id: '' as Incoterm,
+    payment_term_id: '',
     lead_time_days: '',
     freight_amount: 0,
     other_charges: 0,
@@ -1041,7 +1041,7 @@ const handleSave = () => {
         :canAddRow="canAddQuotedRow"
         :canDelete="canDeleteQuotedRow"
         :canDuplicate="canDuplicateQuotedRow"
-        :defaultInitialRow="!selectedRfq"
+
         :newRowFactory="createDefaultLine"
       >
         <template #expand-modal="{ row }">

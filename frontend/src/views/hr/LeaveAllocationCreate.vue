@@ -23,7 +23,7 @@ const route = useRoute();
 
 const breadcrumbItems = [
   { label: 'Leave Allocations', to: '/hr/leave-allocations' },
-  { label: 'Allocate Leave' }
+  { label: 'Create Leave Allocation' }
 ];
 
 const { toast } = useToast();

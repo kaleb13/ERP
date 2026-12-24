@@ -412,7 +412,7 @@ const createDefaultLine = (): ScorecardLineDraft => ({
   supplier_kpi_group_line_id: '',
   target_display: '—',
   measured_value: '',
-  score: 80,
+  score: 0,
   evaluator_employee_id: '',
   comment: ''
 });
@@ -774,7 +774,7 @@ const topMoreMenu: DropdownMenuItem[] = [
         :columns="lineColumns"
         entityName="KPI Line"
         entityNamePlural="KPI Lines"
-        :defaultInitialRow="false"
+
         :canAddRow="false"
         :canDelete="false"
         :canDuplicate="false"
@@ -907,7 +907,7 @@ const topMoreMenu: DropdownMenuItem[] = [
       v-model:show="showLinkKpiModal"
       title="Link KPI Group to Supplier"
       width="sm"
-      saveLabel="Link & Import KPIs"
+      saveLabel="Save"
       :showExpandButton="false"
       @save="confirmLinkKpiGroup"
     >

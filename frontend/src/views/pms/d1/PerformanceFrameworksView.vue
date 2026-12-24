@@ -89,7 +89,7 @@ const getRowMenuItems = (row: PerformanceFrameworkRecord): DropdownMenuItem[] =>
   }
   items.push({
     key: 'version',
-    label: 'Create New Version',
+    label: 'Create Version',
     icon: GitBranch,
     onClick: () => handleCreateNextVersion(row)
   });
@@ -813,7 +813,7 @@ const getFrameworkTypeColor = (type: FrameworkType) => {
     <QuickCreateModal
       :show="showCloneModal"
       :title="cloneSourceRecord ? `Clone ${cloneSourceRecord.code}` : 'Clone Framework Seed'"
-      saveLabel="Clone"
+      saveLabel="Save"
       :showExpand="false"
       @close="showCloneModal = false"
       @save="handleSaveClone"

@@ -559,7 +559,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
                 />
@@ -634,7 +634,7 @@ const getRowMenuItems = (row: GoodsReceiptRecord): DropdownMenuItem[] => {
             @click="router.push(`/procurement/receipts/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     @update:modelValue="(checked) => toggleSelectRow(row.id, Boolean(checked))"
                   />

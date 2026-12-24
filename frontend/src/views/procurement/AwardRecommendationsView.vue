@@ -342,7 +342,7 @@ const getRowActions = (row: AwardRecommendationRecord): DropdownMenuItem[] => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/procurement/awards/create')">
           <template #icon-left><Plus :size="16" /></template>
-          Create Award Recommendation
+          Create Recommendation
         </AppButton>
       </template>
 

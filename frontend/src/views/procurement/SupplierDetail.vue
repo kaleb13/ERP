@@ -1836,7 +1836,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               </p>
               <AppButton variant="primary" size="md" @click="openRiskModal">
                 <Plus :size="15" />
-                Log Risk Event
+                Create Risk Event
               </AppButton>
             </div>
 
@@ -2052,7 +2052,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               @click="openCreateImprovementAction"
             >
               <template #icon-left><Plus :size="14" /></template>
-              Raise Improvement Action
+              Create Action
             </AppButton>
           </template>
         </BaseAlert>
@@ -2063,7 +2063,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
           <div style="margin-top: 12px;">
             <AppButton variant="primary" size="md" @click="openCreateScorecard">
               <Plus :size="14" />
-              Record Scorecard
+              Create Scorecard
             </AppButton>
           </div>
         </div>
@@ -2090,7 +2090,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             <template #actions>
               <AppButton variant="secondary-gray" size="md" @click="openCreateScorecard">
                 <Plus :size="14" />
-                Record Scorecard
+                Create Scorecard
               </AppButton>
             </template>
           </BarChart>
@@ -2144,7 +2144,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
               </p>
               <AppButton variant="primary" size="md" @click="openCreateImprovementAction">
                 <Plus :size="15" />
-                Create Improvement Action
+                Create Action
               </AppButton>
             </div>
 
@@ -2251,7 +2251,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
         v-model="showRiskReviewModal"
         title="Risk Event Review & Decision"
         :show-expand-button="false"
-        save-label="Save Decision"
+        save-label="Save"
         width="lg"
         @save="handleSaveRiskReview"
       >
@@ -2428,7 +2428,7 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
 
       <QuickCreateModal
         v-model="showRiskModal"
-        :title="editingRiskEventId !== null ? 'Update Risk Event' : 'Log Risk Event'"
+        :title="editingRiskEventId !== null ? 'Update Risk Event' : 'Create Risk Event'"
         :show-expand-button="false"
         save-label="Save"
         width="md"

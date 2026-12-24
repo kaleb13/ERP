@@ -282,7 +282,7 @@ onMounted(() => {
         <template #button>
           <AppButton variant="primary" size="md" @click="openCreateExceptionModal">
             <template #icon-left><AlertTriangle :size="15" /></template>
-            Create Attendance Exception
+            Create Exception
           </AppButton>
         </template>
       </BaseAlert>

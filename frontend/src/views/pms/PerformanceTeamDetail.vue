@@ -12,6 +12,7 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
+import UnderlineTabs from '../../components/common/navigation/UnderlineTabs.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
@@ -50,9 +51,14 @@ import {
   getEntityById,
   getOrgUnitRefById,
   getEmployeeRefById,
-  findConflictingCurrentTeam,
+  findMembershipsToMove,
+  endMembershipForMove,
   nextPerformanceTeamMemberId,
   syncPmsTeamsCatalog,
+  isCurrentTenure,
+  getTeamSizeLimits,
+  formatTeamSizeRange,
+  describeTeamSizeIssue,
   type PerformanceTeamMemberRecord,
   type PerformanceTeamRole
 } from './performanceTeamData';
@@ -72,6 +78,15 @@ const activeTab = ref<DetailTabId>('members');
 
 const teamMembers = computed(() => (team.value ? getTeamMembers(team.value.id) : []));
 const activeMembers = computed(() => (team.value ? getActiveTeamMembers(team.value.id) : []));
+type MemberView = 'current' | 'past';
+const memberView = ref<MemberView>('current');
+const pastMembers = computed(() => teamMembers.value.filter((m) => !isCurrentTenure(m.end_date)));
+const currentMembers = computed(() => teamMembers.value.filter((m) => isCurrentTenure(m.end_date)));
+const shownMembers = computed(() => (memberView.value === 'current' ? currentMembers.value : pastMembers.value));
+const memberViewTabs = computed(() => [
+  { id: 'current' as const, label: 'Current', count: currentMembers.value.length },
+  { id: 'past' as const, label: 'Past', count: pastMembers.value.length }
+]);
 const teamLeader = computed(() => (team.value ? getTeamLeader(team.value.id) : undefined));
 
 const linkedScorecards = computed(() =>
@@ -100,6 +115,15 @@ const leaderDisplay = computed(() => {
   return leaderEmployee.value.name;
 });
 
+const sizeLimits = computed(() =>
+  team.value ? getTeamSizeLimits(team.value.entity_id, team.value.team_type) : null
+);
+const sizeIssue = computed(() =>
+  team.value && team.value.state === 'active'
+    ? describeTeamSizeIssue(team.value.entity_id, team.value.team_type, activeMembers.value.length)
+    : ''
+);
+
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Performance Teams', to: '/pms/teams' },
   { label: team.value ? team.value.code : 'Performance Team' }
@@ -113,6 +137,7 @@ const detailTabs = computed<BaseTabItem<DetailTabId>[]>(() => [
 
 watch(teamId, () => {
   activeTab.value = 'members';
+  memberView.value = 'current';
   addMemberModal.open = false;
   relocateModal.open = false;
   closeModal.open = false;
@@ -228,23 +253,32 @@ function submitCloseTeam() {
     return;
   }
   team.value.end_date = closeModal.end_date;
-  team.value.state = 'inactive';
+  // A future closing date is scheduled: the team keeps working until then.
+  const closesNow = !isCurrentTenure(closeModal.end_date);
+  if (closesNow) team.value.state = 'inactive';
   performanceTeamMembersStore.value.forEach((m) => {
-    if (m.performance_team_id === team.value?.id && m.end_date === null) {
+    if (
+      m.performance_team_id === team.value?.id &&
+      (m.end_date === null || m.end_date > closeModal.end_date)
+    ) {
       m.end_date = closeModal.end_date;
-      m.state = 'inactive';
+      m.state = closesNow ? 'inactive' : 'active';
     }
   });
   team.value.logs.unshift({
     id: Date.now(),
     category: 'lifecycle',
     actor: 'HR Coordinator',
-    action: `closed ${team.value.name} effective ${formatDisplayDate(closeModal.end_date)}.`,
+    action: `${closesNow ? 'closed' : 'scheduled closing of'} ${team.value.name} effective ${formatDisplayDate(closeModal.end_date)}.`,
     changed_at: todayIso()
   });
   syncPmsTeamsCatalog();
   closeModal.open = false;
-  toast.info(`${team.value.name} closed.`);
+  toast.info(
+    closesNow
+      ? `${team.value.name} closed.`
+      : `${team.value.name} will close on ${formatDisplayDate(closeModal.end_date)}.`
+  );
 }
 
 // ─── Add Member Modal ────────────────────────────────────────────────────────
@@ -258,6 +292,37 @@ const addMemberModal = reactive({
   errorRole: '',
   errorStart: ''
 });
+
+/** Latest ended membership of the selected employee, so a rejoin is explained up front. */
+const previousMembership = computed(() => {
+  const empId = Number(addMemberModal.employee_id);
+  if (!empId) return null;
+  return (
+    teamMembers.value
+      .filter((m) => m.employee_id === empId && m.end_date !== null)
+      .sort((a, b) => (b.end_date as string).localeCompare(a.end_date as string))[0] ?? null
+  );
+});
+const rejoinHint = computed(() =>
+  previousMembership.value
+    ? `Was a member until ${formatDisplayDate(previousMembership.value.end_date as string)}. Saving starts a new membership.`
+    : ''
+);
+
+/** Teams the selected person has to leave before joining this one. */
+const pendingMoves = computed(() =>
+  team.value
+    ? findMembershipsToMove(Number(addMemberModal.employee_id), team.value.team_type, team.value.id)
+    : []
+);
+const moveNotice = computed(() =>
+  pendingMoves.value
+    .map(({ team: from, member }) => {
+      const leaderNote = member.role === 'leader' ? ' That team will have no leader.' : '';
+      return `Currently ${getTeamRoleLabel(member.role).toLowerCase()} in ${from.name}. That membership ends on the start date below.${leaderNote}`;
+    })
+    .join(' ')
+);
 
 const eligibleMemberOptions = computed(() => {
   if (!team.value) return [];
@@ -292,18 +357,15 @@ function submitAddMember() {
 
   if (!addMemberModal.employee_id) {
     addMemberModal.errorEmployee = 'Employee is required.';
-  } else {
-    const conflict = findConflictingCurrentTeam(
-      Number(addMemberModal.employee_id),
-      team.value.team_type,
-      team.value.id
-    );
-    if (conflict) {
-      addMemberModal.errorEmployee = `Employee is already active in ${conflict.name}.`;
-    }
   }
   if (!addMemberModal.role) addMemberModal.errorRole = 'Role is required.';
-  if (!addMemberModal.start_date) addMemberModal.errorStart = 'Start date is required.';
+  if (!addMemberModal.start_date) {
+    addMemberModal.errorStart = 'Start date is required.';
+  } else if (previousMembership.value && addMemberModal.start_date < (previousMembership.value.end_date as string)) {
+    addMemberModal.errorStart = 'Start date is before the previous membership ended.';
+  } else if (pendingMoves.value.some(({ member }) => addMemberModal.start_date < member.start_date)) {
+    addMemberModal.errorStart = 'Start date is before the current membership began.';
+  }
 
   if (addMemberModal.errorEmployee || addMemberModal.errorRole || addMemberModal.errorStart) {
     return;
@@ -311,6 +373,10 @@ function submitAddMember() {
 
   const empId = Number(addMemberModal.employee_id);
   const emp = getEmployeeRefById(empId);
+  const moves = [...pendingMoves.value];
+  for (const { team: from, member } of moves) {
+    endMembershipForMove(from, member, addMemberModal.start_date, team.value.name);
+  }
   performanceTeamMembersStore.value.push({
     id: nextPerformanceTeamMemberId(),
     entity_id: team.value.entity_id,
@@ -318,7 +384,7 @@ function submitAddMember() {
     employee_id: empId,
     role: addMemberModal.role as PerformanceTeamRole,
     start_date: addMemberModal.start_date,
-    end_date: null,
+    end_date: team.value.end_date,
     state: 'active'
   });
 
@@ -330,17 +396,21 @@ function submitAddMember() {
     changed_at: todayIso()
   });
 
+  syncPmsTeamsCatalog();
   addMemberModal.open = false;
-  toast.success(`Added ${emp?.name ?? 'member'} to ${team.value.name}.`);
+  memberView.value = 'current';
+  toast.success(
+    `${moves.length ? 'Moved' : 'Added'} ${emp?.name ?? 'member'} to ${team.value.name}.`
+  );
 }
 
 function makeLeader(member: PerformanceTeamMemberRecord) {
-  if (!team.value || member.role === 'leader' || member.end_date) return;
+  if (!team.value || member.role === 'leader' || !isCurrentTenure(member.end_date)) return;
   performanceTeamMembersStore.value.forEach((m) => {
     if (
       m.performance_team_id === team.value?.id &&
       m.role === 'leader' &&
-      m.end_date === null
+      isCurrentTenure(m.end_date)
     ) {
       m.role = 'member';
     }
@@ -358,7 +428,7 @@ function makeLeader(member: PerformanceTeamMemberRecord) {
 }
 
 async function endMemberTenure(member: PerformanceTeamMemberRecord) {
-  if (!team.value || member.end_date) return;
+  if (!team.value || !isCurrentTenure(member.end_date)) return;
   const emp = getEmployeeRefById(member.employee_id);
   const ok = await confirmDeactivate({
     entityType: 'Team Membership',
@@ -379,7 +449,7 @@ async function endMemberTenure(member: PerformanceTeamMemberRecord) {
 }
 
 function getMemberActionItems(member: PerformanceTeamMemberRecord): DropdownMenuItem[] {
-  if (member.end_date !== null) return [];
+  if (!isCurrentTenure(member.end_date)) return [];
   const items: DropdownMenuItem[] = [];
   if (member.role !== 'leader') {
     items.push({
@@ -520,7 +590,7 @@ function countObjectives(scorecardId: number): number {
         <MetricCard
           label="Active Members"
           :value="activeMembers.length"
-          subtext="Current roster headcount"
+          :subtext="sizeLimits ? `Framework allows ${formatTeamSizeRange(sizeLimits)}` : 'Current roster headcount'"
           :icon="Users"
           :show-menu="false"
         />
@@ -572,6 +642,14 @@ function countObjectives(scorecardId: number): number {
           </AppButton>
         </div>
 
+        <div v-if="sizeIssue" class="card-alert">
+          <BaseAlert type="subtle" status="warning" title="Team Size" :description="sizeIssue" />
+        </div>
+
+        <div class="member-views">
+          <UnderlineTabs v-model="memberView" :tabs="memberViewTabs" size="sm" />
+        </div>
+
         <div class="table-scroll">
           <table class="erp-table">
             <thead>
@@ -580,15 +658,17 @@ function countObjectives(scorecardId: number): number {
                 <th>Position</th>
                 <th>Role</th>
                 <th>Joined</th>
-                <th>Left</th>
-                <th class="th-actions">Actions</th>
+                <th>{{ memberView === 'current' ? 'Leaving' : 'Left' }}</th>
+                <th v-if="memberView === 'current'" class="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-if="teamMembers.length === 0">
-                <td colspan="6" class="empty-table-cell">No members assigned to this team yet.</td>
+              <tr v-if="shownMembers.length === 0">
+                <td :colspan="memberView === 'current' ? 6 : 5" class="empty-table-cell">
+                  {{ memberView === 'current' ? 'No current members.' : 'Nobody has left this team.' }}
+                </td>
               </tr>
-              <tr v-for="m in teamMembers" :key="m.id">
+              <tr v-for="m in shownMembers" :key="m.id">
                 <td class="td-lead">
                   <div class="person-cell">
                     <BaseAvatar
@@ -615,11 +695,10 @@ function countObjectives(scorecardId: number): number {
                 </td>
                 <td class="cell-nowrap">{{ formatDisplayDate(m.start_date) }}</td>
                 <td class="cell-nowrap">
-                  {{ m.end_date ? formatDisplayDate(m.end_date) : 'Current' }}
+                  {{ m.end_date ? formatDisplayDate(m.end_date) : '—' }}
                 </td>
-                <td class="td-actions">
+                <td v-if="memberView === 'current'" class="td-actions">
                   <BaseDropdownMenu
-                    v-if="m.end_date === null"
                     :items="getMemberActionItems(m)"
                     align="right"
                     minWidth="170px"
@@ -865,8 +944,16 @@ function countObjectives(scorecardId: number): number {
           :options="eligibleMemberOptions"
           required
           :error="addMemberModal.errorEmployee"
+          :hint="rejoinHint"
           :teleport="true"
           @update:model-value="addMemberModal.errorEmployee = ''"
+        />
+        <BaseAlert
+          v-if="moveNotice"
+          type="subtle"
+          status="warning"
+          title="Move From Another Team"
+          :description="moveNotice"
         />
         <div class="modal-grid-2">
           <FormSelect
@@ -919,7 +1006,7 @@ function countObjectives(scorecardId: number): number {
     <QuickCreateModal
       v-model:show="closeModal.open"
       title="Close Team"
-      save-label="Close"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="submitCloseTeam"
@@ -955,6 +1042,14 @@ function countObjectives(scorecardId: number): number {
 </template>
 
 <style scoped>
+.member-views {
+  padding: 0 24px;
+}
+
+.card-alert {
+  padding: 0 24px 16px;
+}
+
 .detail-page {
   display: flex;
   flex-direction: column;

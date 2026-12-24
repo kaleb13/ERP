@@ -1148,7 +1148,7 @@ const submitDirectQuotation = () => {
                   size="md"
                   @click="acknowledgeInvitation"
                 >
-                  Acknowledge Invitation
+                  Submit
                   <template #icon-right><ArrowRight :size="15" /></template>
                 </AppButton>
                 <AppButton
@@ -1174,7 +1174,7 @@ const submitDirectQuotation = () => {
               <template v-else-if="inspectedStage === 'submission' && tenderDetail?.is_sealed">
                 <AppButton variant="primary" size="md" @click="openEnvelopeModal()">
                   <template #icon-left><Lock :size="14" /></template>
-                  Submit Sealed Envelope
+                  Submit
                 </AppButton>
               </template>
             </div>
@@ -1716,7 +1716,6 @@ const submitDirectQuotation = () => {
                   :can-add-row="canAddQuoteRow"
                   :can-delete="canDeleteQuoteRow"
                   :can-duplicate="canDuplicateQuoteRow"
-                  :default-initial-row="false"
                   :new-row-factory="createQuoteLineRow"
                 >
                   <template #expand-modal="{ row }">
@@ -1814,7 +1813,7 @@ const submitDirectQuotation = () => {
                 </div>
                 <AppButton variant="primary" size="md" @click="submitDirectQuotation">
                   <template #icon-left><Send :size="15" /></template>
-                  Submit Quotation
+                  Submit
                 </AppButton>
               </div>
             </div>
@@ -1922,7 +1921,7 @@ const submitDirectQuotation = () => {
     <QuickCreateModal
       v-model:show="showUploadDocModal"
       title="Upload Compliance Document"
-      save-label="Submit Document"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="submitSupplierDocument"
@@ -1944,7 +1943,7 @@ const submitDirectQuotation = () => {
     <QuickCreateModal
       v-model:show="showEnvelopeModal"
       title="Submit Sealed Bid Envelope"
-      save-label="Seal & Submit Envelope"
+      save-label="Submit"
       :show-expand-button="false"
       @save="submitSealedEnvelope"
     >
@@ -1986,7 +1985,7 @@ const submitDirectQuotation = () => {
     <QuickCreateModal
       v-model:show="showDeclineModal"
       title="Decline Tender Invitation"
-      save-label="Confirm Decline"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="confirmDecline"
@@ -2006,7 +2005,7 @@ const submitDirectQuotation = () => {
     <QuickCreateModal
       v-model:show="showWithdrawModal"
       title="Withdraw Sealed Envelope"
-      save-label="Withdraw Envelope"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="confirmWithdraw"

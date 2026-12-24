@@ -151,7 +151,7 @@ const createDefaultLine = (idx: number): EditableAgreementLine => ({
   tax_rate_id: '1'
 });
 
-const lines = ref<EditableAgreementLine[]>([createDefaultLine(1)]);
+const lines = ref<EditableAgreementLine[]>([]);
 
 const createTabs = computed<BaseTabItem<'details' | 'lines'>[]>(() => [
   { id: 'details', label: 'Agreement Details', icon: FileText },
@@ -318,7 +318,7 @@ function clearForm() {
   form.auto_renew = false;
   form.renewal_notice_days = '';
   form.terms = '';
-  lines.value = [createDefaultLine(1)];
+  lines.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -608,7 +608,7 @@ watch(
             lead_time_days: l.lead_time_days ?? '',
             tax_rate_id: l.tax_rate_id ? String(l.tax_rate_id) : '1'
           }))
-        : [createDefaultLine(1)];
+        : [];
     isDraftState.value = fa.status === 'draft';
     isSaved.value = true;
     captureBaseline();
@@ -915,7 +915,7 @@ watch([form, lines], () => {
         v-model="lines"
         :columns="lineColumns"
         entity-name="Price Book Line"
-        :default-initial-row="true"
+
         :new-row-factory="() => createDefaultLine(lines.length + 1)"
         :can-add-row="!isLockedNonDraft"
         :can-delete="!isLockedNonDraft"

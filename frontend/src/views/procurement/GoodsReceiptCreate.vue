@@ -156,7 +156,7 @@ const makeEmptyLineRow = (): ReceiptFormLine => ({
   storage_note: ''
 });
 
-const linesList = ref<ReceiptFormLine[]>([makeEmptyLineRow()]);
+const linesList = ref<ReceiptFormLine[]>([]);
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: 'Goods Receipts', to: '/procurement/receipts' },
@@ -263,7 +263,7 @@ const isHydrating = ref(false);
 const buildLinesFromPO = (poId: number) => {
   const po = getPurchaseOrderById(poId);
   if (!po || po.lines.length === 0) {
-    linesList.value = [makeEmptyLineRow()];
+    linesList.value = [];
     return;
   }
   linesList.value = po.lines.map((pl, idx) => {
@@ -308,7 +308,7 @@ const hydrateFromPO = (poIdStr: string) => {
   if (!poIdStr) {
     form.location_id = '';
     form.import_shipment_id = '';
-    linesList.value = [makeEmptyLineRow()];
+    linesList.value = [];
     return;
   }
   const po = getPurchaseOrderById(Number(poIdStr));
@@ -413,7 +413,7 @@ const clearDeliveryNoticeSelection = () => {
     } else {
       form.location_id = '';
       form.import_shipment_id = '';
-      linesList.value = [makeEmptyLineRow()];
+      linesList.value = [];
     }
   } finally {
     isHydrating.value = false;
@@ -664,7 +664,7 @@ const handleClearForm = () => {
   form.tolerance_exception_note = '';
   form.notes = '';
   fieldErrors.value = {};
-  linesList.value = [makeEmptyLineRow()];
+  linesList.value = [];
   uploadedFiles.value = [];
   isSaved.value = false;
   isHydrating.value = false;
@@ -1004,7 +1004,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
           :disabled="isLockedReceipt"
           @click="handleSave('received')"
         >
-          Save
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1228,7 +1228,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
         :can-delete="!isLockedReceipt"
         :can-duplicate="!isLockedReceipt && !isDeliveryNoticeSelected"
         :can-expand="true"
-        :default-initial-row="true"
+
         :new-row-factory="makeEmptyLineRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

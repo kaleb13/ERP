@@ -71,7 +71,7 @@ const createEmptyForm = () => ({
   bid_submission_id: '',
   supplier_id: '',
   currency_id: '1',
-  guarantee_percent: 10,
+  guarantee_percent: 0,
   guarantee_amount: 0,
   issued_at: todayIso(),
   valid_from: todayIso(),
@@ -116,7 +116,7 @@ const createDefaultForm = () => {
     bid_submission_id: '',
     supplier_id: '',
     currency_id: '1',
-    guarantee_percent: 10,
+    guarantee_percent: 0,
     guarantee_amount: 0,
     issued_at: todayIso(),
     valid_from: todayIso(),
@@ -450,7 +450,7 @@ const documentsNote = computed(() => {
           @undo="undoChanges"
         />
         <AppButton variant="primary" size="md" :disabled="isLocked" @click="handleSave">
-          {{ isEditMode ? 'Save Changes' : 'Save' }}
+          {{ isEditMode ? 'Save' : 'Submit' }}
         </AppButton>
       </div>
     </div>

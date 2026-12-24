@@ -132,21 +132,21 @@ interface LineRow {
 
 const createDefaultLine = (): LineRow => ({
   id: Date.now() + Math.floor(Math.random() * 10000),
-  product_id: 'PRD-TOMA',
-  _lastProductId: 'PRD-TOMA',
-  description: 'Fresh Tomato, Grade A',
-  procurement_category_id: form.value.procurement_category_id || 'CAT-FB',
-  requested_quantity: 1,
-  measurement_id: 'kg',
-  stock_measurement_id: 'kg',
-  estimated_unit_price: 45,
+  product_id: '',
+  _lastProductId: '',
+  description: '',
+  procurement_category_id: form.value.procurement_category_id || '',
+  requested_quantity: 0,
+  measurement_id: '',
+  stock_measurement_id: '',
+  estimated_unit_price: 0,
   conversion_factor: 1,
-  procurement_plan_version_line_id: 'PLN-L1',
+  procurement_plan_version_line_id: '',
   required_date: form.value.required_date || '',
-  budget_line_id: 'BL-5101',
-  cost_center_dimension_id: 'CC-FB01',
+  budget_line_id: '',
+  cost_center_dimension_id: '',
   project_dimension_id: '',
-  location_id: form.value.delivery_location_id || 'LOC-41',
+  location_id: form.value.delivery_location_id || '',
   suggested_supplier_id: '',
   asset_category_id: '',
   custodian_employee_id: '',
@@ -187,7 +187,7 @@ const buildInitialLines = (): LineRow[] => {
       }));
     }
   }
-  return [createDefaultLine()];
+  return [];
 };
 
 const lines = ref<LineRow[]>(buildInitialLines());
@@ -470,7 +470,7 @@ const clearForm = () => {
     justification: '',
     notes: ''
   };
-  lines.value = [createDefaultLine()];
+  lines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -987,7 +987,7 @@ const handleSave = (isDraft = false) => {
           :columns="lineColumns"
           entityName="Requisition Line"
           entityNamePlural="Requisition Lines"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultLine"
         >
           <template #cell-estimated_amount="{ row }">

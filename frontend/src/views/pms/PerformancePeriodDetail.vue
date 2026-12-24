@@ -278,7 +278,7 @@ const filteredActivityEntries = computed(() => {
           size="md"
           @click="openTransitionModal(primaryNextState)"
         >
-          {{ getTransitionActionLabel(primaryNextState) }}
+          Submit
           <template #icon-right><ArrowRight :size="15" /></template>
         </AppButton>
       </div>
@@ -556,7 +556,7 @@ const filteredActivityEntries = computed(() => {
     <QuickCreateModal
       v-model:show="transitionModal.open"
       :title="getTransitionActionLabel(transitionModal.toState)"
-      save-label="Save"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="submitTransition"

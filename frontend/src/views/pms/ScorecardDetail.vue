@@ -298,7 +298,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (canReviseVersion.value) {
     items.push({
       key: 'new-version',
-      label: 'New Version',
+      label: 'Create Version',
       icon: CopyPlus,
       onClick: () => router.push(`/pms/scorecards/create?reviseId=${scorecard.value?.id}`)
     });
@@ -1093,7 +1093,7 @@ const filteredActivityLogs = computed(() => {
           @click="markScorecardAgreed"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
-          Mark Agreed
+          Submit
         </AppButton>
 
         <AppButton
@@ -1107,7 +1107,7 @@ const filteredActivityLogs = computed(() => {
           @click="lockAndStartExecution"
         >
           <template #icon-left><Lock :size="14" /></template>
-          Start Execution
+          Submit
         </AppButton>
       </div>
     </div>

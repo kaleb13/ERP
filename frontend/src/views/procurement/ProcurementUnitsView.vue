@@ -84,7 +84,7 @@ const memberFormErrors = ref<{
   valid_from?: string;
 }>({});
 const memberForm = ref({
-  member_employee_id: '88',
+  member_employee_id: '',
   role: 'buyer' as ProcurementUnitRole,
   organization_unit_id: '',
   valid_from: new Date().toISOString().split('T')[0],
@@ -548,7 +548,7 @@ const openAddMemberModal = () => {
   editingMemberId.value = null;
   memberFormErrors.value = {};
   memberForm.value = {
-    member_employee_id: '88',
+    member_employee_id: '',
     role: 'buyer',
     organization_unit_id: '',
     valid_from: new Date().toISOString().split('T')[0],

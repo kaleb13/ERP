@@ -1088,7 +1088,7 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
             <div class="drawer-confirm-actions">
               <AppButton variant="primary" size="md" @click="handleConfirmFromDrawer">
                 <template #icon-left><CheckCircle2 :size="14" /></template>
-                Confirm Result
+                Submit
               </AppButton>
             </div>
           </template>

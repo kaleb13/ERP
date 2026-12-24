@@ -782,7 +782,7 @@ const linkForm = reactive({
   cause_objective_id: '',
   effect_objective_id: '',
   strength: 'strong' as ObjectiveLinkStrength,
-  lag_months: '3',
+  lag_months: '',
   hypothesis: '',
   validation: 'untested' as LinkValidation,
   validation_note: ''
@@ -795,7 +795,7 @@ function openCreateLink(presetCauseId?: number) {
     cause_objective_id: presetCauseId ? String(presetCauseId) : '',
     effect_objective_id: '',
     strength: 'strong',
-    lag_months: '3',
+    lag_months: '',
     hypothesis: '',
     validation: 'untested',
     validation_note: ''
@@ -1143,7 +1143,7 @@ function getObjectiveActions(row: StrategicObjectiveRecord): DropdownMenuItem[] 
   return [
     { key: 'view', label: 'View', icon: Eye, onClick: () => { drawerObj.value = row; } },
     { key: 'edit', label: 'Edit', icon: Edit2, onClick: () => openEditObjective(row) },
-    { key: 'link', label: 'Add Cause Link', icon: GitBranch, onClick: () => openCreateLink(row.id) },
+    { key: 'link', label: 'Create Cause Link', icon: GitBranch, onClick: () => openCreateLink(row.id) },
     { key: 'tag', label: 'Tag Theme', icon: Tag, onClick: () => openCreateTag(row.id) },
     { key: 'div-s', divider: true },
     {
@@ -1309,7 +1309,7 @@ const tableSubtitle = computed(() => {
               class="d1-inline-link"
               @click="openCreateObjective(lane.id)"
             >
-              + Add in {{ lane.name }}
+              + Create Objective in {{ lane.name }}
             </button>
           </div>
 
@@ -1799,7 +1799,7 @@ const tableSubtitle = computed(() => {
         <div v-if="drawerObj" class="d1-drawer-footer">
           <AppButton variant="secondary-gray" size="md" @click="openCreateTag(drawerObj.id)">Tag Theme</AppButton>
           <AppButton variant="secondary-gray" size="md" @click="openCreateAssessLink(drawerObj.id)">Link Finding</AppButton>
-          <AppButton variant="secondary-gray" size="md" @click="openCreateLink(drawerObj.id)">Add Link</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="openCreateLink(drawerObj.id)">Create Link</AppButton>
           <AppButton variant="primary" size="md" @click="openEditObjective(drawerObj)">Edit</AppButton>
         </div>
       </template>

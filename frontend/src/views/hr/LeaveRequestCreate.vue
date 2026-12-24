@@ -447,7 +447,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
           size="md"
           @click="handleSubmit"
         >
-          Save
+          Request
         </AppButton>
       </div>
     </div>

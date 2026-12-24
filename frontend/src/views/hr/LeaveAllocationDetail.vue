@@ -620,7 +620,7 @@ const formatDate = (val?: string | null) => {
                 :disabled="isSubmittingDecision"
                 @click="handleSubmitAllocationDecision"
               >
-                Submit Decision
+                Submit
               </AppButton>
             </div>
           </div>
@@ -927,7 +927,7 @@ const formatDate = (val?: string | null) => {
         </AppButton>
         <AppButton variant="primary" size="md" @click="submitReschedule">
           <template #icon-left><RefreshCw :size="14" /></template>
-          Confirm &amp; Spawn Forward-Chain
+          Submit
         </AppButton>
       </template>
     </BaseModal>

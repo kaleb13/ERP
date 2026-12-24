@@ -274,7 +274,7 @@ const toggleSelectRow = (id: number) => {
 const showQuickCreate = ref(false);
 const quickForm = reactive({
   accounting_period_id: '',
-  fiscal_year_id: '2026',
+  fiscal_year_id: '',
   document_type_id: '',
   period_from: todayIso(),
   period_to: '',
@@ -292,7 +292,7 @@ const accountingPeriodOptions = accountingPeriodCatalog.map((p) => ({
 
 function openQuickCreate() {
   quickForm.accounting_period_id = '';
-  quickForm.fiscal_year_id = '2026';
+  quickForm.fiscal_year_id = '';
   quickForm.document_type_id = '';
   quickForm.period_from = todayIso();
   quickForm.period_to = '';
@@ -307,7 +307,7 @@ function onQuickPeriodSelected(val: string | number | null) {
   quickForm.error = '';
   quickForm.fieldErrors = { period_from: '', period_to: '' };
   if (!p) {
-    quickForm.fiscal_year_id = '2026';
+    quickForm.fiscal_year_id = '';
     quickForm.period_from = todayIso();
     quickForm.period_to = '';
     return;
@@ -399,13 +399,13 @@ function openTransitionModal(record: ProcurementPeriodLockRecord, toStatus: Peri
   if (toStatus === 'locked') {
     transitionModal.title =
       record.status === 'temporarily_reopened' ? 'Re-Lock Period Now' : 'Lock Procurement Period';
-    transitionModal.saveLabel = 'Confirm Lock';
+    transitionModal.saveLabel = 'Submit';
   } else if (toStatus === 'temporarily_reopened') {
     transitionModal.title = 'Temporarily Reopen Period';
-    transitionModal.saveLabel = 'Approve Reopen';
+    transitionModal.saveLabel = 'Submit';
   } else if (toStatus === 'permanently_closed') {
     transitionModal.title = 'Permanently Close Period';
-    transitionModal.saveLabel = 'Permanently Close';
+    transitionModal.saveLabel = 'Submit';
   }
   transitionModal.open = true;
 }
@@ -733,7 +733,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all period locks"
@@ -802,7 +802,7 @@ const getRowActionItems = (l: ProcurementPeriodLockRecord): DropdownMenuItem[] =
             @click="router.push(`/procurement/period-locks/${l.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(l.id)"
                   :aria-label="`Select ${l.document_type_label}`"
                   @update:modelValue="toggleSelectRow(l.id)"

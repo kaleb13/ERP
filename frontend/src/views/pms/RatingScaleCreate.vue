@@ -99,7 +99,7 @@ function createDefaultPointRow(): PointDraftRow {
 }
 
 const pointRows = ref<PointDraftRow[]>([]);
-pointRows.value = [createDefaultPointRow()];
+pointRows.value = [];
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -142,7 +142,7 @@ function hydrateForEdit() {
           description: p.description ?? '',
           state: p.state
         }))
-      : [createDefaultPointRow()];
+      : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -407,7 +407,7 @@ function clearForm() {
   form.name = '';
   form.entity_id = '';
   form.use_lookup_value_id = '';
-  pointRows.value = [createDefaultPointRow()];
+  pointRows.value = [];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
@@ -673,7 +673,6 @@ function handleSave() {
         :canAddRow="!isLockedScale"
         :canDelete="!isLockedScale"
         :canDuplicate="!isLockedScale"
-        :defaultInitialRow="true"
         :newRowFactory="() => createDefaultPointRow()"
       >
         <template #expand-modal="{ row }">

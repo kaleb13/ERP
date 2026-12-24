@@ -632,7 +632,7 @@ const getContractRowActions = (c: ProcurementContractRecord): DropdownMenuItem[]
   },
   {
     key: 'amend',
-    label: 'Raise Amendment',
+    label: 'Create Amendment',
     icon: PenLine,
     disabled: !isEligibleForAmendment(c),
     onClick: () => openAmendmentModal(c)
@@ -736,7 +736,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
     },
     {
       key: 'new-version',
-      label: 'New Version',
+      label: 'Create Version',
       icon: CopyPlus,
       onClick: () => router.push(`/procurement/clauses/create?newVersionFrom=${cl.id}`)
     },
@@ -868,7 +868,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllContractsSelected"
                     :indeterminate="isContractsIndeterminate"
                     aria-label="Select all contracts"
@@ -999,7 +999,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
               @click="router.push(`/procurement/contracts/${c.id}`)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedContractIds.includes(c.id)"
                     :aria-label="`Select ${c.contract_number}`"
                     @update:modelValue="toggleContractRowSelect(c.id)"
@@ -1180,7 +1180,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllClausesSelected"
                     :indeterminate="isClausesIndeterminate"
                     aria-label="Select all clauses"
@@ -1260,7 +1260,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
               @click="openClauseDrawer(cl)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedClauseIds.includes(cl.id)"
                     :aria-label="`Select ${cl.code}`"
                     @update:modelValue="toggleClauseRowSelect(cl.id)"
@@ -1446,7 +1446,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
             @click="router.push(`/procurement/clauses/create?newVersionFrom=${inspectedClause.id}`)"
           >
             <template #icon-left><CopyPlus :size="14" /></template>
-            Create New Version
+            Create Version
           </AppButton>
         </div>
       </div>
@@ -1457,10 +1457,10 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
       v-model:show="showAmendmentModal"
       :title="
         amendmentTarget
-          ? `Raise Amendment — ${amendmentTarget.contract_number}`
+          ? `Create Amendment — ${amendmentTarget.contract_number}`
           : 'Raise Contract Amendment'
       "
-      save-label="Submit Amendment"
+      save-label="Submit"
       :show-expand-button="false"
       width="lg"
       @save="handleSaveAmendment"

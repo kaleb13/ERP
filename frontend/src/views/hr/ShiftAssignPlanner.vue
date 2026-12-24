@@ -274,13 +274,16 @@ const stats = computed(() => {
 // ─── Pattern Generator Modal ───
 const showPatternModal = ref(false);
 const patternForm = ref({
-  pattern_id: '2',
+  pattern_id: '',
   overwrite_planned: true
 });
 
 const handleApplyPattern = () => {
   const chosenPattern = patternTemplates.find(p => String(p.id) === patternForm.value.pattern_id);
-  if (!chosenPattern) return;
+  if (!chosenPattern) {
+    toast.warning('Please select a shift pattern.');
+    return;
+  }
 
   let generatedCount = 0;
   scopedStaff.value.forEach(staff => {
@@ -663,7 +666,7 @@ const handlePublishRoster = () => {
 
       <template #footer>
         <AppButton variant="outline" size="md" @click="showPatternModal = false">Cancel</AppButton>
-        <AppButton variant="primary" size="md" @click="handleApplyPattern">Apply Pattern</AppButton>
+        <AppButton variant="primary" size="md" @click="handleApplyPattern">Save</AppButton>
       </template>
     </BaseModal>
 
@@ -718,7 +721,7 @@ const handlePublishRoster = () => {
 
       <template #footer>
         <AppButton variant="outline" size="md" @click="showSlotModal = false">Cancel</AppButton>
-        <AppButton variant="primary" size="md" @click="handleSaveSlot">Save Slot</AppButton>
+        <AppButton variant="primary" size="md" @click="handleSaveSlot">Save</AppButton>
       </template>
     </BaseModal>
   </div>

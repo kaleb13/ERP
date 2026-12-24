@@ -123,7 +123,7 @@ function createDefaultColumnRow(): ColumnDraftRow {
   };
 }
 
-const columnRows = ref<ColumnDraftRow[]>([createDefaultColumnRow()]);
+const columnRows = ref<ColumnDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -189,7 +189,7 @@ function hydrateTemplate() {
           width_percent: c.width_percent !== null ? String(c.width_percent) : '',
           order: String(c.order)
         }))
-      : [createDefaultColumnRow()];
+      : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = isEditMode.value;
@@ -344,7 +344,7 @@ function clearForm() {
   form.effective_to = '';
   form.header_note = '';
   form.footer_note = '';
-  columnRows.value = [createDefaultColumnRow()];
+  columnRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -495,7 +495,7 @@ function handleSave() {
         >
           <template #button>
             <AppButton variant="secondary-gray" size="md" @click="startNewVersionFromCurrent">
-              New Version
+              Create Version
             </AppButton>
           </template>
         </BaseAlert>
@@ -649,7 +649,6 @@ function handleSave() {
         :columns="columnTableCols"
         entityName="Column"
         entityNamePlural="Columns"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultColumnRow"
       >
         <template #expand-modal="{ row }">

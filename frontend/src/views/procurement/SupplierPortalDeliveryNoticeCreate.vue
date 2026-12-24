@@ -610,7 +610,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
           :can-add-row="!activePo"
           :new-row-factory="createManualLine"
           :can-duplicate="false"
-          :default-initial-row="false"
+
           empty-text="Select a purchase order in Delivery Details to pre-load its lines."
         >
           <template #expand-modal="{ row }">

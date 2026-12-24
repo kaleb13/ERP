@@ -368,7 +368,7 @@ const eligibleMatchOptions = computed(() =>
 
 const openQueueModal = () => {
   queueForm.value = {
-    matchId: eligibleMatchOptions.value[0]?.value || '',
+    matchId: '',
     notes: ''
   };
   queueModalOpen.value = true;
@@ -376,7 +376,7 @@ const openQueueModal = () => {
 
 const submitQueueHandover = () => {
   if (!queueForm.value.matchId) {
-    queueModalOpen.value = false;
+    toast.error('Select an invoice match first.');
     return;
   }
   const res = queueApHandoverFromMatch(
@@ -454,7 +454,7 @@ const submitQueueHandover = () => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openQueueModal">
           <template #icon-left><Send :size="15" /></template>
-          Prepare AP Handover
+          Create AP Handover
         </AppButton>
       </template>
 
@@ -491,7 +491,7 @@ const submitQueueHandover = () => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all handovers"
@@ -603,7 +603,7 @@ const submitQueueHandover = () => {
             @click="router.push(`/procurement/ap-handovers/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.handover_number}`"
                   @update:modelValue="() => toggleSelectRow(row.id)"
@@ -748,8 +748,8 @@ const submitQueueHandover = () => {
     <!-- Prepare AP Handover Modal -->
     <QuickCreateModal
       v-model:show="queueModalOpen"
-      title="Prepare AP Handover"
-      save-label="Create Handover Pack"
+      title="Create AP Handover"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="submitQueueHandover"

@@ -454,7 +454,7 @@ const getFrameworkLabel = (id: number | null) => {
     <QuickCreateModal
       :show="showWaiveModal"
       title="Waive Blocking Check"
-      saveLabel="Waive Check"
+      saveLabel="Submit"
       :showExpand="false"
       @close="showWaiveModal = false"
       @save="handleSaveWaiver"

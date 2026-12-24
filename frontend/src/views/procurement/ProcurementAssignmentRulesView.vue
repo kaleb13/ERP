@@ -1130,7 +1130,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
       v-model:isOpen="showQuickModal"
       :title="editingRuleId ? 'Edit Assignment Rule' : 'Create Assignment Rule'"
       :subtitle="editingRuleId ? 'Modify buying desk routing, default buyer, and sourcing eligibility parameters.' : 'Automatically dispatch approved purchase demand to the responsible buying desk and buyer.'"
-      :confirmText="editingRuleId ? 'Save Changes' : 'Create Rule'"
+      confirmText="Save"
       :showExpandButton="!editingRuleId"
       @confirm="handleSaveQuick"
       @cancel="() => (showQuickModal = false)"

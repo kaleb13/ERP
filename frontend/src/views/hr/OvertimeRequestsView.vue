@@ -311,7 +311,7 @@ const paginatedRequests = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/hr/overtime-requests/create')">
           <template #icon-left><Plus :size="15" /></template>
-          Log Overtime Request
+          Create Overtime Request
         </AppButton>
       </template>
 
@@ -343,7 +343,7 @@ const paginatedRequests = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
                   @update:model-value="handleToggleSelectAll(Boolean($event))"
@@ -380,7 +380,7 @@ const paginatedRequests = computed(() => {
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedRowIds.includes(item.id)"
                   @update:model-value="handleToggleRow(item.id)"
                 />

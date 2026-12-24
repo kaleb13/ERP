@@ -65,7 +65,7 @@ const closeMoreMenu = () => {
 // ─── FORM DATA MODEL (Strict 1:1 Schema Mapping) ──────────────────────────
 const formData = ref<{
   provider_entity_id: number;
-  client_party_id: number;
+  client_party_id: number | null;
   client_entity_id: number | null;
   agreement_type_lookup_value_id: AgreementType;
   agreement_state_lookup_value_id: AgreementState;
@@ -79,16 +79,16 @@ const formData = ref<{
   notes: string;
 }>({
   provider_entity_id: 20,
-  client_party_id: 940,
-  client_entity_id: 1,
+  client_party_id: null,
+  client_entity_id: null,
   agreement_type_lookup_value_id: 'staffing',
   agreement_state_lookup_value_id: 'active',
   start_date: new Date().toISOString().substring(0, 10),
   end_date: '',
-  max_employees: 25,
+  max_employees: null,
   payroll_responsibility_lookup_value_id: 'client_funds_employer_pays',
   service_fee_type_lookup_value_id: 'percent_of_payroll',
-  service_fee_value: 8.0,
+  service_fee_value: null,
   billing_currency_id: 1,
   notes: ''
 });
@@ -279,16 +279,16 @@ const handleSaveDraft = () => {
 const handleClear = () => {
   formData.value = {
     provider_entity_id: 20,
-    client_party_id: 940,
-    client_entity_id: 1,
+    client_party_id: null,
+    client_entity_id: null,
     agreement_type_lookup_value_id: 'staffing',
     agreement_state_lookup_value_id: 'active',
     start_date: new Date().toISOString().substring(0, 10),
     end_date: '',
-    max_employees: 25,
+    max_employees: null,
     payroll_responsibility_lookup_value_id: 'client_funds_employer_pays',
     service_fee_type_lookup_value_id: 'percent_of_payroll',
-    service_fee_value: 8.0,
+    service_fee_value: null,
     billing_currency_id: 1,
     notes: ''
   };

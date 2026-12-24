@@ -88,21 +88,20 @@ const importPoSelectOptions = computed(() =>
 const todayStr = new Date().toISOString().slice(0, 10);
 
 function createDefaultOrderRow(): Record<string, any> {
-  const firstPo = importPoCatalog.value[0];
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    purchase_order_id: firstPo ? String(firstPo.purchase_order_id) : '',
-    purchase_order_number: firstPo ? firstPo.purchase_order_number : '',
-    po_fob_value: firstPo ? firstPo.fob_value : 0,
-    po_currency_code: firstPo ? firstPo.currency_code : 'USD',
-    po_description: firstPo ? firstPo.description : ''
+    purchase_order_id: '',
+    purchase_order_number: '',
+    po_fob_value: 0,
+    po_currency_code: 'USD',
+    po_description: ''
   };
 }
 
 function createDefaultDocumentRow(): Record<string, any> {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    document_type: 'bank_permit',
+    document_type: '',
     reference_number: '',
     issued_at: todayStr,
     expires_at: '',
@@ -116,8 +115,8 @@ function createDefaultDocumentRow(): Record<string, any> {
 function createDefaultChargeRow(): Record<string, any> {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    charge_type: 'freight',
-    description: 'International Freight (Estimated)',
+    charge_type: '',
+    description: '',
     charge_amount: 0,
     currency_id: '1',
     allocation_basis: 'value',
@@ -183,7 +182,7 @@ function buildInitialForm() {
               po_currency_code: o.po_currency_code,
               po_description: o.po_description
             }))
-          : [createDefaultOrderRow()],
+          : [],
       documents:
         rec.documents.length > 0
           ? rec.documents.map((d) => ({
@@ -197,7 +196,7 @@ function buildInitialForm() {
               review_result: d.review_result,
               remarks: d.remarks || ''
             }))
-          : [createDefaultDocumentRow()],
+          : [],
       charges:
         rec.charges.length > 0
           ? rec.charges.map((c) => ({
@@ -213,24 +212,23 @@ function buildInitialForm() {
               reference_number: c.reference_number || '',
               status: c.status === 'allocated' ? 'approved' : c.status
             }))
-          : [createDefaultChargeRow()]
+          : []
     };
   }
 
-  const firstPo = importPoCatalog.value[0];
   return {
     shipment_number: generateNextShipmentNumber(),
-    supplier_id: firstPo ? String(firstPo.supplier_id) : foreignSupplierOptions.value[0]?.value || '',
+    supplier_id: '',
     shipment_mode: 'sea' as ShipmentMode,
     payment_mode: 'letter_of_credit' as ImportPaymentMode,
-    incoterm: (firstPo?.incoterm || 'fob') as Incoterm,
-    currency_id: firstPo ? String(firstPo.currency_id) : '2',
-    goods_value_fob: firstPo ? String(firstPo.fob_value) : '0',
-    exchange_rate: '72.15',
-    port_of_loading: 'Hamburg, Germany',
-    port_of_discharge: 'Djibouti Port',
-    final_destination: 'Modjo Dry Port',
-    location_id: firstPo?.location_id ? String(firstPo.location_id) : '101',
+    incoterm: 'fob' as Incoterm,
+    currency_id: '2',
+    goods_value_fob: '',
+    exchange_rate: '',
+    port_of_loading: '',
+    port_of_discharge: '',
+    final_destination: '',
+    location_id: '',
     vessel_or_flight: '',
     container_numbers_text: '',
     shipped_at: '',
@@ -242,19 +240,19 @@ function buildInitialForm() {
     letter_of_credit_number: '',
     letter_of_credit_date: todayStr,
     letter_of_credit_expiry: '',
-    letter_of_credit_amount: firstPo ? String(firstPo.fob_value) : '',
+    letter_of_credit_amount: '',
     latest_shipment_date: '',
-    lc_bank_account_id: '7001',
-    clearing_agent_supplier_id: '901',
+    lc_bank_account_id: '',
+    clearing_agent_supplier_id: '',
     commission_agent_supplier_id: '',
     inland_transporter_supplier_id: '',
-    insurer_supplier_id: '921',
+    insurer_supplier_id: '',
     insurance_policy_number: '',
     insured_value: '',
     notes: '',
-    orders: [createDefaultOrderRow()],
-    documents: [createDefaultDocumentRow()],
-    charges: [createDefaultChargeRow()]
+    orders: [],
+    documents: [],
+    charges: []
   };
 }
 
@@ -702,7 +700,7 @@ function handleSave() {
           @undo="undoChanges"
         />
         <AppButton variant="primary" size="md" @click="handleSave">
-          {{ isEditMode ? 'Save Changes' : 'Save' }}
+          {{ isEditMode ? 'Save' : 'Submit' }}
         </AppButton>
       </div>
     </div>
@@ -920,7 +918,7 @@ function handleSave() {
           v-model="form.orders"
           :columns="orderColumns"
           entity-name="Linked PO"
-          :default-initial-row="true"
+
           :new-row-factory="createDefaultOrderRow"
           @update:model-value="syncOrderRowMetadata"
         >
@@ -984,7 +982,7 @@ function handleSave() {
           v-model="form.documents"
           :columns="documentColumns"
           entity-name="Document"
-          :default-initial-row="true"
+
           :new-row-factory="createDefaultDocumentRow"
         >
           <template #expand-modal="{ row, onChange, getRowOptions }">
@@ -1070,7 +1068,7 @@ function handleSave() {
           v-model="form.charges"
           :columns="chargeColumns"
           entity-name="Import Charge"
-          :default-initial-row="true"
+
           :new-row-factory="createDefaultChargeRow"
           @update:model-value="syncChargeRowCalculations"
         >

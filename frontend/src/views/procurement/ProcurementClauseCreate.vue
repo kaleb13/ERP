@@ -315,7 +315,7 @@ const handleSave = () => {
             @click="router.push(`/procurement/clauses/create?newVersionFrom=${existingClause.id}`)"
           >
             <template #icon-left><CopyPlus :size="14" /></template>
-            Create New Version
+            Create Version
           </AppButton>
         </template>
         <template v-else>
@@ -326,7 +326,7 @@ const handleSave = () => {
             @undo="undoChanges"
           />
           <AppButton variant="primary" size="md" @click="handleSave">
-            {{ isEditMode ? 'Save Changes' : 'Save' }}
+            Save
           </AppButton>
         </template>
       </div>

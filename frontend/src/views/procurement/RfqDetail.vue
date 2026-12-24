@@ -1032,7 +1032,7 @@ const interactiveSteps = computed<BaseStepperItem<StageId>[]>(() => {
       label: 'Bidding',
       doneSub: '',
       activeSub: '',
-      lockHint: 'Complete Setup (Issue RFQ) first'
+      lockHint: 'Complete Setup (submit the RFQ) first'
     },
     {
       id: 'opening',
@@ -1395,7 +1395,7 @@ const getSupplierActions = (rs: (typeof suppliers.value)[number]): DropdownMenuI
   },
   {
     key: 'quote',
-    label: 'Record Quote',
+    label: 'Create Quotation',
     icon: Receipt,
     disabled: !canRecordQuotationNow.value || ['declined', 'disqualified'].includes(rs.rfq_supplier_status_lookup_value_id),
     onClick: () =>
@@ -2377,7 +2377,7 @@ const getBidSubmissionActions = (b: (typeof submissions.value)[number]): Dropdow
   ) {
     items.push({
       key: 'record-quote',
-      label: 'Record Quote',
+      label: 'Create Quotation',
       icon: Receipt,
       onClick: () =>
         router.push({
@@ -3559,7 +3559,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 size="md"
                 @click="issueRfq"
               >
-                {{ rfq.is_public ? 'Publish Tender & Issue' : 'Issue RFQ' }}
+                Submit
                 <template #icon-right><ArrowRight :size="16" /></template>
               </AppButton>
             </template>
@@ -3573,7 +3573,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="openAddendumModal"
               >
                 <template #icon-left><Megaphone :size="16" /></template>
-                Issue RFQ Update
+                Create RFQ Update
               </AppButton>
               <AppButton
                 v-if="tenderDetail?.is_sealed && ['issued', 'open'].includes(rfq.rfq_status_lookup_value_id)"
@@ -3582,7 +3582,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="openBidModal"
               >
                 <template #icon-left><Plus :size="16" /></template>
-                Log Physical Envelope
+                Create Physical Envelope
               </AppButton>
               <AppButton
                 v-else-if="canRecordQuotationNow && !tenderDetail?.is_sealed"
@@ -3591,7 +3591,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="router.push({ path: '/procurement/quotations/create', query: { rfqId: String(rfq.id) } })"
               >
                 <template #icon-left><Plus :size="16" /></template>
-                Record Quotation
+                Create Quotation
               </AppButton>
               <AppButton
                 v-if="['issued', 'open'].includes(rfq.rfq_status_lookup_value_id)"
@@ -3600,7 +3600,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="closeBidding"
               >
                 <template #icon-left><Lock :size="16" /></template>
-                Close Bidding
+                Submit
                 <template #icon-right><ArrowRight :size="16" /></template>
               </AppButton>
             </template>
@@ -3641,7 +3641,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="router.push({ path: '/procurement/quotations/create', query: { rfqId: String(rfq.id) } })"
               >
                 <template #icon-left><Plus :size="16" /></template>
-                Record Quotation
+                Create Quotation
               </AppButton>
               <BaseTooltip
                 v-if="rfq.rfq_status_lookup_value_id === 'closed'"
@@ -3658,7 +3658,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   :disabled="!canStartEvaluation"
                   @click="startEvaluationPhase"
                 >
-                  {{ tenderDetail?.is_two_envelope ? 'Start Technical Evaluation' : 'Start Evaluation' }}
+                  Submit
                   <template #icon-right><ArrowRight :size="16" /></template>
                 </AppButton>
               </BaseTooltip>
@@ -3753,7 +3753,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   @click="goCreateAward"
                 >
                   <template #icon-left><Award :size="14" /></template>
-                  Create Award Recommendation
+                  Create Recommendation
                 </AppButton>
               </BaseTooltip>
               <AppButton
@@ -4778,7 +4778,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       "
                     >
                       <template #icon-left><Receipt :size="14" /></template>
-                      Record Quotation
+                      Create Quotation
                     </AppButton>
                   </template>
                 </BaseAlert>
@@ -5029,7 +5029,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <p class="stage-empty-desc">
                   {{
                     isFinalEvaluationApproved
-                      ? 'Final evaluation is approved. Click Create Award Recommendation above to select the winning supplier and record your justification.'
+                      ? 'Final evaluation is approved. Click Create Recommendation above to select the winning supplier and record your justification.'
                       : 'Complete and finalise evaluation rankings in Stage 4 to unlock award recommendation creation.'
                   }}
                 </p>
@@ -5533,7 +5533,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showAnswerModal"
       title="Answer Supplier Question"
-      save-label="Publish to All Bidders"
+      save-label="Submit"
       :show-expand-button="false"
       @save="submitBuyerAnswer(true)"
     >
@@ -5574,8 +5574,8 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <!-- Utility Modal 1B: Issue Formal Addendum (is_addendum = true, no Bidder/Question fields) -->
     <QuickCreateModal
       v-model:show="showAddendumModal"
-      title="Issue RFQ Update (Addendum)"
-      save-label="Publish Update"
+      title="Create RFQ Update (Addendum)"
+      save-label="Submit"
       :show-expand-button="false"
       @save="submitFormalAddendum(true)"
     >
@@ -5625,8 +5625,8 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <!-- Utility Modal 2: Log Physical Bid Envelope (Walk-In / Courier Paper Bids Only) -->
     <QuickCreateModal
       v-model:show="showBidModal"
-      title="Log Physical Bid Envelope"
-      save-label="Log Envelope"
+      title="Create Physical Envelope"
+      save-label="Save"
       :show-expand-button="false"
       @save="saveBidSubmission"
     >
@@ -5690,7 +5690,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               ? 'Open Financial Envelopes'
               : 'Open Sealed Envelopes'
       "
-      save-label="Create Draft & Review Quorum"
+      save-label="Save"
       :show-expand-button="false"
       @save="saveBidOpening"
     >
@@ -5790,7 +5790,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showWithdrawBidModal"
       title="Withdraw Bid Envelope"
-      save-label="Withdraw Envelope"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="confirmWithdrawBid"
@@ -5850,7 +5850,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showChangeEvalCommitteeModal"
       title="Change Evaluation Committee"
-      save-label="Update Committee"
+      save-label="Save"
       :show-expand-button="false"
       width="sm"
       @save="confirmChangeEvalCommittee"
@@ -5870,7 +5870,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showReturnEvalModal"
       title="Return Evaluation for Re-Scoring"
-      save-label="Return &amp; Reopen"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="confirmReturnEval"
@@ -6030,7 +6030,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         </AppButton>
         <AppButton variant="primary" size="md" @click="confirmAwardFromDrawer">
           <template #icon-left><Award :size="15" /></template>
-          Confirm &amp; Create Award
+          Submit
         </AppButton>
       </template>
     </BaseDrawer>
@@ -6144,7 +6144,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     Cancel
                   </AppButton>
                   <AppButton variant="error" size="md" @click="submitDrawerSupplierDecline">
-                    Confirm Declined
+                    Submit
                   </AppButton>
                 </div>
               </div>
@@ -6312,7 +6312,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                         Cancel
                       </AppButton>
                       <AppButton variant="primary" size="md" @click="submitInlinePaperUpload(doc.id)">
-                        Save Upload
+                        Save
                       </AppButton>
                     </div>
                   </div>
@@ -6618,7 +6618,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       Cancel
                     </AppButton>
                     <AppButton variant="primary" size="md" @click="saveReadOutEdit">
-                      Save Read-Out
+                      Save
                     </AppButton>
                   </div>
                 </div>
@@ -6650,7 +6650,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     "
                   >
                     <template #icon-left><Receipt :size="14" /></template>
-                    Record Quotation from Envelope
+                    Create Quotation
                   </AppButton>
                 </div>
 
@@ -6673,7 +6673,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                         Cancel
                       </AppButton>
                       <AppButton variant="error" size="md" @click="submitEnvelopeInlineAction">
-                        {{ envelopeInlineAction.mode === 'reject_late' ? 'Confirm Reject Late' : 'Confirm Withdraw' }}
+                        Submit
                       </AppButton>
                     </div>
                   </div>
@@ -6790,7 +6790,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     "
                   >
                     <template #icon-left><Receipt :size="13" /></template>
-                    Record Quotation Details
+                    Create Quotation
                   </AppButton>
                 </div>
 
@@ -6928,7 +6928,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       @click="finaliseOpening(inspectedOpening)"
                     >
                       <template #icon-left><Lock :size="14" /></template>
-                      Finalise &amp; Lock Opening
+                      Submit
                     </AppButton>
                   </BaseTooltip>
                   <AppButton
@@ -7471,7 +7471,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           size="md"
           @click="saveBidderScores(false)"
         >
-          Save Scores
+          Save
         </AppButton>
         <AppButton
           v-if="inspectedScoreIndex < rankedQuotations.length - 1"
@@ -7589,7 +7589,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         </AppButton>
         <AppButton variant="primary" size="md" @click="saveExceptionFromDrawer(true)">
           <template #icon-left><ShieldAlert :size="15" /></template>
-          Submit Exception
+          Request
         </AppButton>
       </template>
     </BaseDrawer>

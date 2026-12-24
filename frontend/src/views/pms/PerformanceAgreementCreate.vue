@@ -295,7 +295,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     return [
       { label: 'Performance Agreements', to: '/pms/agreements' },
       { label: amendSourceRecord.value.code, to: `/pms/agreements/${amendSourceRecord.value.id}` },
-      { label: `New Offer (v${nextVersion.value})` }
+      { label: `Create Offer (v${nextVersion.value})` }
     ];
   }
   return [

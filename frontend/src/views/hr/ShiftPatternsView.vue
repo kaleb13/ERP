@@ -351,7 +351,7 @@ const handleSaveQuick = () => {
     <QuickCreateModal
       :show="showQuickCreate"
       title="Create Shift Pattern"
-      save-label="Create Pattern"
+      save-label="Save"
       width="md"
       @save="handleSaveQuick"
       @cancel="showQuickCreate = false"

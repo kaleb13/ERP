@@ -295,11 +295,15 @@ const colleagueOptions = [
 ];
 
 const createForm = ref({
-  counterpart_id: '102',
+  counterpart_id: '',
   reason: ''
 });
 
 const handleCreateSubmit = () => {
+  if (!createForm.value.counterpart_id) {
+    toast.warning('Please select a colleague to swap with.');
+    return;
+  }
   if (!createForm.value.reason.trim()) {
     showToast('Please provide a reason for the swap.');
     return;
@@ -867,7 +871,7 @@ const paginatedTableSwaps = computed(() => {
     <QuickCreateModal
       :show="showCreateModal"
       title="Request Shift Swap"
-      save-label="Submit Swap Request"
+      save-label="Request"
       width="md"
       @save="handleCreateSubmit"
       @cancel="showCreateModal = false"

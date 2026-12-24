@@ -815,7 +815,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           :resolution-options="resolutionOptions"
           decision-title="Bank Instrument Verification"
           decision-description="Confirm authenticity with the issuing bank before placing this guarantee In Force."
-          submit-label="Submit Verification"
           :can-decide="showApprovalRail"
           :remark-placeholder="approvalRemarkPlaceholder"
           :remark-error="remarkError"
@@ -828,7 +827,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showExtendModal"
       :title="`Extend Validity — ${guarantee.guarantee_number}`"
-      save-label="Save Extension"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveExtend"
@@ -854,7 +853,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showReleaseModal"
       :title="`Release Guarantee — ${guarantee.guarantee_number}`"
-      save-label="Release Guarantee"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleSaveRelease"
@@ -886,7 +885,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showForfeitModal"
       :title="`Forfeit Bond — ${guarantee.guarantee_number}`"
-      save-label="Confirm Forfeiture"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleSaveForfeit"

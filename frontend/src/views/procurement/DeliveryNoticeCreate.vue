@@ -119,7 +119,7 @@ const createDefaultLine = (idx = 1): NoticeLineDraft => ({
   delivery_schedule_id: ''
 });
 
-const linesList = ref<NoticeLineDraft[]>([createDefaultLine(1)]);
+const linesList = ref<NoticeLineDraft[]>([]);
 
 // Native QMT tab badges via `count` (never `(N)` in label string!)
 const createTabs = computed<BaseTabItem<'details' | 'lines'>[]>(() => [
@@ -247,7 +247,7 @@ function clearForm() {
   form.inspector_employee_id = '';
   form.notes = '';
   uploadedFiles.value = [];
-  linesList.value = [createDefaultLine(1)];
+  linesList.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -436,7 +436,7 @@ watch(
               expiry_date: l.expiry_date || '',
               delivery_schedule_id: l.delivery_schedule_id ? String(l.delivery_schedule_id) : ''
             }))
-          : [createDefaultLine(1)];
+          : [];
       isSaved.value = true;
       captureBaseline();
       isHydratingEdit.value = false;
@@ -624,7 +624,7 @@ watch([form, linesList, uploadedFiles], () => {
         v-model="linesList"
         :columns="lineColumns"
         entity-name="Announced Line"
-        :default-initial-row="true"
+
         :new-row-factory="() => createDefaultLine(linesList.length + 1)"
         :can-add-row="!isLockedTerminal"
         :can-delete="!isLockedTerminal"

@@ -113,18 +113,18 @@ const form = reactive({
   supplier_id: '',
   procurement_unit_id: '',
   procurement_category_id: '',
-  purchase_method_id: '1',
+  purchase_method_id: '',
   origin: 'local' as ProcurementOrigin,
   order_date: todayIso(),
   expected_delivery_date: '',
-  delivery_location_id: '40',
-  requesting_organization_unit_id: '12',
-  buyer_employee_id: '88',
+  delivery_location_id: '',
+  requesting_organization_unit_id: '',
+  buyer_employee_id: '',
   currency_code: 'ETB' as 'ETB' | 'USD' | 'EUR',
   exchange_rate: '',
   incoterm: '',
-  payment_term_id: '2',
-  withhold_rule_id: '1',
+  payment_term_id: '',
+  withhold_rule_id: '',
   advance_percent: '',
   freight_amount: '',
   other_charges: '',
@@ -183,8 +183,8 @@ const createDefaultSchedule = (seq = 1): EditableScheduleRow => ({
   location_id: form.delivery_location_id || '40'
 });
 
-const orderLines = ref<EditableLineRow[]>([createDefaultLine(1)]);
-const deliverySchedules = ref<EditableScheduleRow[]>([createDefaultSchedule(1)]);
+const orderLines = ref<EditableLineRow[]>([]);
+const deliverySchedules = ref<EditableScheduleRow[]>([]);
 
 const createTabs = computed<BaseTabItem<CreateTab>[]>(() => [
   { id: 'details', label: 'Order Details', icon: FileText },
@@ -501,8 +501,8 @@ function clearForm() {
   form.payment_terms_text = '';
   form.warranty_terms = '';
   form.notes = '';
-  orderLines.value = [createDefaultLine(1)];
-  deliverySchedules.value = [createDefaultSchedule(1)];
+  orderLines.value = [];
+  deliverySchedules.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -837,7 +837,7 @@ watch(
               is_free_of_charge: Boolean(l.is_free_of_charge),
               line_total: l.line_total
             }))
-          : [createDefaultLine(1)];
+          : [];
       deliverySchedules.value =
         po.delivery_schedules && po.delivery_schedules.length > 0
           ? po.delivery_schedules.map((s, i) => ({
@@ -847,7 +847,7 @@ watch(
               scheduled_date: s.scheduled_date,
               location_id: s.location_id ? String(s.location_id) : '40'
             }))
-          : [createDefaultSchedule(1)];
+          : [];
       isDraftState.value = po.status === 'draft';
       isSaved.value = true;
       captureBaseline();
@@ -896,7 +896,7 @@ watch([form, orderLines, deliverySchedules], () => {
           @undo="undoChanges"
         />
         <AppButton variant="primary" size="md" :disabled="isLockedNonDraft" @click="handleSave(false)">
-          Save
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1253,7 +1253,7 @@ watch([form, orderLines, deliverySchedules], () => {
         v-model="orderLines"
         :columns="lineTableColumns"
         entity-name="Order Line"
-        :default-initial-row="true"
+
         :new-row-factory="() => createDefaultLine(orderLines.length + 1)"
         :can-add-row="!isLockedNonDraft"
         :can-delete="!isLockedNonDraft"
@@ -1368,7 +1368,7 @@ watch([form, orderLines, deliverySchedules], () => {
         v-model="deliverySchedules"
         :columns="scheduleTableColumns"
         entity-name="Delivery Schedule"
-        :default-initial-row="true"
+
         :new-row-factory="() => createDefaultSchedule(deliverySchedules.length + 1)"
         :can-add-row="!isLockedNonDraft"
         :can-delete="!isLockedNonDraft"

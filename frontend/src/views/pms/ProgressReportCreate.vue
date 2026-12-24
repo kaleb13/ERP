@@ -104,7 +104,7 @@ interface SourceDraftRow {
   note: string;
 }
 
-const sourceRows = ref<SourceDraftRow[]>([createDefaultSourceRow()]);
+const sourceRows = ref<SourceDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -404,7 +404,7 @@ watch(
               source_progress_report_id: String(s.source_progress_report_id),
               note: s.note || ''
             }))
-          : [createDefaultSourceRow()];
+          : [];
 
       isDraft.value = rec.report_state === 'draft';
       isSaved.value = true;
@@ -420,7 +420,7 @@ watch(
           if (ownerId) form.submitted_by_employee_id = String(ownerId);
         }
       }
-      sourceRows.value = [createDefaultSourceRow()];
+      sourceRows.value = [];
       isDraft.value = false;
       isSaved.value = false;
     }
@@ -486,7 +486,7 @@ function clearForm() {
   form.performance_form_template_id = '';
   form.is_integrated = false;
   form.report_text = '';
-  sourceRows.value = [createDefaultSourceRow()];
+  sourceRows.value = [];
   activeTab.value = 'details';
   isDraft.value = false;
   isSaved.value = false;
@@ -937,7 +937,6 @@ function handleSave(asDraft: boolean) {
         :columns="sourceColumns"
         entityName="Source"
         entityNamePlural="Sources"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultSourceRow"
       >
         <template #cell-window_text="{ row }">

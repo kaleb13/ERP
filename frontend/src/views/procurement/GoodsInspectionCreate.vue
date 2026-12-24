@@ -606,7 +606,7 @@ const createInitialDispositionRows = (): DispositionDraft[] => {
     });
   }
   const built = buildDispositionLinesFromGrn(form.value.goods_receipt_id);
-  return built.length > 0 ? built : [makeNewDispositionRow()];
+  return built.length > 0 ? built : [];
 };
 
 const dispositionRows = ref<DispositionDraft[]>(createInitialDispositionRows());
@@ -690,10 +690,10 @@ const createInitialChecklistRows = (): ReadingDraft[] => {
         return draft;
       })
     );
-    return loaded.length > 0 ? loaded : [makeNewReadingRow()];
+    return loaded.length > 0 ? loaded : [];
   }
   const built = buildChecklistRowsForLines(form.value.inspection_checklist_id, dispositionRows.value);
-  return built.length > 0 ? built : [makeNewReadingRow()];
+  return built.length > 0 ? built : [];
 };
 
 const checklistRows = ref<ReadingDraft[]>(createInitialChecklistRows());
@@ -726,7 +726,7 @@ const createInitialAttendanceRows = (): AttendanceDraft[] => {
     });
   }
   const built = buildAttendanceRowsFromCommittee(form.value.committee_id);
-  return built.length > 0 ? built : [makeNewAttendanceRow()];
+  return built.length > 0 ? built : [];
 };
 
 const attendanceRows = ref<AttendanceDraft[]>(createInitialAttendanceRows());
@@ -885,8 +885,8 @@ const handleSourceGrnChange = (val: string | number | (string | number)[] | null
       form.value.overall_result = '';
       form.value.inspection_checklist_id = '';
       form.value.checklist_name = '';
-      dispositionRows.value = [makeNewDispositionRow()];
-      checklistRows.value = [makeNewReadingRow()];
+      dispositionRows.value = [];
+      checklistRows.value = [];
       return;
     }
     const src = goodsReceiptsStore.value.find((g) => String(g.id) === idStr);
@@ -917,7 +917,7 @@ const handleSourceGrnChange = (val: string | number | (string | number)[] | null
       } else {
         form.value.inspection_checklist_id = '';
         form.value.checklist_name = '';
-        checklistRows.value = [makeNewReadingRow()];
+        checklistRows.value = [];
       }
     }
   } finally {
@@ -930,7 +930,7 @@ const handleChecklistChange = (val: string | number | (string | number)[] | null
   form.value.inspection_checklist_id = idStr;
   if (!idStr) {
     form.value.checklist_name = '';
-    if (!existingInspection.value) checklistRows.value = [makeNewReadingRow()];
+    if (!existingInspection.value) checklistRows.value = [];
     return;
   }
   const tpl = inspectionChecklistsStore.value.find((c) => String(c.id) === idStr);
@@ -938,7 +938,7 @@ const handleChecklistChange = (val: string | number | (string | number)[] | null
   if (tpl?.inspection_type) form.value.inspection_type = tpl.inspection_type;
   if (!existingInspection.value) {
     const built = buildChecklistRowsForLines(idStr, dispositionRows.value);
-    checklistRows.value = built.length > 0 ? built : [makeNewReadingRow()];
+    checklistRows.value = built.length > 0 ? built : [];
   }
 };
 
@@ -946,7 +946,7 @@ const handleCommitteeChange = (val: string | number | (string | number)[] | null
   const idStr = String(Array.isArray(val) ? val[0] ?? '' : val || '');
   form.value.committee_id = idStr;
   const built = idStr ? buildAttendanceRowsFromCommittee(idStr) : [];
-  attendanceRows.value = built.length > 0 ? built : [makeNewAttendanceRow()];
+  attendanceRows.value = built.length > 0 ? built : [];
 };
 
 // ─── Deep Reactive Sync Watchers for Child Rows ──────────────────────────────
@@ -1712,7 +1712,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
           :disabled="isLockedInspection"
           @click="persistInspection('submitted')"
         >
-          Save
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1965,7 +1965,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="checklistRows"
         :columns="checklistColumns"
         entity-name="Checklist Reading"
-        :default-initial-row="true"
+
         :new-row-factory="makeNewReadingRow"
         :can-add-row="!isLockedInspection"
         :can-delete="!isLockedInspection"
@@ -2062,7 +2062,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="dispositionRows"
         :columns="dispositionColumns"
         entity-name="Line Verdict"
-        :default-initial-row="true"
+
         :new-row-factory="makeNewDispositionRow"
         :can-add-row="!isLockedInspection"
         :can-delete="!isLockedInspection"
@@ -2159,7 +2159,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
         v-model="attendanceRows"
         :columns="attendanceColumns"
         entity-name="Attendee"
-        :default-initial-row="true"
+
         :new-row-factory="makeNewAttendanceRow"
         :can-add-row="!isLockedInspection"
         :can-delete="!isLockedInspection"

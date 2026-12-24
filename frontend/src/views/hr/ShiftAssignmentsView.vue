@@ -209,17 +209,17 @@ const formatDate = (dateStr: string) => {
 // ─── Quick Assign Modal ───
 const showQuickModal = ref(false);
 const quickForm = ref({
-  employee_id: '14',
+  employee_id: '',
   date: new Date().toISOString().slice(0, 10),
-  shift_id: '2',
+  shift_id: '',
   notes: ''
 });
 
 const handleOpenQuickCreate = () => {
   quickForm.value = {
-    employee_id: '14',
+    employee_id: '',
     date: new Date().toISOString().slice(0, 10),
-    shift_id: '2',
+    shift_id: '',
     notes: ''
   };
   showQuickModal.value = true;
@@ -239,6 +239,10 @@ const handleExpandFullForm = () => {
 };
 
 const handleSaveQuickAssign = () => {
+  if (!quickForm.value.employee_id || !quickForm.value.shift_id) {
+    toast.warning('Please select an employee and a shift.');
+    return;
+  }
   const emp = employees.find(e => String(e.id) === quickForm.value.employee_id) || employees[0];
   const isRest = quickForm.value.shift_id === 'rest';
   const shiftNum = isRest ? null : Number(quickForm.value.shift_id);
@@ -374,7 +378,7 @@ const paginatedAssignments = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
   <template #icon-left><Plus :size="15" /></template>
-  Assign Shift
+  Create Shift Assignment
 </AppButton>
       </template>
 
@@ -595,7 +599,7 @@ const paginatedAssignments = computed(() => {
     <!-- Quick Create Modal (<= 5 Required Fields Standard) -->
     <QuickCreateModal
       :show="showQuickModal"
-      title="Assign Shift"
+      title="Create Shift Assignment"
       @close="showQuickModal = false"
       @save="handleSaveQuickAssign"
       @expand="handleExpandFullForm"

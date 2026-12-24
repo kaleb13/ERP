@@ -261,7 +261,7 @@ const handleSubmitRequest = () => {
           size="md"
           @click="handleSubmitRequest"
         >
-          Save
+          Request
         </AppButton>
       </div>
     </div>

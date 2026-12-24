@@ -482,7 +482,7 @@ const paginatedRequests = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('subject')">Name</th>
@@ -502,7 +502,7 @@ const paginatedRequests = computed(() => {
               >
                 <!-- Checkbox -->
                 <td class="td-checkbox">
-                  <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -585,6 +585,7 @@ const paginatedRequests = computed(() => {
     <QuickCreateModal
       v-model:show="showQuickCreate"
       title="Create HR Service Request"
+      save-label="Request"
       @save="handleSaveQuickCreate"
       @expand="handleExpandFullForm"
     >

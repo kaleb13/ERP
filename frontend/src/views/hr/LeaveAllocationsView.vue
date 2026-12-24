@@ -341,7 +341,7 @@ const paginatedAllocations = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
-  Allocate Leave
+  Create Leave Allocation
 </AppButton>
       </template>
 
@@ -351,7 +351,7 @@ const paginatedAllocations = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
                   @update:model-value="handleToggleSelectAll(Boolean($event))"
@@ -380,7 +380,7 @@ const paginatedAllocations = computed(() => {
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedRowIds.includes(item.id)"
                   @update:model-value="handleToggleRow(item.id)"
                   aria-label="Select allocation row"
@@ -489,7 +489,7 @@ const paginatedAllocations = computed(() => {
     <!-- ─── Quick Create Modal (Figma 7009:113927) ─── -->
     <QuickCreateModal
       :show="isCreateModalOpen"
-      title="Allocate Leave"
+      title="Create Leave Allocation"
       save-label="Save"
       width="lg"
       :show-expand-button="true"

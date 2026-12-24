@@ -99,22 +99,7 @@ export interface CommitteeMemberDraft {
   notes?: string;
 }
 
-const members = ref<CommitteeMemberDraft[]>([
-  {
-    id: 1,
-    employee_id: 7,
-    role: 'chair',
-    start_date: '2026-01-10',
-    end_date: ''
-  },
-  {
-    id: 2,
-    employee_id: 14,
-    role: 'member',
-    start_date: '2026-01-10',
-    end_date: ''
-  }
-]);
+const members = ref<CommitteeMemberDraft[]>([]);
 
 const selectedMemberIds = ref<number[]>([]);
 
@@ -440,7 +425,7 @@ const handleSaveCommittee = () => {
             <thead>
               <tr class="child-table-header">
                 <th class="child-th child-th-check">
-                  <FormCheckbox :model-value="members.length > 0 && selectedMemberIds.length === members.length" @update:model-value="toggleSelectAllMembers" aria-label="Select all members" />
+                  <FormCheckbox size="sm" :model-value="members.length > 0 && selectedMemberIds.length === members.length" @update:model-value="toggleSelectAllMembers" aria-label="Select all members" />
                 </th>
                 <th class="child-th child-th-no">No.</th>
                 <th class="child-th" style="min-width: 260px;">Appointed Staff Member</th>
@@ -464,7 +449,7 @@ const handleSaveCommittee = () => {
               >
                 <!-- Row Checkbox -->
                 <td class="child-td child-td-check">
-                  <FormCheckbox :model-value="selectedMemberIds.includes(row.id)" @update:model-value="toggleSelectMember(row.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedMemberIds.includes(row.id)" @update:model-value="toggleSelectMember(row.id)" aria-label="Select row" />
                 </td>
 
                 <!-- Sequential No. -->

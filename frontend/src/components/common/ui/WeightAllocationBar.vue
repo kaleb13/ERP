@@ -107,6 +107,7 @@ const blockBreakdowns = computed(() =>
 
 <template>
   <div
+    v-if="statusMode !== 'empty'"
     class="weight-alloc-card"
     :class="{
       'weight-alloc-card--over': statusMode === 'over',
@@ -144,7 +145,7 @@ const blockBreakdowns = computed(() =>
         </span>
       </div>
       <div
-        v-if="statusMode === 'under' || statusMode === 'empty'"
+        v-if="statusMode === 'under'"
         class="weight-seg-empty"
       />
     </div>

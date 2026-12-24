@@ -330,14 +330,6 @@ watch(
   { immediate: true }
 );
 
-const submitLabel = computed(() => {
-  if (selectedResolution.value === 'submitted') return 'Submit for Approval';
-  if (selectedResolution.value === 'approved') return 'Approve Inspection';
-  if (selectedResolution.value === 'rejected') return 'Reject Inspection';
-  if (selectedResolution.value === 'cancelled') return 'Cancel Inspection';
-  return 'Submit Decision';
-});
-
 const isSubmitBlockedByQuorum = computed(
   () => selectedResolution.value === 'approved' && !isQuorumMet.value
 );
@@ -1197,7 +1189,6 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
         :resolution-error="resolutionError"
         :remark-error="remarkError"
         :destructive-resolutions="['rejected', 'cancelled']"
-        :submit-label="submitLabel"
         :submitting="isSubmittingDecision"
         :submit-disabled="isSubmitBlockedByQuorum"
         submit-disabled-reason="Collect required committee signatures in Committee Attendance before approving."

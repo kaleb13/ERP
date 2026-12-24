@@ -439,7 +439,7 @@ function getActions(row: ComplianceCaseRecord): DropdownMenuItem[] {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
-          Report Case
+          Create Case
         </AppButton>
       </template>
 
@@ -578,14 +578,14 @@ function getActions(row: ComplianceCaseRecord): DropdownMenuItem[] {
       <template #footer>
         <div v-if="drawerItem && drawerItem.case_state !== 'closed' && drawerItem.case_state !== 'dismissed'" class="d1-drawer-footer">
           <AppButton v-if="!drawerItem.corrective_completed_at" variant="secondary-gray" size="md" @click="completeCorrectiveAction(drawerItem)">Complete Action</AppButton>
-          <AppButton variant="primary" size="md" @click="handleStatusTransition(drawerItem)">Update Status</AppButton>
+          <AppButton variant="primary" size="md" @click="handleStatusTransition(drawerItem)">Submit</AppButton>
         </div>
       </template>
     </BaseDrawer>
 
     <QuickCreateModal
       v-model:show="showModal"
-      :title="editingId ? 'Edit Compliance Case' : 'Report Compliance Case'"
+      :title="editingId ? 'Edit Compliance Case' : 'Create Compliance Case'"
       width="md"
       :show-expand-button="false"
       @save="saveModal"

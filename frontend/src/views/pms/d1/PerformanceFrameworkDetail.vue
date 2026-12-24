@@ -96,7 +96,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   }
   items.push({
     key: 'version',
-    label: 'New Version',
+    label: 'Create Version',
     icon: GitBranch,
     onClick: () => handleNewVersion()
   });
@@ -350,7 +350,7 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
           size="sm"
           @click="handleSubmitForApproval"
         >
-          Submit for Approval
+          Submit
         </BaseButton>
         <BaseButton
           v-else-if="framework.publication_state_lookup_value_id === 'pending_approval'"
@@ -358,7 +358,7 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
           size="sm"
           @click="handlePublish"
         >
-          Publish
+          Submit
         </BaseButton>
         <BaseButton
           v-else
@@ -366,7 +366,7 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
           size="sm"
           @click="handleNewVersion"
         >
-          New Version
+          Create Version
         </BaseButton>
 
         <BaseDropdownMenu :items="moreMenuItems" align="right">

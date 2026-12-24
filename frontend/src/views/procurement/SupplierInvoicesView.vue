@@ -465,7 +465,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
           @click="router.push('/procurement/invoices/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
-          Register Invoice
+          Create Invoice
         </AppButton>
       </template>
 
@@ -510,7 +510,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all invoices"
@@ -626,7 +626,7 @@ const getRowActionItems = (row: SupplierInvoiceReferenceRecord): DropdownMenuIte
             @click="router.push(`/procurement/invoices/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.supplier_invoice_number}`"
                   @update:modelValue="() => toggleSelectRow(row.id)"

@@ -464,7 +464,7 @@ const paginatedLevels = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -503,7 +503,7 @@ const paginatedLevels = computed(() => {
             >
               <!-- Row Selection Checkbox -->
               <td class="col-checkbox">
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

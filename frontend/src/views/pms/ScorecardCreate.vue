@@ -333,7 +333,7 @@ const confirmAddChildSections = () => {
       id: Date.now() + Math.random(),
       parent_code: code,
       isOpen: true,
-      rows: [createDefaultChildObjectiveRow(code, [])]
+      rows: []
     });
   });
   selectedPickerCodes.value = [];
@@ -420,7 +420,7 @@ const tabs = computed<BaseTabItem<TabId>[]>(() => {
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   const label = isReviseMode.value
-    ? `New Version (${sourceScorecard.value?.code || 'Scorecard'})`
+    ? `Create Version (${sourceScorecard.value?.code || 'Scorecard'})`
     : isEditMode.value
     ? `Edit ${sourceScorecard.value?.code || 'Scorecard'}`
     : 'Create Scorecard';
@@ -715,7 +715,7 @@ const totalMeasureWeight = computed(() =>
 function seedDefaultPerspectivesForFramework() {
   const list = availablePerspectives.value;
   if (list.length === 0) {
-    perspectiveRows.value = [createDefaultPerspectiveRow()];
+    perspectiveRows.value = [];
     return;
   }
   perspectiveRows.value = list.map((p, idx) => ({
@@ -725,75 +725,11 @@ function seedDefaultPerspectivesForFramework() {
   }));
 }
 
+// Create opens with empty tables; perspectives are derived once a period is picked
 function seedDefaultNewRows() {
-  seedDefaultPerspectivesForFramework();
-  const firstPerspId = perspectiveRows.value[0]?.perspective_id || '1';
-  objectiveRows.value = [
-    {
-      id: Date.now() + 10,
-      perspective_id: firstPerspId,
-      code: 'C1',
-      name: 'Raise Citizen Satisfaction',
-      weight_percent: 50,
-      origin: 'planned',
-      rollup_method: 'average',
-      assigned_by_employee_id: '',
-      committee_id: '',
-      evaluation_scheme_component_id: '',
-      is_mandatory: true,
-      statement: 'Meet statutory service delivery standards across assigned workload.'
-    },
-    {
-      id: Date.now() + 11,
-      perspective_id: perspectiveRows.value[1]?.perspective_id || firstPerspId,
-      code: 'IP1',
-      name: 'Shorten Process Turnaround',
-      weight_percent: 50,
-      origin: 'planned',
-      rollup_method: 'average',
-      assigned_by_employee_id: '',
-      committee_id: '',
-      evaluation_scheme_component_id: '',
-      is_mandatory: false,
-      statement: 'Reduce cycle time and maintain verified records.'
-    }
-  ];
-  measureRows.value = [
-    {
-      id: Date.now() + 20,
-      objective_code: 'C1',
-      measure_id: '1',
-      name: 'Citizen Satisfaction',
-      unit: 'percent',
-      polarity: 'higher_is_better',
-      scoring_method: 'capped_linear',
-      frequency: 'quarterly',
-      weight_percent: 50,
-      baseline_value: 68,
-      target_value: 80,
-      rollup_relation: 'cascaded',
-      requires_evidence: true,
-      is_bonus: false,
-      remark: ''
-    },
-    {
-      id: Date.now() + 21,
-      objective_code: 'IP1',
-      measure_id: '2',
-      name: 'Licence Turnaround',
-      unit: 'days',
-      polarity: 'lower_is_better',
-      scoring_method: 'capped_linear',
-      frequency: 'monthly',
-      weight_percent: 50,
-      baseline_value: 8,
-      target_value: 5,
-      rollup_relation: 'cascaded',
-      requires_evidence: true,
-      is_bonus: false,
-      remark: ''
-    }
-  ];
+  perspectiveRows.value = [];
+  objectiveRows.value = [];
+  measureRows.value = [];
 }
 
 function onEntityChanged() {
@@ -875,7 +811,7 @@ function hydrateForm() {
             perspective_id: String(p.perspective_id),
             weight_percent: p.weight_percent
           }))
-        : [createDefaultPerspectiveRow()];
+        : [];
 
     const objs = getScorecardObjectives(s.id);
     const perspIdByCardPersp = new Map(persps.map((p) => [p.id, String(p.perspective_id)]));
@@ -901,7 +837,7 @@ function hydrateForm() {
             is_mandatory: o.is_mandatory,
             statement: o.statement
           }))
-        : [createDefaultObjectiveRow()];
+        : [];
 
     const groupedChildren: Record<string, ObjectiveDraftRow[]> = {};
     objs
@@ -957,7 +893,7 @@ function hydrateForm() {
             is_bonus: m.is_bonus,
             remark: m.remark || ''
           }))
-        : [createDefaultMeasureRow()];
+        : [];
 
     if (isReviseMode.value) {
       isDraft.value = false;
@@ -1494,7 +1430,7 @@ function persistScorecard(asDraft: boolean) {
           v-if="isReviseMode && sourceScorecard"
           type="subtle"
           status="info"
-          :title="`New Version v${sourceScorecard.version + 1} (${sourceScorecard.code})`"
+          :title="`Create Version v${sourceScorecard.version + 1} (${sourceScorecard.code})`"
           description="Submitting this revision closes the previous version and preserves all historical evaluation snapshots."
         >
           <template #title-badge>
@@ -1737,7 +1673,6 @@ function persistScorecard(asDraft: boolean) {
         :columns="perspectiveColumns"
         entityName="Perspective"
         entityNamePlural="Perspectives"
-        :defaultInitialRow="true"
         :canAddRow="!selectedLevel?.perspectives_locked"
         :canDelete="!selectedLevel?.perspectives_locked"
         :newRowFactory="createDefaultPerspectiveRow"
@@ -1800,7 +1735,6 @@ function persistScorecard(asDraft: boolean) {
           :columns="objectiveColumns"
           entityName="Objective"
           entityNamePlural="Objectives"
-          :defaultInitialRow="true"
           :newRowFactory="createDefaultObjectiveRow"
           :is-row-locked="isObjectiveLockedByChildren"
           row-locked-title="Remove its child objective section first to delete this objective."
@@ -1940,7 +1874,6 @@ function persistScorecard(asDraft: boolean) {
             :columns="objectiveColumns"
             entityName="Child Objective"
             entityNamePlural="Child Objectives"
-            :defaultInitialRow="true"
             :newRowFactory="() => createDefaultChildObjectiveRow(section.parent_code, section.rows)"
           >
             <template #expand-modal="{ row }">
@@ -2101,7 +2034,7 @@ function persistScorecard(asDraft: boolean) {
             :disabled="selectedPickerCodes.length === 0"
             @click="confirmAddChildSections"
           >
-            Add Selected
+            Save
           </BaseButton>
         </template>
       </BaseModal>
@@ -2141,7 +2074,6 @@ function persistScorecard(asDraft: boolean) {
         :columns="measureColumns"
         entityName="Measure"
         entityNamePlural="Measures"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultMeasureRow"
       >
         <template #expand-modal="{ row }">

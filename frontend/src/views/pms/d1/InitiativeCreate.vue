@@ -205,12 +205,12 @@ const makeScoreRow = () => ({
   state: 'active'
 });
 
-const budgetRows = ref<Array<Record<string, any>>>([makeBudgetRow()]);
-const objectiveRows = ref<Array<Record<string, any>>>([makeObjectiveRow()]);
-const milestoneRows = ref<Array<Record<string, any>>>([makeMilestoneRow(1)]);
-const requirementRows = ref<Array<Record<string, any>>>([makeRequirementRow(1)]);
-const responsibilityRows = ref<Array<Record<string, any>>>([makeResponsibilityRow()]);
-const scoreRows = ref<Array<Record<string, any>>>([makeScoreRow()]);
+const budgetRows = ref<Array<Record<string, any>>>([]);
+const objectiveRows = ref<Array<Record<string, any>>>([]);
+const milestoneRows = ref<Array<Record<string, any>>>([]);
+const requirementRows = ref<Array<Record<string, any>>>([]);
+const responsibilityRows = ref<Array<Record<string, any>>>([]);
+const scoreRows = ref<Array<Record<string, any>>>([]);
 
 const planOptions = computed(() =>
   strategicPlansStore.value.map((p) => ({ value: String(p.id), label: `${p.name} (${p.code})` }))
@@ -391,32 +391,32 @@ if (existing.value) {
   const b = initiativeBudgetLinesStore.value.filter((r) => r.strategic_initiative_id === i.id);
   budgetRows.value = b.length
     ? b.map((r) => ({ ...r, budget_nature: r.budget_nature || 'capital', requested_amount: String(r.requested_amount), approved_amount: r.approved_amount !== null ? String(r.approved_amount) : '', spent_amount: r.spent_amount !== null ? String(r.spent_amount) : '' }))
-    : [makeBudgetRow()];
+    : [];
 
   const o = initiativeObjectiveLinksStore.value.filter((r) => r.strategic_initiative_id === i.id);
   objectiveRows.value = o.length
     ? o.map((r) => ({ strategic_objective_id: String(r.strategic_objective_id), measure_id: r.measure_id ? String(r.measure_id) : '', impact_rating_scale_point_id: r.impact_rating_scale_point_id ? String(r.impact_rating_scale_point_id) : '', budget_share_percent: r.budget_share_percent !== null ? String(r.budget_share_percent) : '', impact_note: r.impact_note || '', state: r.state }))
-    : [makeObjectiveRow()];
+    : [];
 
   const m = initiativeMilestonesStore.value.filter((r) => r.strategic_initiative_id === i.id);
   milestoneRows.value = m.length
     ? m.map((r) => ({ ...r, weight_percent: r.weight_percent !== null ? String(r.weight_percent) : '', due_date: r.due_date || '', responsible_employee_id: r.responsible_employee_id ? String(r.responsible_employee_id) : '' }))
-    : [makeMilestoneRow(1)];
+    : [];
 
   const rq = initiativeRequirementsStore.value.filter((r) => r.strategic_initiative_id === i.id);
   requirementRows.value = rq.length
     ? rq.map((r) => ({ ...r, quantity: r.quantity !== null ? String(r.quantity) : '', unit: r.unit || '', amount: r.amount !== null ? String(r.amount) : '', currency: r.currency || form.currency, employee_id: r.employee_id ? String(r.employee_id) : '', allocation_percent: r.allocation_percent !== null ? String(r.allocation_percent) : '', organization_unit_id: r.organization_unit_id ? String(r.organization_unit_id) : '', committee_id: r.committee_id ? String(r.committee_id) : '', needed_by: r.needed_by || '', start_date: r.start_date || '', end_date: r.end_date || '' }))
-    : [makeRequirementRow(1)];
+    : [];
 
   const rs = initiativeResponsibilitiesStore.value.filter((r) => r.strategic_initiative_id === i.id);
   responsibilityRows.value = rs.length
     ? rs.map((r) => ({ ...r, holder_type: getResponsibilityHolderType(r), organization_unit_id: r.organization_unit_id ? String(r.organization_unit_id) : '', employee_id: r.employee_id ? String(r.employee_id) : '', job_position_id: r.job_position_id ? String(r.job_position_id) : '', committee_id: r.committee_id ? String(r.committee_id) : '', effective_to: r.effective_to || '' }))
-    : [makeResponsibilityRow()];
+    : [];
 
   const sc = initiativeScoresStore.value.filter((r) => r.strategic_initiative_id === i.id);
   scoreRows.value = sc.length
     ? sc.map((r) => ({ initiative_criterion_id: String(r.initiative_criterion_id), points: String(r.points), note: r.note || '', state: r.state }))
-    : [makeScoreRow()];
+    : [];
 
   captureBaseline();
   isDraft.value = i.initiative_state === 'proposed';
@@ -429,12 +429,12 @@ function clearError(field: string) {
 
 function clearForm() {
   Object.assign(form, defaultForm());
-  budgetRows.value = [makeBudgetRow()];
-  objectiveRows.value = [makeObjectiveRow()];
-  milestoneRows.value = [makeMilestoneRow(1)];
-  requirementRows.value = [makeRequirementRow(1)];
-  responsibilityRows.value = [makeResponsibilityRow()];
-  scoreRows.value = [makeScoreRow()];
+  budgetRows.value = [];
+  objectiveRows.value = [];
+  milestoneRows.value = [];
+  requirementRows.value = [];
+  responsibilityRows.value = [];
+  scoreRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
@@ -756,7 +756,7 @@ function save(asProposed: boolean) {
           <span class="d1-stat-value"><MoneyValue :amount="totalRequestedBudget" :currency="form.currency || 'ETB'" /></span>
         </div>
       </div>
-      <DynamicSubTable v-model="budgetRows" :columns="budgetCols" entityName="Budget Line" entityNamePlural="Budget Lines" :defaultInitialRow="true" :newRowFactory="makeBudgetRow">
+      <DynamicSubTable v-model="budgetRows" :columns="budgetCols" entityName="Budget Line" entityNamePlural="Budget Lines" :newRowFactory="makeBudgetRow">
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormInput v-model="row.fiscal_year_start" type="date" label="Fiscal Year Start" />
@@ -797,7 +797,7 @@ function save(asProposed: boolean) {
             <span class="d1-stat-value">{{ objectiveRows.length }}</span>
           </div>
         </div>
-        <DynamicSubTable v-model="objectiveRows" :columns="objectiveCols" entityName="Objective Link" entityNamePlural="Objective Links" :defaultInitialRow="true" :newRowFactory="makeObjectiveRow">
+        <DynamicSubTable v-model="objectiveRows" :columns="objectiveCols" entityName="Objective Link" entityNamePlural="Objective Links" :newRowFactory="makeObjectiveRow">
           <template #expand-modal="{ row }">
             <div class="d1-modal-grid">
               <FormSelect v-model="row.strategic_objective_id" label="Objective" placeholder="Select Objective" :options="objectiveOptions" :teleport="true" required class="d1-span-2" />
@@ -824,7 +824,7 @@ function save(asProposed: boolean) {
           <span class="d1-stat-value">{{ milestoneRows.length }}</span>
         </div>
       </div>
-      <DynamicSubTable v-model="milestoneRows" :columns="milestoneCols" entityName="Milestone" entityNamePlural="Milestones" :defaultInitialRow="true" :newRowFactory="() => makeMilestoneRow(milestoneRows.length + 1)">
+      <DynamicSubTable v-model="milestoneRows" :columns="milestoneCols" entityName="Milestone" entityNamePlural="Milestones" :newRowFactory="() => makeMilestoneRow(milestoneRows.length + 1)">
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormInput v-model="row.name" label="Milestone Name" required class="d1-span-2" />
@@ -852,7 +852,7 @@ function save(asProposed: boolean) {
           <span class="d1-stat-value">{{ requirementRows.length }}</span>
         </div>
       </div>
-      <DynamicSubTable v-model="requirementRows" :columns="requirementCols" entityName="Requirement" entityNamePlural="Requirements" :defaultInitialRow="true" :newRowFactory="() => makeRequirementRow(requirementRows.length + 1)">
+      <DynamicSubTable v-model="requirementRows" :columns="requirementCols" entityName="Requirement" entityNamePlural="Requirements" :newRowFactory="() => makeRequirementRow(requirementRows.length + 1)">
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormInput v-model="row.name" label="Requirement Name" required />
@@ -893,7 +893,7 @@ function save(asProposed: boolean) {
           <span class="d1-stat-value">{{ responsibilityRows.length }}</span>
         </div>
       </div>
-      <DynamicSubTable v-model="responsibilityRows" :columns="responsibilityCols" entityName="Responsibility" entityNamePlural="Responsibilities" :defaultInitialRow="true" :newRowFactory="makeResponsibilityRow">
+      <DynamicSubTable v-model="responsibilityRows" :columns="responsibilityCols" entityName="Responsibility" entityNamePlural="Responsibilities" :newRowFactory="makeResponsibilityRow">
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormSelect v-model="row.role" label="Role" placeholder="Select Role" :options="responsibilityRoleOptions" :teleport="true" required />
@@ -926,7 +926,7 @@ function save(asProposed: boolean) {
           <span class="d1-stat-value">{{ totalWeightedScore.toFixed(3) }}</span>
         </div>
       </div>
-      <DynamicSubTable v-model="scoreRows" :columns="scoreCols" entityName="Score" entityNamePlural="Scores" :defaultInitialRow="true" :newRowFactory="makeScoreRow">
+      <DynamicSubTable v-model="scoreRows" :columns="scoreCols" entityName="Score" entityNamePlural="Scores" :newRowFactory="makeScoreRow">
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormSelect v-model="row.initiative_criterion_id" label="Criterion" placeholder="Select Criterion" :options="criterionOptions" :teleport="true" required class="d1-span-2" />

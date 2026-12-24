@@ -234,14 +234,14 @@ const makeEmptyRating = () => ({
   state: 'active'
 });
 
-const perspectiveRows = ref<Array<Record<string, any>>>([makeEmptyPerspective(1)]);
-const themeRows = ref<Array<Record<string, any>>>([makeEmptyTheme(1)]);
-const assessmentRows = ref<Array<Record<string, any>>>([makeEmptyAssessment(1)]);
-const assessmentLinkRows = ref<Array<Record<string, any>>>([makeEmptyAssessmentLink()]);
-const statementRows = ref<Array<Record<string, any>>>([makeEmptyStatement(1)]);
-const segmentRows = ref<Array<Record<string, any>>>([makeEmptySegment(1)]);
-const propositionRows = ref<Array<Record<string, any>>>([makeEmptyProposition(1)]);
-const ratingRows = ref<Array<Record<string, any>>>([makeEmptyRating()]);
+const perspectiveRows = ref<Array<Record<string, any>>>([]);
+const themeRows = ref<Array<Record<string, any>>>([]);
+const assessmentRows = ref<Array<Record<string, any>>>([]);
+const assessmentLinkRows = ref<Array<Record<string, any>>>([]);
+const statementRows = ref<Array<Record<string, any>>>([]);
+const segmentRows = ref<Array<Record<string, any>>>([]);
+const propositionRows = ref<Array<Record<string, any>>>([]);
+const ratingRows = ref<Array<Record<string, any>>>([]);
 
 const selectedFramework = computed(() =>
   frameworksStore.find((f) => String(f.id) === form.performance_framework_id) || null
@@ -466,7 +466,7 @@ if (existing.value) {
         order: r.order,
         state: r.state
       }))
-    : [makeEmptyPerspective(1)];
+    : [];
 
   const existingT = strategicThemesStore.value.filter((r) => r.strategic_plan_id === p.id);
   themeRows.value = existingT.length
@@ -482,7 +482,7 @@ if (existing.value) {
         description: r.description || '',
         state: r.state
       }))
-    : [makeEmptyTheme(1)];
+    : [];
 
   const existingSeg = stakeholderSegmentsStore.value.filter((r) => r.strategic_plan_id === p.id);
   const segIds = new Set(existingSeg.map((s) => s.id));
@@ -500,7 +500,7 @@ if (existing.value) {
         description: r.description || '',
         state: r.state
       }))
-    : [makeEmptySegment(1)];
+    : [];
 
   const existingVp = stakeholderValuePropositionsStore.value.filter((vp) => segIds.has(vp.stakeholder_segment_id));
   propositionRows.value = existingVp.length
@@ -520,7 +520,7 @@ if (existing.value) {
         order: vp.order,
         state: vp.state
       }))
-    : [makeEmptyProposition(1)];
+    : [];
 
   const existingRt = stakeholderSegmentRatingsStore.value.filter((rt) => segIds.has(rt.stakeholder_segment_id));
   ratingRows.value = existingRt.length
@@ -532,7 +532,7 @@ if (existing.value) {
         note: rt.note || '',
         state: rt.state
       }))
-    : [makeEmptyRating()];
+    : [];
 
   const existingA = planAssessmentsStore.value.filter((r) => r.strategic_plan_id === p.id);
   const aIds = new Set(existingA.map((a) => a.id));
@@ -561,7 +561,7 @@ if (existing.value) {
         evidence: r.evidence || '',
         state: r.state
       }))
-    : [makeEmptyAssessment(1)];
+    : [];
 
   const existingLinks = assessmentItemLinksStore.value.filter((l) => aIds.has(l.strategic_plan_assessment_id));
   assessmentLinkRows.value = existingLinks.length
@@ -572,7 +572,7 @@ if (existing.value) {
         note: l.note || '',
         state: l.state
       }))
-    : [makeEmptyAssessmentLink()];
+    : [];
 
   const existingSt = planStatementsStore.value.filter((r) => r.strategic_plan_id === p.id);
   statementRows.value = existingSt.length
@@ -586,7 +586,7 @@ if (existing.value) {
         order: r.order,
         state: r.state
       }))
-    : [makeEmptyStatement(1)];
+    : [];
 
   captureBaseline();
   isDraft.value = p.plan_state === 'draft';
@@ -618,14 +618,14 @@ function clearError(field: string) {
 
 function clearForm() {
   Object.assign(form, defaultForm());
-  perspectiveRows.value = [makeEmptyPerspective(1)];
-  themeRows.value = [makeEmptyTheme(1)];
-  assessmentRows.value = [makeEmptyAssessment(1)];
-  assessmentLinkRows.value = [makeEmptyAssessmentLink()];
-  statementRows.value = [makeEmptyStatement(1)];
-  segmentRows.value = [makeEmptySegment(1)];
-  propositionRows.value = [makeEmptyProposition(1)];
-  ratingRows.value = [makeEmptyRating()];
+  perspectiveRows.value = [];
+  themeRows.value = [];
+  assessmentRows.value = [];
+  assessmentLinkRows.value = [];
+  statementRows.value = [];
+  segmentRows.value = [];
+  propositionRows.value = [];
+  ratingRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
@@ -1074,7 +1074,6 @@ function save(asDraft: boolean) {
           :columns="perspectiveCols"
           entityName="Perspective"
           entityNamePlural="Perspectives"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyPerspective(perspectiveRows.length + 1)"
         >
           <template #expand-modal="{ row }">
@@ -1106,7 +1105,6 @@ function save(asDraft: boolean) {
         :columns="themeCols"
         entityName="Theme"
         entityNamePlural="Themes"
-        :defaultInitialRow="true"
         :newRowFactory="() => makeEmptyTheme(themeRows.length + 1)"
       >
         <template #expand-modal="{ row }">
@@ -1154,7 +1152,6 @@ function save(asDraft: boolean) {
           :columns="assessmentCols"
           entityName="Finding"
           entityNamePlural="Findings"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyAssessment(assessmentRows.length + 1)"
         >
           <template #expand-modal="{ row }">
@@ -1201,7 +1198,6 @@ function save(asDraft: boolean) {
           :columns="assessmentLinkCols"
           entityName="Link"
           entityNamePlural="Links"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyAssessmentLink()"
         >
           <template #expand-modal="{ row }">
@@ -1233,7 +1229,6 @@ function save(asDraft: boolean) {
         :columns="statementCols"
         entityName="Statement"
         entityNamePlural="Statements"
-        :defaultInitialRow="true"
         :newRowFactory="() => makeEmptyStatement(statementRows.length + 1)"
       >
         <template #expand-modal="{ row }">
@@ -1268,7 +1263,6 @@ function save(asDraft: boolean) {
           :columns="segmentCols"
           entityName="Segment"
           entityNamePlural="Segments"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptySegment(segmentRows.length + 1)"
         >
           <template #expand-modal="{ row }">
@@ -1303,7 +1297,6 @@ function save(asDraft: boolean) {
           :columns="propositionCols"
           entityName="Proposition"
           entityNamePlural="Propositions"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyProposition(propositionRows.length + 1)"
         >
           <template #expand-modal="{ row }">
@@ -1342,7 +1335,6 @@ function save(asDraft: boolean) {
           :columns="ratingCols"
           entityName="Rating"
           entityNamePlural="Ratings"
-          :defaultInitialRow="true"
           :newRowFactory="() => makeEmptyRating()"
         >
           <template #expand-modal="{ row }">

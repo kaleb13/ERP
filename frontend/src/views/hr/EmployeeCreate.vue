@@ -362,122 +362,18 @@ export interface DependentRow {
 }
 
 // Reactive table arrays
-const addressesList = ref<PartyAddressRow[]>([
-  {
-    id: 1,
-    selected: false,
-    address_type: 'residence',
-    country: 'Ethiopia',
-    region: 'Addis Ababa',
-    subcity_zone: 'Bole Sub-City',
-    woreda: 'Woreda 03',
-    kebele: 'Kebele 01',
-    line: 'Cameroon St., near Edna Mall',
-    house_number: '214',
-    postal_code: '',
-    is_primary: true,
-    effective_from: '2024-01-15',
-    effective_to: '',
-    admin_unit: 'Addis Ababa > Bole Sub-City > Woreda 03 > Kebele 01'
-  }
-]);
-const academicQualifications = ref<AcademicQualificationRow[]>([
-  {
-    id: 1,
-    selected: false,
-    degree_level: "Bachelor's Degree",
-    field_of_study: 'Accounting & Finance',
-    awarding_institute: 'Addis Ababa University (AAU)',
-    start_date: '2018-09-15',
-    graduation_date: '2022-07-08',
-    gpa: '3.75'
-  }
-]);
-const professionalCertifications = ref<ProfessionalCertificationRow[]>([
-  {
-    id: 1,
-    selected: false,
-    certification: 'ACCA (Association of Chartered Certified Accountants)',
-    issuing_institution: 'ACCA Global',
-    certificate_number: 'ACCA-1188220',
-    issued_date: '2023-06-15',
-    expiry_date: '',
-    verification_status: 'Valid / Cleared'
-  }
-]);
-const priorWorkExperiences = ref<PriorWorkExperienceRow[]>([
-  {
-    id: 1,
-    selected: false,
-    previous_employer: 'Commercial Bank of Ethiopia',
-    job_title: 'Junior Financial Analyst',
-    employment_type: 'Permanent',
-    start_date: '2022-08-01',
-    end_date: '2024-05-30',
-    reason_for_leaving: 'Career advancement',
-    supervisor_reference: 'Dawit Tadesse (Senior Branch Manager)',
-    responsibilities: 'Reconciled branch balances and audited daily cash flow statements.',
-    is_relevant: true
-  }
-]);
-const technicalSkills = ref<TechnicalSkillRow[]>([
-  {
-    id: 1,
-    selected: false,
-    skill: 'IFRS Reporting & Financial Accounting',
-    proficiency: 'Advanced',
-    years_of_experience: 4
-  }
-]);
-const spokenLanguages = ref<SpokenLanguageRow[]>([
-  {
-    id: 1,
-    selected: false,
-    language: 'Amharic',
-    fluency_level: 'Native',
-    speaking_level: 'Native',
-    listening_level: 'Native',
-    reading_level: 'Native',
-    writing_level: 'Native',
-    is_native: true
-  }
-]);
+const addressesList = ref<PartyAddressRow[]>([]);
+const academicQualifications = ref<AcademicQualificationRow[]>([]);
+const professionalCertifications = ref<ProfessionalCertificationRow[]>([]);
+const priorWorkExperiences = ref<PriorWorkExperienceRow[]>([]);
+const technicalSkills = ref<TechnicalSkillRow[]>([]);
+const spokenLanguages = ref<SpokenLanguageRow[]>([]);
 const regulatoryClearances = ref<RegulatoryClearanceRow[]>([]);
 const emergencyContactsList = ref<EmergencyContactRow[]>([]);
 const dependentsList = ref<DependentRow[]>([]);
 const statutoryExemptionsList = ref<StatutoryExemptionRow[]>([]);
-const bankAccountsList = ref<EmployeeBankAccountRow[]>([
-  {
-    id: 1,
-    selected: false,
-    payment_provider: 'Commercial Bank of Ethiopia (CBE)',
-    account_number: '1000234511209',
-    account_holder_name: 'Abebe Kebede Wolde',
-    branch_name: 'Bole Medhanealem Branch',
-    split_percent: 100,
-    is_primary: true
-  }
-]);
-const salaryComponentsList = ref<EmployeeSalaryComponentRow[]>([
-  {
-    id: 1,
-    selected: false,
-    component_name: 'Transport Allowance',
-    calc_type: 'Fixed Amount',
-    amount: 2200,
-    effective_from: '',
-    effective_to: ''
-  },
-  {
-    id: 2,
-    selected: false,
-    component_name: 'Housing Allowance',
-    calc_type: 'Fixed Amount',
-    amount: 3000,
-    effective_from: '',
-    effective_to: ''
-  }
-]);
+const bankAccountsList = ref<EmployeeBankAccountRow[]>([]);
+const salaryComponentsList = ref<EmployeeSalaryComponentRow[]>([]);
 
 // Factory for blank row models
 const createBlankRow = (type: ChildTableType): any => {
@@ -2247,21 +2143,21 @@ const clearForm = () => {
     contract_type: '',
     hire_date: '',
     end_date: '',
-    shift_pattern_id: 'PAT-OFF-5D',
-    is_working_days_only: true,
+    shift_pattern_id: '',
+    is_working_days_only: false,
     weekly_hours: '40',
-    probation_months: '2',
+    probation_months: '0',
     probation_end_date: '',
     notice_period_days: '30',
     tin: '',
     pension_number: '',
     notes: '',
-    job_grade: 'Grade B2',
-    job_grade_step: 'Step 1 (Entry)',
+    job_grade: '',
+    job_grade_step: '',
     salary_structure: '',
     basic_amount: '',
     currency: 'ETB',
-    payroll_group: 'Standard Monthly Payroll',
+    payroll_group: '',
     salary_effective_date: '',
     salary_effective_until: '',
     transport_allowance: '',
@@ -3208,7 +3104,6 @@ onUnmounted(() => {
             entity-name-plural="Allowances"
             empty-text="No Recurring Allowances Added (Basic Salary Only)"
             :new-row-factory="() => createBlankRow('salaryComponentsList')"
-            :default-initial-row="true"
           >
             <template #cell-amount="{ row }">
               <div class="relative flex items-center">
@@ -3240,11 +3135,10 @@ onUnmounted(() => {
             entity-name-plural="Bank Accounts"
             empty-text="No Account Configured (Disbursed in Cash)"
             :new-row-factory="() => createBlankRow('bankAccountsList')"
-            :default-initial-row="true"
           >
             <template #cell-is_primary="{ row, index }">
               <div class="flex items-center justify-center h-full w-full">
-                <FormCheckbox 
+                <FormCheckbox size="sm" 
                   :model-value="row.is_primary" 
                   @update:model-value="setPrimaryAccount(index)" 
                   title="Primary Account"
@@ -3276,7 +3170,6 @@ onUnmounted(() => {
             entity-name-plural="Academic Qualifications"
             empty-text="No Academic Qualifications Added"
             :new-row-factory="() => createBlankRow('academicQualifications')"
-            :default-initial-row="true"
           />
         </div>
       </div>
@@ -3297,7 +3190,6 @@ onUnmounted(() => {
             entity-name-plural="Professional Certifications"
             empty-text="No Professional Certifications Added"
             :new-row-factory="() => createBlankRow('professionalCertifications')"
-            :default-initial-row="true"
           />
         </div>
       </div>
@@ -3318,7 +3210,6 @@ onUnmounted(() => {
             entity-name-plural="Work Experiences"
             empty-text="No Prior Work Experiences Added"
             :new-row-factory="() => createBlankRow('priorWorkExperiences')"
-            :default-initial-row="true"
           />
         </div>
       </div>
@@ -3342,7 +3233,6 @@ onUnmounted(() => {
             entity-name-plural="Technical Skills"
             empty-text="No Technical Skills Added"
             :new-row-factory="() => createBlankRow('technicalSkills')"
-            :default-initial-row="true"
           />
 
           <div class="sub-section-title mt-6">Spoken Languages</div>
@@ -3355,7 +3245,6 @@ onUnmounted(() => {
             entity-name-plural="Spoken Languages"
             empty-text="No Spoken Languages Added"
             :new-row-factory="() => createBlankRow('spokenLanguages')"
-            :default-initial-row="true"
           />
         </div>
       </div>
@@ -3398,7 +3287,6 @@ onUnmounted(() => {
               entity-name-plural="Statutory Exemptions"
               empty-text="No Statutory Exemptions Added"
               :new-row-factory="() => createBlankRow('statutoryExemptionsList')"
-              :default-initial-row="true"
             />
           </div>
         </div>
@@ -3422,7 +3310,6 @@ onUnmounted(() => {
             entity-name-plural="Clearance Items"
             empty-text="No Clearances or Compliance Records Added"
             :new-row-factory="() => createBlankRow('regulatoryClearances')"
-            :default-initial-row="true"
           >
             <template #cell-expiry_date="{ row }">
               <input type="date" v-model="row.expiry_date" class="cell-inline-input" />
@@ -3606,7 +3493,6 @@ onUnmounted(() => {
             entity-name-plural="Emergency Contacts"
             empty-text="No Emergency Contacts Added"
             :new-row-factory="() => createBlankRow('emergencyContactsList')"
-            :default-initial-row="true"
           />
         </div>
       </div>
@@ -3627,14 +3513,13 @@ onUnmounted(() => {
             entity-name-plural="Dependents"
             empty-text="No Dependents or Beneficiaries Added"
             :new-row-factory="() => createBlankRow('dependentsList')"
-            :default-initial-row="true"
           >
             <template #cell-birth_date="{ row }">
               <input type="date" v-model="row.birth_date" class="cell-inline-input" />
             </template>
             <template #cell-is_beneficiary="{ row }">
               <div class="flex items-center justify-center h-full w-full">
-                <FormCheckbox 
+                <FormCheckbox size="sm" 
                   v-model="row.is_beneficiary" 
                   title="Included in healthcare insurance and pension survivor benefits"
                 />

@@ -325,7 +325,7 @@ const getRowActions = (row: SupplierQuotationRecord): DropdownMenuItem[] => [
       <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/procurement/quotations/create')">
           <template #icon-left><Plus :size="16" /></template>
-          Record Quotation
+          Create Quotation
         </AppButton>
       </template>
 

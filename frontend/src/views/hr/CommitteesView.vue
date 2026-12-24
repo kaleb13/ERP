@@ -574,7 +574,7 @@ const handleExpandToFullForm = () => {
 
 // ─── Committee Member Management State & Handlers (CommitteeMember [LINE]) ───
 const memberForm = ref({
-  employee_id: 7,
+  employee_id: '' as number | '',
   role: 'member' as CommitteeRole,
   start_date: new Date().toISOString().split('T')[0],
   end_date: '' as string
@@ -588,7 +588,7 @@ const openMemberManager = (cmt: CommitteeRecord) => {
 const openAddMemberModal = () => {
   editingMemberId.value = null;
   memberForm.value = {
-    employee_id: availableEmployees[0].id,
+    employee_id: '',
     role: 'member',
     start_date: new Date().toISOString().split('T')[0],
     end_date: ''
@@ -874,7 +874,7 @@ const paginatedCommittees = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
-  Add Committee
+  Create Committee
 </AppButton>
       </template>
 
@@ -885,7 +885,7 @@ const paginatedCommittees = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -921,7 +921,7 @@ const paginatedCommittees = computed(() => {
             >
               <!-- Checkbox Cell -->
               <td class="col-checkbox">
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -1019,7 +1019,7 @@ const paginatedCommittees = computed(() => {
     <!-- ═══ QUICK CREATE / EDIT COMMITTEE MODAL (< 5 Required Fields Flow: Rule 4) ═══ -->
     <QuickCreateModal
       :show="showQuickCreate"
-      :title="editingCommitteeId ? 'Edit Committee' : 'Add Committee'"
+      :title="editingCommitteeId ? 'Edit Committee' : 'Create Committee'"
       :showExpandButton="!editingCommitteeId"
       expandRoute="/hr/committees/create"
       saveLabel="Save"

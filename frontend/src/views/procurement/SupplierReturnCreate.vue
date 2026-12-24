@@ -320,9 +320,9 @@ const buildLinesFromGrn = (
   returnType: SupplierReturnType,
   inspIdStr?: string
 ): ReturnLineDraft[] => {
-  if (!grnIdStr) return [makeBlankDefaultLine(0)];
+  if (!grnIdStr) return [];
   const src = goodsReceiptsStore.value.find((g) => String(g.id) === grnIdStr);
-  if (!src || src.lines.length === 0) return [makeBlankDefaultLine(0)];
+  if (!src || src.lines.length === 0) return [];
 
   const insp = inspIdStr
     ? goodsInspectionsStore.value.find(
@@ -471,7 +471,7 @@ const handleSourceGrnChange = (val: string | number | (string | number)[]) => {
     form.value.supplier_name = '';
     form.value.location_id = '';
     if (!existingReturn.value) {
-      linesList.value = [makeBlankDefaultLine(0)];
+      linesList.value = [];
     }
     return;
   }
@@ -988,7 +988,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :disabled="isLockedReturn"
           @click="persistReturn(false)"
         >
-          {{ editingId ? 'Save Changes' : 'Save' }}
+          Save
         </AppButton>
       </div>
     </div>
@@ -1179,7 +1179,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           v-model="linesList"
           :columns="lineTableColumns"
           entity-name="Return Line"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeLineFromGrnLine(linesList.length)"
           :can-add-row="!isLockedReturn"
           :can-delete="!isLockedReturn"

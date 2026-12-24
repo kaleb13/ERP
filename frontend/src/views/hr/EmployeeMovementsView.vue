@@ -336,7 +336,7 @@ const paginatedMovements = computed(() => {
             <thead>
               <tr>
                 <th v-if="isColVisible('select')" class="th-checkbox">
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :modelValue="isAllSelected"
                     @update:modelValue="(v) => handleToggleSelectAll(Boolean(v))"
                   />
@@ -360,7 +360,7 @@ const paginatedMovements = computed(() => {
               >
                 <!-- Checkbox -->
                 <td v-if="isColVisible('select')" class="td-checkbox" @click.stop>
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :modelValue="selectedRowIds.includes(item.id)"
                     @update:modelValue="() => handleToggleRow(item.id)"
                   />

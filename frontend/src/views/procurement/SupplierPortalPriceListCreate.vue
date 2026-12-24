@@ -96,17 +96,17 @@ const createLineRow = (count = 0): SupplierPriceListItemRow => ({
   supplier_item_code: `SKU-${String(count + 1).padStart(2, '0')}`,
   supplier_item_name: '',
   description: '',
-  minimum_quantity: 1,
+  minimum_quantity: 0,
   maximum_quantity: null,
   unit_price: 0,
-  measurement_id: 'unit',
-  lead_time_days: 2,
+  measurement_id: '',
+  lead_time_days: 0,
   pack_size: null,
   minimum_billable_quantity: null,
   is_available: true
 });
 
-const items = ref<SupplierPriceListItemRow[]>([createLineRow(0)]);
+const items = ref<SupplierPriceListItemRow[]>([]);
 
 const lineColumns = computed<DynamicTableColumn[]>(() => [
   {
@@ -175,7 +175,7 @@ const clearForm = () => {
     includes_tax: false,
     includes_delivery: true
   };
-  items.value = [createLineRow(0)];
+  items.value = [];
   isSaved.value = false;
   isDraftState.value = false;
   toast.info('Form cleared.');
@@ -246,7 +246,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
     includes_delivery: form.value.includes_delivery,
     status: targetStatus,
     price_list_status_lookup_value_id: targetStatus,
-    items: cleanedLines.length > 0 ? cleanedLines : [createLineRow(0)]
+    items: cleanedLines.length > 0 ? cleanedLines : []
   });
 
   isSaved.value = true;
@@ -291,7 +291,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
           Clear Form
         </AppButton>
         <AppButton variant="primary" size="md" @click="handleSave('active')">
-          Save
+          Submit
         </AppButton>
       </div>
     </div>
@@ -390,7 +390,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
           :columns="lineColumns"
           entity-name="Price List Line"
           :new-row-factory="() => createLineRow(items.length)"
-          :default-initial-row="true"
+
         >
           <template #expand-modal="{ row }">
             <div class="expand-modal-stack">

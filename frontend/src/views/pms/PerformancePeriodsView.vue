@@ -641,7 +641,7 @@ const frameworkFilterOptions = computed(() =>
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all performance periods"
@@ -711,7 +711,7 @@ const frameworkFilterOptions = computed(() =>
             @click="router.push(`/pms/periods/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.code}`"
                   @update:modelValue="toggleSelectRow(row.id)"
@@ -835,7 +835,7 @@ const frameworkFilterOptions = computed(() =>
     <QuickCreateModal
       v-model:show="transitionModal.open"
       :title="getTransitionActionLabel(transitionModal.toState)"
-      save-label="Save"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="submitTransition"

@@ -507,7 +507,7 @@ function getMeasureName(id: number | null): string {
           @click="handleRecordHeld"
         >
           <template #icon-left><CheckCircle2 :size="14" /></template>
-          Record Held
+          Submit
         </AppButton>
 
         <BaseTooltip

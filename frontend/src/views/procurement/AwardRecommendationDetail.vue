@@ -325,7 +325,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           size="md"
           @click="submitDraftAward"
         >
-          Submit for Approval
+          Submit
         </AppButton>
         <AppButton
           v-else-if="status === 'approved'"

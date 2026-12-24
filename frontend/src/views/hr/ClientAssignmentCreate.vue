@@ -84,8 +84,8 @@ const closeMoreMenu = () => {
 
 // ─── FORM DATA MODEL (Strict 1:1 Schema Mapping) ──────────────────────────
 const formData = ref<{
-  employee_id: number;
-  hr_service_agreement_id: number;
+  employee_id: number | null;
+  hr_service_agreement_id: number | null;
   client_branch_entity_id: number | null;
   client_organization_unit_id: number | null;
   client_position_id: number | null;
@@ -96,13 +96,13 @@ const formData = ref<{
   assignment_state_lookup_value_id: ClientAssignmentState;
   notes: string;
 }>({
-  employee_id: 61,
-  hr_service_agreement_id: 3,
-  client_branch_entity_id: 7,
-  client_organization_unit_id: 14,
-  client_position_id: 24,
+  employee_id: null,
+  hr_service_agreement_id: null,
+  client_branch_entity_id: null,
+  client_organization_unit_id: null,
+  client_position_id: null,
   client_role_title: '',
-  duty_station_admin_unit_id: 315,
+  duty_station_admin_unit_id: null,
   start_date: new Date().toISOString().substring(0, 10),
   end_date: '',
   assignment_state_lookup_value_id: 'active',
@@ -127,23 +127,7 @@ export interface EditableAllocationLine {
   notes?: string;
 }
 
-const costAllocations = ref<EditableAllocationLine[]>([
-  {
-    id: 1,
-    target_type: 'client_assignment',
-    target_entity_id: null,
-    target_entity_name: null,
-    organization_unit_id: null,
-    organization_unit_name: null,
-    client_assignment_id: null,
-    split_type: 'percent',
-    percent: 100.0,
-    amount: null,
-    order: 1,
-    state: 'active',
-    notes: 'Default 100% cost allocation to this client assignment'
-  }
-]);
+const costAllocations = ref<EditableAllocationLine[]>([]);
 
 const selectedAllocIds = ref<number[]>([]);
 const allocationBasis = ref<'percent' | 'amount'>('percent');
@@ -524,7 +508,7 @@ const handleSave = async (stateOverride?: ClientAssignmentState) => {
       entityName: `${totalPercent.value.toFixed(2)}% (Expected 100.00%)`,
       message: `Total cost allocation percentages sum to ${totalPercent.value.toFixed(2)}%, which does not equal 100.00%. Do you wish to proceed anyway?`,
       tone: 'warning',
-      confirmLabel: 'Proceed Anyway'
+      confirmLabel: 'Save'
     });
     if (!proceed) {
       activeTab.value = 'allocations';
@@ -634,35 +618,19 @@ const handleSaveDraft = () => {
 
 const handleClear = () => {
   formData.value = {
-    employee_id: 61,
-    hr_service_agreement_id: 3,
-    client_branch_entity_id: 7,
-    client_organization_unit_id: 14,
-    client_position_id: 24,
+    employee_id: null,
+    hr_service_agreement_id: null,
+    client_branch_entity_id: null,
+    client_organization_unit_id: null,
+    client_position_id: null,
     client_role_title: '',
-    duty_station_admin_unit_id: 315,
+    duty_station_admin_unit_id: null,
     start_date: new Date().toISOString().substring(0, 10),
     end_date: '',
     assignment_state_lookup_value_id: 'active',
     notes: ''
   };
-  costAllocations.value = [
-    {
-      id: 1,
-      target_type: 'client_assignment',
-      target_entity_id: null,
-      target_entity_name: null,
-      organization_unit_id: null,
-      organization_unit_name: null,
-      client_assignment_id: null,
-      split_type: 'percent',
-      percent: 100.0,
-      amount: null,
-      order: 1,
-      state: 'active',
-      notes: 'Default assignment allocation'
-    }
-  ];
+  costAllocations.value = [];
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -929,9 +897,9 @@ const handleClear = () => {
             />
 
             <!-- Balance Indicator Meter -->
-            <div v-if="allocationBasis === 'percent'" class="balance-status-container">
+            <div v-if="costAllocations.length > 0 && allocationBasis === 'percent'" class="balance-status-container">
               <div
-                v-if="costAllocations.length === 0 || isPercentBalanced"
+                v-if="isPercentBalanced"
                 class="balance-pill balanced"
               >
                 <CheckCircle2 :size="14" />
@@ -953,7 +921,7 @@ const handleClear = () => {
               </div>
             </div>
 
-            <div v-else class="balance-status-container">
+            <div v-else-if="costAllocations.length > 0" class="balance-status-container">
               <div class="balance-pill neutral">
                 <Layers :size="14" />
                 <span>Total Fixed Employer Cost: ETB {{ totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
@@ -970,7 +938,7 @@ const handleClear = () => {
                 <tr>
                   <!-- Checkbox Column -->
                   <th class="child-th child-th-check">
-                    <FormCheckbox :model-value="isAllAllocSelected" @update:model-value="toggleSelectAllAlloc" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="isAllAllocSelected" @update:model-value="toggleSelectAllAlloc" aria-label="Select row" />
                   </th>
                   <!-- Sequential No Column -->
                   <th class="child-th child-th-no">#</th>
@@ -999,7 +967,7 @@ const handleClear = () => {
                 >
                   <!-- Selection Checkbox -->
                   <td class="child-td child-td-check">
-                    <FormCheckbox :model-value="selectedAllocIds.includes(row.id)" @update:model-value="toggleAllocSelection(row.id)" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="selectedAllocIds.includes(row.id)" @update:model-value="toggleAllocSelection(row.id)" aria-label="Select row" />
                   </td>
 
                   <!-- Sequential Row Index -->
@@ -1270,7 +1238,7 @@ const handleClear = () => {
           Cancel
         </AppButton>
         <AppButton variant="primary" size="md" @click="saveAllocModal">
-          Apply Changes
+          Save
         </AppButton>
       </template>
     </BaseModal>

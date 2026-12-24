@@ -43,13 +43,13 @@ const showToast = (msg: string) => {
 // ─── Master Form State conforming to Schema Lines 1953–1982 ───
 const form = ref({
   employee_id: 14,
-  date: '2026-07-29',
+  date: new Date().toISOString().slice(0, 10),
   attendance_day_id: null as number | null,
   overtime_type: 'normal_day' as OvertimeType,
   compensation: 'paid' as OvertimeCompensation,
-  start_time: '17:30',
-  end_time: '19:30',
-  requested_minutes: 120,
+  start_time: '',
+  end_time: '',
+  requested_minutes: 0,
   reason: ''
 });
 
@@ -161,9 +161,9 @@ const handleClearForm = async () => {
       attendance_day_id: null,
       overtime_type: 'normal_day',
       compensation: 'paid',
-      start_time: '17:30',
-      end_time: '19:30',
-      requested_minutes: 120,
+      start_time: '',
+      end_time: '',
+      requested_minutes: 0,
       reason: ''
     };
   }
@@ -263,7 +263,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
           size="md" 
           @click="executeSave('pending')"
         >
-          Submit for Approval
+          Request
         </AppButton>
       </div>
     </div>

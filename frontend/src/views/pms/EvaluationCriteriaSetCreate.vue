@@ -89,7 +89,7 @@ function clearFieldError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
 
-const criteriaRows = ref<CriterionDraftRow[]>([createDefaultCriterionDraftRow()]);
+const criteriaRows = ref<CriterionDraftRow[]>([]);
 
 function cloneCriterionRows(rows: CriterionDraftRow[]): CriterionDraftRow[] {
   return rows.map((r) => ({ ...r }));
@@ -152,7 +152,7 @@ function hydrateForEdit() {
         }))
       : locked
         ? []
-        : [createDefaultCriterionDraftRow()];
+        : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -382,7 +382,7 @@ function removeCriterionCard(target: CriterionDraftRow) {
     (r) => String(r.id) !== key && normalizeParentKey(r.parent_id) !== key
   );
   criteriaRows.value =
-    remaining.length > 0 ? orderParentChildRows(remaining) : [createDefaultCriterionDraftRow()];
+    remaining.length > 0 ? orderParentChildRows(remaining) : [];
 }
 
 function shouldShowCriterionSaveErr(row: CriterionDraftRow): boolean {
@@ -451,7 +451,7 @@ function clearForm() {
   form.pass_score = '';
   form.description = '';
   isDescriptionOpen.value = false;
-  criteriaRows.value = [createDefaultCriterionDraftRow()];
+  criteriaRows.value = [];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';

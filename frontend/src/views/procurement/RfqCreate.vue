@@ -122,6 +122,7 @@ const isScopeOpen = ref(false);
 const isTermsOpen = ref(false);
 const isPaymentTermsOpen = ref(false);
 const isNotesOpen = ref(false);
+const isOptionsOpen = ref(false);
 const isEligibilityOpen = ref(false);
 
 const sourcingMethodOptions = [
@@ -208,7 +209,7 @@ const form = ref({
     ? toDateTimeLocal(existingRfq.value.clarification_deadline_at, '17:00')
     : '',
   validity_days: existingRfq.value?.validity_days ?? sourceReissueRfq?.validity_days ?? 30,
-  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? 3,
+  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? ('' as number | ''),
   contact_information: existingRfq.value?.contact_information ?? sourceReissueRfq?.contact_information ?? '',
   allows_partial_bid: existingRfq.value?.allows_partial_bid ?? sourceReissueRfq?.allows_partial_bid ?? false,
   allows_alternative_offer: existingRfq.value?.allows_alternative_offer ?? sourceReissueRfq?.allows_alternative_offer ?? false,
@@ -248,7 +249,6 @@ watch(
   (m) => {
     if (!isEditMode.value) {
       form.value.is_public = m === 'OPEN_TENDER';
-      form.value.minimum_quotations = 3;
     }
   }
 );
@@ -272,18 +272,18 @@ interface RfqLineDraft {
 
 const createDefaultLine = (): RfqLineDraft => ({
   id: Date.now() + Math.floor(Math.random() * 1000),
-  product_id: 'PRD-LD20',
-  _lastProd: 'PRD-LD20',
+  product_id: '',
+  _lastProd: '',
   source_pr_line_id: null,
-  description: 'Industrial Laundry Detergent, 20 L Can',
+  description: '',
   specification: '',
-  quantity: 10,
-  measurement_id: 'can',
-  estimated_unit_price: 640,
+  quantity: 0,
+  measurement_id: '',
+  estimated_unit_price: 0,
   required_date: '',
   allows_partial_quantity: false,
-  procurement_category_id: 'CAT-CHEM',
-  procurement_plan_version_line_id: 'PLN-L3'
+  procurement_category_id: '',
+  procurement_plan_version_line_id: ''
 });
 
 const buildLinesFromConsolidation = (dcId: number): RfqLineDraft[] => {
@@ -376,7 +376,7 @@ const buildInitialRfqLines = (): RfqLineDraft[] => {
       }));
     }
   }
-  return [createDefaultLine()];
+  return [];
 };
 
 const rfqLines = ref<RfqLineDraft[]>(buildInitialRfqLines());
@@ -482,11 +482,11 @@ interface RfqSupplierDraft {
 
 const createDefaultSupplier = (): RfqSupplierDraft => ({
   id: Date.now() + Math.floor(Math.random() * 1000),
-  supplier_id: 'SUP-501',
-  _lastSup: 'SUP-501',
+  supplier_id: '',
+  _lastSup: '',
   invitation_method_lookup_value_id: 'portal',
-  contact_party_id: 'Mulugeta Bekele',
-  supplier_qualification_id: 'SQUAL-2026-001',
+  contact_party_id: '',
+  supplier_qualification_id: '',
   document_fee_reference: ''
 });
 
@@ -511,7 +511,7 @@ const rfqSuppliers = ref<RfqSupplierDraft[]>(
           supplier_qualification_id: s.supplier_qualification_id ?? '',
           document_fee_reference: ''
         }))
-      : [createDefaultSupplier()]
+      : []
 );
 
 watch(
@@ -606,11 +606,11 @@ const criterionOptions = computed(() =>
 
 const createDefaultCriterion = (order = 1): RfqCriterionDraft => ({
   id: Date.now() + Math.floor(Math.random() * 1000),
-  evaluation_criterion_id: '1',
-  _lastCrit: '1',
-  weight_percent: 40,
+  evaluation_criterion_id: '',
+  _lastCrit: '',
+  weight_percent: 0,
   maximum_score: 100,
-  minimum_pass_score: 60,
+  minimum_pass_score: 0,
   is_knockout: true,
   display_order: order
 });
@@ -638,19 +638,7 @@ const rfqCriteria = ref<RfqCriterionDraft[]>(
           is_knockout: c.is_knockout,
           display_order: c.display_order
         }))
-      : [
-          createDefaultCriterion(1),
-          {
-            id: Date.now() + 2,
-            evaluation_criterion_id: '2',
-            _lastCrit: '2',
-            weight_percent: 60,
-            maximum_score: 100,
-            minimum_pass_score: null,
-            is_knockout: false,
-            display_order: 2
-          }
-        ]
+      : []
 );
 
 watch(
@@ -747,7 +735,7 @@ const docEnvelopeOptions = computed(() => {
 
 const createDefaultDoc = (order = 1): RfqDocDraft => ({
   id: Date.now() + Math.floor(Math.random() * 1000),
-  document_type_lookup_value_id: 'trade_license',
+  document_type_lookup_value_id: '' as SupplierDocumentType,
   envelope_type_lookup_value_id: defaultDocEnvelope(),
   is_mandatory: true,
   is_knockout: true,
@@ -776,7 +764,7 @@ const rfqDocs = ref<RfqDocDraft[]>(
           display_order: d.display_order,
           description: d.description
         }))
-      : [createDefaultDoc(1)]
+      : []
 );
 
 const docColumns = computed<DynamicTableColumn[]>(() => [
@@ -842,7 +830,7 @@ const rfqPublications = ref<RfqPubDraft[]>(
           advertisement_cost: p.advertisement_cost ?? 0,
           announcement_text: p.announcement_text
         }))
-      : [createDefaultPub()]
+      : []
 );
 
 const pubColumns: DynamicTableColumn[] = [
@@ -887,7 +875,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const formTabs = computed<BaseTabItem<typeof activeTab.value>[]>(() => [
-  { id: 'details', label: 'RFQ & Tender Details', icon: FileText },
+  { id: 'details', label: 'Tender Details', icon: FileText },
   { id: 'lines', label: 'RFQ Lines', icon: ListChecks, count: rfqLines.value.length },
   { id: 'suppliers', label: 'RFQ Suppliers', icon: Users, count: rfqSuppliers.value.length },
   { id: 'rubric', label: 'Evaluation Criteria', icon: Scale, count: rfqCriteria.value.length },
@@ -910,7 +898,7 @@ const clearForm = () => {
   form.value.delivery_terms = '';
   form.value.payment_terms_text = '';
   form.value.notes = '';
-  rfqLines.value = [createDefaultLine()];
+  rfqLines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -920,6 +908,7 @@ const handleSave = (isDraft = false) => {
   const errs: Record<string, string> = {};
   if (!form.value.title.trim()) errs.title = 'Title is required.';
   if (!form.value.procurement_category_id) errs.procurement_category_id = 'Category is required.';
+  if (!isDraft && !form.value.minimum_quotations) errs.minimum_quotations = 'Minimum quotations is required.';
   if (!isDraft && !form.value.closing_at) errs.closing_at = 'Submission closing date & time is required.';
   if (form.value.publish_at && form.value.closing_at && form.value.closing_at < form.value.publish_at) {
     errs.closing_at = 'Closing timestamp must be after the publish timestamp.';
@@ -967,7 +956,7 @@ const handleSave = (isDraft = false) => {
     clarification_deadline_at: form.value.clarification_deadline_at || null,
     validity_days: Number(form.value.validity_days) || 30,
     estimated_value: totalEstimatedValue.value,
-    minimum_quotations: Number(form.value.minimum_quotations) || 3,
+    minimum_quotations: Number(form.value.minimum_quotations) || 0,
     allows_partial_bid: form.value.allows_partial_bid,
     allows_alternative_offer: form.value.allows_alternative_offer,
     is_public: form.value.is_public,
@@ -1212,7 +1201,7 @@ const handleSave = (isDraft = false) => {
         />
 
         <AppButton variant="primary" size="md" data-tour="rfq-submit" @click="handleSave(false)">
-          {{ showTenderSidecar ? 'Issue Tender' : 'Issue RFQ' }}
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1223,10 +1212,22 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 1: RFQ & TENDER DETAILS -->
     <div v-show="activeTab === 'details'" class="tab-panel-stack">
+      <!-- Card 1: what every sourcing event needs -->
       <div class="clean-card form-card-body" data-tour="rfq-core-details">
         <div class="form-grid-3">
           <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
           <FormInput v-model="form.title" label="Sourcing Title" :error="fieldErrors.title" required />
+          <FormSelect
+            v-model="form.procurement_category_id"
+            label="Procurement Category"
+            placeholder="Select Category"
+            :options="categoryOptions"
+            :error="fieldErrors.procurement_category_id"
+            required
+          />
+        </div>
+
+        <div class="form-grid-3">
           <FormSelect
             v-model="form.purchase_method_id"
             label="Purchase Method"
@@ -1234,6 +1235,64 @@ const handleSave = (isDraft = false) => {
             :options="sourcingMethodOptions"
             required
           />
+          <FormInput v-model="form.closing_at" type="datetime-local" label="Submission Closing Date & Time" :error="fieldErrors.closing_at" required />
+          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="1" :error="fieldErrors.minimum_quotations" required />
+        </div>
+
+        <!-- 1:1 RfqTenderDetail fields, shown only for Open / Restricted Tenders -->
+        <div v-if="showTenderSidecar" class="method-section">
+          <span class="method-section-title">Tender Requirements</span>
+
+          <div class="form-grid-3">
+            <FormInput v-model="tenderForm.opening_at" type="datetime-local" label="Public Opening Date & Time" :error="fieldErrors.opening_at" required />
+            <FormInput v-model="tenderForm.opening_location" label="Bid Opening Location" :error="fieldErrors.opening_location" required />
+            <FormInput v-model="tenderForm.performance_bond_percent" type="number" label="Performance Bond (%)" :min="0" :max="100" />
+          </div>
+
+          <div class="form-grid-3">
+            <FormInput v-model="tenderForm.document_fee" type="number" label="Tender Document Fee" :min="0" />
+          </div>
+
+          <div class="policy-checkboxes-grid">
+            <FormCheckbox
+              v-model="tenderForm.is_sealed"
+              label="Sealed Bid Control"
+              description="Keep financial prices locked in BidSubmission receipts until committee opening."
+            />
+            <FormCheckbox
+              v-model="tenderForm.is_two_envelope"
+              :disabled="!tenderForm.is_sealed"
+              label="Two-Envelope Tender"
+              description="Open and score technical proposals before unsealing financial envelopes."
+            />
+            <FormCheckbox
+              v-model="form.is_public"
+              label="Public Tender Notice"
+              description="Advertise openly across public channels instead of invited suppliers only."
+            />
+          </div>
+
+          <FormCheckboxCard
+            v-model="tenderForm.bid_bond_required"
+            :expand-when-checked="true"
+            label="Require Bid Bond Security"
+            description="Bidders must lodge a bank guarantee or CPO with their sealed submission."
+          >
+            <div class="form-grid-3">
+              <FormInput v-model.number="tenderForm.bid_bond_percent" type="number" label="Bid Bond (%)" :min="0" :max="100" :step="0.5" />
+              <FormInput v-model.number="tenderForm.bid_bond_amount" type="number" label="Fixed Bond Amount" :min="0" />
+              <FormInput v-model.number="tenderForm.bid_bond_validity_days" type="number" label="Bond Validity (Days)" :min="1" />
+            </div>
+          </FormCheckboxCard>
+        </div>
+      </div>
+
+      <!-- Card 2: usually pre-filled -->
+      <div class="clean-card form-card-body">
+        <div class="form-grid-3">
+          <FormInput v-model="form.publish_at" type="datetime-local" label="Publish Date & Time" />
+          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
+          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" required />
         </div>
 
         <div class="form-grid-3">
@@ -1244,100 +1303,44 @@ const handleSave = (isDraft = false) => {
             :options="procurementUnitOptions"
             required
           />
-          <FormSelect
-            v-model="form.procurement_category_id"
-            label="Procurement Category"
-            placeholder="Select Category"
-            :options="categoryOptions"
-            :error="fieldErrors.procurement_category_id"
-            required
-          />
           <FormSelect v-model="form.buyer_employee_id" label="Assigned Buyer" placeholder="Select Buyer" :options="buyerOptions" required />
-        </div>
-
-        <div class="card-row-divider"></div>
-
-        <div class="form-grid-3">
-          <FormInput v-model="form.publish_at" type="datetime-local" label="Publish Date & Time" />
-          <FormInput v-model="form.closing_at" type="datetime-local" label="Submission Closing Date & Time" :error="fieldErrors.closing_at" required />
-          <FormInput v-model="form.clarification_deadline_at" type="datetime-local" label="Clarification Deadline" />
-        </div>
-
-        <div class="form-grid-3">
-          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" required />
-          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="1" required />
-          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
+          <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Term" :options="paymentTermOptions" />
         </div>
 
         <div class="form-grid-3">
           <FormSelect v-model="form.delivery_location_id" label="Delivery Location" placeholder="Select Location" :options="locationOptions" />
-          <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Term" :options="paymentTermOptions" />
           <FormSelect v-model="form.demand_consolidation_id" label="Demand Consolidation" placeholder="Select Worksheet" :options="consolidationOptions" />
-        </div>
-
-        <div class="form-grid-3">
-          <FormInput v-model="form.contact_information" label="Notice Contact Information" />
-        </div>
-
-        <div class="card-row-divider"></div>
-
-        <div class="policy-checkboxes-grid">
-          <FormCheckbox
-            v-model="form.allows_partial_bid"
-            label="Allow Partial Bids"
-            description="Bidders may submit quotations for a subset of sourcing lines."
-          />
-          <FormCheckbox
-            v-model="form.allows_alternative_offer"
-            label="Allow Alternative Offers"
-            description="Bidders may submit secondary technical or commercial alternatives."
-          />
-          <FormCheckbox
-            v-model="form.is_public"
-            label="Public Tender Notice"
-            description="Advertise openly across public channels instead of invited suppliers only."
-          />
         </div>
       </div>
 
-      <!-- 1:1 RfqTenderDetail Sidecar Card (Visible for Open / Restricted Tenders) -->
-      <div v-if="showTenderSidecar" class="clean-card form-card-body">
-        <div class="form-grid-3">
-          <FormInput v-model="tenderForm.opening_at" type="datetime-local" label="Public Opening Date & Time" :error="fieldErrors.opening_at" required />
-          <FormInput v-model="tenderForm.opening_location" label="Bid Opening Location" :error="fieldErrors.opening_location" required />
-          <FormInput v-model="tenderForm.performance_bond_percent" type="number" label="Performance Bond (%)" :min="0" :max="100" />
+      <!-- Optional, rarely used -->
+      <div class="clean-card accordion-card">
+        <div class="card-accordion-header" :class="{ 'is-collapsed': !isOptionsOpen }" @click="isOptionsOpen = !isOptionsOpen">
+          <span class="card-accordion-title">More Options</span>
+          <ChevronDown v-if="isOptionsOpen" :size="16" class="header-chevron" />
+          <ChevronRight v-else :size="16" class="header-chevron" />
         </div>
+        <div v-show="isOptionsOpen" class="card-accordion-body">
+          <div class="options-stack">
+            <div class="form-grid-3">
+              <FormInput v-model="form.clarification_deadline_at" type="datetime-local" label="Clarification Deadline" />
+              <FormInput v-model="form.contact_information" label="Notice Contact Information" />
+            </div>
 
-        <div class="form-grid-3">
-          <FormInput v-model="tenderForm.document_fee" type="number" label="Tender Document Fee" :min="0" />
-        </div>
-
-        <div class="policy-checkboxes-grid">
-          <FormCheckbox
-            v-model="tenderForm.is_sealed"
-            label="Sealed Bid Control"
-            description="Keep financial prices locked in BidSubmission receipts until committee opening."
-          />
-          <FormCheckbox
-            v-model="tenderForm.is_two_envelope"
-            :disabled="!tenderForm.is_sealed"
-            label="Two-Envelope Tender"
-            description="Open and score technical proposals before unsealing financial envelopes."
-          />
-        </div>
-
-        <FormCheckboxCard
-          v-model="tenderForm.bid_bond_required"
-          :expand-when-checked="true"
-          label="Require Bid Bond Security"
-          description="Bidders must lodge a bank guarantee or CPO with their sealed submission."
-        >
-          <div class="form-grid-3">
-            <FormInput v-model.number="tenderForm.bid_bond_percent" type="number" label="Bid Bond (%)" :min="0" :max="100" :step="0.5" />
-            <FormInput v-model.number="tenderForm.bid_bond_amount" type="number" label="Fixed Bond Amount" :min="0" />
-            <FormInput v-model.number="tenderForm.bid_bond_validity_days" type="number" label="Bond Validity (Days)" :min="1" />
+            <div class="policy-checkboxes-grid">
+              <FormCheckbox
+                v-model="form.allows_partial_bid"
+                label="Allow Partial Bids"
+                description="Bidders may submit quotations for a subset of sourcing lines."
+              />
+              <FormCheckbox
+                v-model="form.allows_alternative_offer"
+                label="Allow Alternative Offers"
+                description="Bidders may submit secondary technical or commercial alternatives."
+              />
+            </div>
           </div>
-        </FormCheckboxCard>
+        </div>
       </div>
 
       <!-- Dedicated Collapsible Rich Text Accordions (Zero placeholder, zero label) -->
@@ -1432,7 +1435,7 @@ const handleSave = (isDraft = false) => {
           :columns="lineColumns"
           entityName="RFQ Line"
           entityNamePlural="RFQ Lines"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultLine"
         >
           <template #expand-modal="{ row }">
@@ -1483,12 +1486,12 @@ const handleSave = (isDraft = false) => {
           </div>
         </div>
 
-        <div v-if="belowMinimumInvited" class="live-alert-stack">
+        <div v-if="rfqSuppliers.length > 0 && belowMinimumInvited" class="live-alert-stack">
           <BaseAlert
             type="subtle"
             status="warning"
             title="Invited Suppliers Below Minimum Quotations"
-            :description="`Only ${uniqueInvitedSupplierIds.length} unique supplier${uniqueInvitedSupplierIds.length === 1 ? '' : 's'} invited against a minimum requirement of ${form.minimum_quotations}. Add more suppliers or enable Public Tender Notice, otherwise awarding will require a Below Minimum Quotations Policy Exception.`"
+            :description="`Only ${uniqueInvitedSupplierIds.length} unique supplier${uniqueInvitedSupplierIds.length === 1 ? '' : 's'} invited against a minimum requirement of ${form.minimum_quotations}. Add more suppliers${showTenderSidecar ? ' or enable Public Tender Notice' : ''}, otherwise awarding will require a Below Minimum Quotations Policy Exception.`"
           >
             <template #title-badge>
               <BaseBadge color="warning" size="sm">
@@ -1504,7 +1507,7 @@ const handleSave = (isDraft = false) => {
           :columns="supplierColumns"
           entityName="Invited Supplier"
           entityNamePlural="Invited Suppliers"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultSupplier"
         >
           <template #expand-modal="{ row, getRowOptions }">
@@ -1552,7 +1555,7 @@ const handleSave = (isDraft = false) => {
         </div>
 
         <BaseAlert
-          v-if="rubricWeightTotal !== 100"
+          v-if="rfqCriteria.length > 0 && rubricWeightTotal !== 100"
           type="subtle"
           status="warning"
           title="Evaluation Criteria Weights Must Total 100%"
@@ -1564,7 +1567,7 @@ const handleSave = (isDraft = false) => {
           :columns="rubricColumns"
           entityName="Evaluation Criterion"
           entityNamePlural="Evaluation Criteria"
-          :defaultInitialRow="true"
+
           :newRowFactory="() => createDefaultCriterion(rfqCriteria.length + 1)"
         >
           <template #expand-modal="{ row, getRowOptions }">
@@ -1617,7 +1620,7 @@ const handleSave = (isDraft = false) => {
           :columns="docColumns"
           entityName="Required Document"
           entityNamePlural="Required Documents"
-          :defaultInitialRow="true"
+
           :newRowFactory="() => createDefaultDoc(rfqDocs.length + 1)"
         >
           <template #expand-modal="{ row, getRowOptions }">
@@ -1659,7 +1662,7 @@ const handleSave = (isDraft = false) => {
           :columns="pubColumns"
           entityName="Publication"
           entityNamePlural="Publications"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultPub"
         >
           <template #expand-modal="{ row, getRowOptions }">
@@ -1741,8 +1744,22 @@ const handleSave = (isDraft = false) => {
   gap: 16px;
 }
 
-.card-row-divider {
+.method-section,
+.options-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.method-section {
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  padding-top: 20px;
+}
+
+.method-section-title {
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 600;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .policy-checkboxes-grid {

@@ -524,7 +524,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all activities"
@@ -587,7 +587,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
             @click="router.push(`/pms/action-plans/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.name}`"
                   @update:modelValue="toggleSelectRow(row.id)"

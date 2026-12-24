@@ -155,6 +155,8 @@ watch(
   },
   { deep: true }
 );
+// A zero count shows no badge; badges appear from 1 upwards
+const hasCount = (count?: number | string) => count !== undefined && count !== 0 && count !== '0';
 </script>
 
 <template>
@@ -223,7 +225,7 @@ watch(
 
           <!-- Count Badge (Authoritative QMT Tab base Show badge property — Figma 5577:1156) -->
           <BaseBadge
-            v-if="showCount && tab.count !== undefined"
+            v-if="showCount && hasCount(tab.count)"
             size="sm"
             :type="modelValue === tab.id ? 'solid' : 'pill-color'"
             :color="tab.countColor ?? (modelValue === tab.id ? 'primary' : 'gray')"

@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<Props>(), {
   name: undefined,
   label: '',
   description: '',
-  size: 'sm',
+  size: 'md',
   disabled: false,
   error: false,
   id: undefined
@@ -250,7 +250,7 @@ const onChange = () => {
 .qmt-radio-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
@@ -260,13 +260,17 @@ const onChange = () => {
 }
 
 .qmt-radio--sm .qmt-radio-label {
-  font-size: var(--qmt-checkbox-sm-font, 12px);
-  line-height: 18px;
+  font-size: var(--qmt-checkbox-sm-font, 14px);
+  line-height: var(--qmt-checkbox-sm-line);
 }
 
 .qmt-radio--md .qmt-radio-label {
-  font-size: var(--qmt-checkbox-md-font, 13px);
-  line-height: 20px;
+  font-size: var(--qmt-checkbox-md-font, 16px);
+  line-height: var(--qmt-checkbox-md-line);
+}
+
+.qmt-radio--md .qmt-radio-meta {
+  gap: 2px;
 }
 
 .qmt-radio-desc {
@@ -275,13 +279,13 @@ const onChange = () => {
 }
 
 .qmt-radio--sm .qmt-radio-desc {
-  font-size: var(--qmt-checkbox-sm-supporting-font, var(--qmt-font-size-xs, 11px));
-  line-height: var(--qmt-line-height-xs, 16px);
+  font-size: var(--qmt-checkbox-sm-supporting-font, 12px);
+  line-height: var(--qmt-checkbox-sm-supporting-line);
 }
 
 .qmt-radio--md .qmt-radio-desc {
-  font-size: var(--qmt-checkbox-md-supporting-font, var(--qmt-font-size-xs, 11px));
-  line-height: var(--qmt-line-height-xs, 16px);
+  font-size: var(--qmt-checkbox-md-supporting-font, 14px);
+  line-height: var(--qmt-checkbox-md-supporting-line);
 }
 
 .qmt-radio-error {

@@ -417,7 +417,7 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
         </AppButton>
         <AppButton variant="primary" size="md" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
-          Raise Finding
+          Create Finding
         </AppButton>
       </template>
 
@@ -562,14 +562,14 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
       <template #footer>
         <div v-if="drawerItem && drawerItem.check_state !== 'corrected' && drawerItem.check_state !== 'dismissed'" class="d1-drawer-footer">
           <AppButton variant="secondary-gray" size="md" @click="returnEvaluation(drawerItem)">Return Evaluation</AppButton>
-          <AppButton variant="primary" size="md" @click="handleStatusTransition(drawerItem)">Update Status</AppButton>
+          <AppButton variant="primary" size="md" @click="handleStatusTransition(drawerItem)">Submit</AppButton>
         </div>
       </template>
     </BaseDrawer>
 
     <QuickCreateModal
       v-model:show="showModal"
-      title="Raise Integrity Finding"
+      title="Create Finding"
       width="md"
       :show-expand-button="false"
       @save="saveModal"

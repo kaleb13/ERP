@@ -561,7 +561,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all purchase orders"
@@ -644,7 +644,7 @@ const getRowActionItems = (po: PurchaseOrderRecord): DropdownMenuItem[] => {
             @click="router.push(`/procurement/orders/${po.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(po.id)"
                   :aria-label="`Select ${po.order_number}`"
                   @update:modelValue="toggleSelectRow(po.id)"

@@ -155,7 +155,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   ) {
     items.push({
       key: 'amend',
-      label: agreement.value.agreement_state === 'declined' ? 'New Offer' : 'Amend',
+      label: agreement.value.agreement_state === 'declined' ? 'Create Offer' : 'Amend',
       icon: CopyPlus,
       onClick: () => router.push(`/pms/agreements/create?amendId=${agreement.value?.id}`)
     });
@@ -538,7 +538,7 @@ const filteredActivityLogs = computed(() => {
           @click="issueForSignature"
         >
           <template #icon-left><Send :size="14" /></template>
-          Issue Agreement
+          Submit
         </AppButton>
       </div>
     </div>
@@ -602,7 +602,7 @@ const filteredActivityLogs = computed(() => {
                 size="md"
                 @click="router.push(`/pms/agreements/create?amendId=${agreement.id}`)"
               >
-                New Offer
+                Create Offer
               </AppButton>
             </template>
           </BaseAlert>

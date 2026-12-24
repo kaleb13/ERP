@@ -395,7 +395,7 @@ const openQuickCreate = () => {
     abbreviation: '',
     pos_type: 'retail',
     is_group: activeTab.value !== 'branch_shop',
-    default_location_name: 'Main Storefront Shelf'
+    default_location_name: ''
   };
   quickErrors.value = {};
   showQuickCreate.value = true;

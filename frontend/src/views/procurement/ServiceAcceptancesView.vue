@@ -523,7 +523,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
           @click="router.push('/procurement/service-acceptances/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
-          Create Service Acceptance
+          Create Acceptance
         </AppButton>
       </template>
 
@@ -560,7 +560,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all service acceptances"
@@ -691,7 +691,7 @@ const getRowActionItems = (rec: ServiceAcceptanceRecord): DropdownMenuItem[] => 
             @click="router.push(`/procurement/service-acceptances/${acc.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(acc.id)"
                   :aria-label="`Select ${acc.acceptance_number}`"
                   @update:modelValue="toggleSelectRow(acc.id)"

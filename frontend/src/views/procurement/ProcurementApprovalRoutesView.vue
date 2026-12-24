@@ -1017,7 +1017,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
       v-model:isOpen="showQuickModal"
       :title="editingRouteId ? 'Edit Approval Route' : 'Create Approval Route'"
       :subtitle="editingRouteId ? 'Modify threshold amounts, precedence priority, and workflow dispatch target.' : 'Define routing parameters for automatic document dispatch based on value thresholds.'"
-      :confirmText="editingRouteId ? 'Save Changes' : 'Create Route'"
+      confirmText="Save"
       :showExpandButton="!editingRouteId"
       @confirm="handleSaveQuick"
       @cancel="() => (showQuickModal = false)"

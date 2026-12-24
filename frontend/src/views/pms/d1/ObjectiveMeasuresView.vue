@@ -461,8 +461,8 @@ function openCreateTarget(presetBindingId?: number) {
   Object.assign(targetForm, {
     strategic_objective_measure_id: presetBindingId ? String(presetBindingId) : String(scopedBindings.value[0]?.id ?? ''),
     target_type: 'incremental',
-    period_start: '2026-07-08',
-    period_end: '2027-07-07',
+    period_start: '',
+    period_end: '',
     target_operator: 'at_least',
     target_basis: 'absolute',
     target_delta_percent: '',
@@ -619,7 +619,7 @@ function getBindingActions(row: ObjectiveMeasureRecord): DropdownMenuItem[] {
   return [
     { key: 'view', label: 'View', icon: Eye, onClick: () => { drawerBinding.value = row; } },
     { key: 'edit', label: 'Edit', icon: Edit2, onClick: () => openEditBinding(row) },
-    { key: 'add-target', label: 'Add Target', icon: Plus, onClick: () => openCreateTarget(row.id) },
+    { key: 'add-target', label: 'Create Target', icon: Plus, onClick: () => openCreateTarget(row.id) },
     { key: 'div-s', divider: true },
     {
       key: 'state',
@@ -719,7 +719,7 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
       <template #actions>
         <AppButton variant="primary" size="md" @click="activeTab === 'bindings' ? openCreateBinding() : openCreateTarget()">
           <template #icon-left><Plus :size="15" /></template>
-          {{ activeTab === 'bindings' ? 'Link Measure' : 'Add Target' }}
+          {{ activeTab === 'bindings' ? 'Link Measure' : 'Create Target' }}
         </AppButton>
       </template>
 
@@ -969,7 +969,7 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
 
       <template #footer>
         <div v-if="drawerBinding" class="d1-drawer-footer">
-          <AppButton variant="secondary-gray" size="md" @click="openCreateTarget(drawerBinding.id)">Add Target</AppButton>
+          <AppButton variant="secondary-gray" size="md" @click="openCreateTarget(drawerBinding.id)">Create Target</AppButton>
           <AppButton variant="primary" size="md" @click="openEditBinding(drawerBinding)">Edit</AppButton>
         </div>
       </template>
@@ -1003,7 +1003,7 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
     <!-- TARGET / REVISION MODAL -->
     <QuickCreateModal
       v-model:show="showTargetModal"
-      :title="revisingTarget ? 'Revise Target' : 'Add Target'"
+      :title="revisingTarget ? 'Revise Target' : 'Create Target'"
       width="md"
       :show-expand-button="false"
       @save="saveTarget"

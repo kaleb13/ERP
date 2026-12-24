@@ -241,23 +241,6 @@ const transitionNoteLabel = computed(() => {
   }
 });
 
-const transitionSaveLabel = computed(() => {
-  switch (transitionMode.value) {
-    case 'complete':
-      return 'Record Completion';
-    case 'verify':
-      return 'Verify Completion';
-    case 'effectiveness':
-      return 'Confirm Effectiveness';
-    case 'return':
-      return 'Return Action';
-    case 'escalate':
-      return 'Escalate';
-    case 'cancel':
-      return 'Cancel Action';
-  }
-});
-
 const isTransitionNoteRequired = computed(() =>
   ['verify', 'effectiveness', 'return', 'escalate', 'cancel'].includes(transitionMode.value)
 );
@@ -566,7 +549,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   Record Completion
                 </AppButton>
                 <AppButton variant="primary" size="md" @click="handleStartProgress">
-                  Mark In Progress
+                  Submit
                   <template #icon-right><ArrowRight :size="16" /></template>
                 </AppButton>
               </template>
@@ -762,7 +745,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       :title="transitionModalTitle"
       width="md"
       :showExpandButton="false"
-      :saveLabel="transitionSaveLabel"
+      saveLabel="Submit"
       @save="handleConfirmTransition"
     >
       <div class="modal-stack">

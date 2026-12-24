@@ -330,7 +330,7 @@ function createDefaultRule(): RuleDraftRow {
   };
 }
 
-const rules = ref<RuleDraftRow[]>([createDefaultRule()]);
+const rules = ref<RuleDraftRow[]>([]);
 
 const ruleColumns = computed<DynamicTableColumn[]>(() => [
   {
@@ -506,7 +506,7 @@ function hydrateFromExisting() {
         _lastAccrualMethod: r.accrual_method,
         _lastHalfDay: r.allow_half_day
       }))
-    : [createDefaultRule()];
+    : [];
   isSaved.value = true;
   captureBaseline();
   isHydrating.value = false;
@@ -527,7 +527,7 @@ const handleClearForm = () => {
   form.effective_from = '';
   form.effective_to = '';
   form.description = '';
-  rules.value = [createDefaultRule()];
+  rules.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = false;
   isHydrating.value = false;
@@ -746,7 +746,6 @@ const handleSavePolicy = () => {
         :columns="ruleColumns"
         entityName="Rule"
         entityNamePlural="Rules"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultRule"
       >
         <template #expand-modal="{ row, getRowOptions }">

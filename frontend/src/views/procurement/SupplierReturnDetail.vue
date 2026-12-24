@@ -533,27 +533,6 @@ watch(
   { immediate: true }
 );
 
-const submitLabel = computed(() => {
-  switch (selectedResolution.value) {
-    case 'approve':
-      return 'Approve Return';
-    case 'dispatch':
-      return 'Dispatch & Reverse Stock';
-    case 'acknowledge':
-      return 'Confirm Acknowledgment';
-    case 'credit':
-      return 'Mark Credited';
-    case 'replace':
-      return 'Mark Replaced';
-    case 'close':
-      return 'Close Return';
-    case 'cancel':
-      return 'Cancel Return';
-    default:
-      return 'Submit Decision';
-  }
-});
-
 const workflowSteps = computed<ApprovalWorkflowStep[]>(() => {
   const r = rtv.value;
   if (!r) return [];
@@ -1042,7 +1021,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton variant="secondary-gray" size="md" @click="openSettlementModal">
                   <template #icon-left><SlidersHorizontal :size="14" /></template>
-                  Record Breakdown
+                  Create Breakdown
                 </AppButton>
               </template>
             </BaseAlert>
@@ -1395,7 +1374,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           :resolution-options="resolutionOptions"
           :decision-title="decisionTitle"
           :decision-description="decisionDescription"
-          :submit-label="submitLabel"
           :can-decide="!isTerminal"
           :resolution-error="resolutionError"
           :remark-error="remarkError"
@@ -1490,8 +1468,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- Centered Modal: Per-Line Settlement Breakdown (Post-Acknowledgment) -->
     <QuickCreateModal
       v-model:show="showSettlementModal"
-      title="Record Settlement Breakdown"
-      save-label="Save Breakdown"
+      title="Create Settlement Breakdown"
+      save-label="Save"
       :show-expand-button="false"
       width="lg"
       @save="saveSettlementModal"

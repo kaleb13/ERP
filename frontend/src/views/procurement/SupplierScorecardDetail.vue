@@ -277,7 +277,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           @click="publishToSupplier"
         >
           <template #icon-left><Send :size="14" /></template>
-          Publish to Supplier
+          Submit
         </AppButton>
       </div>
     </div>
@@ -388,7 +388,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   @click="showImprovementDrawer = true"
                 >
                   <template #icon-left><Plus :size="14" /></template>
-                  Raise Improvement Action
+                  Create Action
                 </AppButton>
               </template>
             </BaseAlert>

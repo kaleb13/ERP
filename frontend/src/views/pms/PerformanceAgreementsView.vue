@@ -381,7 +381,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
   if (canAmendAgreement(a)) {
     items.push({
       key: 'amend',
-      label: a.agreement_state === 'declined' ? 'New Offer' : 'Amend',
+      label: a.agreement_state === 'declined' ? 'Create Offer' : 'Amend',
       icon: CopyPlus,
       onClick: () => router.push(`/pms/agreements/create?amendId=${a.id}`)
     });
@@ -519,7 +519,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all agreements"
@@ -582,7 +582,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
             @click="router.push(`/pms/agreements/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.code}`"
                   @update:modelValue="toggleSelectRow(row.id)"

@@ -35,12 +35,12 @@ const form = ref({
   name_am: '',
   category: 'fixed',
   entity_id: '3',
-  start_time: '08:30',
-  end_time: '17:30',
+  start_time: '',
+  end_time: '',
   is_overnight: false,
-  break_minutes: 60,
-  grace_in_minutes: 15,
-  grace_out_minutes: 10,
+  break_minutes: '' as number | '',
+  grace_in_minutes: '' as number | '',
+  grace_out_minutes: '' as number | '',
   has_night_work: false,
   night_hours_from: '22:00',
   night_hours_to: '06:00',
@@ -91,12 +91,12 @@ const handleClearForm = () => {
     name_am: '',
     category: 'fixed',
     entity_id: '3',
-    start_time: '08:30',
-    end_time: '17:30',
+    start_time: '',
+    end_time: '',
     is_overnight: false,
-    break_minutes: 60,
-    grace_in_minutes: 15,
-    grace_out_minutes: 10,
+    break_minutes: '',
+    grace_in_minutes: '',
+    grace_out_minutes: '',
     has_night_work: false,
     night_hours_from: '22:00',
     night_hours_to: '06:00',
@@ -146,7 +146,7 @@ const handleSave = () => {
           :loading="isSubmitting"
           @click="handleSave"
         >
-          {{ isSubmitting ? 'Saving...' : 'Save Shift' }}
+          {{ isSubmitting ? 'Saving...' : 'Save' }}
         </AppButton>
       </div>
     </div>

@@ -348,14 +348,14 @@ const primaryNextAction = computed<{
   if (!n || isTerminal.value) return null;
   if (n.status === 'announced') {
     return {
-      label: isPortalSubmitted.value ? 'Accept & Confirm Dispatch' : 'Confirm Dispatch',
+      label: 'Submit',
       icon: Truck,
       onClick: handleConfirmDispatch
     };
   }
   if (n.status === 'in_transit') {
     return {
-      label: 'Confirm Gate Arrival',
+      label: 'Submit',
       icon: MapPin,
       onClick: handleConfirmGateArrival
     };
@@ -981,7 +981,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
       <template v-if="!isTerminal" #footer>
         <AppButton variant="primary" size="md" @click="handleSaveLineChanges">
-          Save Line Changes
+          Save
         </AppButton>
       </template>
     </BaseDrawer>
@@ -990,7 +990,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showStaffModal"
       :title="staffConfirmMode === 'dispatch' ? 'Assign Staff & Confirm Dispatch' : 'Assign Receiving Staff'"
-      :save-label="staffConfirmMode === 'dispatch' ? 'Confirm Dispatch' : 'Save Assignment'"
+      :save-label="staffConfirmMode === 'dispatch' ? 'Submit' : 'Save'"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmStaff"
@@ -1022,7 +1022,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showReasonModal"
       :title="reasonMode === 'no_show' ? 'Flag Carrier No-Show' : 'Cancel Delivery Notice'"
-      :save-label="reasonMode === 'no_show' ? 'Record No-Show' : 'Confirm Cancellation'"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmReason"

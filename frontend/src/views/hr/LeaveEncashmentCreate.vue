@@ -46,8 +46,8 @@ const leaveTypeOptions: SelectOption[] = [
 // - reason (jsonb)
 const form = ref({
   employee_id: 124 as number | '', // Almaz Kebede (EMP-00124) from mockup
-  leave_type_id: 1, // Annual Leave
-  requested_days: 5.0,
+  leave_type_id: '' as number | '',
+  requested_days: '' as number | '',
   reason: ''
 });
 
@@ -134,7 +134,8 @@ const setMaxDays = () => {
 
 // Form Actions
 const handleClearForm = () => {
-  form.value.requested_days = 1.0;
+  form.value.requested_days = '';
+  form.value.leave_type_id = '';
   form.value.reason = '';
   isSaved.value = false;
   isDraft.value = false;
@@ -230,7 +231,7 @@ const formatCurrency = (val: number) => {
           :disabled="isExceedingQuota"
           @click="handleSave"
         >
-          Save
+          Request
         </AppButton>
       </div>
     </div>

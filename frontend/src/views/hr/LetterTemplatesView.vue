@@ -186,11 +186,7 @@ const typeOptions: { value: LetterType; label: string }[] = [
 ];
 
 // Currently selected fetch information tokens (DynamicInfoFieldsCard)
-const selectedFetchTokens = ref<string[]>([
-  '{{employee_name}}',
-  '{{job_position}}',
-  '{{department}}'
-]);
+const selectedFetchTokens = ref<string[]>([]);
 
 const handleToggleDynamicField = (field: DynamicInfoField, checked: boolean) => {
   const idx = selectedFetchTokens.value.indexOf(field.token);
@@ -203,24 +199,24 @@ const handleToggleDynamicField = (field: DynamicInfoField, checked: boolean) => 
 
 // Form state for creating template
 const templateForm = ref({
-  name: 'For Promotion',
-  code: 'LT-PRO',
+  name: '',
+  code: '',
   letter_type: 'promotion' as LetterType,
   requires_approval: true,
-  body: 'In recognition of your outstanding performance, leadership, and dedicated service, Executive Management is pleased to confirm your promotion.',
-  description: 'Corporate promotion letter template for grade advancement and salary revision.'
+  body: '',
+  description: ''
 });
 
 const handleOpenCreateDrawer = () => {
   templateForm.value = {
-    name: 'For Promotion',
-    code: 'LT-PRO',
+    name: '',
+    code: '',
     letter_type: 'promotion',
     requires_approval: true,
-    body: 'In recognition of your outstanding performance, leadership, and dedicated service, Executive Management is pleased to confirm your promotion.',
-    description: 'Corporate promotion letter template for grade advancement and salary revision.'
+    body: '',
+    description: ''
   };
-  selectedFetchTokens.value = ['{{employee_name}}', '{{job_position}}', '{{department}}'];
+  selectedFetchTokens.value = [];
   isCreateDrawerOpen.value = true;
 };
 
@@ -331,7 +327,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
             <thead>
               <tr>
                 <th v-if="isColVisible('select')" class="th-check">
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="isAllTemplatesSelected"
                     :indeterminate="isPartiallyTemplatesSelected"
                     @update:model-value="(v) => toggleSelectAllTemplates(Boolean(v))"
@@ -356,7 +352,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
               >
                 <!-- Checkbox -->
                 <td v-if="isColVisible('select')" class="td-check" @click.stop>
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="selectedTemplateIds.includes(tmpl.id)"
                     @update:model-value="(v) => toggleSelectTemplate(tmpl.id, Boolean(v))"
                   />

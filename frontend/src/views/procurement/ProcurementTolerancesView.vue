@@ -1040,7 +1040,7 @@ const strictBlockCount = computed(
             <template #icon-left>
               <Plus :size="15" />
             </template>
-            Create Receipt Tolerance
+            Create Tolerance
           </AppButton>
         </template>
 
@@ -1351,7 +1351,7 @@ const strictBlockCount = computed(
             <template #icon-left>
               <Plus :size="15" />
             </template>
-            Create Matching Tolerance
+            Create Tolerance
           </AppButton>
         </template>
 

@@ -88,7 +88,7 @@ function generateNextRefNumber(): string {
 function createDefaultLineRow(): Record<string, any> {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    description: 'Standard Supply Line Item',
+    description: '',
     invoiced_quantity: 1,
     measurement_id: '1',
     unit_price: 0,
@@ -148,7 +148,7 @@ function buildInitialForm() {
               service_acceptance_line_id: l.service_acceptance_line_id ?? null,
               product_id: l.product_id
             }))
-          : [createDefaultLineRow()]
+          : []
     };
   }
 
@@ -194,7 +194,7 @@ function buildInitialForm() {
           service_acceptance_line_id: null,
           product_id: pl.product_id
         }))
-      : [createDefaultLineRow()];
+      : [];
 
   return {
     reference_number: generateNextRefNumber(),
@@ -205,7 +205,7 @@ function buildInitialForm() {
     channel: 'internal' as SubmissionChannel,
     purchase_order_id: base ? String(base.po.id) : '',
     procurement_contract_id: base?.contract_id ? String(base.contract_id) : '',
-    supplier_id: base ? String(base.po.supplier_id) : supplierOptions.value[0]?.value || '',
+    supplier_id: base ? String(base.po.supplier_id) : '',
     currency_id: base ? String(base.currency_id) : '1',
     exchange_rate: base?.exchange_rate ? String(base.exchange_rate) : '',
     payment_term_id: base?.payment_term_id ? String(base.payment_term_id) : '3',
@@ -570,7 +570,7 @@ function handleSave() {
           @undo="undoChanges"
         />
         <AppButton variant="primary" size="md" @click="handleSave">
-          {{ isEditMode ? 'Save Changes' : 'Save' }}
+          Save
         </AppButton>
       </div>
     </div>
@@ -776,7 +776,7 @@ function handleSave() {
           v-model="form.lines"
           :columns="lineColumns"
           entity-name="Invoice Line"
-          :default-initial-row="true"
+
           :new-row-factory="createDefaultLineRow"
         >
           <template #cell-line_total="{ row }">

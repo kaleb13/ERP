@@ -446,7 +446,7 @@ const handleSaveDevice = () => {
 // ─── Enroll Credential Modal (EmployeeDeviceEnrollment) ───
 const showEnrollCredentialModal = ref(false);
 const enrollForm = ref({
-  employee_id: '14',
+  employee_id: '',
   attendance_device_id: null as number | null,
   credential_type: 'rfid_card' as EmployeeDeviceEnrollmentRecord['credential_type'],
   credential_ref: ''
@@ -454,7 +454,7 @@ const enrollForm = ref({
 
 const handleOpenEnrollCredential = () => {
   enrollForm.value = {
-    employee_id: '14',
+    employee_id: '',
     attendance_device_id: null,
     credential_type: 'rfid_card',
     credential_ref: ''
@@ -463,6 +463,10 @@ const handleOpenEnrollCredential = () => {
 };
 
 const handleSaveEnrollment = () => {
+  if (!enrollForm.value.employee_id) {
+    toast.warning('Please select an employee.');
+    return;
+  }
   if (!enrollForm.value.credential_ref) {
     toast.warning('Please enter a credential serial or slot ID.');
     return;
@@ -597,7 +601,7 @@ const paginatedEnrollments = computed(() => {
           <template #actions>
             <AppButton variant="primary" size="md" @click="handleOpenRegisterDevice">
   <template #icon-left><Plus :size="15" /></template>
-  Register Device
+  Create Device
 </AppButton>
           </template>
 
@@ -739,7 +743,7 @@ const paginatedEnrollments = computed(() => {
               @click="handleOpenEnrollCredential"
             >
               <template #icon-left><Plus :size="15" /></template>
-              Enroll Credential
+              Create Credential
             </AppButton>
           </template>
 
@@ -771,7 +775,7 @@ const paginatedEnrollments = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox">
-                    <FormCheckbox :model-value="filteredEnrollments.length > 0 && selectedEnrollmentIds.length === filteredEnrollments.length" @update:model-value="(val) => handleToggleSelectAllEnrollments(Boolean(val))" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="filteredEnrollments.length > 0 && selectedEnrollmentIds.length === filteredEnrollments.length" @update:model-value="(val) => handleToggleSelectAllEnrollments(Boolean(val))" aria-label="Select row" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th v-if="enrollmentColumns.find(c => c.key === 'employee')?.visible">Employee</th>
@@ -791,7 +795,7 @@ const paginatedEnrollments = computed(() => {
                 >
                   <!-- Selection Checkbox -->
                   <td class="td-checkbox">
-                    <FormCheckbox :model-value="selectedEnrollmentIds.includes(enr.id)" @update:model-value="handleToggleEnrollmentRow(enr.id)" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="selectedEnrollmentIds.includes(enr.id)" @update:model-value="handleToggleEnrollmentRow(enr.id)" aria-label="Select row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((enrollmentPage - 1) * enrollmentPerPage) + _rowIdx + 1 }}</td>
 
@@ -871,7 +875,7 @@ const paginatedEnrollments = computed(() => {
     <!-- Quick Register Terminal Modal (AttendanceDevice) -->
     <QuickCreateModal
       :show="showRegisterDeviceModal"
-      title="Register Attendance Hardware Device"
+      title="Create Device"
       :show-expand-button="true"
       @expand="handleExpandDeviceForm"
       @close="showRegisterDeviceModal = false"
@@ -924,7 +928,7 @@ const paginatedEnrollments = computed(() => {
     <!-- Quick Enroll Employee Device Credential Modal (EmployeeDeviceEnrollment) -->
     <QuickCreateModal
       :show="showEnrollCredentialModal"
-      title="Enroll Employee Device Credential"
+      title="Create Credential"
       :show-expand-button="false"
       @close="showEnrollCredentialModal = false"
       @save="handleSaveEnrollment"

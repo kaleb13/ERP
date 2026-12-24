@@ -430,7 +430,7 @@ const filteredActivityLogs = computed(() => {
           size="md"
           @click="transitionActivityState('in_progress')"
         >
-          Start Execution
+          Submit
           <template #icon-right><ArrowRight :size="15" /></template>
         </AppButton>
 
@@ -444,7 +444,7 @@ const filteredActivityLogs = computed(() => {
           @click="transitionActivityState('done')"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
-          Mark Completed
+          Submit
         </AppButton>
       </div>
     </div>

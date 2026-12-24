@@ -72,45 +72,6 @@ const scopeForm = ref({
       : ''
 });
 
-const buildDefaultTemplateRows = (): BandRowDraft[] => [
-  {
-    id: Date.now() + 1,
-    existingId: null,
-    grade_lookup_value_id: 'excellent',
-    minimum_score: 85,
-    maximum_score: 100,
-    requires_improvement_action: false,
-    consequence: 'Preferred supplier priority in buyer pickers.'
-  },
-  {
-    id: Date.now() + 2,
-    existingId: null,
-    grade_lookup_value_id: 'satisfactory',
-    minimum_score: 70,
-    maximum_score: 84.99,
-    requires_improvement_action: false,
-    consequence: 'Standard approved vendor standing.'
-  },
-  {
-    id: Date.now() + 3,
-    existingId: null,
-    grade_lookup_value_id: 'needs_improvement',
-    minimum_score: 50,
-    maximum_score: 69.99,
-    requires_improvement_action: true,
-    consequence: 'Triggers mandatory Supplier Improvement Action.'
-  },
-  {
-    id: Date.now() + 4,
-    existingId: null,
-    grade_lookup_value_id: 'unsatisfactory',
-    minimum_score: 0,
-    maximum_score: 49.99,
-    requires_improvement_action: true,
-    consequence: 'Triggers Improvement Action and suspension review.'
-  }
-];
-
 const buildInitialRows = (): BandRowDraft[] => {
   if (isEditMode.value && matchingExistingRows.value.length > 0) {
     return matchingExistingRows.value.map((b) => ({
@@ -123,7 +84,7 @@ const buildInitialRows = (): BandRowDraft[] => {
       consequence: b.consequence
     }));
   }
-  return buildDefaultTemplateRows();
+  return [];
 };
 
 const bandRows = ref<BandRowDraft[]>(buildInitialRows());
@@ -316,10 +277,10 @@ const clearForm = () => {
     effective_from: todayIso(),
     effective_to: ''
   };
-  bandRows.value = buildDefaultTemplateRows();
+  bandRows.value = [];
   errors.value = {};
   isSaved.value = false;
-  toast.info('Form reset to default rating band template.');
+  toast.info('Form cleared.');
 };
 
 const handleSave = () => {
@@ -432,6 +393,7 @@ const handleSave = () => {
       </div>
 
       <BaseAlert
+        v-if="bandRows.length > 0"
         type="subtle"
         :status="coverageCheck.status"
         :title="coverageCheck.title"
@@ -465,7 +427,7 @@ const handleSave = () => {
         :columns="bandColumns"
         entityName="Rating Band"
         entityNamePlural="Rating Bands"
-        :defaultInitialRow="true"
+
         :newRowFactory="createNewRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

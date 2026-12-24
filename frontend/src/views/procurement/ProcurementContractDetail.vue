@@ -361,16 +361,6 @@ const workflowSteps = computed<ApprovalWorkflowStep[]>(() => {
   });
 });
 
-const approvalSubmitLabel = computed(() => {
-  if (approvalResolution.value === 'approve') {
-    return contract.value?.status === 'pending_signature'
-      ? 'Activate Contract'
-      : 'Approve for Signature';
-  }
-  if (approvalResolution.value === 'return') return 'Return for Negotiation';
-  return 'Cancel Contract';
-});
-
 const handleApprovalSubmit = () => {
   if (!contract.value) return;
   remarkError.value = undefined;
@@ -781,7 +771,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           @click="openAmendmentModal"
         >
           <template #icon-left><Plus :size="15" /></template>
-          Raise Amendment
+          Create Amendment
         </AppButton>
       </div>
     </div>
@@ -1475,7 +1465,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           :resolution-options="contractResolutionOptions"
           decision-title="Contract Execution Decision"
           decision-description="Review commercial terms, mandatory clauses, and required signatories before placing this contract in effect."
-          :submit-label="approvalSubmitLabel"
           :can-decide="showApprovalRail"
           :remark-error="remarkError"
           @submit="handleApprovalSubmit"
@@ -1686,8 +1675,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- Centered Modal: Raise Contract Amendment -->
     <QuickCreateModal
       v-model:show="showAmendmentModal"
-      :title="`Raise Amendment — ${contract.contract_number}`"
-      save-label="Submit Amendment"
+      :title="`Create Amendment — ${contract.contract_number}`"
+      save-label="Submit"
       :show-expand-button="false"
       width="lg"
       @save="handleSaveAmendment"
@@ -1783,7 +1772,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showTerminateModal"
       :title="`Terminate ${contract.contract_number}`"
-      save-label="Terminate Contract"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmTerminate"
@@ -1811,7 +1800,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="showSignModal"
       :title="signingTarget ? `Record Signature — ${signingTarget.signer_name}` : 'Record Signature'"
-      save-label="Record Signature"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveSignature"

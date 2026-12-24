@@ -237,7 +237,7 @@ const buildLinesForPo = (
   accType: ServiceAcceptanceType = 'periodic'
 ): ServiceLineDraft[] => {
   const po = poIdStr ? getPurchaseOrderById(Number(poIdStr)) : null;
-  if (!po || po.lines.length === 0) return [makeNewLineForSelectedPo(0)];
+  if (!po || po.lines.length === 0) return [];
   const contract = findContractForPurchaseOrder(po);
   const contractMilestones = contract ? getContractMilestoneOptions(contract.id) : [];
 
@@ -444,7 +444,7 @@ const handleSourcePoChange = (val: string | number | (string | number)[] | null)
     form.value.retention_amount = 0;
     if (!existingAcceptance.value) {
       form.value.deliverable_description = '';
-      linesList.value = [makeNewLineForSelectedPo(0)];
+      linesList.value = [];
     }
     return;
   }
@@ -1023,7 +1023,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
           :disabled="isLockedAcceptance"
           @click="persistAcceptance('submitted')"
         >
-          Save
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1247,7 +1247,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
         v-model="linesList"
         :columns="lineTableColumns"
         entity-name="Service Line"
-        :default-initial-row="true"
+
         :new-row-factory="() => makeNewLineForSelectedPo(linesList.length)"
         :can-add-row="!isLockedAcceptance"
         :can-delete="!isLockedAcceptance"

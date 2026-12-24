@@ -408,7 +408,6 @@ defineExpose({
       :columns="bandColumns"
       entityName="Achievement Band"
       entityNamePlural="Achievement Bands"
-      :defaultInitialRow="!isImmutable"
       :canAddRow="!isImmutable"
       :canDelete="!isImmutable"
       :canDuplicate="!isImmutable"

@@ -56,10 +56,10 @@ Reference URLs:
    - Display strictly 3 to 5 core mandatory scanning columns inline.
    - Column headers display optional help icons (`🛈`) which render a dark tooltip bubble on hover (`#0F172A`, title + concise description, downward caret pointer).
    - **Column Hide/Show Header Icon** (`<IconColumnSolid :size="16" />`): Clicking the header icon opens an interactive dropdown popover checklist allowing users to dynamically hide and show columns. Must use the exact 3-column solid SVG icon from Figma (`6095:96606` / `column-solid`), never generic Lucide `<Columns />`.
-   - **Mandatory Default Non-Empty Initial State (1 Row Minimum)**:
-     - Dynamic tables in creation forms and initial designs **MUST NEVER default to an empty state** (`[]`).
-     - Always pre-populate at least **one default row** (`defaultInitialRow: true`). This ensures column structure, interactive inputs, cell dropdowns, and formatting are immediately visible and testable for users and directly mirrors how tables are presented in Figma.
-     - The centered `No rows` empty state only appears if the user explicitly deletes every single row.
+   - **Initial State (Web vs. Figma)**:
+     - Web: tables open **empty** on Create (never `:default-initial-row="true"`, no blank or sample row in `v-model`, also after `Clear Form`); the built-in short tertiary `No rows yet` text shows. Figma: keep **at least one filled row** so the design shows its columns and controls.
+     - A tab holding an empty table shows no count badge.
+     - **Validation on empty tables**: total/weight errors (`must equal 100%`), allocation bars and table-level alerts are hidden while the table is empty; they appear only once rows exist. Save-time validation still applies.
 
 3. **Table Action Bar & Standardized `<AppButton>` (Always Below Table)**:
    - **Mandatory 24px Container Padding**: The outer card wrapper hosting `<DynamicSubTable />` MUST declare `padding: 24px; display: flex; flex-direction: column; gap: 16px;`. NEVER wrap `<DynamicSubTable />` in a zero-padding wrapper (`.subtable-body { padding: 0 }`), which jams the dynamic table and the `+ Add Row` action button against the outer borders.

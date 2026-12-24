@@ -194,10 +194,10 @@ const patternSelectOptions = [
 
 // ─── Form State (HR_Schema_final-v4.sql lines 1402–1415) ───
 const form = ref({
-  employee_id: '14',
+  employee_id: '',
   entity_id: '7',
   date: new Date().toISOString().slice(0, 10),
-  shift_id: '2',
+  shift_id: '',
   shift_pattern_id: '',
   notes: ''
 });
@@ -237,10 +237,10 @@ const selectedShift = computed<ShiftDefinition>(() => {
 // ─── Form Actions ───
 const handleClearForm = () => {
   form.value = {
-    employee_id: '14',
+    employee_id: '',
     entity_id: '7',
     date: new Date().toISOString().slice(0, 10),
-    shift_id: '2',
+    shift_id: '',
     shift_pattern_id: '',
     notes: ''
   };

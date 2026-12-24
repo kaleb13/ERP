@@ -193,6 +193,8 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
     emit('tab-click', tab);
   }
 };
+// A zero count shows no badge; badges appear from 1 upwards
+const hasCount = (count?: number | string) => count !== undefined && count !== 0 && count !== '0';
 </script>
 
 <template>
@@ -271,7 +273,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
 
           <!-- Count Badge (Authoritative QMT BaseBadge for semantic/attention states, matching UnderlineTabs) -->
           <BaseBadge
-            v-if="showCount && tab.count !== undefined && resolveTabBadgeColor(tab)"
+            v-if="showCount && hasCount(tab.count) && resolveTabBadgeColor(tab)"
             size="sm"
             :type="modelValue === tab.id ? 'solid' : 'pill-color'"
             :color="resolveTabBadgeColor(tab)!"
@@ -280,7 +282,7 @@ const handleTabClick = (tab: BaseTabItem<T>) => {
             {{ tab.count }}
           </BaseBadge>
           <span
-            v-else-if="showCount && tab.count !== undefined"
+            v-else-if="showCount && hasCount(tab.count)"
             :class="[
               'qmt-tab__count',
               { 'count-active': modelValue === tab.id }

@@ -12,8 +12,9 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
-import { todayIso } from '../../utils/dateFormat';
+import { todayIso, formatDisplayDate } from '../../utils/dateFormat';
 import {
   performanceTeamsStore,
   performanceTeamMembersStore,
@@ -23,12 +24,16 @@ import {
   performanceTeamTypeOptions,
   performanceTeamRoleOptions,
   getTeamMembers,
-  findConflictingCurrentTeam,
+  findMembershipsToMove,
+  endMembershipForMove,
   generatePerformanceTeamCode,
   nextPerformanceTeamId,
   nextPerformanceTeamMemberId,
   syncPmsTeamsCatalog,
   getEmployeeRefById,
+  isCurrentTenure,
+  describeTeamSizeIssue,
+  type PerformanceTeamMemberRecord,
   type PerformanceTeamType,
   type PerformanceTeamRole
 } from './performanceTeamData';
@@ -36,6 +41,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { confirmAction } = useConfirmDelete();
 
 const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
 const isEditMode = computed(() => editId.value !== null && Number.isFinite(editId.value));
@@ -84,7 +90,7 @@ function createDefaultMemberRow(): MemberDraftRow {
   };
 }
 
-const memberRows = ref<MemberDraftRow[]>([createDefaultMemberRow()]);
+const memberRows = ref<MemberDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -127,7 +133,7 @@ function hydrateForEdit() {
           start_date: m.start_date,
           end_date: m.end_date ?? ''
         }))
-      : [createDefaultMemberRow()];
+      : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -189,7 +195,7 @@ function onEntityChanged() {
 const filledMembers = computed(() => memberRows.value.filter((r) => Boolean(r.employee_id)));
 
 const activeDraftMembers = computed(() =>
-  filledMembers.value.filter((r) => !r.end_date)
+  filledMembers.value.filter((r) => isCurrentTenure(r.end_date))
 );
 
 const activeLeadersCount = computed(
@@ -204,21 +210,34 @@ const compositionWarning = computed(() => {
   if (activeLeadersCount.value > 1) {
     return 'Multiple active members are assigned the Leader role.';
   }
-  if (form.team_type === 'change_army_1to5' && activeDraftMembers.value.length > 6) {
-    return '1-to-5 peer teams normally consist of at most 6 active members.';
-  }
-  return '';
+  return describeTeamSizeIssue(
+    Number(form.entity_id),
+    form.team_type,
+    activeDraftMembers.value.length
+  );
 });
 
 function getMemberConflictError(row: Record<string, any>): string | undefined {
-  if (!row.employee_id || row.end_date || !form.team_type) return undefined;
-  const conflict = findConflictingCurrentTeam(
-    Number(row.employee_id),
-    form.team_type as PerformanceTeamType,
-    editId.value ?? undefined
-  );
-  if (!conflict) return undefined;
-  return `Already active in ${conflict.name}`;
+  if (!row.employee_id) return undefined;
+  // Rejoining is allowed, so the same person may appear again once the earlier membership ended.
+  const sameEmployee = memberRows.value.filter((r) => r !== row && r.employee_id === row.employee_id);
+  if (isCurrentTenure(row.end_date) && sameEmployee.some((r) => isCurrentTenure(r.end_date))) {
+    return 'Already a current member';
+  }
+  if (row.start_date && sameEmployee.some((r) => r.start_date === row.start_date)) {
+    return 'Already listed from this start date';
+  }
+  return undefined;
+}
+
+function getRowMoves(row: Record<string, any>) {
+  if (!row.employee_id || !isCurrentTenure(row.end_date)) return [];
+  return findMembershipsToMove(Number(row.employee_id), form.team_type, editId.value ?? undefined);
+}
+
+function getMemberMoveWarning(row: Record<string, any>): string | undefined {
+  const [move] = getRowMoves(row);
+  return move ? `Will move from ${move.team.name}` : undefined;
 }
 
 function getMemberStartError(row: Record<string, any>): string | undefined {
@@ -240,10 +259,10 @@ const memberColumns = computed<DynamicTableColumn[]>(() => [
     minWidth: '240px',
     type: 'select',
     options: employeeOptions.value,
-    unique: true,
     searchable: true,
     placeholder: 'Select Employee',
-    error: getMemberConflictError
+    error: getMemberConflictError,
+    warning: getMemberMoveWarning
   },
   {
     key: 'role',
@@ -281,7 +300,7 @@ function clearForm() {
   form.team_type = '';
   form.start_date = '';
   form.end_date = '';
-  memberRows.value = [createDefaultMemberRow()];
+  memberRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -316,8 +335,58 @@ function validate(): boolean {
   return true;
 }
 
-function handleSave() {
+/** Saved memberships that are no longer in the table (row removed or given to someone else). */
+function findRemovedMemberships(): PerformanceTeamMemberRecord[] {
+  if (!isEditMode.value || !existingTeam.value) return [];
+  return getTeamMembers(existingTeam.value.id).filter(
+    (m) => !filledMembers.value.some((r) => r.id === m.id && Number(r.employee_id) === m.employee_id)
+  );
+}
+
+async function handleSave() {
   if (!validate()) return;
+
+  // Membership is history: someone who has served is ended, not erased.
+  const removed = findRemovedMemberships();
+  const toEnd = removed.filter((m) => m.start_date < todayIso() && isCurrentTenure(m.end_date));
+  if (toEnd.length > 0) {
+    const names = toEnd
+      .map((m) => getEmployeeRefById(m.employee_id)?.name ?? `Employee #${m.employee_id}`)
+      .join(', ');
+    const ok = await confirmAction({
+      tone: 'warning',
+      title: toEnd.length === 1 ? 'End this membership?' : 'End these memberships?',
+      entityType: 'Team Members',
+      entityName: names,
+      message: `Membership will end on ${formatDisplayDate(todayIso())} and stay in the team history.`,
+      confirmLabel: 'Save'
+    });
+    if (!ok) return;
+  }
+
+  const moves = filledMembers.value.flatMap((row) =>
+    getRowMoves(row).map((move) => ({ ...move, date: row.start_date }))
+  );
+  const early = moves.find((m) => m.date < m.member.start_date);
+  if (early) {
+    activeTab.value = 'members';
+    toast.error(`Start date is before the current membership in ${early.team.name} began.`);
+    return;
+  }
+  if (moves.length > 0) {
+    const ok = await confirmAction({
+      tone: 'warning',
+      title: moves.length === 1 ? 'Move this member?' : 'Move these members?',
+      entityType: 'Team Members',
+      entityName: moves
+        .map((m) => `${getEmployeeRefById(m.member.employee_id)?.name ?? 'Employee'} from ${m.team.name}`)
+        .join(', '),
+      message: 'Their current membership ends on the start date in this team and stays in its history.',
+      confirmLabel: 'Save'
+    });
+    if (!ok) return;
+    for (const m of moves) endMembershipForMove(m.team, m.member, m.date, form.name.trim());
+  }
 
   const entityId = Number(form.entity_id);
   const unitId = Number(form.organization_unit_id);
@@ -330,7 +399,12 @@ function handleSave() {
 
   let savedTeamId: number;
 
+  const teamIsClosed = Boolean(form.end_date) && !isCurrentTenure(form.end_date);
+
   if (isEditMode.value && existingTeam.value) {
+    const wasClosed = !isCurrentTenure(existingTeam.value.end_date);
+    if (teamIsClosed) existingTeam.value.state = 'inactive';
+    else if (wasClosed) existingTeam.value.state = 'active';
     existingTeam.value.name = form.name.trim();
     existingTeam.value.entity_id = entityId;
     existingTeam.value.organization_unit_id = unitId;
@@ -357,7 +431,7 @@ function handleSave() {
       team_type: teamType,
       start_date: form.start_date,
       end_date: form.end_date || null,
-      state: 'active',
+      state: teamIsClosed ? 'inactive' : 'active',
       logs: [
         {
           id: Date.now(),
@@ -370,24 +444,38 @@ function handleSave() {
     });
   }
 
-  // Replace PerformanceTeamMember rows
-  performanceTeamMembersStore.value = performanceTeamMembersStore.value.filter(
-    (m) => m.performance_team_id !== savedTeamId
-  );
+  // Save PerformanceTeamMember rows: keep ids, keep past memberships.
+  const previous = performanceTeamMembersStore.value.filter((m) => m.performance_team_id === savedTeamId);
+  const others = performanceTeamMembersStore.value.filter((m) => m.performance_team_id !== savedTeamId);
   let nextMemId = nextPerformanceTeamMemberId();
-  for (const row of filledMembers.value) {
-    performanceTeamMembersStore.value.push({
-      id: nextMemId,
+  const usedIds = new Set<number>();
+  const saved: PerformanceTeamMemberRecord[] = filledMembers.value.map((row) => {
+    const match = previous.find(
+      (m) => m.id === row.id && m.employee_id === Number(row.employee_id) && !usedIds.has(m.id)
+    );
+    const id = match ? match.id : nextMemId++;
+    usedIds.add(id);
+    // Nobody stays in a team past its end date.
+    const endDate =
+      form.end_date && (!row.end_date || row.end_date > form.end_date) ? form.end_date : row.end_date || null;
+    return {
+      id,
       entity_id: entityId,
       performance_team_id: savedTeamId,
       employee_id: Number(row.employee_id),
       role: (row.role || 'member') as PerformanceTeamRole,
       start_date: row.start_date,
-      end_date: row.end_date || null,
-      state: row.end_date ? 'inactive' : 'active'
-    });
-    nextMemId += 1;
-  }
+      end_date: endDate,
+      state: isCurrentTenure(endDate) ? 'active' : 'inactive'
+    };
+  });
+  // Removed rows: ended ones stay as they are, served ones end today, never-started ones go.
+  const history: PerformanceTeamMemberRecord[] = removed
+    .filter((m) => !usedIds.has(m.id) && m.start_date < todayIso())
+    .map((m) =>
+      isCurrentTenure(m.end_date) ? { ...m, end_date: todayIso(), state: 'inactive' as const } : m
+    );
+  performanceTeamMembersStore.value = [...others, ...saved, ...history];
 
   syncPmsTeamsCatalog();
   isSaved.value = true;
@@ -505,12 +593,19 @@ function handleSave() {
         :description="compositionWarning"
       />
 
+      <BaseAlert
+        v-if="isEditMode"
+        type="subtle"
+        status="info"
+        title="Membership History"
+        description="To record someone leaving, set an end date. Removing a row for someone who has already served ends their membership today and keeps the history."
+      />
+
       <DynamicSubTable
         v-model="memberRows"
         :columns="memberColumns"
         entityName="Member"
         entityNamePlural="Members"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultMemberRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

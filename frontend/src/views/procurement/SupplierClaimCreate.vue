@@ -134,7 +134,7 @@ const makeDefaultLine = (num = 1): ClaimLineDraft => ({
 
 const form = ref(createDefaultForm());
 // Always initialize with at least 1 default/example row
-const lines = ref<ClaimLineDraft[]>([makeDefaultLine(1)]);
+const lines = ref<ClaimLineDraft[]>([]);
 const uploadedFiles = ref<UploadedDocumentFile[]>([]);
 
 const tabOptions = computed<BaseTabItem<TabId>[]>(() => [
@@ -299,7 +299,7 @@ const hydrateEdit = () => {
           measurement_unit: l.measurement_unit || 'PCS',
           claimed_amount: l.claimed_amount
         }))
-      : [makeDefaultLine(1)];
+      : [];
   uploadedFiles.value = c.document_files ? c.document_files.map((f) => ({ ...f })) : [];
   isDraftState.value = c.status === 'draft';
   isSaved.value = true;
@@ -321,7 +321,7 @@ onMounted(() => {
 const clearForm = () => {
   if (isLocked.value) return;
   form.value = createDefaultForm();
-  lines.value = [makeDefaultLine(1)];
+  lines.value = [];
   uploadedFiles.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
@@ -540,7 +540,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         />
 
         <AppButton variant="primary" size="md" :disabled="isLocked" @click="persistClaim(false)">
-          {{ isEditMode ? 'Save Changes' : 'Save' }}
+          Submit
         </AppButton>
       </div>
     </div>
@@ -728,7 +728,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           v-model="lines"
           :columns="lineColumns"
           entity-name="Claim Line"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeDefaultLine(lines.length + 1)"
           :can-add-row="!isLocked"
           :can-delete="!isLocked"

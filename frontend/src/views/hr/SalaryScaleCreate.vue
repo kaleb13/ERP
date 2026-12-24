@@ -47,7 +47,7 @@ const form = ref({
   entity_id: 'Haleta Addis Ababa',
   currency_code: 'ETB',
   number_of_steps: 3,
-  effective_from: '2026-05-04',
+  effective_from: new Date().toISOString().slice(0, 10),
   effective_to: '',
   is_default: false
 });
@@ -91,38 +91,7 @@ const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCel
 };
 
 // ─── Grade Cards (Initialized matching Image 3) ───
-const gradeRows = ref<GradeCard[]>([
-  { 
-    id: 1, 
-    code: 'C1', 
-    name: 'Operational Support', 
-    level: 1, 
-    description: '', 
-    base_salary: 2500, 
-    ceiling_salary: 9000, 
-    is_collapsed: false,
-    steps: [
-      { step_number: 1, amount: 2500, increment_years: null, description: 'Entry Baseline' },
-      { step_number: 2, amount: 5000, increment_years: 5, description: '' },
-      { step_number: 3, amount: 9000, increment_years: 2, description: '' }
-    ]
-  },
-  { 
-    id: 2, 
-    code: 'C2', 
-    name: '', 
-    level: 2, 
-    description: '', 
-    base_salary: 0, 
-    ceiling_salary: 0, 
-    is_collapsed: false,
-    steps: [
-      { step_number: 1, amount: 0, increment_years: null, description: 'Entry Baseline' },
-      { step_number: 2, amount: 0, increment_years: 2, description: '' },
-      { step_number: 3, amount: 0, increment_years: 2, description: '' }
-    ]
-  }
-]);
+const gradeRows = ref<GradeCard[]>([]);
 
 // ─── Watch: Resize steps dynamically when number_of_steps changes ───
 watch(() => form.value.number_of_steps, (newVal) => {
@@ -227,23 +196,11 @@ const clearForm = () => {
     entity_id: 'Haleta Addis Ababa',
     currency_code: 'ETB',
     number_of_steps: 3,
-    effective_from: '2026-05-04',
+    effective_from: new Date().toISOString().slice(0, 10),
     effective_to: '',
     is_default: false
   };
-  gradeRows.value = [
-    { 
-      id: 1, 
-      code: 'C1', 
-      name: '', 
-      level: 1, 
-      description: '', 
-      base_salary: 0, 
-      ceiling_salary: 0, 
-      is_collapsed: false,
-      steps: makeDefaultSteps(3, 0, 0)
-    }
-  ];
+  gradeRows.value = [];
   isSaved.value = false;
   showToast('Form reset to defaults.');
 };
@@ -562,7 +519,7 @@ const breadcrumbItems = [
 
       <template #footer>
         <AppButton variant="primary" size="md" @click="handleApplyAdjustment">
-          Apply Adjustment
+          Save
         </AppButton>
       </template>
     </BaseModal>
@@ -613,7 +570,7 @@ const breadcrumbItems = [
 
       <template #footer>
         <AppButton variant="primary" size="md" @click="saveStepModal">
-          Save Details
+          Save
         </AppButton>
       </template>
     </BaseModal>

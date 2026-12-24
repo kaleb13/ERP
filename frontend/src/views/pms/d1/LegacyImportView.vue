@@ -665,8 +665,8 @@ function openCreateMapping() {
     sheet_name: '',
     header_row: '1',
     first_data_row: '2',
-    column_map: '{"A":"employee_code","B":"score"}',
-    value_map: '{}',
+    column_map: '',
+    value_map: '',
     validation_rules: '',
     status: 'PENDING',
     is_system: false
@@ -920,7 +920,7 @@ const mapEntityFilterOptions = computed(() => [
       <template #actions>
         <AppButton v-if="activeTab === 'batches'" variant="primary" size="md" @click="openCreateBatch">
           <template #icon-left><Plus :size="15" /></template>
-          Register Batch
+          Create Batch
         </AppButton>
         <AppButton v-else-if="activeTab === 'mappings'" variant="primary" size="md" @click="openCreateMapping">
           <template #icon-left><Plus :size="15" /></template>
@@ -1242,13 +1242,13 @@ const mapEntityFilterOptions = computed(() => [
       <template #footer>
         <div v-if="drawerBatch" class="d1-drawer-footer">
           <AppButton variant="secondary-gray" size="md" @click="viewBatchRows(drawerBatch)">View Rows</AppButton>
-          <AppButton v-if="drawerBatch.batch_state === 'draft'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'mapped')">Mark Mapped</AppButton>
-          <AppButton v-else-if="drawerBatch.batch_state === 'mapped'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'validated')">Validate</AppButton>
-          <AppButton v-else-if="drawerBatch.batch_state === 'validated'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'previewed')">Open Preview</AppButton>
+          <AppButton v-if="drawerBatch.batch_state === 'draft'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'mapped')">Submit</AppButton>
+          <AppButton v-else-if="drawerBatch.batch_state === 'mapped'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'validated')">Submit</AppButton>
+          <AppButton v-else-if="drawerBatch.batch_state === 'validated'" variant="primary" size="md" @click="advanceBatch(drawerBatch, 'previewed')">Submit</AppButton>
           <template v-else-if="drawerBatch.batch_state === 'previewed' || drawerBatch.batch_state === 'pending_approval'">
             <AppButton v-if="!drawerBatch.is_reconciled" variant="secondary-gray" size="md" @click="reconcileBatch(drawerBatch)">Reconcile</AppButton>
             <AppButton v-if="!drawerBatch.approved_at" variant="secondary-gray" size="md" @click="approveBatch(drawerBatch)">Approve</AppButton>
-            <AppButton variant="primary" size="md" @click="advanceBatch(drawerBatch, 'committed')">Commit Batch</AppButton>
+            <AppButton variant="primary" size="md" @click="advanceBatch(drawerBatch, 'committed')">Submit</AppButton>
           </template>
           <AppButton v-else-if="drawerBatch.batch_state === 'committed'" variant="destructive" size="md" @click="advanceBatch(drawerBatch, 'rolled_back')">Rollback Batch</AppButton>
         </div>
@@ -1338,7 +1338,7 @@ const mapEntityFilterOptions = computed(() => [
     <!-- REGISTER BATCH MODAL (4 required fields, zero Code input) -->
     <QuickCreateModal
       v-model:show="showBatchModal"
-      title="Register Legacy Import Batch"
+      title="Create Batch"
       width="md"
       :show-expand-button="false"
       @save="saveBatchModal"

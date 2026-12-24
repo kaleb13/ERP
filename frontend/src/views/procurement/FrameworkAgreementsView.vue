@@ -552,7 +552,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="isSomeSelected"
                   aria-label="Select all agreements on page"
@@ -632,7 +632,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
             @click="router.push(`/procurement/agreements/${fa.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                     :model-value="selectedRowIds.includes(fa.id)"
                     :aria-label="`Select ${fa.agreement_number}`"
                     @update:model-value="(val) => handleSelectRow(fa.id, Boolean(val))"

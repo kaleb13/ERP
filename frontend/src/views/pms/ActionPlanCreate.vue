@@ -504,7 +504,7 @@ function hydrateForm() {
               note: asgn.note || ''
             };
           })
-        : [createDefaultAssignmentRow()];
+        : [];
 
     const existingTargets = getActivityTargets(a.id);
     targetRows.value =
@@ -516,7 +516,7 @@ function hydrateForm() {
             bucket_end: t.bucket_end,
             target_value: Number(t.target_value || 0)
           }))
-        : [createDefaultTargetRow()];
+        : [];
 
     isDraft.value = false;
     isSaved.value = true;
@@ -546,16 +546,8 @@ function hydrateForm() {
     form.remark = '';
     form.carry_reason = '';
 
-    assignmentRows.value = [createDefaultAssignmentRow()];
-    targetRows.value = [
-      {
-        id: Date.now() + 1,
-        bucket: 'quarter',
-        bucket_start: '2026-07-08',
-        bucket_end: '2026-10-10',
-        target_value: 50
-      }
-    ];
+    assignmentRows.value = [];
+    targetRows.value = [];
     isDraft.value = false;
     isSaved.value = false;
   }
@@ -612,8 +604,8 @@ function clearForm() {
   form.means_of_verification = '';
   form.remark = '';
   form.carry_reason = '';
-  assignmentRows.value = [createDefaultAssignmentRow()];
-  targetRows.value = [createDefaultTargetRow()];
+  assignmentRows.value = [];
+  targetRows.value = [];
   isDraft.value = false;
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -1121,7 +1113,6 @@ function saveActivity() {
         :columns="assignmentColumns"
         entityName="Role"
         entityNamePlural="Roles"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultAssignmentRow"
       >
         <template #expand-modal="{ row }">
@@ -1190,7 +1181,6 @@ function saveActivity() {
         :columns="targetColumns"
         entityName="Bucket"
         entityNamePlural="Buckets"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultTargetRow"
       >
         <template #expand-modal="{ row }">

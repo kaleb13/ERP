@@ -173,13 +173,7 @@ const buildInitialLines = (): WorksheetLineDraft[] => {
     if (matched.length > 0) return matched;
   }
 
-  const first = availablePrLines.value[0];
-  return [
-    {
-      id: Date.now() + 1,
-      ...hydrateRowFromPrLine(first ? String(first.id) : '')
-    }
-  ];
+  return [];
 };
 
 lines.value = buildInitialLines();
@@ -330,14 +324,14 @@ const clearForm = () => {
     name: '',
     basis_lookup_value_id: 'by_product',
     entity_id: 'ENT-SA',
-    procurement_unit_id: 'BBD-02',
+    procurement_unit_id: '',
     procurement_category_id: '',
     currency_id: 'ETB',
     window_from: todayIso(),
     window_to: '',
     notes: ''
   };
-  lines.value = [createDefaultRow()];
+  lines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -612,7 +606,7 @@ const handleSave = (isDraft = false) => {
           :columns="lineColumns"
           entityName="Consolidation Line"
           entityNamePlural="Consolidation Lines"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultRow"
         >
           <template #expand-modal="{ row, getRowOptions }">

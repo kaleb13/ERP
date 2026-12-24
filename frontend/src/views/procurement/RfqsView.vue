@@ -316,7 +316,7 @@ const getRowActions = (row: RfqRecord): DropdownMenuItem[] => [
   },
   {
     key: 'record-quote',
-    label: 'Record Supplier Quotation',
+    label: 'Create Quotation',
     icon: FilePlus2,
     disabled: !canRecordQuoteForRfq(row),
     onClick: () => router.push({ path: '/procurement/quotations/create', query: { rfqId: String(row.id) } })

@@ -217,7 +217,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
           @click="moveQuotationStatus('under_evaluation')"
         >
           <template #icon-left><ArrowRight :size="14" /></template>
-          Start Evaluation
+          Submit
         </AppButton>
         <AppButton
           v-else-if="qStatus === 'under_evaluation'"
@@ -226,7 +226,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
           @click="moveQuotationStatus('shortlisted')"
         >
           <template #icon-left><CheckCircle2 :size="14" /></template>
-          Shortlist Offer
+          Submit
         </AppButton>
         <AppButton
           v-else-if="['shortlisted', 'negotiating'].includes(qStatus) && !linkedAward"
@@ -235,7 +235,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
           @click="openCreateAwardFromQuotation"
         >
           <template #icon-left><ExternalLink :size="14" /></template>
-          Create Award Recommendation
+          Create Recommendation
         </AppButton>
       </div>
     </div>

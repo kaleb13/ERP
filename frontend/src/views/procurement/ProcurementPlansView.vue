@@ -210,13 +210,13 @@ const showQuickModal = ref(false);
 const quickForm = ref({
   name: '',
   period_type_lookup_value_id: 'annual' as PlanPeriodType,
-  fiscal_year_id: 'FY-2026',
-  period_start: '2026-07-01',
-  period_end: '2027-06-30'
+  fiscal_year_id: '',
+  period_start: '',
+  period_end: ''
 });
 const quickErrors = ref<{
   name?: string;
-  period_start?: string;
+  fiscal_year_id?: string; period_start?: string;
   period_end?: string;
 }>({});
 
@@ -224,9 +224,9 @@ const openQuickCreate = () => {
   quickForm.value = {
     name: '',
     period_type_lookup_value_id: 'annual',
-    fiscal_year_id: 'FY-2026',
-    period_start: '2026-07-01',
-    period_end: '2027-06-30'
+    fiscal_year_id: '',
+    period_start: '',
+    period_end: ''
   };
   quickErrors.value = {};
   showQuickModal.value = true;
@@ -236,6 +236,9 @@ const handleSaveQuick = () => {
   quickErrors.value = {};
   if (!quickForm.value.name.trim()) {
     quickErrors.value.name = 'Plan Name is required.';
+  }
+  if (!quickForm.value.fiscal_year_id) {
+    quickErrors.value.fiscal_year_id = 'Fiscal Year is required.';
   }
   if (!quickForm.value.period_start) {
     quickErrors.value.period_start = 'Period Start is required.';
@@ -458,7 +461,7 @@ const getPlanActionItems = (plan: ProcurementPlanRecord): DropdownMenuItem[] => 
   if (canRevise) {
     items.push({
       key: 'revise',
-      label: 'New Version',
+      label: 'Create Version',
       icon: GitBranch,
       onClick: () => goToRevise(plan)
     });
@@ -596,7 +599,7 @@ const getFilterUnitOptions = computed(() => [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllPageSelected"
                   @update:modelValue="(v) => toggleSelectAllPage(Boolean(v))"
                 />
@@ -643,7 +646,7 @@ const getFilterUnitOptions = computed(() => [
           >
             <!-- Lead Identity Column -->
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(plan.id)"
                   @update:modelValue="(v) => toggleSelectRow(plan.id, Boolean(v))"
                 />
@@ -793,6 +796,7 @@ const getFilterUnitOptions = computed(() => [
           />
           <FormSelect
             v-model="quickForm.fiscal_year_id"
+            :error="quickErrors.fiscal_year_id"
             label="Fiscal Year"
             :options="fiscalYearOptions"
             placeholder="Select Year"

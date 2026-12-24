@@ -205,7 +205,7 @@ const saveRecord = (status: SeparationStatus) => {
           size="md" 
           @click="handleSave"
         >
-          Save
+          Submit
         </AppButton>
       </div>
     </div>

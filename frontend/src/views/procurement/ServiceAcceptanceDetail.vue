@@ -220,15 +220,6 @@ watch(
   { immediate: true }
 );
 
-const submitLabel = computed(() => {
-  if (selectedResolution.value === 'submitted') return 'Submit for Approval';
-  if (selectedResolution.value === 'approved') return 'Approve Certificate';
-  if (selectedResolution.value === 'returned') return 'Return for Revision';
-  if (selectedResolution.value === 'rejected') return 'Reject Certificate';
-  if (selectedResolution.value === 'cancelled') return 'Cancel Certificate';
-  return 'Submit Decision';
-});
-
 const workflowSteps = computed<ApprovalWorkflowStep[]>(() => {
   const rec = acceptance.value;
   if (!rec) return [];
@@ -970,7 +961,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         :resolution-error="resolutionError"
         :remark-error="remarkError"
         :destructive-resolutions="['rejected', 'cancelled']"
-        :submit-label="submitLabel"
         :submitting="isSubmittingDecision"
         steps-title="Approval Steps"
         :steps="workflowSteps"

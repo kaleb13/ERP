@@ -397,7 +397,7 @@ const matchTypeOverrideOptions = [
 
 const openRunMatchModal = () => {
   runMatchForm.value = {
-    invoiceId: matchableInvoiceOptions.value[0]?.value || '',
+    invoiceId: '',
     matchType: '',
     notes: ''
   };
@@ -484,7 +484,7 @@ const submitRunMatch = () => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openRunMatchModal">
           <template #icon-left><GitCompare :size="15" /></template>
-          Run New Match
+          Create Invoice Match
         </AppButton>
       </template>
 
@@ -529,7 +529,7 @@ const submitRunMatch = () => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all matches"
@@ -625,7 +625,7 @@ const submitRunMatch = () => {
             @click="router.push(`/procurement/invoice-matches/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.match_number}`"
                   @update:modelValue="() => toggleSelectRow(row.id)"
@@ -764,8 +764,8 @@ const submitRunMatch = () => {
     <!-- Run New Match Modal -->
     <QuickCreateModal
       v-model:show="runMatchModalOpen"
-      title="Run Invoice Match"
-      save-label="Execute Match"
+      title="Create Invoice Match"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="submitRunMatch"

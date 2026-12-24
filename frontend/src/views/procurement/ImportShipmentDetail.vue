@@ -201,21 +201,21 @@ const primaryLifecycleAction = computed(() => {
   if (!shipment.value) return null;
   switch (shipment.value.status) {
     case 'lc_opened':
-      return { label: 'Mark Shipped', nextStatus: 'shipped' as const, icon: Ship };
+      return { label: 'Submit', nextStatus: 'shipped' as const, icon: Ship };
     case 'shipped':
-      return { label: 'Mark In Transit', nextStatus: 'in_transit' as const, icon: Ship };
+      return { label: 'Submit', nextStatus: 'in_transit' as const, icon: Ship };
     case 'in_transit':
-      return { label: 'Record Port Arrival', nextStatus: 'arrived' as const, icon: CheckCircle2 };
+      return { label: 'Submit', nextStatus: 'arrived' as const, icon: CheckCircle2 };
     case 'arrived':
-      return { label: 'Start Clearance', nextStatus: 'under_clearance' as const, icon: FileCheck };
+      return { label: 'Submit', nextStatus: 'under_clearance' as const, icon: FileCheck };
     case 'under_clearance':
-      return { label: 'Mark Customs Cleared', nextStatus: 'cleared' as const, icon: CheckCircle2 };
+      return { label: 'Submit', nextStatus: 'cleared' as const, icon: CheckCircle2 };
     case 'cleared':
-      return { label: 'Confirm Store Receipt', nextStatus: 'received' as const, icon: CheckCircle2 };
+      return { label: 'Submit', nextStatus: 'received' as const, icon: CheckCircle2 };
     case 'received':
-      return { label: 'Hand Over Landed Cost', action: 'handover' as const, icon: Send };
+      return { label: 'Submit', action: 'handover' as const, icon: Send };
     case 'costed':
-      return { label: 'Close Shipment', nextStatus: 'closed' as const, icon: Lock };
+      return { label: 'Submit', nextStatus: 'closed' as const, icon: Lock };
     default:
       return null;
   }
@@ -275,7 +275,7 @@ const overflowMenuItems = computed<DropdownMenuItem[]>(() => {
   if (canEditCharges.value) {
     items.push({
       key: 'add-charge',
-      label: 'Add Import Charge',
+      label: 'Create Import Charge',
       icon: DollarSign,
       onClick: () => openChargeModal(null)
     });
@@ -286,7 +286,7 @@ const overflowMenuItems = computed<DropdownMenuItem[]>(() => {
   ) {
     items.push({
       key: 'lc-amend',
-      label: 'Record LC Amendment',
+      label: 'Create LC Amendment',
       icon: Landmark,
       onClick: openLcAmendmentModal
     });
@@ -297,7 +297,7 @@ const overflowMenuItems = computed<DropdownMenuItem[]>(() => {
   ) {
     items.push({
       key: 'handover',
-      label: 'Hand Over Landed Cost',
+      label: 'Submit',
       icon: Send,
       onClick: () => handleHandoverShortcut()
     });
@@ -341,7 +341,7 @@ const openDocumentDrawer = (doc: ImportDocumentRecord) => {
     primaryAction:
       shipment.value && !['closed', 'cancelled'].includes(shipment.value.status)
         ? {
-            label: 'Verify Document',
+            label: 'Submit',
             onClick: () => {
               drawerOpen.value = false;
               openVerifyDocModal(doc);
@@ -1077,7 +1077,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               @click.stop="openChargeModal(null)"
             >
               <template #icon-left><Plus :size="14" /></template>
-              Add Charge
+              Create Import Charge
             </AppButton>
           </template>
           <div class="table-scroll">
@@ -1159,7 +1159,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
               @click.stop="openLcAmendmentModal"
             >
               <template #icon-left><Plus :size="14" /></template>
-              Record Amendment
+              Create LC Amendment
             </AppButton>
           </template>
           <div class="table-scroll">
@@ -1399,7 +1399,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <QuickCreateModal
       v-model:show="verifyDocModalOpen"
       title="Verify Customs Document"
-      save-label="Save Verification"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="submitVerifyDoc"
@@ -1425,8 +1425,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <!-- Modal 2: Add / Edit Import Charge -->
     <QuickCreateModal
       v-model:show="chargeModalOpen"
-      :title="chargeForm.chargeId ? 'Edit Import Charge' : 'Add Import Charge'"
-      save-label="Save Charge"
+      :title="chargeForm.chargeId ? 'Edit Import Charge' : 'Create Import Charge'"
+      save-label="Save"
       :show-expand-button="false"
       width="lg"
       @save="submitChargeModal"
@@ -1505,8 +1505,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <!-- Modal 3: Record LC Amendment -->
     <QuickCreateModal
       v-model:show="lcModalOpen"
-      title="Record LC Amendment"
-      save-label="Save Amendment"
+      title="Create LC Amendment"
+      save-label="Save"
       :show-expand-button="false"
       width="lg"
       @save="submitLcAmendment"

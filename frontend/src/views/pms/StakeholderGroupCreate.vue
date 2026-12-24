@@ -88,7 +88,7 @@ function createDefaultMemberRow(): MemberDraftRow {
   };
 }
 
-const memberRows = ref<MemberDraftRow[]>([createDefaultMemberRow()]);
+const memberRows = ref<MemberDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -139,7 +139,7 @@ function hydrateForEdit() {
           start_date: m.start_date,
           end_date: m.end_date ?? ''
         }))
-      : [createDefaultMemberRow()];
+      : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -291,7 +291,7 @@ function clearForm() {
   form.start_date = '';
   form.end_date = '';
   form.description = '';
-  memberRows.value = [createDefaultMemberRow()];
+  memberRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
@@ -530,7 +530,6 @@ function handleSave() {
         :columns="memberColumns"
         entityName="Member"
         entityNamePlural="Members"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultMemberRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

@@ -595,7 +595,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all guarantees"
@@ -717,7 +717,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
             @click="router.push(`/procurement/guarantees/${g.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(g.id)"
                   :aria-label="`Select ${g.guarantee_number}`"
                   @update:modelValue="toggleSelectRow(g.id)"
@@ -851,7 +851,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
     <QuickCreateModal
       v-model:show="showExtendModal"
       :title="modalTarget ? `Extend Validity — ${modalTarget.guarantee_number}` : 'Extend Validity'"
-      save-label="Save Extension"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveExtend"
@@ -877,7 +877,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
     <QuickCreateModal
       v-model:show="showReleaseModal"
       :title="modalTarget ? `Release Guarantee — ${modalTarget.guarantee_number}` : 'Release Guarantee'"
-      save-label="Release Guarantee"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleSaveRelease"
@@ -909,7 +909,7 @@ const getRowActionItems = (g: SupplierGuaranteeRecord): DropdownMenuItem[] => [
     <QuickCreateModal
       v-model:show="showForfeitModal"
       :title="modalTarget ? `Forfeit Bond — ${modalTarget.guarantee_number}` : 'Forfeit Bond'"
-      save-label="Confirm Forfeiture"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleSaveForfeit"

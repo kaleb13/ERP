@@ -444,7 +444,7 @@ const paginatedSeparations = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="isQuickCreateOpen = true">
   <template #icon-left><Plus :size="15" /></template>
-  Initiate Separation
+  Create Separation
 </AppButton>
       </template>
 
@@ -454,7 +454,7 @@ const paginatedSeparations = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
                   @update:model-value="toggleSelectAll"
@@ -487,7 +487,7 @@ const paginatedSeparations = computed(() => {
               @click="handleInspectDetails(item.id)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedRowIds.includes(item.id)"
                   @update:model-value="toggleSelectRow(item.id)"
                 />
@@ -650,7 +650,8 @@ const paginatedSeparations = computed(() => {
     <!-- <= 5 Required scanning fields, Header Title ONLY, NO descriptions/notes, Save button plain text -->
     <QuickCreateModal
       v-model:show="isQuickCreateOpen"
-      title="Initiate Employee Separation"
+      title="Create Separation"
+      save-label="Submit"
       @save="handleSaveQuickCreate"
       @expand="handleExpandFullForm"
     >

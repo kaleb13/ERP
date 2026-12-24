@@ -31,6 +31,8 @@ import { useStatusTransitionModal } from '../../composables/useStatusTransitionM
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import { scorecardsStore } from './scorecardData';
 import { performanceReviewsStore } from './performanceReviewData';
+import { performanceMonthlyResultsStore } from './monthlyResultData';
+import { performanceFeedbackStore } from './performanceFeedbackData';
 import {
   performanceTeamsStore,
   performanceTeamMembersStore,
@@ -46,6 +48,9 @@ import {
   getOrgUnitRefById,
   getEmployeeRefById,
   syncPmsTeamsCatalog,
+  setTeamState,
+  describeReopen,
+  isCurrentTenure,
   type PerformanceTeamRecord,
   type PerformanceTeamType
 } from './performanceTeamData';
@@ -53,28 +58,33 @@ import {
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
-const { openStateModal } = useStatusTransitionModal();
+const { openStatusModal } = useStatusTransitionModal();
 
 const handleOpenTeamStateTransition = (row: PerformanceTeamRecord) => {
-  openStateModal({
+  openStatusModal({
     entityType: 'Performance Team',
     entityName: `${row.name} (${row.code})`,
     current: row.state,
-    onApply: (nextState, reason) => {
-      row.state = nextState;
-      syncPmsTeamsCatalog();
-      toast.success(
-        `Team "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
-      );
-    }
+    options: [
+      { value: 'active', label: 'Active', color: 'success', description: describeReopen(row) },
+      { value: 'inactive', label: 'Inactive', color: 'gray', description: 'Paused, history is kept' }
+    ],
+    onApply: (next) => applyTeamState(row, next as 'active' | 'inactive')
   });
 };
+
+function applyTeamState(row: PerformanceTeamRecord, next: 'active' | 'inactive') {
+  const result = setTeamState(row, next);
+  if (result.ok) toast.success(result.message);
+  else toast.error(result.message);
+}
 
 const searchQuery = ref('');
 const entityFilter = ref<string[]>([]);
 const unitFilter = ref<string>('');
 const typeFilter = ref<PerformanceTeamType | ''>('');
 const stateFilter = ref<'active' | 'inactive' | ''>('');
+const missingLeaderOnly = ref(false);
 
 const sortKey = ref('name');
 const sortOrder = ref<'asc' | 'desc'>('asc');
@@ -151,6 +161,7 @@ const activeFilterCount = computed(() => {
   if (unitFilter.value) count += 1;
   if (typeFilter.value) count += 1;
   if (stateFilter.value) count += 1;
+  if (missingLeaderOnly.value) count += 1;
   return count;
 });
 
@@ -160,6 +171,12 @@ function resetFilters() {
   unitFilter.value = '';
   typeFilter.value = '';
   stateFilter.value = '';
+  missingLeaderOnly.value = false;
+  currentPage.value = 1;
+}
+
+function toggleMissingLeaderFilter() {
+  missingLeaderOnly.value = !missingLeaderOnly.value;
   currentPage.value = 1;
 }
 
@@ -218,7 +235,7 @@ const peerOneToFiveCount = computed(
 const activeMembersTotalCount = computed(
   () =>
     performanceTeamMembersStore.value.filter(
-      (m) => m.state === 'active' && m.end_date === null
+      (m) => m.state === 'active' && isCurrentTenure(m.end_date)
     ).length
 );
 
@@ -243,6 +260,7 @@ const filteredRows = computed(() => {
     if (unitFilter.value && row.organization_unit_id !== Number(unitFilter.value)) return false;
     if (typeFilter.value && row.team_type !== typeFilter.value) return false;
     if (stateFilter.value && row.state !== stateFilter.value) return false;
+    if (missingLeaderOnly.value && (row.state !== 'active' || getTeamLeader(row.id))) return false;
 
     if (q) {
       const unitName = getOrgUnitRefById(row.organization_unit_id)?.name ?? '';
@@ -335,75 +353,81 @@ function toggleSelectRow(id: number, checked: boolean) {
 
 // ─── Dependencies & Lifecycle Actions ────────────────────────────────────────
 
-function hasLinkedRecords(teamId: number): boolean {
-  const hasScorecards = scorecardsStore.value.some((s) => s.performance_team_id === teamId);
-  const hasReviews = performanceReviewsStore.value.some((r) => r.performance_team_id === teamId);
-  return hasScorecards || hasReviews;
+/** Every record that points at a team, in words the user recognises. */
+function describeTeamHistory(teamId: number): string {
+  const links: Array<[number, string]> = [
+    [scorecardsStore.value.filter((s) => s.performance_team_id === teamId).length, 'scorecard'],
+    [performanceReviewsStore.value.filter((r) => r.performance_team_id === teamId).length, 'review'],
+    [performanceMonthlyResultsStore.value.filter((r) => r.performance_team_id === teamId).length, 'monthly result'],
+    [performanceFeedbackStore.value.filter((f) => f.to_performance_team_id === teamId).length, 'feedback message']
+  ];
+  return links
+    .filter(([count]) => count > 0)
+    .map(([count, label]) => `${count} ${label}${count === 1 ? '' : 's'}`)
+    .join(', ');
 }
 
 async function handleToggleState(row: PerformanceTeamRecord) {
+  const reopening = row.state !== 'active' && !isCurrentTenure(row.end_date);
+  const target = { entityType: 'Performance Team', entityName: `${row.name} (${row.code})` };
   const ok =
     row.state === 'active'
-      ? await confirmDeactivate({
-          entityType: 'Performance Team',
-          entityName: `${row.name} (${row.code})`
-        })
-      : await confirmActivate({
-          entityType: 'Performance Team',
-          entityName: `${row.name} (${row.code})`
-        });
+      ? await confirmDeactivate(target)
+      : await confirmActivate(reopening ? { ...target, message: describeReopen(row) } : target);
   if (!ok) return;
-  row.state = row.state === 'active' ? 'inactive' : 'active';
-  row.logs.unshift({
-    id: Date.now(),
-    category: 'lifecycle',
-    actor: 'HR Coordinator',
-    action: `${row.state === 'active' ? 'activated' : 'deactivated'} ${row.name}.`,
-    changed_at: new Date().toISOString().slice(0, 10)
-  });
+  applyTeamState(row, row.state === 'active' ? 'inactive' : 'active');
+}
+
+function removeTeams(ids: number[]) {
+  const gone = new Set(ids);
+  performanceTeamsStore.value = performanceTeamsStore.value.filter((t) => !gone.has(t.id));
+  performanceTeamMembersStore.value = performanceTeamMembersStore.value.filter(
+    (m) => !gone.has(m.performance_team_id)
+  );
+  selectedRowIds.value = selectedRowIds.value.filter((id) => !gone.has(id));
   syncPmsTeamsCatalog();
-  toast.info(`${row.code} marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: PerformanceTeamRecord) {
-  if (hasLinkedRecords(row.id)) {
-    toast.error('Cannot delete a team linked to existing scorecards or performance reviews.');
+  const history = describeTeamHistory(row.id);
+  const target = { entityType: 'Performance Team', entityName: `${row.name} (${row.code})` };
+  if (history) {
+    // A dead end helps nobody: offer the action that keeps the history.
+    if (row.state !== 'active') {
+      toast.info(`${row.name} is kept because it has ${history}. It is already inactive.`);
+      return;
+    }
+    const deactivate = await confirmDeactivate({
+      ...target,
+      title: 'Deactivate instead?',
+      message: `This team has ${history}, so it cannot be deleted. Deactivating keeps that history.`
+    });
+    if (deactivate) applyTeamState(row, 'inactive');
     return;
   }
-  const ok = await confirmDelete({
-    entityType: 'Performance Team',
-    entityName: `${row.name} (${row.code})`
-  });
-  if (!ok) return;
-  performanceTeamsStore.value = performanceTeamsStore.value.filter((t) => t.id !== row.id);
-  performanceTeamMembersStore.value = performanceTeamMembersStore.value.filter(
-    (m) => m.performance_team_id !== row.id
-  );
-  selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
-  syncPmsTeamsCatalog();
+  if (!(await confirmDelete(target))) return;
+  removeTeams([row.id]);
   toast.success(`Deleted ${row.name}.`);
 }
 
 async function handleBulkDelete() {
-  if (selectedRowIds.value.length === 0) return;
-  const blocked = selectedRowIds.value.filter((id) => hasLinkedRecords(id));
-  if (blocked.length > 0) {
-    toast.error('Selected teams include records linked to scorecards or reviews.');
+  const ids = [...selectedRowIds.value];
+  const deletable = ids.filter((id) => !describeTeamHistory(id));
+  const kept = ids.length - deletable.length;
+  if (deletable.length === 0) {
+    toast.info('The selected teams have performance history. Deactivate them instead.');
     return;
   }
-  const count = selectedRowIds.value.length;
+  const count = deletable.length;
   const ok = await confirmDelete({
     entityType: count === 1 ? 'Performance Team' : 'Performance Teams',
-    count
+    count,
+    message: kept
+      ? `${count} will be deleted. ${kept} with performance history will be kept.`
+      : undefined
   });
   if (!ok) return;
-  const delSet = new Set(selectedRowIds.value);
-  performanceTeamsStore.value = performanceTeamsStore.value.filter((t) => !delSet.has(t.id));
-  performanceTeamMembersStore.value = performanceTeamMembersStore.value.filter(
-    (m) => !delSet.has(m.performance_team_id)
-  );
-  selectedRowIds.value = [];
-  syncPmsTeamsCatalog();
+  removeTeams(deletable);
   toast.success(`Deleted ${count} team${count === 1 ? '' : 's'}.`);
 }
 
@@ -468,9 +492,13 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
       <MetricCard
         label="Missing Leader"
         :value="missingLeaderCount"
-        subtext="Active teams without leader"
+        :subtext="missingLeaderOnly ? 'Showing these · click to clear' : 'Click to show these teams'"
         :icon="AlertCircle"
         :show-menu="false"
+        :state="missingLeaderOnly ? 'Focused' : 'Default'"
+        :aria-pressed="missingLeaderOnly"
+        clickable
+        @click="toggleMissingLeaderFilter"
       />
     </div>
 
@@ -549,7 +577,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isAllSelected"
                     :indeterminate="isPartiallySelected"
                     aria-label="Select all performance teams on page"
@@ -615,7 +643,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
               @click="router.push(`/pms/teams/${row.id}`)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedRowIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"

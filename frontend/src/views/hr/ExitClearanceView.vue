@@ -109,7 +109,7 @@ const showToast = (msg: string) => {
 const isRegisterModalOpen = ref(false);
 const registerForm = ref({
   separation_id: '',
-  organization_unit_id: '5',
+  organization_unit_id: '',
   title: '',
   notes: ''
 });
@@ -140,8 +140,8 @@ const clearingUnitOptions = [
 const openRegisterModal = (preselectedSepId?: number) => {
   const sepId = preselectedSepId || (selectedSeparationFilter.value !== 'all' ? selectedSeparationFilter.value : undefined);
   registerForm.value = {
-    separation_id: sepId ? String(sepId) : (approvedSeparationOptions.value[0]?.value || ''),
-    organization_unit_id: '5',
+    separation_id: sepId ? String(sepId) : '',
+    organization_unit_id: '',
     title: '',
     notes: ''
   };
@@ -151,6 +151,10 @@ const openRegisterModal = (preselectedSepId?: number) => {
 const handleSaveClearanceItem = () => {
   if (!registerForm.value.separation_id) {
     showToast('Please select an exit case.');
+    return;
+  }
+  if (!registerForm.value.organization_unit_id) {
+    toast.warning('Please select an organization unit.');
     return;
   }
   if (!registerForm.value.title.trim()) {
@@ -471,7 +475,7 @@ const paginatedItems = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openRegisterModal()">
   <template #icon-left><Plus :size="15" /></template>
-  Register Clearance Item
+  Create Clearance Item
 </AppButton>
       </template>
 
@@ -481,7 +485,7 @@ const paginatedItems = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
               <th>Clearance Item &amp; Case</th>
@@ -505,7 +509,7 @@ const paginatedItems = computed(() => {
               :class="{ 'row-selected': selectedRowIds.includes(item.id) }"
             >
               <td class="td-checkbox">
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -618,7 +622,7 @@ const paginatedItems = computed(() => {
     <QuickCreateModal
       v-model:show="isFlagModalOpen"
       title="Flag Clearance Liability / Deduction"
-      saveLabel="Apply Flagged Deduction"
+      saveLabel="Save"
       :showExpandButton="false"
       @save="handleSaveFlag"
     >
@@ -642,9 +646,9 @@ const paginatedItems = computed(() => {
     <!-- Register Clearance Item Modal (Rule 4: <= 5 Essential Fields) -->
     <QuickCreateModal
       v-model:show="isRegisterModalOpen"
-      title="Register Clearance Item"
+      title="Create Clearance Item"
       subtitle="Register a departmental sign-off checkpoint or asset recovery task for an approved exit case."
-      saveLabel="Register Item"
+      saveLabel="Save"
       :showExpandButton="false"
       @save="handleSaveClearanceItem"
     >

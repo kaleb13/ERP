@@ -139,7 +139,7 @@ const transitionModal = reactive<{
   open: false,
   toStatus: 'locked',
   title: 'Lock Period',
-  saveLabel: 'Confirm',
+  saveLabel: 'Submit',
   reason: '',
   reopenExpiresAt: '',
   reopenDocumentId: '',
@@ -160,13 +160,13 @@ function openTransitionModal(toStatus: PeriodLockStatus) {
       lock.value?.status === 'temporarily_reopened'
         ? 'Re-Lock Period Now'
         : 'Lock Procurement Period';
-    transitionModal.saveLabel = 'Confirm Lock';
+    transitionModal.saveLabel = 'Submit';
   } else if (toStatus === 'temporarily_reopened') {
     transitionModal.title = 'Temporarily Reopen Period';
-    transitionModal.saveLabel = 'Approve Reopen';
+    transitionModal.saveLabel = 'Submit';
   } else if (toStatus === 'permanently_closed') {
     transitionModal.title = 'Permanently Close Period';
-    transitionModal.saveLabel = 'Permanently Close';
+    transitionModal.saveLabel = 'Submit';
   }
   transitionModal.open = true;
 }

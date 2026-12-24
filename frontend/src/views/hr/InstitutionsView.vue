@@ -391,7 +391,7 @@ const quickForm = ref({
   institution_type: 'university' as InstitutionType,
   custom_code: '',
   country_id: 'ET',
-  admin_unit_name: '305 (Bole, Addis Ababa)',
+  admin_unit_name: '',
   website: '',
   entity_id: 0,
   status: 'acceptForAll' as GovernanceStatus
@@ -653,7 +653,7 @@ const paginatedInstitutions = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
-  Add Institution
+  Create Institution
 </AppButton>
       </template>
 
@@ -664,7 +664,7 @@ const paginatedInstitutions = computed(() => {
             <tr>
               <!-- Checkbox Select All -->
               <th class="col-checkbox">
-                <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
               </th>
               <th class="th-row-num">#</th>
 
@@ -700,7 +700,7 @@ const paginatedInstitutions = computed(() => {
             >
               <!-- Checkbox Cell -->
               <td class="col-checkbox">
-                <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
               </td>
               <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -803,7 +803,7 @@ const paginatedInstitutions = computed(() => {
     <!-- ═══ QUICK CREATE / EDIT MODAL (< 5 Required Fields Flow: Rule 4) ═══ -->
     <QuickCreateModal
       :show="showQuickCreate"
-      :title="editingInstitutionId ? 'Edit Institution' : 'Add Institution'"
+      :title="editingInstitutionId ? 'Edit Institution' : 'Create Institution'"
       :showExpandButton="false"
       saveLabel="Save"
       @update:show="showQuickCreate = $event"

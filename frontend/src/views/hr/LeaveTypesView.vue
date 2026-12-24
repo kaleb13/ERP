@@ -277,7 +277,7 @@ const paginatedTypes = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox" width="40">
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="isAllSelected"
                     :indeterminate="selectedIds.length > 0 && !isAllSelected"
                     @update:model-value="toggleSelectAll"
@@ -294,7 +294,7 @@ const paginatedTypes = computed(() => {
               <tr v-for="(item, _rowIdx) in paginatedTypes" :key="item.id" class="erp-row" :class="{ 'row-selected': selectedIds.includes(item.id) }">
                 <!-- Checkbox -->
                 <td class="td-checkbox" @click.stop>
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="selectedIds.includes(item.id)"
                     @update:model-value="toggleSelectRow(item.id)"
                     aria-label="Select row"

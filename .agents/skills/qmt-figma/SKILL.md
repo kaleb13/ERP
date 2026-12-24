@@ -2,13 +2,13 @@
 name: qmt-figma
 description: Unified QMT Figma workflow, Haleta ERP UI/UX craft, Figma Plugin API guardrails, and SQL schema-to-Figma runbook for designing or editing Haleta ERP screens, templates, tables, forms, and components in Figma. Use via /qmt-figma or whenever creating, updating, or auditing Figma designs.
 metadata:
-  version: "1.0.2"
-  last_updated: "2026-12-15"
+  version: "1.3.0"
+  last_updated: "2026-12-24"
 ---
 
 # QMT Figma — Haleta ERP Design Skill (`/qmt-figma`)
 
-> **Version:** `1.0.2` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
+> **Version:** `1.3.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
 
 Build and refine every Haleta ERP Figma screen using **real linked QMT components**, the **Haleta UX Craft Laws**, and **1:1 SQL Schema Fidelity**. Load the two references inside this skill when touching schemas, tables, forms, or template cloning:
 - [Schema Representation in Figma](references/schema-to-figma.md) — SQL-to-Figma architecture, Tier 1/2/3 creation flows, `FormCheckboxCard` real-bool law, `State` vs `Status`, lookup `Badge` colors, and zero phantom/backend fields.
@@ -69,6 +69,15 @@ Also load `figma-use` (and `figma-generate-design` / `figma-generate-library` be
    - **Zero Section Titles & Descriptions on Create Form Cards**: Normal Create/Edit form cards NEVER have section titles or descriptions. Only collapsible sections carry a title (title-only, no description), and Dynamic Table sections may occasionally include a title and brief description. In the rare case a divider label inside a normal create card is strictly unavoidable, use at most a small-font tertiary title only (`12px`–`13px`, `#737373`, zero description).
 6. **Surface Escalation**: Small info (`1–5` fields / concise lookup) → **Centered Modal**; rich inspection → **Right Slide-Over Drawer** (`100vh`, `16px` left radius, badge beside title); parent-page child Create → **Bottom Drawer** (`100%` width, `16px` top radius, centered `720px` stack, `Open Full Form` left of `×`); complex 1:N → **Full Page**.
 7. **Strictly English Copy**: Zero Amharic text; `MMM D, YYYY` display dates; `Select [Core Noun]` dropdown placeholders; `DD/MM/YYYY` empty date inputs (`From` = today); empty Rich Text body keeping `0 / 5,000 Characters`.
+
+---
+
+8. **Button Labels** (full text: [ui-copy](../../instructions/ui-copy.instructions.md) §7):
+   - Commit buttons read only `Save` (stores), `Submit` (sends forward or changes stage) or `Request` (asks for something refusable).
+   - New records read `Create [Noun]`, never `New` / `Record` / `Register` / `Log`; `Add` only for existing things or child lines.
+   - Noun over 17 characters → the button drops the leading qualifier (`Create Recommendation`); frame, modal and breadcrumb titles keep the full name.
+9. **Dynamic Table Initial State**: Figma frames show at least one filled row; the Web build of the same screen opens empty, with no prefilled data. A tab with `0` items shows no count badge (`Show badge = false`). Empty-table frames show no total/weight error or alert. Their text is the short tertiary `No rows yet`.
+10. **Checkbox & Radio Size**: use `Size=md` in forms, modals and cards (title `16/24`, description `14/20`) and `Size=sm` only in table cells and row selection.
 
 ---
 

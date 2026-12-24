@@ -456,7 +456,7 @@ const clearForm = () => {
     award_basis_lookup_value_id: 'lowest_evaluated',
     entity_id: 'ENT-SA',
     currency_id: 'ETB',
-    committee_id: 'COM-33',
+    committee_id: '',
     negotiated_at: '',
     negotiation_note: '',
     justification: ''
@@ -638,7 +638,7 @@ const topMoreMenu: DropdownMenuItem[] = [
         :columns="lineColumns"
         entityName="Awarded Line"
         entityNamePlural="Awarded Lines"
-        :defaultInitialRow="true"
+
         :newRowFactory="createDefaultLine"
       >
         <template #expand-modal="{ row, getRowOptions }">

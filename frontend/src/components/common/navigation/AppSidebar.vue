@@ -2,15 +2,13 @@
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Box, ChevronLeft, ChevronRight, HelpCircle, LayoutDashboard, FileText, Home, Settings, LogOut, ShoppingBag, ShoppingCart, Building2, Users, UserCheck, LayoutGrid, Database, User, Sliders, BarChart3, Utensils, GitBranch, ShieldCheck, Key, Briefcase, Layers, Award, GitPullRequest, PanelLeft, FolderTree, Network, GraduationCap, BadgeCheck, ClipboardList, Activity, Calendar, Clock, Repeat, CalendarRange, ArrowLeftRight, CalendarDays, Umbrella, GitCommit, PieChart, Banknote, ListFilter, Fingerprint, UserMinus, CheckSquare, Receipt, ClipboardCheck, Calculator, Megaphone, LifeBuoy, Check, Lock, Scale, Route, Globe, Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
+  Box, ChevronRight, HelpCircle, LayoutDashboard, FileText, Home, Settings, LogOut, ShoppingBag, ShoppingCart, Building2, Users, UserCheck, LayoutGrid, Database, User, Sliders, BarChart3, Utensils, GitBranch, ShieldCheck, Key, Briefcase, Layers, Award, GitPullRequest, PanelLeft, FolderTree, Network, GraduationCap, BadgeCheck, ClipboardList, Activity, Calendar, Clock, Repeat, CalendarRange, ArrowLeftRight, CalendarDays, Umbrella, GitCommit, PieChart, Banknote, ListFilter, Fingerprint, UserMinus, CheckSquare, Receipt, ClipboardCheck, Calculator, Megaphone, LifeBuoy, Check, Lock, Scale, Route, Globe, Target, Truck, Ship, GitCompare, Send, AlertCircle, Gauge, X
 } from 'lucide-vue-next';
 import BaseNavItem from './BaseNavItem.vue';
-import NewFeatureHint from '../feedback/NewFeatureHint.vue';
 import haletaLogoUrl from '../../../assets/haleta-logo.svg';
 import { useConfirmModal } from '../../../composables/useConfirmDelete';
 import { useToast } from '../../../composables/useToast';
 import { getModuleTargetRoute } from '../../../composables/useModuleState';
-import { useGuidedTour } from '../../../composables/useGuidedTour';
 import { useHelpCenter } from '../../../composables/useHelpCenter';
 import { pmsSidebarMenu } from '../../../views/pms/sidebar';
 
@@ -97,8 +95,6 @@ const platformConfigModulesList: ERPModuleItem[] = [
   }
 ];
 
-const railPlatformModules = platformConfigModulesList.filter((mod) => mod.id !== 'settings');
-
 interface Props {
   collapsed?: boolean;
   mobileOpen?: boolean;
@@ -133,37 +129,12 @@ const handleRailHelpClick = (e: Event) => {
   openHelpDrawer({ path: route.path });
 };
 const { confirmAction } = useConfirmModal();
-const { activeTourId, activeStep } = useGuidedTour();
-
-const MODULES_RAIL_TOUR_ID = 'haleta-modules-rail-update-v1';
-/** Preserved toggle: set true when highlighting a collapsed modules-rail update with <NewFeatureHint>. */
-const ENABLE_MODULES_RAIL_FEATURE_HINT = true;
 
 const sidebarNavRef = ref<HTMLElement | null>(null);
-const railRestoreBtnRef = ref<HTMLButtonElement | null>(null);
-const railFeatureHintRef = ref<InstanceType<typeof NewFeatureHint> | null>(null);
 
 // Dropdown & collapsed group popover state
 const isDropdownOpen = ref(false);
 const isSubmenuOpen = ref(false);
-const isModuleRailCollapsed = ref(true);
-
-const showModulesRailFeatureHint = computed(
-  () => ENABLE_MODULES_RAIL_FEATURE_HINT && isModuleRailCollapsed.value
-);
-
-watch(
-  [activeTourId, () => activeStep.value?.id],
-  ([tourId, stepId]) => {
-    if (tourId !== MODULES_RAIL_TOUR_ID) return;
-    if (stepId === 'modules-rail-expand') {
-      isModuleRailCollapsed.value = true;
-    } else if (stepId === 'modules-rail-list' || stepId === 'modules-rail-collapse') {
-      isModuleRailCollapsed.value = false;
-    }
-  },
-  { immediate: true }
-);
 const activeCollapsedGroup = ref<any | null>(null);
 const collapsedGroupPos = ref({ top: 0, left: 0 });
 let collapsedGroupCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -197,32 +168,6 @@ const scheduleCloseCollapsedGroupMenu = () => {
   collapsedGroupCloseTimer = setTimeout(() => {
     activeCollapsedGroup.value = null;
   }, 130);
-};
-
-const moduleShortCodes: Record<string, string> = {
-  inventory: 'IN',
-  procurement: 'PR',
-  hr: 'HR',
-  pms: 'PM',
-  company_setup: 'CS',
-  sys_config: 'SC',
-  settings: 'ST'
-};
-
-const activeModuleShortCode = computed(
-  () => moduleShortCodes[activeModule.value.id] || activeModule.value.name.slice(0, 2).toUpperCase()
-);
-
-const toggleModuleRail = () => {
-  const wasCollapsed = isModuleRailCollapsed.value;
-  if (wasCollapsed) {
-    railFeatureHintRef.value?.dismiss();
-  }
-  isModuleRailCollapsed.value = !isModuleRailCollapsed.value;
-};
-
-const handleFeatureCalloutClick = () => {
-  isModuleRailCollapsed.value = false;
 };
 
 const closeCollapsedGroupMenu = () => {
@@ -674,7 +619,6 @@ watch(
   () => props.collapsed,
   () => {
     closeCollapsedGroupMenu();
-    railFeatureHintRef.value?.reposition(260);
   }
 );
 
@@ -726,135 +670,45 @@ onUnmounted(() => {
     :class="[
       'app-sidebar',
       {
+        'collapsed': props.collapsed,
         'is-panel-collapsed': props.collapsed,
-        'is-rail-collapsed': isModuleRailCollapsed,
         'is-mobile-open': props.mobileOpen
       }
     ]"
   >
-    <!-- Left Module & Utility Rail -->
-    <div v-show="!isModuleRailCollapsed" class="sidebar-rail" aria-label="Module switcher">
-      <div class="sidebar-rail-header">
-        <BaseNavItem
-          type="collapsed"
-          :icon="ChevronLeft"
-          label="Hide modules bar"
-          data-tour="modules-rail-collapse"
-          custom-class="rail-collapse-btn"
-          @click.stop="toggleModuleRail"
-        />
-      </div>
-
-      <div class="sidebar-rail-scroll">
-        <div class="sidebar-rail-modules-group" data-tour="modules-rail-list">
-          <BaseNavItem
-            v-for="mod in subscribedModulesList"
-            :key="mod.id"
-            type="collapsed"
-            :icon="mod.icon"
-            :label="mod.title"
-            :tile-bg="mod.iconBg"
-            :tile-color="mod.iconColor"
-            :active="activeModule.id === mod.id"
-            :style="{ '--rail-tile-outline': mod.iconColor }"
-            custom-class="rail-module-btn"
-            @click="navigateToModule(mod.id, mod.route)"
-          />
-
-          <div class="sidebar-rail-divider" />
-
-          <BaseNavItem
-            v-for="mod in railPlatformModules"
-            :key="mod.id"
-            type="collapsed"
-            :icon="mod.icon"
-            :label="mod.title"
-            :active="activeModule.id === mod.id"
-            custom-class="rail-utility-btn"
-            @click="navigateToModule(mod.id, mod.route)"
-          />
-        </div>
-      </div>
-
-      <div class="sidebar-rail-bottom">
-        <BaseNavItem
-          type="collapsed"
-          :to="getModuleTargetRoute('settings', '/settings')"
-          :icon="Settings"
-          label="Settings"
-          :active="isChildActive('/settings')"
-          custom-class="rail-utility-btn"
-        />
-        <BaseNavItem
-          type="collapsed"
-          :to="isChildActive('/help') ? '/help' : undefined"
-          :icon="HelpCircle"
-          label="Help"
-          :active="isChildActive('/help')"
-          custom-class="rail-utility-btn"
-          @click="handleRailHelpClick"
-        />
-      </div>
-    </div>
-
-    <!-- Right Contextual Module Navigation Panel -->
+    <!-- Single White Contextual Sidebar Panel -->
     <div class="sidebar-panel">
-      <!-- Sidebar Header Frame (Module Name only when rail is open; Expand arrow + Module Name when rail is collapsed) -->
+      <!-- Top Menu Section (Previous Sidebar Mega Module Switcher) -->
       <div class="sidebar-header-wrapper">
         <div class="sidebar-header-relative w-full">
           <div class="sidebar-header-row">
-            <button
-              v-if="isModuleRailCollapsed"
-              ref="railRestoreBtnRef"
-              type="button"
-              class="rail-restore-btn"
-              data-tour="modules-rail-expand"
-              :title="`Show modules bar (${activeModule.name})`"
-              aria-label="Show modules bar"
-              @click.stop="toggleModuleRail"
-            >
-              <span
-                class="rail-restore-module-tile"
-                :style="{ backgroundColor: activeModule.iconBg, color: activeModule.iconColor }"
-              >
-                <component :is="iconsMap[activeModule.icon] || Box" :size="15" />
-              </span>
-              <span class="rail-restore-arrow-tile">
-                <ChevronRight :size="14" />
-              </span>
-              <NewFeatureHint
-                ref="railFeatureHintRef"
-                :feature-id="MODULES_RAIL_TOUR_ID"
-                :target="railRestoreBtnRef"
-                :active="showModulesRailFeatureHint"
-                :suppressed="isDropdownOpen"
-                label="New feature"
-                aria-label="New feature: open modules sidebar"
-                @click="handleFeatureCalloutClick"
+            <!-- Collapsed State: Centered 36x36 icon tile trigger -->
+            <div v-if="props.collapsed" class="collapsed-item-container">
+              <BaseNavItem
+                type="collapsed"
+                :label="activeModule.name"
+                :icon="iconsMap[activeModule.icon] || Box"
+                :tile-bg="activeModule.iconBg"
+                :tile-color="activeModule.iconColor"
+                :expanded="isDropdownOpen"
+                @click="toggleDropdown"
               />
-            </button>
+            </div>
 
+            <!-- Expanded State: 56px rich mega item with tile, title, subtitle, and chevron -->
             <BaseNavItem
-              v-if="!props.collapsed"
+              v-else
               type="mega"
               :label="activeModule.name"
-              :show-icon="false"
+              supporting-text="Haleta ERP"
+              :icon="iconsMap[activeModule.icon] || Box"
+              :tile-bg="activeModule.iconBg"
+              :tile-color="activeModule.iconColor"
               :show-chevron="true"
               :expanded="isDropdownOpen"
-              custom-class="module-title-trigger"
+              custom-class="module-switcher-trigger"
               @click="toggleDropdown"
             />
-            <button
-              v-else-if="!isModuleRailCollapsed"
-              type="button"
-              class="collapsed-module-code-btn"
-              :class="{ 'is-expanded': isDropdownOpen }"
-              :title="activeModule.name"
-              :aria-label="`${activeModule.name} menu`"
-              @click="toggleDropdown"
-            >
-              <span>{{ activeModuleShortCode }}</span>
-            </button>
 
             <button
               type="button"
@@ -1101,6 +955,44 @@ onUnmounted(() => {
         </ul>
       </nav>
 
+      <!-- Sidebar Bottom Section: Settings & Help + Brand Card -->
+      <div class="sidebar-bottom-actions">
+        <template v-if="props.collapsed">
+          <BaseNavItem
+            type="collapsed"
+            :to="getModuleTargetRoute('settings', '/settings')"
+            :icon="Settings"
+            label="Settings"
+            :active="isChildActive('/settings')"
+          />
+          <BaseNavItem
+            type="collapsed"
+            :to="isChildActive('/help') ? '/help' : undefined"
+            :icon="HelpCircle"
+            label="Help"
+            :active="isChildActive('/help')"
+            @click="handleRailHelpClick"
+          />
+        </template>
+        <template v-else>
+          <BaseNavItem
+            type="sidebar"
+            :to="getModuleTargetRoute('settings', '/settings')"
+            :icon="Settings"
+            label="Settings"
+            :active="isChildActive('/settings')"
+          />
+          <BaseNavItem
+            type="sidebar"
+            :to="isChildActive('/help') ? '/help' : undefined"
+            :icon="HelpCircle"
+            label="Help"
+            :active="isChildActive('/help')"
+            @click="handleRailHelpClick"
+          />
+        </template>
+      </div>
+
       <!-- Sidebar Footer Brand Card -->
       <div class="sidebar-brand-footer">
         <div
@@ -1164,17 +1056,18 @@ onUnmounted(() => {
   max-height: 100vh;
   max-height: 100dvh;
   flex-shrink: 0;
-  background-color: var(--alias-color-background-primary, #fafafa);
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
   border-right: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   transition: width 0.25s ease;
   z-index: 100;
   box-sizing: border-box;
 }
-.app-sidebar.is-rail-collapsed { width: 256px; }
-.app-sidebar.is-panel-collapsed { width: 120px; }
-.app-sidebar.is-rail-collapsed.is-panel-collapsed { width: 60px; }
+.app-sidebar.collapsed,
+.app-sidebar.is-panel-collapsed {
+  width: 68px;
+}
 
 /* LEFT MODULE RAIL */
 .sidebar-rail {
@@ -1447,8 +1340,8 @@ onUnmounted(() => {
 }
 
 .sidebar-panel :deep(.qmt-nav-item__label) {
-  font-size: var(--qmt-font-size-sm, 13px);
-  line-height: var(--qmt-line-height-sm, 18px);
+  font-size: var(--qmt-font-size-md, 14px);
+  line-height: var(--qmt-line-height-md, 20px);
 }
 
 .sidebar-panel :deep(.qmt-nav-item__supporting),
@@ -1486,17 +1379,17 @@ onUnmounted(() => {
   border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 
-/* Sidebar Top Header: matches 60px topbar height with bottom separator line */
+/* Sidebar Top Header: matches previous mega module switcher framing */
 .sidebar-header-wrapper {
-  height: 60px;
-  min-height: 60px;
-  max-height: 60px;
+  height: 72px;
+  min-height: 72px;
+  max-height: 72px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  padding: 0 14px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  padding: var(--alias-spacing-xl, 16px) var(--alias-spacing-xl, 16px) 0 var(--alias-spacing-xl, 16px);
+  margin-bottom: var(--alias-spacing-xl, 16px);
+  border-bottom: none;
   transition: padding 0.25s ease;
   box-sizing: border-box;
 }
@@ -1523,7 +1416,7 @@ onUnmounted(() => {
 /* BRAND SWITCHER DROPDOWN MENU */
 .brand-dropdown-menu {
   position: absolute;
-  top: calc(100% - 8px);
+  top: calc(100% + 8px);
   left: 0;
   width: 100%;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1959,8 +1852,42 @@ onUnmounted(() => {
   width: 100%;
 }
 
+.sidebar-bottom-actions {
+  padding: 12px var(--alias-spacing-xl, 16px) 4px;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+}
+.app-sidebar.collapsed .sidebar-bottom-actions,
+.app-sidebar.is-panel-collapsed .sidebar-bottom-actions {
+  padding: 12px 0 4px;
+  align-items: center;
+}
+
+.collapsed-item-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.sidebar-panel :deep(.module-switcher-trigger) {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--alias-color-background-primary, #fafafa);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.sidebar-panel :deep(.module-switcher-trigger:hover),
+.sidebar-panel :deep(.module-switcher-trigger.is-expanded) {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
 .sidebar-brand-footer {
-  padding: var(--alias-spacing-lg, 12px) var(--alias-spacing-xl, 16px) var(--alias-spacing-xl, 16px);
+  padding: 8px var(--alias-spacing-xl, 16px) var(--alias-spacing-xl, 16px);
   flex-shrink: 0;
   box-sizing: border-box;
 }
@@ -2076,6 +2003,18 @@ onUnmounted(() => {
 
 .mobile-sidebar-close-btn {
   display: none;
+}
+
+.app-sidebar.is-panel-collapsed .sidebar-header-wrapper,
+.app-sidebar.collapsed .sidebar-header-wrapper {
+  height: 72px;
+  min-height: 72px;
+  max-height: 72px;
+  padding: var(--alias-spacing-xl, 16px) 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
 }
 
 @media (max-width: 768px) {

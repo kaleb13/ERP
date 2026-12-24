@@ -517,7 +517,7 @@ const primaryNextAction = computed<{
 
   if (r.status === 'draft') {
     return {
-      label: 'Confirm Gate Intake',
+      label: 'Submit',
       icon: Check,
       onClick: handleConfirmGateIntake
     };
@@ -527,14 +527,14 @@ const primaryNextAction = computed<{
     !isBlockedByPendingInspection.value
   ) {
     return {
-      label: 'Accept Receipt',
+      label: 'Submit',
       icon: CheckCircle2,
       onClick: handleAcceptReceipt
     };
   }
   if (['accepted', 'partially_accepted'].includes(r.status)) {
     return {
-      label: 'Post to Inventory',
+      label: 'Submit',
       icon: PackageCheck,
       onClick: handlePostToInventory
     };
@@ -550,7 +550,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!isTerminal.value && hasOutOfToleranceLines.value) {
     items.push({
       key: 'exception',
-      label: hasDocumentedException.value ? 'Edit Exception Note' : 'Record Exception Note',
+      label: hasDocumentedException.value ? 'Edit Exception Note' : 'Create Exception Note',
       icon: ShieldAlert,
       onClick: openExceptionModal
     });
@@ -953,7 +953,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               })
             "
           >
-            Log Inspection
+            Create Inspection
           </AppButton>
         </template>
       </BaseAlert>
@@ -982,7 +982,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         </template>
         <template #button>
           <AppButton variant="secondary-gray" size="md" @click="openExceptionModal">
-            Add Exception Note
+            Create Exception Note
           </AppButton>
         </template>
       </BaseAlert>
@@ -1536,7 +1536,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           Cancel
         </AppButton>
         <AppButton variant="primary" size="md" @click="handleSaveLineDrawer">
-          Save Line Counts
+          Save
         </AppButton>
       </template>
     </BaseDrawer>
@@ -1546,7 +1546,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       v-model="showExceptionModal"
       title="Tolerance Exception Justification"
       :subtitle="`${receipt.receipt_number} — ${receipt.supplier_name}`"
-      submit-label="Save Justification"
+      submit-label="Save"
       :show-expand-button="false"
       @submit="handleSaveException"
     >
@@ -1563,7 +1563,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
       v-model="showReasonModal"
       :title="reasonModalTitle"
       :subtitle="`${receipt.receipt_number} — ${receipt.supplier_name}`"
-      submit-label="Confirm"
+      submit-label="Submit"
       :show-expand-button="false"
       @submit="handleConfirmReason"
     >

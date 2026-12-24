@@ -1364,7 +1364,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           @click="saveExceptionFromDrawer(true)"
         >
           <template #icon-left><ShieldAlert :size="15" /></template>
-          Submit Exception
+          Request
         </AppButton>
       </template>
     </BaseDrawer>

@@ -506,7 +506,7 @@ const paginatedSettlements = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="isAllSettlementsSelected"
                   :indeterminate="isPartiallySettlementsSelected"
                   @update:model-value="(v) => toggleSelectAllSettlements(Boolean(v))"
@@ -537,7 +537,7 @@ const paginatedSettlements = computed(() => {
               @click="openSettlementSheet(item)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedSettlementIds.includes(item.id)"
                   @update:model-value="(v) => toggleSelectSettlement(item.id, Boolean(v))"
                 />

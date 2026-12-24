@@ -33,7 +33,7 @@ const form = ref({
   name_en: '',
   name_am: '',
   holiday_type: 'public',
-  date: '2026-09-11',
+  date: '',
   is_recurring: true,
   is_recurring_after_days: 365,
   is_paid: true,
@@ -59,7 +59,7 @@ const handleClearForm = () => {
     name_en: '',
     name_am: '',
     holiday_type: 'public',
-    date: '2026-09-11',
+    date: '',
     is_recurring: true,
     is_recurring_after_days: 365,
     is_paid: true,
@@ -112,7 +112,7 @@ const handleSave = () => {
           :loading="isSubmitting"
           @click="handleSave"
         >
-          {{ isSubmitting ? 'Saving...' : 'Save Holiday' }}
+          {{ isSubmitting ? 'Saving...' : 'Save' }}
         </AppButton>
       </div>
     </div>

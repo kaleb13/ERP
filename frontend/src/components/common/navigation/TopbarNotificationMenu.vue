@@ -759,7 +759,7 @@ onUnmounted(() => {
                           Cancel
                         </AppButton>
                         <AppButton variant="primary" size="xs" @click="submitReturnNotification(item)">
-                          Confirm Return
+                          Submit
                         </AppButton>
                       </div>
                     </div>
@@ -1008,7 +1008,7 @@ onUnmounted(() => {
                     Cancel
                   </AppButton>
                   <AppButton variant="primary" size="xs" @click="submitReturnNotification(item)">
-                    Confirm Return
+                    Submit
                   </AppButton>
                 </div>
               </div>

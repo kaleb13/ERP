@@ -818,7 +818,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <QuickCreateModal
       v-model:show="returnModalOpen"
       title="Return Invoice to Supplier"
-      save-label="Return Invoice"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="submitReturnInvoice"
@@ -830,7 +830,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <QuickCreateModal
       v-model:show="cancelModalOpen"
       title="Cancel Supplier Invoice"
-      save-label="Confirm Cancellation"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="submitCancelInvoice"

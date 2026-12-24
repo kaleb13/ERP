@@ -43,8 +43,9 @@
 - **NEVER** render raw `<select>`, `<input type="checkbox">`, `<textarea>`, `<span class="status-pill">`, `<span class="status-dot">`, or inline `.toast-bar`.
 - Always reuse: `FormInput`, `FormSelect`, `FormEntitySelect` (Slot 1 for entity pickers, built on `FormTreeSelect` `5431:2`), `FormCombobox`, `FormCheckbox` (`Yes`/`No` in table columns, never pill toggles), `FormToggle` (instant UI prefs outside tables only), `FormFileUpload`, `CalendarPopover` (`3559:10554`, wired into `FormInput type="date"`), `SliderBar` (`5561:179`), `FormSlider` (`5562:1306`, never raw `<input type="range">`), `FormRichText` (header-level narratives on full-page Create/Edit; `FormTextarea` is for modals/chat only), `BaseButton` (`AppButton` is a legacy alias), `AppDataTable` (directories), `DynamicSubTable` (1:N child lines), `BaseBadge` (**always `:color="..."`, NEVER `:variant="..."`**), `BadgeGroup`, `BaseAlert`, `BaseCollapsible` (`chevronPosition="inline"`, title-only, `:default-open="false"` on Web, `flush` for tables), `BaseTooltip` (`3345:33314`), `MoneyValue` (`ETB 12,500.00`), `useToast()`.
 - **Checkbox vs. Checkbox Card (hard rule):** Standalone boolean checkboxes with **no** dependent child fields MUST render bare `<FormCheckbox>` (zero border, zero background). Use `<FormCheckboxCard>` **ONLY** when toggling dependent child inputs inside its slot — never self-closing, never bespoke `.checkbox-panel-box` — and ALWAYS set `align-items: start` on multi-column `.checkbox-*-grid` rows so expanding one card never stretches siblings.
+- **Checkbox & radio size (Figma `3345:25771`)**: forms, modals and cards use **`md`** (the default): 20px box, title `16/24` Medium `#404040`, description `14/20` Regular `#737373`, 2px top offset. Table cells and row selection use **`size="sm"`**: 16px box, title `14/20`, description `12/18`.
 - **No `gray` badge on active lookups:** `color="gray"` is strictly for inactive/dormant states. Use `indigo`, `blue`, `purple`, etc. for active categories.
-- **DynamicSubTable:** bottom primary button MUST always say **`+ Add Row`** (never entity-specific labels). Pass `:default-initial-row="true"`. Always use exact input types (`type: 'text'` for text, `type: 'number'` for numbers with visible QMT `ChevronUp`/`ChevronDown` `.cell-number-spinner` steppers matching `FormInput` `5274:6434`), never expose backend row-sequence `order` columns manually, and fire inline `"… is required"` errors **only** when a required column was jumped/skipped or on Save. In Figma, apply `1px` left-side vertical divider strokes (`#E5E5E5`) between columns.
+- **DynamicSubTable:** bottom primary button MUST always say **`+ Add Row`** (never entity-specific labels). Web: tables open **empty** on Create (never `:default-initial-row="true"`, no blank or sample row in `v-model`, also after `Clear Form`); the built-in short tertiary `No rows yet` text shows. Figma: keep **at least one filled row** so the design shows its columns and controls. **Create forms carry no prefilled demo data** (only genuine defaults such as today's date, the locked entity, currency, schema enums). Tabs show a count badge only from `1` upwards. Total/weight errors (`must equal 100%`), allocation bars and table alerts stay **hidden while the table is empty**; they appear once rows exist, and Save-time validation still applies. Always use exact input types (`type: 'text'` for text, `type: 'number'` for numbers with visible QMT `ChevronUp`/`ChevronDown` `.cell-number-spinner` steppers matching `FormInput` `5274:6434`), never expose backend row-sequence `order` columns manually, and fire inline `"… is required"` errors **only** when a required column was jumped/skipped or on Save. In Figma, apply `1px` left-side vertical divider strokes (`#E5E5E5`) between columns.
 
 ### Navigation, layout & surfaces
 - **Transparent breadcrumbs only:** `<AppBreadcrumb>` sits directly on `#FAFAFA` canvas (no white card/border). Top-level directories show **only** the exact page name. Intermediate items MUST be clickable (`to` / `onClick`).
@@ -64,6 +65,26 @@
 - **Activity Log (`10679:31692`):** transparent `#FAFAFA` canvas, `Filter` + `MoreVertical` dropdowns, `#404040` dot for latest entry & `#737373` for older entries, inline action buttons revealed on hover/focus-within.
 - **New shared components:** reuse `WeightAllocationBar` (`100%` / `score_max` weight meter) and `HierarchyLeadCell` + `hierarchyRows.ts` (self-referencing `parent_id` `[LINE]` sub-tables). Right-side `BaseDrawer` includes `Printer`/`Download` header actions.
 - **Strictly English copy** unless backend localization is explicitly requested.
+
+### Action button labels (hard rule)
+Buttons that commit a create form, popup or record action read only **`Save`**, **`Submit`** or **`Request`** — never entity or action wording (`Issue RFQ`, `Save Shift`, `Create Pattern`, `Save Changes`, `Submit for Approval`). Choose by what the handler does; no icon on `Save`.
+
+| Label | The handler… | Examples |
+|---|---|---|
+| `Save` | only stores or records information, including a direct grant or a buyer recording a supplier's document | Job Title, Work Shift, Leave Allocation, Supplier Invoice |
+| `Submit` | sends work forward: for approval, to another party, or to the next stage | Purchase Order, Goods Inspection, Issue RFQ, Close Order |
+| `Request` | asks for permission or a change that can be refused | Leave, Overtime, Shift Swap, Policy Exception |
+
+- A form that submits on create but only stores on edit shows `Save` in edit mode.
+- The `ApprovalWorkflowRail` button is always `Submit`; the chosen decision says what happens.
+- **Exceptions (keep their own names):** approve/reject decision buttons; buttons that only open a form, page or next step (`+ Create [Entity]`, `+ Add Row`, `Edit`, `Continue to…`, `Convert to…`); destructive actions (`Delete`, `Discard`, `Rollback`, `Deactivate`); dismiss and tool buttons (`Close`, `Print`, `Download`, `Send`).
+
+- **Create buttons:** anything that opens a new record (table toolbar, section header, empty state, row menu) reads **`Create [Noun]`**. Never `New`, `Record`, `Register`, `Log`, `Raise`, `Report` or `Initiate`. `Add` is only for attaching something that exists (`Add Member`) or adding a child line (`+ Add Row`, `Add Criterion`).
+- **Short nouns on buttons:** if the noun is longer than 17 characters, the button drops the leading qualifier (`Create Recommendation`, not `Create Award Recommendation`); shorter names stay whole (`Create Purchase Order`). Page titles, popup titles, breadcrumbs and global search keep the full name.
+- Details and word list: [ui-copy.instructions.md](.agents/instructions/ui-copy.instructions.md) §7.
+
+## Keeping the skills current
+When a new rule, component or correction is agreed, record it in the same task: short hard rule here → detail in the matching `.agents/instructions/*.md` → workflow impact in **both** `qmt-web` and `qmt-figma` `SKILL.md`, with a version bump and `CHANGELOG.md` entry.
 
 ## Verification workflow
 

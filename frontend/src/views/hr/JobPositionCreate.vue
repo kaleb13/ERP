@@ -170,12 +170,12 @@ const languageCatalogOptions = [
 
 // ─── Master Form State (Schema lines 1152–1176 - Zero Manual Code Input) ───
 const form = ref({
-  job_title_id: 12,
-  job_level_id: 2,
+  job_title_id: '' as number | '',
+  job_level_id: '' as number | '',
   entity_id: 3,
-  organization_unit_id: 1,
-  job_grade_id: 5,
-  reports_to_position_id: 30 as number | null,
+  organization_unit_id: '' as number | '',
+  job_grade_id: '' as number | '',
+  reports_to_position_id: null as number | null,
   authorized_headcount: 1,
   is_key_position: false,
   guarantee_required_amount: '',
@@ -196,63 +196,7 @@ export interface PositionRequirementRow {
 }
 
 // Seeded standard initial requirements matching Schema lines 1194–1200
-const requirementsList = ref<PositionRequirementRow[]>([
-  {
-    id: 1,
-    requirement_type: 'qualification',
-    required_lookup_value_id: null,
-    field_of_study_id: 3,
-    description: 'BSc Accounting / Finance or related discipline',
-    min_value: '',
-    max_value: '',
-    is_mandatory: true,
-    weight: 30
-  },
-  {
-    id: 2,
-    requirement_type: 'experience_years',
-    required_lookup_value_id: null,
-    field_of_study_id: null,
-    description: '3+ years corporate finance or accounting experience',
-    min_value: 3,
-    max_value: '',
-    is_mandatory: true,
-    weight: 25
-  },
-  {
-    id: 3,
-    requirement_type: 'skill',
-    required_lookup_value_id: 102,
-    field_of_study_id: null,
-    description: 'Peachtree / ERP general ledger posting proficiency',
-    min_value: 3,
-    max_value: '',
-    is_mandatory: true,
-    weight: 20
-  },
-  {
-    id: 4,
-    requirement_type: 'language',
-    required_lookup_value_id: 301,
-    field_of_study_id: null,
-    description: 'Amharic fluent + Professional English (B2/C1)',
-    min_value: '',
-    max_value: '',
-    is_mandatory: true,
-    weight: 15
-  },
-  {
-    id: 5,
-    requirement_type: 'certification',
-    required_lookup_value_id: 201,
-    field_of_study_id: null,
-    description: 'ACCA / CPA accredited standing (preferred)',
-    min_value: '',
-    max_value: '',
-    is_mandatory: false,
-    weight: 10
-  }
-]);
+const requirementsList = ref<PositionRequirementRow[]>([]);
 const selectedReqIds = ref<number[]>([]);
 
 // ─── Expand Row Modal State ───
@@ -517,12 +461,12 @@ const handleSave = () => {
 
 const clearForm = () => {
   form.value = {
-    job_title_id: 12,
-    job_level_id: 2,
+    job_title_id: '',
+    job_level_id: '',
     entity_id: 3,
-    organization_unit_id: 1,
-    job_grade_id: 5,
-    reports_to_position_id: 30,
+    organization_unit_id: '',
+    job_grade_id: '',
+    reports_to_position_id: null,
     authorized_headcount: 1,
     is_key_position: false,
     guarantee_required_amount: '',
@@ -714,7 +658,7 @@ onMounted(() => {
               <thead>
                 <tr class="child-table-header">
                   <th class="child-th child-th-check">
-                    <FormCheckbox :model-value="isAllReqsSelected" @update:model-value="toggleSelectAllReqs" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="isAllReqsSelected" @update:model-value="toggleSelectAllReqs" aria-label="Select row" />
                   </th>
                   <th class="child-th child-th-no">No.</th>
                   <th class="child-th" style="width: 170px;">Requirement Type</th>
@@ -735,7 +679,7 @@ onMounted(() => {
                   :class="{ 'child-row-selected': selectedReqIds.includes(row.id) }"
                 >
                   <td class="child-td child-td-check">
-                    <FormCheckbox :model-value="selectedReqIds.includes(row.id)" @update:model-value="toggleReqSelection(row.id)" aria-label="Select row" />
+                    <FormCheckbox size="sm" :model-value="selectedReqIds.includes(row.id)" @update:model-value="toggleReqSelection(row.id)" aria-label="Select row" />
                   </td>
                   <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
@@ -770,7 +714,7 @@ onMounted(() => {
 
                   <!-- Mandatory Checkbox -->
                   <td class="child-td text-center">
-                    <FormCheckbox v-model="row.is_mandatory" aria-label="Toggle option" />
+                    <FormCheckbox size="sm" v-model="row.is_mandatory" aria-label="Toggle option" />
                   </td>
 
                   <!-- Scoring Weight -->

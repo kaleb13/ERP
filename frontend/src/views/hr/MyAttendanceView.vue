@@ -828,7 +828,7 @@ const paginatedExceptions = computed(() => {
         </AppButton>
         <AppButton variant="primary" size="md" @click="handleSubmitJustification">
           <template #icon-left><Send :size="14" /></template>
-          Submit to Supervisor
+          Submit
         </AppButton>
       </template>
     </BaseModal>

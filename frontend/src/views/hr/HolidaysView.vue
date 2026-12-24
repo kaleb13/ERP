@@ -180,7 +180,7 @@ const quickForm = ref({
   name_en: '',
   name_am: '',
   holiday_type: 'public',
-  date: '2026-09-11',
+  date: '',
   is_paid: true,
   is_recurring: true
 });
@@ -191,7 +191,7 @@ const handleOpenQuickCreate = () => {
     name_en: '',
     name_am: '',
     holiday_type: 'public',
-    date: '2026-09-11',
+    date: '',
     is_paid: true,
     is_recurring: true
   };
@@ -212,7 +212,10 @@ const handleExpandFullForm = () => {
 };
 
 const handleSaveQuick = () => {
-  if (!quickForm.value.name_en || !quickForm.value.code) return;
+  if (!quickForm.value.name_en || !quickForm.value.code || !quickForm.value.date) {
+    toast.warning('Please enter a holiday name and date.');
+    return;
+  }
   isQuickSubmitting.value = true;
   setTimeout(() => {
     const newRecord: HolidayRecord = {
@@ -350,7 +353,7 @@ const paginatedHolidays = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <FormCheckbox :model-value="selectedRowIds.length === filteredHolidays.length && filteredHolidays.length > 0" @update:model-value="(val) => handleSelectAll(Boolean(val))" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedRowIds.length === filteredHolidays.length && filteredHolidays.length > 0" @update:model-value="(val) => handleSelectAll(Boolean(val))" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="tableColumns.find(c => c.key === 'name')?.visible" class="th-name">Holiday Name</th>
@@ -373,7 +376,7 @@ const paginatedHolidays = computed(() => {
               >
                 <!-- Checkbox -->
                 <td class="td-checkbox">
-                  <FormCheckbox :model-value="selectedRowIds.includes(hol.id)" @update:model-value="handleToggleRow(hol.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedRowIds.includes(hol.id)" @update:model-value="handleToggleRow(hol.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

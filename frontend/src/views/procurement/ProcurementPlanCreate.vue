@@ -87,6 +87,7 @@ const tabs = computed<BaseTabItem<TabId>[]>(() => [
 const fieldErrors = ref<{
   plan_number?: string;
   name?: string;
+  fiscal_year_id?: string;
   period_start?: string;
   period_end?: string;
   revision_reason?: string;
@@ -96,9 +97,9 @@ const form = ref({
   plan_number: generatePlanNumber(procurementPlansStore.value.map((p) => p.plan_number)),
   name: '',
   period_type_lookup_value_id: 'annual' as PlanPeriodType,
-  fiscal_year_id: 'FY-2026',
-  period_start: '2026-07-01',
-  period_end: '2027-06-30',
+  fiscal_year_id: '',
+  period_start: '',
+  period_end: '',
   procurement_unit_id: '',
   entity_id: '2',
   currency_id: 'ETB',
@@ -132,24 +133,24 @@ interface PlanLineDraft {
 const createDefaultLine = (): PlanLineDraft => ({
   carried_from_line_id: null,
   source_planning_need_line_id: null,
-  product_id: 'PROD-101',
-  description: 'Fresh Roma Tomato — Grade A kitchen supply',
-  procurement_category_id: '11',
-  planned_quantity: 100,
-  estimated_unit_price: 62,
-  measurement_id: 'KG',
+  product_id: '',
+  description: '',
+  procurement_category_id: '',
+  planned_quantity: 0,
+  estimated_unit_price: 0,
+  measurement_id: '',
   purchase_method_id: '',
-  required_from: form.value.period_start || '2026-07-01',
-  required_to: form.value.period_end || '2027-06-30',
+  required_from: form.value.period_start || '',
+  required_to: form.value.period_end || '',
   is_recurring: false,
   entity_id: form.value.entity_id || '2',
-  organization_unit_id: '12',
-  location_id: 'LOC-MAIN',
-  budget_line_id: 'BL-5100',
-  cost_center_dimension_id: 'CC-FB-01'
+  organization_unit_id: '',
+  location_id: '',
+  budget_line_id: '',
+  cost_center_dimension_id: ''
 });
 
-const planLines = ref<PlanLineDraft[]>([createDefaultLine()]);
+const planLines = ref<PlanLineDraft[]>([]);
 const hasTouchedDefaultLine = ref(false);
 const showPullNeedsModal = ref(false);
 
@@ -196,8 +197,8 @@ const handleImportPlanningNeeds = (imported: ImportedPlanLinePayload[]) => {
     planLines.value.length === 1 &&
     !planLines.value[0].id &&
     !planLines.value[0].source_planning_need_line_id &&
-    planLines.value[0].product_id === 'PROD-101' &&
-    planLines.value[0].planned_quantity === 100
+    planLines.value[0].product_id === '' &&
+    planLines.value[0].planned_quantity === 0
   ) {
     planLines.value = mappedDrafts;
   } else {
@@ -458,9 +459,9 @@ const clearForm = () => {
     plan_number: generatePlanNumber(procurementPlansStore.value.map((p) => p.plan_number)),
     name: '',
     period_type_lookup_value_id: 'annual',
-    fiscal_year_id: 'FY-2026',
-    period_start: '2026-07-01',
-    period_end: '2027-06-30',
+    fiscal_year_id: '',
+    period_start: '',
+    period_end: '',
     procurement_unit_id: '',
     entity_id: '2',
     currency_id: 'ETB',
@@ -469,7 +470,7 @@ const clearForm = () => {
     notes: '',
     revision_reason: ''
   };
-  planLines.value = [createDefaultLine()];
+  planLines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -479,6 +480,9 @@ const validateForm = (): boolean => {
   fieldErrors.value = {};
   if (!form.value.name.trim()) {
     fieldErrors.value.name = 'Plan name is required.';
+  }
+  if (!form.value.fiscal_year_id) {
+    fieldErrors.value.fiscal_year_id = 'Fiscal Year is required.';
   }
   if (!form.value.period_start) {
     fieldErrors.value.period_start = 'Period start date is required.';
@@ -819,6 +823,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
         <div class="form-grid-3">
           <FormSelect
             v-model="form.fiscal_year_id"
+            :error="fieldErrors.fiscal_year_id"
             label="Fiscal Year"
             :options="fiscalYearOptions"
             placeholder="Select Year"
@@ -967,7 +972,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           :columns="lineColumns"
           entityName="Planned Item"
           entityNamePlural="Planned Items"
-          :defaultInitialRow="true"
+
           :newRowFactory="createDefaultLine"
         >
           <template #expand-modal="{ row }">

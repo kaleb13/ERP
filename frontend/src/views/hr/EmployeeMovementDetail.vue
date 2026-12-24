@@ -746,7 +746,7 @@ const handleEffectMovement = () => {
                 :disabled="isSubmittingAction"
                 @click="handleSubmitDecision"
               >
-                Submit Decision
+                Submit
               </AppButton>
             </div>
           </div>
@@ -789,7 +789,7 @@ const handleEffectMovement = () => {
                 @click="handleEffectMovement"
               >
                 <template #icon-left><CheckCircle2 :size="14" /></template>
-                Formally Effect Assignment
+                Submit
               </AppButton>
 
               <AppButton

@@ -155,7 +155,7 @@ const operationalMoreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (canNegotiate.value) {
     items.push({
       key: 'negotiate',
-      label: 'Log Negotiation',
+      label: 'Create Negotiation',
       icon: MessageSquare,
       onClick: openNegotiateModal
     });
@@ -440,7 +440,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           @click="openRecoveryModal"
         >
           <template #icon-left><Wallet :size="15" /></template>
-          Record Recovery
+          Create Recovery
         </AppButton>
         <AppButton
           v-else-if="canNegotiate"
@@ -449,7 +449,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           @click="openNegotiateModal"
         >
           <template #icon-left><MessageSquare :size="15" /></template>
-          Log Negotiation
+          Create Negotiation
         </AppButton>
       </div>
     </div>
@@ -828,7 +828,6 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
           :resolution-options="resolutionOptions"
           decision-title="Claim Dispatch & Review"
           decision-description="Verify evidence and advance this supplier claim into formal commercial negotiation."
-          submit-label="Submit Decision"
           :can-decide="showApprovalRail"
           :remark-error="remarkError"
           @submit="handleApprovalSubmit"
@@ -888,8 +887,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- Negotiation Modal -->
     <QuickCreateModal
       v-model:show="showNegotiateModal"
-      :title="`Log Negotiation — ${claim.claim_number}`"
-      save-label="Save Negotiation"
+      :title="`Create Negotiation — ${claim.claim_number}`"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveNegotiation"
@@ -938,8 +937,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <!-- Recovery Modal -->
     <QuickCreateModal
       v-model:show="showRecoveryModal"
-      :title="`Record Recovery — ${claim.claim_number}`"
-      save-label="Save Recovery"
+      :title="`Create Recovery — ${claim.claim_number}`"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleSaveRecovery"

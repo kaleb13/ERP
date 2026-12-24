@@ -355,10 +355,10 @@ const handleReject = (item: LeaveRequestRecord) => {
 // ─── Quick Create Modal State & Handlers ───
 const isCreateModalOpen = ref(false);
 const createForm = ref({
-  leave_type_id: 1,
+  leave_type_id: '' as number | '',
   start_date: new Date().toISOString().slice(0, 10),
   end_date: new Date().toISOString().slice(0, 10),
-  handover_employee_id: 14,
+  handover_employee_id: '' as number | '',
   is_half_day: false,
   portion: 'First Half (Morning)'
 });
@@ -388,6 +388,10 @@ const closeCreateModal = () => {
 };
 
 const handleSubmitQuickCreate = () => {
+  if (!createForm.value.leave_type_id) {
+    toast.warning('Please select a Leave Type.');
+    return;
+  }
   const selectedType = leaveTypeOptions.find(t => t.value === createForm.value.leave_type_id);
   const newId = 740 + Math.floor(Math.random() * 100);
   
@@ -528,7 +532,7 @@ const paginatedRequests = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="selectedRowIds.length > 0 && !isAllSelected"
                   @update:model-value="handleToggleSelectAll(Boolean($event))"
@@ -555,7 +559,7 @@ const paginatedRequests = computed(() => {
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedRowIds.includes(item.id)"
                   @update:model-value="handleToggleRow(item.id)"
                   aria-label="Select leave request row"
@@ -658,7 +662,7 @@ const paginatedRequests = computed(() => {
     <QuickCreateModal
       :show="isCreateModalOpen"
       title="Create Leave Request"
-      save-label="Save"
+      save-label="Request"
       width="lg"
       :show-expand-button="true"
       @update:show="isCreateModalOpen = $event"

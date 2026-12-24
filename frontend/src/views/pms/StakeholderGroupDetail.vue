@@ -794,7 +794,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       v-model:show="closeModal.open"
       title="Close Group"
-      save-label="Close"
+      save-label="Submit"
       :show-expand-button="false"
       width="sm"
       @save="submitCloseGroup"

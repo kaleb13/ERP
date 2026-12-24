@@ -521,7 +521,7 @@ onUnmounted(() => {
                 :disabled="isSubmittingDecision"
                 @click="handleSubmitDecision"
               >
-                Submit Decision
+                Submit
               </AppButton>
             </div>
           </div>

@@ -112,13 +112,13 @@ const createDefaultForm = () => ({
   contract_type: 'supply' as ContractType,
   award_recommendation_id: '',
   parent_contract_id: '',
-  procurement_unit_id: '2',
-  procurement_category_id: '20',
+  procurement_unit_id: '',
+  procurement_category_id: '',
   supplier_id: '',
   supplier_contact_party_id: '',
-  contract_owner_employee_id: '102',
+  contract_owner_employee_id: '',
   currency_id: '1',
-  payment_term_id: '3',
+  payment_term_id: '',
   effective_from: todayIso(),
   effective_to: '',
   contract_value: 0,
@@ -263,14 +263,14 @@ const makeMandatoryClauses = (
     is_modified: false,
     is_auto_mandatory: true
   }));
-  return mandatory.length > 0 ? mandatory : [makeDefaultClause(1)];
+  return mandatory.length > 0 ? mandatory : [];
 };
 
-// Always initialize EVERY DynamicSubTable with at least 1 default/example row
-const lines = ref<ContractLineDraft[]>([makeDefaultLine(1)]);
-const milestones = ref<MilestoneDraft[]>([makeDefaultMilestone(1)]);
-const clauses = ref<ClauseDraft[]>(makeMandatoryClauses());
-const signatories = ref<SignatoryDraft[]>([makeDefaultSignatory(1)]);
+// Tables open empty; mandatory clauses are added once a category or contract type is picked
+const lines = ref<ContractLineDraft[]>([]);
+const milestones = ref<MilestoneDraft[]>([]);
+const clauses = ref<ClauseDraft[]>([]);
+const signatories = ref<SignatoryDraft[]>([]);
 
 let hadPricedLines = false;
 let syncingMilestones = false;
@@ -469,7 +469,7 @@ const handleClausesModelUpdate = (nextRows: ClauseDraft[]) => {
       normalized.push(row);
     }
   }
-  clauses.value = normalized.length > 0 ? normalized : [makeDefaultClause(1)];
+  clauses.value = normalized.length > 0 ? normalized : [];
 };
 
 const unresolvedClausePlaceholders = computed(() => {
@@ -736,7 +736,7 @@ watch(
       });
 
     const merged = toAdd.length > 0 ? [...toAdd, ...cleanedRetained] : retained;
-    clauses.value = merged.length > 0 ? merged : [makeDefaultClause(1)];
+    clauses.value = merged.length > 0 ? merged : [];
   }
 );
 
@@ -823,7 +823,7 @@ const resetUpstreamInheritedFields = () => {
   form.value.effective_from = todayIso();
   form.value.contract_value = 0;
   hadPricedLines = false;
-  const blank = [makeDefaultLine(1)];
+  const blank: ContractLineDraft[] = [];
   seedLineProductTrackers(blank);
   lines.value = blank;
 };
@@ -868,7 +868,7 @@ const handleAwardChange = (val: string | number | (string | number)[]) => {
     hadPricedLines = true;
   } else {
     hadPricedLines = false;
-    const blank = [makeDefaultLine(1)];
+    const blank: ContractLineDraft[] = [];
     seedLineProductTrackers(blank);
     lines.value = blank;
   }
@@ -920,7 +920,7 @@ const handleParentContractChange = (val: string | number | (string | number)[]) 
     hadPricedLines = true;
   } else {
     hadPricedLines = false;
-    const blank = [makeDefaultLine(1)];
+    const blank: ContractLineDraft[] = [];
     seedLineProductTrackers(blank);
     lines.value = blank;
   }
@@ -1180,7 +1180,7 @@ const hydrateFromExisting = () => {
               ? String(l.procurement_category_id)
               : ''
         }))
-      : [makeDefaultLine(1)];
+      : [];
   seedLineProductTrackers(lines.value);
 
   milestones.value =
@@ -1202,7 +1202,7 @@ const hydrateFromExisting = () => {
             ? String(m.procurement_contract_line_id)
             : ''
         }))
-      : [makeDefaultMilestone(1)];
+      : [];
 
   clauses.value =
     c.clauses.length > 0
@@ -1226,7 +1226,7 @@ const hydrateFromExisting = () => {
           signer_title: s.signer_title || '',
           is_required: s.is_required
         }))
-      : [makeDefaultSignatory(1)];
+      : [];
 
   isSaved.value = true;
   captureBaseline();
@@ -1246,11 +1246,11 @@ const clearForm = () => {
   if (isLockedNonDraft.value) return;
   isHydratingEdit.value = true;
   form.value = createDefaultForm();
-  lines.value = [makeDefaultLine(1)];
+  lines.value = [];
   seedLineProductTrackers(lines.value);
-  milestones.value = [makeDefaultMilestone(1)];
-  clauses.value = makeMandatoryClauses();
-  signatories.value = [makeDefaultSignatory(1)];
+  milestones.value = [];
+  clauses.value = [];
+  signatories.value = [];
   hadPricedLines = false;
   lastAutoTitle.value = '';
   lastAutoSignerName.value = '';
@@ -1610,7 +1610,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :disabled="isLockedNonDraft"
           @click="persistContract(false)"
         >
-          {{ isEditMode ? 'Save Changes' : 'Save' }}
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1908,7 +1908,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           v-model="lines"
           :columns="lineColumns"
           entity-name="Contract Line"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeDefaultLine(lines.length + 1)"
           :can-add-row="!isAwardLinesLocked"
           :can-delete="!isAwardLinesLocked"
@@ -2030,7 +2030,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           v-model="milestones"
           :columns="milestoneColumns"
           entity-name="Milestone"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeDefaultMilestone(milestones.length + 1)"
           :can-add-row="!isLockedNonDraft"
           :can-delete="!isLockedNonDraft"
@@ -2126,7 +2126,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         </div>
 
         <BaseAlert
-          v-if="missingMandatoryClauses.length > 0"
+          v-if="clauses.length > 0 && missingMandatoryClauses.length > 0"
           type="subtle"
           status="warning"
           :title="`${missingMandatoryClauses.length} Mandatory Clause(s) Missing`"
@@ -2159,7 +2159,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :model-value="clauses"
           :columns="clauseColumns"
           entity-name="Clause"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeDefaultClause(computeNextClauseNumber(clauses))"
           :can-add-row="!isLockedNonDraft"
           :can-delete="!isLockedNonDraft"
@@ -2241,7 +2241,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           v-model="signatories"
           :columns="signatoryColumns"
           entity-name="Signatory"
-          :default-initial-row="true"
+
           :new-row-factory="() => makeDefaultSignatory(signatories.length + 1)"
           :can-add-row="!isLockedNonDraft"
           :can-delete="!isLockedNonDraft"

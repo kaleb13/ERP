@@ -192,9 +192,9 @@ function createDefaultActionRow(): ReviewActionDraftRow {
   };
 }
 
-const participantRows = ref<ParticipantDraftRow[]>([createDefaultParticipantRow()]);
-const employeeRows = ref<EmployeeReviewDraftRow[]>([createDefaultEmployeeRow()]);
-const actionRows = ref<ReviewActionDraftRow[]>([createDefaultActionRow()]);
+const participantRows = ref<ParticipantDraftRow[]>([]);
+const employeeRows = ref<EmployeeReviewDraftRow[]>([]);
+const actionRows = ref<ReviewActionDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -601,7 +601,7 @@ watch(
               attendance: p.attendance,
               signed_at: p.signed_at || ''
             }))
-          : [createDefaultParticipantRow()];
+          : [];
 
       const eList = getReviewEmployees(rec.id);
       employeeRows.value =
@@ -623,7 +623,7 @@ watch(
               team_comment: e.team_comment || '',
               supervisor_comment: e.supervisor_comment || ''
             }))
-          : [createDefaultEmployeeRow()];
+          : [];
 
       const aList = getReviewActions(rec.id);
       actionRows.value =
@@ -640,7 +640,7 @@ watch(
               resources_needed: a.resources_needed || '',
               outcome: a.outcome || ''
             }))
-          : [createDefaultActionRow()];
+          : [];
 
       isSaved.value = true;
       captureBaseline();
@@ -700,9 +700,9 @@ function clearForm() {
   form.strengths = '';
   form.gaps = '';
   form.directions = '';
-  participantRows.value = [createDefaultParticipantRow()];
-  employeeRows.value = [createDefaultEmployeeRow()];
-  actionRows.value = [createDefaultActionRow()];
+  participantRows.value = [];
+  employeeRows.value = [];
+  actionRows.value = [];
   activeTab.value = 'details';
   isSaved.value = false;
   setTimeout(() => {
@@ -1149,7 +1149,6 @@ function handleSave() {
         :columns="participantColumns"
         entityName="Attendee"
         entityNamePlural="Attendees"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultParticipantRow"
       >
         <template #expand-modal="{ row }">
@@ -1207,7 +1206,6 @@ function handleSave() {
         :columns="employeeReviewColumns"
         entityName="Employee"
         entityNamePlural="Employees"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultEmployeeRow"
       >
         <template #expand-modal="{ row, getRowOptions }">
@@ -1290,7 +1288,6 @@ function handleSave() {
         :columns="actionColumns"
         entityName="Action"
         entityNamePlural="Actions"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultActionRow"
       >
         <template #expand-modal="{ row }">

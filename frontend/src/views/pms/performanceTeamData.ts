@@ -1,4 +1,6 @@
 import { ref } from 'vue';
+import { frameworksStore } from './d1/pmsFrameworkData';
+import { todayIso, formatDisplayDate } from '../../utils/dateFormat';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
   pmsOrgUnitsCatalog,
@@ -383,18 +385,117 @@ export function getTeamMembers(teamId: number): PerformanceTeamMemberRecord[] {
   return performanceTeamMembersStore.value.filter((m) => m.performance_team_id === teamId);
 }
 
+/** `end_date` is the day a member leaves, so a future date still counts as a current member. */
+export function isCurrentTenure(endDate: string | null | undefined): boolean {
+  return !endDate || endDate > todayIso();
+}
+
 export function getActiveTeamMembers(teamId: number): PerformanceTeamMemberRecord[] {
   return performanceTeamMembersStore.value.filter(
-    (m) => m.performance_team_id === teamId && m.state === 'active' && m.end_date === null
+    (m) => m.performance_team_id === teamId && m.state === 'active' && isCurrentTenure(m.end_date)
   );
 }
 
-export function getTeamLeader(teamId: number): PerformanceTeamMemberRecord | undefined {
-  const active = getActiveTeamMembers(teamId);
-  return (
-    active.find((m) => m.role === 'leader') ??
-    getTeamMembers(teamId).find((m) => m.role === 'leader')
+/** Team size limits come from the framework that runs team review with this team type. */
+export function getTeamSizeLimits(
+  entityId: number,
+  teamType: PerformanceTeamType | ''
+): { min: number | null; max: number | null; source: string } | null {
+  if (!teamType) return null;
+  const matches = frameworksStore.filter(
+    (f) =>
+      f.state === 1 &&
+      f.uses_team_review &&
+      f.team_type_lookup_value_id === teamType &&
+      f.publication_state_lookup_value_id === 'published' &&
+      (f.entity_id === null || f.entity_id === String(entityId))
   );
+  // The entity's own framework wins over a platform seed.
+  const framework = matches.find((f) => f.entity_id !== null) ?? matches[0];
+  if (!framework || (framework.team_min_members === null && framework.team_max_members === null)) {
+    return null;
+  }
+  return {
+    min: framework.team_min_members,
+    max: framework.team_max_members,
+    source: framework.name
+  };
+}
+
+export function formatTeamSizeRange(limits: { min: number | null; max: number | null }): string {
+  if (limits.min !== null && limits.max !== null) return `${limits.min}–${limits.max}`;
+  return limits.min !== null ? `${limits.min} or more` : `up to ${limits.max}`;
+}
+
+export function describeTeamSizeIssue(
+  entityId: number,
+  teamType: PerformanceTeamType | '',
+  count: number
+): string {
+  const limits = getTeamSizeLimits(entityId, teamType);
+  if (!limits || count === 0) return '';
+  const below = limits.min !== null && count < limits.min;
+  const above = limits.max !== null && count > limits.max;
+  if (!below && !above) return '';
+  return `${limits.source} expects ${formatTeamSizeRange(limits)} members, leader included. This team has ${count}.`;
+}
+
+/**
+ * Activate or deactivate a team. Activating a closed team reopens it (clears the end date);
+ * it is refused when a current member already belongs to another team of the same type.
+ */
+export function setTeamState(
+  team: PerformanceTeamRecord,
+  next: 'active' | 'inactive'
+): { ok: boolean; message: string } {
+  if (next === 'inactive') {
+    team.state = 'inactive';
+    logTeamLifecycle(team, `deactivated ${team.name}.`);
+    syncPmsTeamsCatalog();
+    return { ok: true, message: `${team.code} marked Inactive.` };
+  }
+  for (const member of getActiveTeamMembers(team.id)) {
+    const other = findConflictingCurrentTeam(member.employee_id, team.team_type, team.id);
+    if (other) {
+      const name = getEmployeeRefById(member.employee_id)?.name ?? 'A member';
+      return { ok: false, message: `${name} is already in ${other.name}. End that membership first.` };
+    }
+  }
+  const reopened = !isCurrentTenure(team.end_date);
+  if (reopened) team.end_date = null;
+  team.state = 'active';
+  logTeamLifecycle(team, `${reopened ? 'reopened' : 'activated'} ${team.name}.`);
+  syncPmsTeamsCatalog();
+  return {
+    ok: true,
+    message: reopened ? `${team.code} reopened. Add its members to continue.` : `${team.code} marked Active.`
+  };
+}
+
+function logTeamLifecycle(team: PerformanceTeamRecord, action: string) {
+  team.logs.unshift({
+    id: Date.now(),
+    category: 'lifecycle',
+    actor: 'HR Coordinator',
+    action,
+    changed_at: todayIso()
+  });
+}
+
+export function describeReopen(team: PerformanceTeamRecord): string {
+  return isCurrentTenure(team.end_date)
+    ? 'Enabled for planning and review'
+    : `Reopens the team and clears its end date (${formatDisplayDate(team.end_date as string)}). Past members are not restored.`;
+}
+
+export function getTeamLeader(teamId: number): PerformanceTeamMemberRecord | undefined {
+  const current = getActiveTeamMembers(teamId).find((m) => m.role === 'leader');
+  if (current) return current;
+  // A running team whose leader has left has no leader; a closed team still shows its last one.
+  const team = performanceTeamsStore.value.find((t) => t.id === teamId);
+  return team?.state === 'active'
+    ? undefined
+    : getTeamMembers(teamId).find((m) => m.role === 'leader');
 }
 
 /**
@@ -415,13 +516,48 @@ export function findConflictingCurrentTeam(
     if (
       m.employee_id === employeeId &&
       m.state === 'active' &&
-      m.end_date === null &&
+      isCurrentTenure(m.end_date) &&
       activeTeamsById.has(m.performance_team_id)
     ) {
       return activeTeamsById.get(m.performance_team_id) ?? null;
     }
   }
   return null;
+}
+
+/** Current memberships that block joining another team of this type. */
+export function findMembershipsToMove(
+  employeeId: number,
+  teamType: PerformanceTeamType | '',
+  targetTeamId?: number
+): Array<{ team: PerformanceTeamRecord; member: PerformanceTeamMemberRecord }> {
+  if (!employeeId || !teamType) return [];
+  return performanceTeamsStore.value
+    .filter((t) => t.state === 'active' && t.team_type === teamType && t.id !== targetTeamId)
+    .flatMap((team) =>
+      getActiveTeamMembers(team.id)
+        .filter((member) => member.employee_id === employeeId)
+        .map((member) => ({ team, member }))
+    );
+}
+
+/** Ends the old membership on the day the new one starts, and records it on that team. */
+export function endMembershipForMove(
+  team: PerformanceTeamRecord,
+  member: PerformanceTeamMemberRecord,
+  date: string,
+  destination: string
+) {
+  member.end_date = date;
+  member.state = isCurrentTenure(date) ? 'active' : 'inactive';
+  const name = getEmployeeRefById(member.employee_id)?.name ?? 'employee';
+  team.logs.unshift({
+    id: Date.now() + member.id,
+    category: 'roster',
+    actor: 'HR Coordinator',
+    action: `moved ${name} to ${destination}.`,
+    changed_at: todayIso()
+  });
 }
 
 export function generatePerformanceTeamCode(
@@ -443,8 +579,11 @@ export function generatePerformanceTeamCode(
             ? 'PRJ'
             : 'TEAM';
   const base = `${typePrefix}-${unitShort}`;
-  const existing = performanceTeamsStore.value.filter((t) => t.code.startsWith(base)).length;
-  return `${base}-${String(existing + 1).padStart(2, '0')}`;
+  // Highest number in use + 1: counting teams would repeat a code after a delete.
+  const highest = performanceTeamsStore.value
+    .filter((t) => t.code.startsWith(`${base}-`))
+    .reduce((max, t) => Math.max(max, Number(t.code.slice(base.length + 1)) || 0), 0);
+  return `${base}-${String(highest + 1).padStart(2, '0')}`;
 }
 
 export function nextPerformanceTeamId(): number {

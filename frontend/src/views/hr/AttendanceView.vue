@@ -550,10 +550,10 @@ const handleBatchExport = () => {
 // ─── Manual Punch Modal ───
 const showManualPunchModal = ref(false);
 const manualPunchForm = ref({
-  employee_id: '12',
+  employee_id: '',
   entity_id: '7',
   date: currentDateIso.value,
-  time: '08:30',
+  time: '',
   direction: 'in' as 'in' | 'out',
   source: 'manual',
   reason: ''
@@ -568,10 +568,10 @@ const employeeSelectOptions = [
 
 const handleOpenManualPunch = () => {
   manualPunchForm.value = {
-    employee_id: '12',
+    employee_id: '',
     entity_id: '7',
     date: currentDateIso.value,
-    time: '08:30',
+    time: '',
     direction: 'in',
     source: 'manual',
     reason: ''
@@ -580,6 +580,10 @@ const handleOpenManualPunch = () => {
 };
 
 const handleSaveManualPunch = () => {
+  if (!manualPunchForm.value.employee_id || !manualPunchForm.value.time) {
+    toast.warning('Please select an employee and a punch time.');
+    return;
+  }
   const empOption = employeeSelectOptions.find(e => e.value === manualPunchForm.value.employee_id);
   const empName = empOption ? empOption.label.split(' (')[0] : 'Manual Employee';
 
@@ -623,7 +627,7 @@ const getDayRowMenuItems = (item: AttendanceDayRecord): DropdownMenuItem[] => {
   if (item.day_status === 'late') {
     items.push({
       key: 'create_exception',
-      label: 'Add Exception',
+      label: 'Create Exception',
       icon: AlertTriangle,
       onClick: () => router.push(`/hr/attendance/${item.id}?createException=1`)
     });
@@ -799,7 +803,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
             @click="handleOpenManualPunch"
           >
             <template #icon-left><Plus :size="15" /></template>
-            Log Manual Punch
+            Create Manual Punch
           </AppButton>
           <AppButton 
             v-else-if="activeTab === 'punches'" 
@@ -1235,7 +1239,7 @@ const handleResolveException = (ex: AttendanceExceptionRecord, state: 'justified
     <!-- Quick Manual Punch Modal -->
     <QuickCreateModal
       :show="showManualPunchModal"
-      title="Log Manual Punch Entry"
+      title="Create Manual Punch"
       :show-expand-button="false"
       @close="showManualPunchModal = false"
       @save="handleSaveManualPunch"

@@ -668,7 +668,7 @@ const categoryFilterOptions = [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllCriteriaSelected"
                   @update:modelValue="(v) => toggleSelectAllCriteria(Boolean(v))"
                 />
@@ -699,7 +699,7 @@ const categoryFilterOptions = [
             @click="openEditCriteriaSet(item)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedCriteriaIds.includes(item.id)"
                   @update:modelValue="(v) => toggleSelectCriteria(item.id, Boolean(v))"
                 />
@@ -840,7 +840,7 @@ const categoryFilterOptions = [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllBandsSelected"
                   @update:modelValue="(v) => toggleSelectAllBands(Boolean(v))"
                 />
@@ -863,7 +863,7 @@ const categoryFilterOptions = [
         <tbody>
           <tr v-for="(band, _rowIdx) in paginatedBands" :key="band.id" class="erp-row" :class="{ 'row-selected': selectedBandIds.includes(band.id) }">
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedBandIds.includes(band.id)"
                   @update:modelValue="(v) => toggleSelectBand(band.id, Boolean(v))"
                 />

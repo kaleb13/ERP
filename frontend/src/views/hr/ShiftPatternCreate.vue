@@ -30,12 +30,12 @@ const patternTabs = computed<BaseTabItem<'config' | 'slots'>[]>(() => [
 
 // ─── Form State ───
 const form = ref({
-  code: 'ROTA-RETAIL-6D',
-  name: 'Retail 6-Day Rota (6 Work, 1 Off)',
-  cycle_days: 7,
-  work_calendar_id: '1',
+  code: '',
+  name: '',
+  cycle_days: '' as number | '',
+  work_calendar_id: '',
   entity_id: '',
-  description: 'Operational rota window with rotating rest intervals across store floor supervisors.'
+  description: ''
 });
 
 interface SlotDraft {
@@ -81,7 +81,7 @@ const entityOptions = [
   { value: '9', label: 'Hawassa Industrial Plant' }
 ];
 
-// ─── Initialize Slots (Figma shows Days 1-5 assigned Office Day Shift, Days 6-7 as Rest Days) ───
+// ─── Day slots follow the entered cycle length ───
 const rebuildSlots = (count: number) => {
   const currentSlots = slots.value;
   const newSlots: SlotDraft[] = [];
@@ -90,11 +90,9 @@ const rebuildSlots = (count: number) => {
     if (existing) {
       newSlots.push(existing);
     } else {
-      // Days 1-5 Office Day Shift, Days 6-7 Rest Day
-      const isRest = i > 5;
       newSlots.push({
         day_index: i,
-        shift_id: isRest ? 'rest' : '1'
+        shift_id: ''
       });
     }
   }
@@ -102,7 +100,7 @@ const rebuildSlots = (count: number) => {
 };
 
 watch(() => form.value.cycle_days, (newVal) => {
-  rebuildSlots(Number(newVal) || 7);
+  rebuildSlots(Number(newVal) || 0);
 }, { immediate: true });
 
 onMounted(() => {
@@ -152,12 +150,12 @@ const handleClearForm = () => {
   form.value = {
     code: '',
     name: '',
-    cycle_days: 7,
-    work_calendar_id: '1',
+    cycle_days: '' as number | '',
+    work_calendar_id: '',
     entity_id: '',
     description: ''
   };
-  rebuildSlots(7);
+  rebuildSlots(0);
 };
 
 const handleSave = () => {

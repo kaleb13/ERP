@@ -211,7 +211,7 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
           @click="confirmWorksheet"
         >
           <template #icon-left><CheckCircle2 :size="15" /></template>
-          Confirm Worksheet
+          Submit
         </AppButton>
         <template v-else-if="worksheet.consolidation_status_lookup_value_id === 'confirmed'">
           <AppButton

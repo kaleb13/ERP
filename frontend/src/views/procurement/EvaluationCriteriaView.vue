@@ -151,7 +151,7 @@ const quickForm = ref({
   name: '',
   criterion_type_lookup_value_id: '' as EvaluationCriterionType | '',
   scoring_method_lookup_value_id: '' as EvaluationScoringMethod | '',
-  weight_percent: 20,
+  weight_percent: 0,
   maximum_score: 100
 });
 const quickErrors = ref<Record<string, string>>({});
@@ -161,7 +161,7 @@ const openQuickCreate = () => {
     name: '',
     criterion_type_lookup_value_id: '',
     scoring_method_lookup_value_id: '',
-    weight_percent: 20,
+    weight_percent: 0,
     maximum_score: 100
   };
   quickErrors.value = {};

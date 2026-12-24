@@ -542,7 +542,7 @@ const primaryOperationalAction = computed<{
   if (!po || showApprovalRail.value || isTerminal.value) return null;
   if (po.status === 'approved') {
     return {
-      label: 'Issue to Supplier',
+      label: 'Submit',
       icon: Send,
       onClick: handleIssueToSupplier
     };
@@ -556,7 +556,7 @@ const primaryOperationalAction = computed<{
   }
   if (po.status === 'fully_received' && !hasUnsettledAdvance.value) {
     return {
-      label: 'Close Order',
+      label: 'Submit',
       icon: Lock,
       onClick: handleCloseOrder
     };
@@ -580,13 +580,13 @@ const operationalMoreMenuItems = computed<DropdownMenuItem[]>(() => {
       },
       {
         key: 'schedule',
-        label: 'Add Delivery Schedule',
+        label: 'Create Delivery Schedule',
         icon: Calendar,
         onClick: openScheduleModal
       },
       {
         key: 'event',
-        label: 'Log Supplier Event',
+        label: 'Create Supplier Event',
         icon: GitPullRequest,
         onClick: openEventModal
       },
@@ -601,7 +601,7 @@ const operationalMoreMenuItems = computed<DropdownMenuItem[]>(() => {
   } else if (po.status === 'approved') {
     items.push({
       key: 'schedule',
-      label: 'Add Delivery Schedule',
+      label: 'Create Delivery Schedule',
       icon: Calendar,
       onClick: openScheduleModal
     });
@@ -622,7 +622,7 @@ const operationalMoreMenuItems = computed<DropdownMenuItem[]>(() => {
     if (canCloseOrShortClose.value && po.status !== 'fully_received') {
       items.push({
         key: 'close',
-        label: 'Close Order',
+        label: 'Submit',
         icon: Lock,
         onClick: handleCloseOrder
       });
@@ -2047,7 +2047,7 @@ function handleConfirmCancel() {
     <QuickCreateModal
       v-model:show="showAckModal"
       title="Record Supplier Acknowledgement"
-      save-label="Confirm Acknowledgement"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmAck"
@@ -2070,7 +2070,7 @@ function handleConfirmCancel() {
     <QuickCreateModal
       v-model:show="showAmendmentModal"
       title="Create Purchase Order Amendment"
-      save-label="Submit Amendment"
+      save-label="Submit"
       :show-expand-button="false"
       width="lg"
       @save="handleSaveAmendment"
@@ -2145,8 +2145,8 @@ function handleConfirmCancel() {
     <!-- MODAL 3: Add Delivery Schedule Instalment -->
     <QuickCreateModal
       v-model:show="showScheduleModal"
-      title="Add Delivery Schedule Instalment"
-      save-label="Add Instalment"
+      title="Create Delivery Schedule"
+      save-label="Save"
       :show-expand-button="false"
       width="lg"
       @save="handleSaveSchedule"
@@ -2204,8 +2204,8 @@ function handleConfirmCancel() {
     <!-- MODAL 4: Log Supplier Event -->
     <QuickCreateModal
       v-model:show="showEventModal"
-      title="Log Supplier Event"
-      save-label="Log Event"
+      title="Create Supplier Event"
+      save-label="Save"
       :show-expand-button="false"
       width="lg"
       @save="handleSaveEvent"
@@ -2276,7 +2276,7 @@ function handleConfirmCancel() {
     <QuickCreateModal
       v-model:show="showShortCloseModal"
       title="Short-Close Purchase Order"
-      save-label="Confirm Short-Close"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmShortClose"
@@ -2296,7 +2296,7 @@ function handleConfirmCancel() {
     <QuickCreateModal
       v-model:show="showCancelModal"
       title="Cancel Purchase Order"
-      save-label="Confirm Cancellation"
+      save-label="Submit"
       :show-expand-button="false"
       width="md"
       @save="handleConfirmCancel"

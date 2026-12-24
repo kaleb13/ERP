@@ -87,9 +87,9 @@ const form = ref({
 const newMemberFactory = () => {
   return {
     id: Date.now() + Math.random(),
-    member_employee_id: '1',
+    member_employee_id: '',
     role: 'buyer' as ProcurementUnitRole,
-    organization_unit_id: '2',
+    organization_unit_id: '',
     valid_from: new Date().toISOString().split('T')[0],
     valid_to: ''
   };
@@ -104,7 +104,7 @@ const membersList = ref<Array<{
   organization_unit_id: string;
   valid_from: string;
   valid_to: string;
-}>>([newMemberFactory()]);
+}>>([]);
 
 // ─── Sub-Table Column Definitions: Strictly Core Mandatory Scanning Columns ───
 // Secondary/scope attributes (Validity dates) are configured in the Expand Row Modal (↗)
@@ -254,7 +254,7 @@ const clearForm = () => {
     cost_center_dimension_id: '',
     status: 'acceptForAll'
   };
-  membersList.value = [newMemberFactory()];
+  membersList.value = [];
   activeTab.value = 'details';
   isSaved.value = false;
 };

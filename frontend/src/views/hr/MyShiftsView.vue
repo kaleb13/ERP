@@ -443,7 +443,7 @@ const navigateToSwaps = () => {
               title="Request a swap or trade for this shift"
             >
               <ArrowLeftRight :size="11" />
-              <span>Request Swap</span>
+              <span>Create Shift Swap</span>
             </button>
           </div>
         </div>

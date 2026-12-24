@@ -254,7 +254,7 @@ const handleViewDetails = (item: SalaryScaleListItem) => {
 const showQuickModal = ref(false);
 const quickScaleForm = ref({
   entity_name: 'Haleta Addis Ababa',
-  effective_from: '2026-05-04',
+  effective_from: new Date().toISOString().slice(0, 10),
   effective_to: '',
   number_of_steps: 5,
   currency_code: 'ETB',
@@ -376,7 +376,7 @@ const paginatedScales = computed(() => {
             <thead>
               <tr>
                 <th class="col-check">
-                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('entity')" class="col-entity">Owning Entity</th>
@@ -397,7 +397,7 @@ const paginatedScales = computed(() => {
                 @click="handleViewDetails(item)"
               >
                 <td class="col-check" @click.stop>
-                  <FormCheckbox :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelect(item.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedRowIds.includes(item.id)" @update:model-value="toggleRowSelect(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

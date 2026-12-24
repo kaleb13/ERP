@@ -1,5 +1,17 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.11.0 — 2026-12-24
+- **Checkbox & radio size**: `md` is the default with Figma text sizes (`16/24` title, `14/20` description); `sm` (`14/20`, `12/18`) only in tables.
+
+## 1.10.1 — 2026-12-24
+- **Empty table text**: dynamic tables show only the short tertiary `No rows yet` (no "Click + Add Row" sentence).
+
+## 1.10.0 — 2026-12-24
+- **Empty Start Law**: Web create forms open with empty dynamic tables and no prefilled demo data; Figma keeps at least one filled row. Tabs show count badges only from `1`. Total/weight errors and alerts are hidden on empty tables.
+
+## 1.9.0 — 2026-12-24
+- **Button Label Law**: commit buttons read `Save` / `Submit` / `Request`; new records read `Create [Noun]`; nouns over 17 characters drop the leading qualifier on buttons. Full text in `ui-copy.instructions.md` §7.
+
 ## 1.8.0 — 2026-12-22
 - **Shared `WeightAllocationBar` & `HierarchyLeadCell` (`hierarchyRows.ts`) Components + PMS Criteria Sets & Evaluation Schemes**:
   - Added `WeightAllocationBar.vue` (`frontend/src/components/common/ui/WeightAllocationBar.vue`) for stacked `100%` / `score_max` weight allocation meters and nested 2-level block **Effective Share** breakdowns (`blockWeight * childWeight / sum(siblings)`).

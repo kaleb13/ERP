@@ -353,7 +353,7 @@ const paginatedAssignments = computed(() => {
         <template #actions>
           <AppButton variant="primary" size="md" @click="handleCreateAssignment">
   <template #icon-left><Plus :size="15" /></template>
-  Assign Leased Staff
+  Create Assignment
 </AppButton>
         </template>
 
@@ -363,7 +363,7 @@ const paginatedAssignments = computed(() => {
             <thead>
               <tr>
                 <th class="th-checkbox">
-                  <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select row" />
                 </th>
                 <th class="th-row-num">#</th>
                 <th v-if="isColumnVisible('employee')">Leased Worker & Code</th>
@@ -386,7 +386,7 @@ const paginatedAssignments = computed(() => {
               >
                 <!-- Selection Checkbox -->
                 <td class="td-checkbox">
-                  <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
+                  <FormCheckbox size="sm" :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select row" />
                 </td>
                 <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

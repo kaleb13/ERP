@@ -308,7 +308,7 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
       <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/procurement/improvement-actions/create')">
           <template #icon-left><Plus :size="16" /></template>
-          Create Improvement Action
+          Create Action
         </AppButton>
       </template>
 

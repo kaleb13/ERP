@@ -389,7 +389,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
   if (canRaiseRevision(s)) {
     items.push({
       key: 'revise',
-      label: 'New Version',
+      label: 'Create Version',
       icon: CopyPlus,
       onClick: () => router.push(`/pms/scorecards/create?reviseId=${s.id}`)
     });
@@ -539,7 +539,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all scorecards"
@@ -602,7 +602,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
             @click="router.push(`/pms/scorecards/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(row.id)"
                   :aria-label="`Select ${row.code}`"
                   @update:modelValue="toggleSelectRow(row.id)"

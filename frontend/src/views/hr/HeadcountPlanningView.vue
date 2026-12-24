@@ -423,7 +423,7 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
           <template #icon-left>
             <Plus :size="15" />
           </template>
-          Create Budgets
+          Create Budget
         </AppButton>
       </template>
 
@@ -471,7 +471,7 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
         <thead>
           <tr>
             <th class="col-checkbox">
-              <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
+              <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select All" />
             </th>
             <th class="th-row-num">#</th>
 
@@ -507,7 +507,7 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
             @click="router.push(`/hr/headcount-planning/create?id=${row.id}&role=${userRole}`)"
           >
             <td class="col-checkbox" @click.stop>
-              <FormCheckbox :model-value="selectedRows.includes(row.id)" @update:model-value="toggleRowSelection(row.id)" aria-label="Select Row" />
+              <FormCheckbox size="sm" :model-value="selectedRows.includes(row.id)" @update:model-value="toggleRowSelection(row.id)" aria-label="Select Row" />
             </td>
             <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
@@ -647,7 +647,7 @@ const getBudgetStatusBadgeColor = (status: BudgetState): BadgeColor => {
       <template #footer>
         <AppButton variant="outline" size="md" @click="isApproveModalOpen = false">Cancel</AppButton>
         <AppButton variant="primary" size="md" @click="confirmApproval">
-          Confirm &amp; Sanction Budget
+          Submit
         </AppButton>
       </template>
     </BaseModal>

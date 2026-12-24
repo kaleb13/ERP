@@ -86,7 +86,6 @@ const props = withDefaults(
     /** Values in resolution that should style Submit Decision as destructive */
     destructiveResolutions?: string[];
     /** Submit button label */
-    submitLabel?: string;
     /** Loading state on Submit Decision button */
     submitting?: boolean;
     /** Disable Submit Decision button when a prerequisite (e.g. Policy Exception) is unmet */
@@ -122,7 +121,6 @@ const props = withDefaults(
     remarkPlaceholder: '',
     remarkError: '',
     destructiveResolutions: () => ['reject', 'rejected'],
-    submitLabel: 'Submit Decision',
     submitting: false,
     submitDisabled: false,
     submitDisabledReason: '',
@@ -318,7 +316,7 @@ onUnmounted(() => {
                 :disabled="submitting || submitDisabled"
                 @click="emit('submit')"
               >
-                {{ submitLabel }}
+                Submit
               </AppButton>
             </BaseTooltip>
           </div>

@@ -556,7 +556,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   v-model="allPageSelected"
                   :indeterminate="somePageSelected"
                   aria-label="Select all feedback rows on page"
@@ -591,7 +591,7 @@ function getRowMenuActions(row: PerformanceFeedbackRecord): DropdownMenuItem[] {
               @click="openDrawer(row)"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :model-value="selectedRowIds.includes(row.id)"
                   :aria-label="`Select feedback ${row.id}`"
                   @update:model-value="(val) => toggleRowSelection(row.id, Boolean(val))"

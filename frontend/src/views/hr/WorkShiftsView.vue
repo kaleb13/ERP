@@ -228,9 +228,9 @@ const quickForm = ref({
   code: '',
   name: '',
   category: 'fixed',
-  start_time: '08:30',
-  end_time: '17:30',
-  break_minutes: '60',
+  start_time: '',
+  end_time: '',
+  break_minutes: '',
   is_overnight: false
 });
 
@@ -241,9 +241,9 @@ const handleOpenQuickCreate = () => {
     code: `SH-${Math.floor(100 + Math.random() * 900)}`,
     name: '',
     category: 'fixed',
-    start_time: '08:30',
-    end_time: '17:30',
-    break_minutes: '60',
+    start_time: '',
+    end_time: '',
+    break_minutes: '',
     is_overnight: false
   };
   showQuickCreate.value = true;

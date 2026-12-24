@@ -2453,7 +2453,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
           </div>
           <AppButton v-if="invoicesSubTab === 'invoices'" variant="primary" size="md" @click="openInvoiceModal">
             <template #icon-left><Plus :size="15" /></template>
-            Submit Invoice
+            Create Invoice
           </AppButton>
         </div>
 
@@ -3343,7 +3343,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       <FormInput v-model="poPromisedDateInput" label="Promised Delivery Date" type="date" required />
     </QuickCreateModal>
 
-    <QuickCreateModal v-model:show="showCreditNoteModal" :title="`Credit Note for ${activeReturnRecord?.return_number ?? ''}`" :showExpandButton="false" saveLabel="Save" @save="saveCreditNote">
+    <QuickCreateModal v-model:show="showCreditNoteModal" :title="`Credit Note for ${activeReturnRecord?.return_number ?? ''}`" :showExpandButton="false" saveLabel="Submit" @save="saveCreditNote">
       <FormInput v-model="creditNoteInput" label="Credit Note Reference" required />
     </QuickCreateModal>
 
@@ -3352,7 +3352,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       :title="`Submit Completion — ${activeActionRecord?.code ?? ''}`"
       width="md"
       :showExpandButton="false"
-      saveLabel="Submit Completion"
+      saveLabel="Submit"
       @save="submitSupplierActionCompletion"
     >
       <div class="modal-stack">
@@ -3374,7 +3374,7 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
     </QuickCreateModal>
 
     <!-- Supplier-scoped Invoice Submission (SupplierInvoiceReference only — buyer runs InvoiceMatch) -->
-    <QuickCreateModal v-model:show="showInvoiceModal" title="Submit Invoice" width="md" :showExpandButton="false" saveLabel="Submit" @save="submitSupplierInvoice">
+    <QuickCreateModal v-model:show="showInvoiceModal" title="Create Invoice" width="md" :showExpandButton="false" saveLabel="Submit" @save="submitSupplierInvoice">
       <div class="modal-stack">
         <div class="form-grid-2">
           <FormInput v-model="invoiceForm.invoice_number" label="Invoice Number" required />

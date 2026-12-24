@@ -52,3 +52,43 @@ Across the entire Haleta ERP application (all views, components, models, schemas
 - **Rich Text Editors (`<FormRichText />` / Figma `Rich Text editor input field`)**:
   - **NEVER** render placeholder text or prefilled description prompts inside empty Rich Text boxes on either Web or Figma.
   - **NEVER** overwrite the character counter pill — it MUST always show **`0 / 5,000 Characters`** when empty.
+
+## 7. Button Labels (Web + Figma)
+
+### 7.1 Commit buttons: `Save`, `Submit`, `Request`
+The button that commits a create form, popup or record action uses one of these three words only. Choose by what happens:
+
+| Label | What happens | Examples |
+|---|---|---|
+| `Save` | Information is only stored or recorded, including a direct grant or a buyer recording a supplier's document | Job Title, Work Shift, Leave Allocation, Supplier Invoice, Supplier Quotation, Delivery Notice |
+| `Submit` | Work goes forward: for approval, to another party, or to the next stage | Purchase Order, Contract, Goods Receipt, Goods Inspection, Issue RFQ, Close Order |
+| `Request` | Permission or a change is asked for and can be refused | Leave, Leave Encashment, Overtime, Shift Swap, HR Service Request, Policy Exception, Approval Delegation |
+
+- Submits on create but only stores on edit: `Save` in edit mode.
+- `ApprovalWorkflowRail` button: always `Submit`.
+- A row menu item that only chooses an action keeps its short action name (`Issue`, `Cancel`); the commit button in the popup it opens follows the table above.
+- `Save` never carries an icon.
+
+### 7.2 Create buttons: `Create [Noun]`
+- Every control that opens a new record reads `Create [Noun]`: table toolbar, section header, empty state, row menu.
+- Never `New`, `Record`, `Register`, `Log`, `Raise`, `Report`, `Initiate`, `Allocate` or `Assign` for a new record.
+- `Add` only for attaching something that exists (`Add Member`) or a child line of a record (`+ Add Row`, `Add Criterion`, `Add Scale Point`).
+
+### 7.3 Short nouns on buttons
+When the noun is longer than 17 characters, the button drops the leading qualifier; the screen already gives the context.
+
+| Full name (titles, breadcrumbs, search) | Button |
+|---|---|
+| Award Recommendation | `Create Recommendation` |
+| Improvement Action | `Create Action` |
+| Attendance Exception | `Create Exception` |
+| Supplier Quotation | `Create Quotation` |
+| Service Acceptance | `Create Acceptance` |
+| Matching Tolerance / Receipt Tolerance | `Create Tolerance` |
+
+- 17 characters or fewer stays whole: `Create Purchase Order`, `Create Import Shipment`, `Create Field of Study`.
+- Paired sibling tabs shorten together (both tolerance tabs).
+- If two buttons on one screen would read the same, keep the qualifier.
+
+### 7.4 Buttons that keep their own names
+Approve/reject decisions; openers and navigation (`Edit`, `Continue to…`, `Convert to…`); destructive actions (`Delete`, `Discard`, `Rollback`, `Deactivate`); dismiss and tool buttons (`Close`, `Print`, `Download`, `Send`).

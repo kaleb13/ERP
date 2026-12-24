@@ -110,7 +110,7 @@ const bandsList = ref<Array<{
   procurement_unit_id: string;
   effective_from: string;
   effective_to: string;
-}>>([newBandFactory()]);
+}>>([]);
 
 const enforcementOptions = [
   { value: true, label: 'Mandatory (Forces Procedure)' },
@@ -258,7 +258,7 @@ const clearForm = () => {
     is_open_invitation: false,
     status: 'acceptForAll'
   };
-  bandsList.value = [newBandFactory()];
+  bandsList.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   toast.info('Form Cleared', 'All fields have been reset to defaults.');

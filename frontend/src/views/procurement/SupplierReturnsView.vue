@@ -552,7 +552,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all supplier returns"
@@ -683,7 +683,7 @@ const getRowActionItems = (rtv: SupplierReturnRecord): DropdownMenuItem[] => [
             @click="router.push(`/procurement/returns/${rtv.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(rtv.id)"
                   :aria-label="`Select ${rtv.return_number}`"
                   @update:modelValue="toggleSelectRow(rtv.id)"

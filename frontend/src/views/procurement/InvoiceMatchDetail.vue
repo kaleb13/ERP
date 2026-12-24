@@ -387,7 +387,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
           @click="handlePrepareHandover"
         >
           <template #icon-left><Send :size="15" /></template>
-          Prepare AP Handover
+          Create AP Handover
         </AppButton>
       </div>
     </div>
@@ -870,7 +870,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
     <QuickCreateModal
       v-model:show="resolveModalOpen"
       title="Resolve Match Exception"
-      save-label="Save Resolution"
+      save-label="Save"
       :show-expand-button="false"
       width="md"
       @save="submitResolveException"

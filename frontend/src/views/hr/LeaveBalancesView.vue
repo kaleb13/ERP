@@ -679,7 +679,7 @@ const paginatedBalances = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox" width="40">
-                    <FormCheckbox
+                    <FormCheckbox size="sm"
                       :model-value="isAllSelected"
                       :indeterminate="selectedBalanceIds.length > 0 && !isAllSelected"
                       @update:model-value="toggleSelectAll"
@@ -706,7 +706,7 @@ const paginatedBalances = computed(() => {
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox" @click.stop>
-                    <FormCheckbox
+                    <FormCheckbox size="sm"
                       :model-value="selectedBalanceIds.includes(item.id)"
                       @update:model-value="toggleSelectRow(item.id)"
                       aria-label="Select row"

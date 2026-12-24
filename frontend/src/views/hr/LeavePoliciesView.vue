@@ -326,7 +326,7 @@ const paginatedPolicies = computed(() => {
               <thead>
                 <tr>
                   <th class="th-checkbox" width="40">
-                    <FormCheckbox :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select all policies" />
+                    <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select all policies" />
                   </th>
                   <th class="th-row-num">#</th>
                   <th 
@@ -349,7 +349,7 @@ const paginatedPolicies = computed(() => {
                 >
                   <!-- Checkbox -->
                   <td class="td-checkbox" @click.stop>
-                    <FormCheckbox :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select policy row" />
+                    <FormCheckbox size="sm" :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select policy row" />
                   </td>
                   <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 

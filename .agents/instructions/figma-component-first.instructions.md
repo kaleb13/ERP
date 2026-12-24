@@ -64,9 +64,9 @@ If no suitable component is found, or the library component cannot be imported:
 - **Tabular Create Forms for 1:N Lines & Child Schemas**:
   - Whenever designing an expanded full creation form with related lines or child schemas (e.g. `ProcurementUnitMember` lines for `ProcurementUnit`, PO lines, committee members, addresses), **NEVER place child tables on the same page underneath the master card**.
   - Always use **Primary Tabs (`<BaseTabs />` pill capsule)**: Tab 1 for master entity details, Tab 2+ for related child lines and sub-tables.
-- **Dynamic Table Default Non-Empty Initial State (1 Row Minimum)**:
-  - When designing dynamic sub-tables (`DynamicSubTable` / Figma `6095:96580`), the default design state MUST NEVER be blank or empty.
-  - ALWAYS provide at least **one pre-populated default row** in the initial design state. This ensures column layouts, text inputs, selects, numeric alignments, and interactive action controls are immediately visible and testable.
+- **Dynamic Table Initial State (Figma keeps 1 row, Web opens empty)**:
+  - In **Figma**, always show at least one filled row so column layouts, inputs, selects, numeric alignment and row actions are visible.
+  - On **Web**, the same table opens empty; do not copy the sample row into code.
 - **Dynamic Table Vertical Cell Divider Strokes (Figma Rule)**:
   - Unlike normal read-only directory tables, **Dynamic Tables** (`DynamicSubTable`) are editable grid tables and MUST display **`1px` subtle vertical divider strokes** (`color/border/subtle` `#E5E5E5`) between columns/cells.
   - Because QMT `Table header cell` and `Table cell` components only ship with a bottom stroke (`strokeBottomWeight = 1`) and `0` left/right strokes by default, whenever you assemble or edit a Dynamic Table in Figma, always set a **`1px` left-side stroke (`strokeLeftWeight = 1`, bound to `color/border/subtle`)** on every column/cell after the first column (or `1px` right-side stroke when missing) so the editable grid columns are clearly separated.

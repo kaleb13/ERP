@@ -35,7 +35,8 @@ const planId = computed(() => {
 const isEditMode = computed(() => planId.value !== null);
 
 // ─── Master Form State (Direct 1:1 Mapping to hr_headcount_budgets Schema) ───
-const form = ref({
+// Opening an existing budget (approver view) shows its record; a new one starts empty
+const reviewSample = {
   entity_id: 7,
   organization_unit_id: 5,
   fiscal_year: 'FY 2026/27',
@@ -46,7 +47,25 @@ const form = ref({
   currency_id: 'ETB',
   budget_state: 'draft' as 'draft' | 'approved' | 'active' | 'closed',
   notes: 'Urgent workforce request to establish a dedicated in-house Talent Acquisition and People Operations team to oversee recruitment, staffing, onboarding, employee relations, and workforce planning across regional hospitality branches, ensuring each location has the right talent and operational support to meet business needs.'
-});
+};
+
+const isReviewEntry = Boolean(route.query.id || route.params.id || route.query.role === 'approver');
+
+const form = ref(
+  isReviewEntry
+    ? { ...reviewSample }
+    : {
+        ...reviewSample,
+        entity_id: 0,
+        organization_unit_id: 0,
+        fiscal_year: '',
+        period_start: '',
+        period_end: '',
+        approved_headcount: 0,
+        annual_budget_amount: 0,
+        notes: ''
+      }
+);
 
 // Submitter Context for Approver Review Banner (Matching Image 5)
 const submitterInfo = ref({

@@ -24,7 +24,7 @@ const isSubmitting = ref(false);
 // ─── Form Model Aligned with HR_Schema_final-v4.sql lines 1425–1450 ───
 const form = ref({
   requester_id: '14',
-  requester_shift_id: 'shift-1',
+  requester_shift_id: '',
   counterpart_id: '',
   counterpart_shift_id: '',
   reason: '',
@@ -120,7 +120,7 @@ const counterpartShiftOptions = computed(() => [
 const handleClearForm = () => {
   form.value = {
     requester_id: '14',
-    requester_shift_id: 'shift-1',
+    requester_shift_id: '',
     counterpart_id: '',
     counterpart_shift_id: '',
     reason: '',

@@ -47,7 +47,7 @@ const props = withDefaults(defineProps<Props>(), {
   description: '',
   expandWhenChecked: true,
   disabled: false,
-  size: 'sm'
+  size: 'md'
 });
 
 const emit = defineEmits<{

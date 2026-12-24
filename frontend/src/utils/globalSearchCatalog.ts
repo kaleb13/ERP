@@ -909,7 +909,7 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
   },
   {
     id: 'proc-guarantees-create',
-    label: 'Register Supplier Guarantee',
+    label: 'Create Supplier Guarantee',
     module: 'Procurement',
     moduleId: 'procurement',
     section: 'Contracts & Claims',
@@ -953,7 +953,7 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
   },
   {
     id: 'proc-import-shipments-create',
-    label: 'New Import Shipment',
+    label: 'Create Import Shipment',
     module: 'Procurement',
     moduleId: 'procurement',
     section: 'Import Logistics',
@@ -975,7 +975,7 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
   },
   {
     id: 'proc-invoices-create',
-    label: 'Register Supplier Invoice',
+    label: 'Create Supplier Invoice',
     module: 'Procurement',
     moduleId: 'procurement',
     section: 'Invoicing & AP',

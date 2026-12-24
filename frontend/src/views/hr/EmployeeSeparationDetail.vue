@@ -243,7 +243,7 @@ const handleDisburseSettlement = () => {
               class="btn-sidebar-action is-accent"
             >
               <Plus :size="14" />
-              <span>Register Clearance</span>
+              <span>Create Clearance</span>
             </router-link>
             <router-link 
               :to="{ path: '/hr/exit-clearance', query: { separation_id: String(separationCase.id) } }" 
@@ -368,7 +368,7 @@ const handleDisburseSettlement = () => {
                 class="btn-handoff-action"
               >
                 <Plus :size="14" />
-                <span>Register Clearance Items</span>
+                <span>Create Clearance Items</span>
                 <ArrowRight :size="14" />
               </router-link>
             </div>
@@ -412,7 +412,7 @@ const handleDisburseSettlement = () => {
               class="btn-primary-action-compact"
             >
               <Plus :size="14" />
-              <span>Register Clearance Items</span>
+              <span>Create Clearance Items</span>
             </router-link>
           </div>
 
@@ -562,7 +562,7 @@ const handleDisburseSettlement = () => {
                   </div>
                   <AppButton variant="primary" size="md" @click="handleDisburseSettlement">
                     <template #icon-left><DollarSign :size="14" /></template>
-                    Disburse Payment (Batch Payroll)
+                    Submit
                   </AppButton>
                 </div>
               </div>

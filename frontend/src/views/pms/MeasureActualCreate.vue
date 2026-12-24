@@ -277,7 +277,7 @@ function hydrateForm() {
             assigned_employee_id: String(a.assigned_employee_id),
             note: a.note || ''
           }))
-        : [createDefaultSignoffRow()];
+        : [];
 
     isDraft.value = rec.data_state === 'provisional' || rec.data_state === 'missing';
     isSaved.value = true;
@@ -297,7 +297,7 @@ function hydrateForm() {
     form.problems = '';
     form.solutions = '';
 
-    signoffRows.value = [createDefaultSignoffRow()];
+    signoffRows.value = [];
     isDraft.value = false;
     isSaved.value = false;
   }
@@ -387,7 +387,7 @@ function clearForm() {
   form.commentary = '';
   form.problems = '';
   form.solutions = '';
-  signoffRows.value = [createDefaultSignoffRow()];
+  signoffRows.value = [];
   isDraft.value = false;
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -751,7 +751,6 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
         :columns="signoffColumns"
         entityName="Step"
         entityNamePlural="Steps"
-        :defaultInitialRow="true"
         :newRowFactory="createDefaultSignoffRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

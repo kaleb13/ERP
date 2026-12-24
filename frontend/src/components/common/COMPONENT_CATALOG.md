@@ -63,7 +63,7 @@
 | --- | --- | --- | --- |
 | Directory listing page table (full toolbar + pagination + floating bar) | **`AppDataTable`** | — | `searchPlaceholder="Search [entity]..."`, `#actions`, `#filter-panel` |
 | Low-level table shell (custom embedded tables) | **`BaseTable`** | Use `AppDataTable` for directories | — |
-| 1:N inline editable child lines inside Create/Edit forms | **`DynamicSubTable`** | Bottom CTA must stay **`+ Add Row`** | `:default-initial-row="true"`, `unique: true` on non-dup selects |
+| 1:N inline editable child lines inside Create/Edit forms | **`DynamicSubTable`** | Bottom CTA must stay **`+ Add Row`** | Opens empty (no seeded row), `unique: true` on non-dup selects |
 | Self-referencing `parent_id` tree-row & leaf-vs-group lead cell | **`HierarchyLeadCell`** | Pair with `hierarchyRows.ts` inside `<DynamicSubTable #cell-*>` | `isChild`, `isGroupHeader`, `groupHint`, `canAddChild`, `@add-child` |
 | Expanded row detail modal | **`DynamicTableModal`** | No `<BaseAlert>` or summary strips inside | — |
 | Bulk selection floating bar | **`TableFloatingBar`** | Explicitly hide unused default buttons | `:show="selectedRowIds.length > 0"` |

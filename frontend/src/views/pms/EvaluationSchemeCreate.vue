@@ -106,9 +106,7 @@ function clearFieldError(key: string) {
   if (fieldErrors[key]) delete fieldErrors[key];
 }
 
-const componentRows = ref<SchemeComponentDraftRow[]>([
-  createDefaultSchemeComponentDraftRow()
-]);
+const componentRows = ref<SchemeComponentDraftRow[]>([]);
 
 function cloneComponentRows(rows: SchemeComponentDraftRow[]): SchemeComponentDraftRow[] {
   return rows.map((r) => ({ ...r }));
@@ -171,7 +169,7 @@ function hydrateForEdit() {
         }))
       : locked
         ? []
-        : [createDefaultSchemeComponentDraftRow()];
+        : [];
 
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
@@ -536,7 +534,7 @@ function removeComponentCard(target: SchemeComponentDraftRow) {
   componentRows.value =
     remaining.length > 0
       ? orderParentChildRows(remaining)
-      : [createDefaultSchemeComponentDraftRow()];
+      : [];
 }
 
 function shouldShowCompSaveErr(row: SchemeComponentDraftRow): boolean {
@@ -636,7 +634,7 @@ function clearForm() {
   form.rating_level_set_id = '';
   form.is_default = false;
   form.requires_subject_signature = true;
-  componentRows.value = [createDefaultSchemeComponentDraftRow()];
+  componentRows.value = [];
   hasAttemptedSave.value = false;
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';

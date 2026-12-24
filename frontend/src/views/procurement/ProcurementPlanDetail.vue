@@ -2047,7 +2047,7 @@ const updateLineStatus = (line: ProcurementPlanVersionLineRecord, status: PlanLi
       <QuickCreateModal
         v-model:show="showLineDecisionModal"
         :title="lineDecisionAction === 'rejected' ? 'Reject Plan Line' : 'Place Line On Hold'"
-        :save-label="lineDecisionAction === 'rejected' ? 'Reject Line' : 'Place On Hold'"
+        save-label="Submit"
         :show-expand-button="false"
         width="sm"
         @save="handleConfirmLineDecision"

@@ -81,7 +81,7 @@ const clearForm = () => {
     name: '',
     criterion_type_lookup_value_id: '',
     scoring_method_lookup_value_id: '',
-    weight_percent: 20,
+    weight_percent: 0,
     maximum_score: 100,
     minimum_pass_score: '',
     is_knockout: false,

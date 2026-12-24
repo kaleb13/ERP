@@ -605,7 +605,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
         <BaseTooltip v-if="showSubmitCta && submitDisabledReason" :text="submitDisabledReason">
           <AppButton variant="primary" size="md" disabled>
-            <span>Submit Reading</span>
+            <span>Submit</span>
             <ArrowRight :size="15" />
           </AppButton>
         </BaseTooltip>
@@ -616,7 +616,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           size="md"
           @click="handleSubmitReading"
         >
-          <span>Submit Reading</span>
+          <span>Submit</span>
           <ArrowRight :size="15" />
         </AppButton>
 
@@ -627,7 +627,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           @click="handleLockReading"
         >
           <Lock :size="15" />
-          <span>Lock Reading</span>
+          <span>Submit</span>
         </AppButton>
       </div>
     </div>

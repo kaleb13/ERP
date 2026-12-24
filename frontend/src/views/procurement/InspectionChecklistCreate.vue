@@ -178,7 +178,7 @@ const createDefaultItems = (): ChecklistItemDraft[] => {
       };
     });
   }
-  return [makeNewItemRow(0)];
+  return [];
 };
 
 const form = ref(createDefaultForm());
@@ -597,7 +597,7 @@ const handleSave = () => {
           @click="handleCloneAsNewVersion"
         >
           <template #icon-left><Copy :size="15" /></template>
-          Clone as New Version
+          Create Version
         </AppButton>
         <template v-else>
           <FormClearUndoButton
@@ -631,7 +631,7 @@ const handleSave = () => {
           </template>
           <template #button>
             <AppButton variant="secondary-gray" size="md" @click="handleCloneAsNewVersion">
-              Clone as New Version
+              Create Version
             </AppButton>
           </template>
         </BaseAlert>
@@ -732,7 +732,7 @@ const handleSave = () => {
         v-model="itemsList"
         :columns="itemColumns"
         entity-name="Checklist Item"
-        :default-initial-row="true"
+
         :new-row-factory="() => makeNewItemRow(itemsList.length)"
         :can-add-row="!isLockedInUse"
         :can-delete="!isLockedInUse"

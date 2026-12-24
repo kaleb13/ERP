@@ -285,7 +285,7 @@ function getTemplateActionItems(row: PerformanceFormTemplateRecord): DropdownMen
     },
     {
       key: 'new-version',
-      label: 'New Version',
+      label: 'Create Version',
       icon: CopyPlus,
       onClick: () =>
         router.push({
@@ -830,7 +830,7 @@ async function handleActiveBulkDelete() {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isPageAllSelected(paginatedTemplates, selectedTplIds)"
                     :indeterminate="isPagePartial(paginatedTemplates, selectedTplIds)"
                     aria-label="Select all form templates on page"
@@ -868,7 +868,7 @@ async function handleActiveBulkDelete() {
               @click="inspectedTemplateId = row.id"
             >
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedTplIds.includes(row.id)"
                     :aria-label="`Select ${row.code}`"
                     @update:modelValue="(v) => setRowSelected('templates', row.id, Boolean(v))"
@@ -1033,7 +1033,7 @@ async function handleActiveBulkDelete() {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="isPageAllSelected(paginatedScopes, selectedScopeIds)"
                     :indeterminate="isPagePartial(paginatedScopes, selectedScopeIds)"
                     aria-label="Select all scheme scopes on page"
@@ -1065,7 +1065,7 @@ async function handleActiveBulkDelete() {
             </tr>
             <tr v-for="(row, _rowIdx) in paginatedScopes" :key="row.id" :class="{ 'row-selected': selectedScopeIds.includes(row.id) }">
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                     :modelValue="selectedScopeIds.includes(row.id)"
                     :aria-label="`Select scope ${row.id}`"
                     @update:modelValue="(v) => setRowSelected('scopes', row.id, Boolean(v))"
@@ -1192,7 +1192,7 @@ async function handleActiveBulkDelete() {
                 })
               "
             >
-              New Version
+              Create Version
             </AppButton>
           </template>
         </BaseAlert>

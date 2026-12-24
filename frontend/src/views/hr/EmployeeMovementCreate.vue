@@ -157,18 +157,18 @@ const managerOptions: SelectOption[] = [
 // ─── Form State ───
 // Pre-selecting Almaz Kebede (ID 124) by default to match Image 1
 const form = ref({
-  employee_id: 124 as number | '',
-  movement_type: 'promotion',
-  assignment_type: 'primary',
-  effective_date: '2026-10-12',
-  to_entity_id: 'bole_branch',
-  to_position_id: 'senior_accountant',
-  to_seniority_level: 'level_2',
-  to_salary: 10500,
-  to_shift_pattern_id: 'regular_day',
+  employee_id: '' as number | '',
+  movement_type: '',
+  assignment_type: '',
+  effective_date: new Date().toISOString().slice(0, 10),
+  to_entity_id: '',
+  to_position_id: '',
+  to_seniority_level: '',
+  to_salary: 0,
+  to_shift_pattern_id: '',
   require_guarantee_refresh: false,
-  sync_direct_manager: true, // checked in Image 1
-  to_manager_id: 44 as number | '',
+  sync_direct_manager: true,
+  to_manager_id: '' as number | '',
   description: ''
 });
 
@@ -215,7 +215,7 @@ const handleClearForm = () => {
     employee_id: '',
     movement_type: '',
     assignment_type: '',
-    effective_date: '2026-10-12',
+    effective_date: new Date().toISOString().slice(0, 10),
     to_entity_id: '',
     to_position_id: '',
     to_seniority_level: '',

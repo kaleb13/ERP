@@ -102,15 +102,9 @@ const hasAttemptedSave = ref(false);
 
 const sectionsRef = ref<InstanceType<typeof OutcomeRulesTab> | null>(null);
 
-const consequenceRows = ref<ConsequenceRuleDraftRow[]>([
-  createDefaultConsequenceDraftRow()
-]);
-const topPerformerRows = ref<TopPerformerRuleDraftRow[]>([
-  createDefaultTopPerformerDraftRow(1)
-]);
-const appealRows = ref<AppealStageRuleDraftRow[]>([
-  createDefaultAppealStageDraftRow(1)
-]);
+const consequenceRows = ref<ConsequenceRuleDraftRow[]>([]);
+const topPerformerRows = ref<TopPerformerRuleDraftRow[]>([]);
+const appealRows = ref<AppealStageRuleDraftRow[]>([]);
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
@@ -140,9 +134,9 @@ function hydrateFromFramework(fwId: number | null) {
   frameworkError.value = '';
 
   if (!fwId || isCreateMode.value) {
-    consequenceRows.value = [createDefaultConsequenceDraftRow()];
-    topPerformerRows.value = [createDefaultTopPerformerDraftRow(1)];
-    appealRows.value = [createDefaultAppealStageDraftRow(1)];
+    consequenceRows.value = [];
+    topPerformerRows.value = [];
+    appealRows.value = [];
     isSaved.value = false;
     setTimeout(() => {
       isHydrating.value = false;
@@ -174,7 +168,7 @@ function hydrateFromFramework(fwId: number | null) {
         }))
       : readOnly
         ? []
-        : [createDefaultConsequenceDraftRow()];
+        : [];
 
   const existingTop = getFrameworkTopPerformerRules(fwId);
   topPerformerRows.value =
@@ -198,7 +192,7 @@ function hydrateFromFramework(fwId: number | null) {
         }))
       : readOnly
         ? []
-        : [createDefaultTopPerformerDraftRow(1)];
+        : [];
 
   const existingAppeals = getFrameworkAppealStageRules(fwId);
   appealRows.value =
@@ -217,7 +211,7 @@ function hydrateFromFramework(fwId: number | null) {
         }))
       : readOnly
         ? []
-        : [createDefaultAppealStageDraftRow(1)];
+        : [];
 
   isSaved.value = true;
   if (isEditMode.value) {
@@ -332,9 +326,9 @@ function clearForm() {
   if (isCreateMode.value) {
     selectedFrameworkId.value = '';
   }
-  consequenceRows.value = [createDefaultConsequenceDraftRow()];
-  topPerformerRows.value = [createDefaultTopPerformerDraftRow(1)];
-  appealRows.value = [createDefaultAppealStageDraftRow(1)];
+  consequenceRows.value = [];
+  topPerformerRows.value = [];
+  appealRows.value = [];
   hasAttemptedSave.value = false;
   frameworkError.value = '';
   isSaved.value = false;

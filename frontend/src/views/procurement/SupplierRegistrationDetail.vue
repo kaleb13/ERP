@@ -621,19 +621,6 @@ const resolution = ref('');
 const remark = ref('');
 const decisionErrors = ref<{ resolution?: string; remark?: string }>({});
 
-const railSubmitLabel = computed(() => {
-  if (canDecideStage2.value) {
-    if (resolution.value === 'approved') return 'Approve Qualification';
-    if (resolution.value === 'returned') return 'Return Qualification';
-    if (resolution.value === 'rejected') return 'Reject Qualification';
-    return 'Submit Decision';
-  }
-  if (resolution.value === 'approved') return 'Approve Supplier';
-  if (resolution.value === 'returned') return 'Return Registration';
-  if (resolution.value === 'rejected') return 'Reject Registration';
-  return 'Submit Decision';
-});
-
 const submitStage2QualificationDecision = () => {
   const reg = registration.value;
   if (!reg || !canDecideStage2.value) return;
@@ -1015,7 +1002,7 @@ const stage1HeaderBadgeLabel = computed(() => {
       <div v-if="registration && stage1Status === 'draft'" class="top-bar-actions">
         <AppButton variant="primary" size="md" @click="submitDraftRegistration">
           <template #icon-left><Send :size="14" /></template>
-          Submit Registration
+          Submit
         </AppButton>
       </div>
     </div>
@@ -1933,7 +1920,6 @@ const stage1HeaderBadgeLabel = computed(() => {
         :submitDisabledReason="
           canDecideStage2 && resolution === 'approved' ? qualificationApproveBlockedReason : ''
         "
-        :submitLabel="railSubmitLabel"
         :statusSummary="railStatusSummary"
         stepsTitle="Onboarding Progress"
         :stepsSubtitle="isStage1Approved ? 'Supplier onboarding & qualification stages.' : 'Registration progress.'"

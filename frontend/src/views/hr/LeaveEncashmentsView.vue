@@ -143,12 +143,12 @@ const isCreateModalOpen = ref(false);
 const quickForm = ref<{
   employee_id: number;
   leave_type_id: number | '';
-  requested_days: number;
+  requested_days: number | '';
   reason: string;
 }>({
   employee_id: 14,
   leave_type_id: '',
-  requested_days: 5.0,
+  requested_days: '',
   reason: ''
 });
 
@@ -174,7 +174,7 @@ const openCreateModal = () => {
   quickForm.value = {
     employee_id: 14,
     leave_type_id: '',
-    requested_days: 5.0,
+    requested_days: '',
     reason: ''
   };
   isCreateModalOpen.value = true;
@@ -197,6 +197,10 @@ const handleExpandToFull = () => {
 };
 
 const handleSubmitQuickCreate = () => {
+  if (!quickForm.value.leave_type_id || !quickForm.value.requested_days) {
+    showToast('Please select a leave type and enter the days to encash.');
+    return;
+  }
   const newRow = createEncashment({
     employee_id: quickForm.value.employee_id,
     requested_days: Number(quickForm.value.requested_days),
@@ -381,7 +385,7 @@ const paginatedEncashments = computed(() => {
       <template #actions>
         <AppButton variant="primary" size="md" @click="openCreateModal">
   <template #icon-left><Plus :size="15" /></template>
-  Request Encashment
+  Create Leave Encashment
 </AppButton>
       </template>
 
@@ -393,7 +397,7 @@ const paginatedEncashments = computed(() => {
               <tr>
                 <!-- Selection Checkbox -->
                 <th class="th-checkbox">
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="isAllSelected"
                     :indeterminate="selectedIds.length > 0 && !isAllSelected"
                     @update:model-value="toggleSelectAll"
@@ -423,7 +427,7 @@ const paginatedEncashments = computed(() => {
               >
                 <!-- Selection Checkbox -->
                 <td class="td-checkbox" @click.stop>
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="selectedIds.includes(item.id)"
                     @update:model-value="toggleSelectRow(item.id)"
                     aria-label="Select encashment row"
@@ -520,7 +524,7 @@ const paginatedEncashments = computed(() => {
     <QuickCreateModal
       :show="isCreateModalOpen"
       title="Create Leave Encashment"
-      save-label="Save"
+      save-label="Request"
       width="lg"
       :show-expand-button="true"
       @update:show="isCreateModalOpen = $event"

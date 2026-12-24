@@ -368,52 +368,56 @@ const positionOptions = [
 ];
 
 // Reactive form state matching Figma design
-const newLetterForm = ref({
-  employee_id: 124, // Almaz Kebede (Figma default)
-  letter_template_id: 7, // Employee Promotion
-  addressed_organization: 'Zemen Bank',
-  addressed_attention: 'HR Department',
-  purpose: 'In recognition of your outstanding performance, leadership, and dedicated service, Executive Management is pleased to confirm your promotion.',
+const emptyLetterForm = () => ({
+  employee_id: '' as number | '',
+  letter_template_id: '' as number | '',
+  addressed_organization: '',
+  addressed_attention: '',
+  purpose: '',
   remind_on_separation: false,
 
   // 1. Promotion (Figma screen 7454:138647)
-  new_position: 'Sales Officer',
-  new_department: 'Retail Operations & Sales',
-  new_salary: 32000,
-  effective_date: '2027-07-25',
+  new_position: '',
+  new_department: '',
+  new_salary: '' as number | '',
+  effective_date: '',
 
   // 2. Salary Certificate & General Financials
-  basic_salary: 32000,
-  monthly_allowance: 4500,
-  bank_name: 'Zemen Bank',
-  facility_type: 'Housing Mortgage Loan',
-  guarantor_amount: 1500000,
+  basic_salary: '' as number | '',
+  monthly_allowance: '' as number | '',
+  bank_name: '',
+  facility_type: '',
+  guarantor_amount: '' as number | '',
 
   // 3. Work Experience
-  hire_date: '2022-07-20',
-  last_working_date: '2027-07-20',
-  conduct_rating: 'Exemplary Conduct & Diligence',
-  job_responsibilities: 'Financial reporting, variance analysis, and audit preparation.',
+  hire_date: '',
+  last_working_date: '',
+  conduct_rating: '',
+  job_responsibilities: '',
 
   // 4. Written Warning
-  incident_date: '2026-08-12',
-  warning_level: 'First Formal Warning',
-  infraction_reason: 'Operational variance and unverified expenditure protocol',
-  corrective_action: 'Must complete internal financial compliance training within 14 calendar days.'
+  incident_date: '',
+  warning_level: '',
+  infraction_reason: '',
+  corrective_action: ''
 });
 
+const newLetterForm = ref(emptyLetterForm());
+
 const currentSelectedEmployee = computed(() => {
-  return employeeProfiles.find(e => e.value === newLetterForm.value.employee_id) || employeeProfiles[0];
+  return employeeProfiles.find(e => e.value === newLetterForm.value.employee_id)
+    || { value: 0, code: '', name: '', label: '', department: '', position: '', salary: 0, allowance: 0, hire_date: '', avatar: '' };
 });
 
 const currentSelectedTemplate = computed(() => {
-  return letterTemplatesData.value.find(t => t.id === newLetterForm.value.letter_template_id) || letterTemplatesData.value[0];
+  return letterTemplatesData.value.find(t => t.id === newLetterForm.value.letter_template_id)
+    || ({ id: 0, name: '', code: '', letter_type: '', body: '' } as unknown as (typeof letterTemplatesData.value)[number]);
 });
 
 // Auto-hydrate form fields when employee is selected
 const handleEmployeeChange = () => {
   const emp = currentSelectedEmployee.value;
-  if (emp) {
+  if (emp.name) {
     newLetterForm.value.basic_salary = emp.salary;
     newLetterForm.value.monthly_allowance = emp.allowance;
     newLetterForm.value.hire_date = emp.hire_date;
@@ -423,12 +427,7 @@ const handleEmployeeChange = () => {
 
 // Open the bottom drawer
 const handleOpenCreateDrawer = () => {
-  newLetterForm.value.employee_id = 124;
-  newLetterForm.value.letter_template_id = 7;
-  newLetterForm.value.addressed_organization = 'Zemen Bank';
-  newLetterForm.value.addressed_attention = 'HR Department';
-  newLetterForm.value.purpose = 'In recognition of your outstanding performance, leadership, and dedicated service, Executive Management is pleased to confirm your promotion.';
-  newLetterForm.value.remind_on_separation = false;
+  newLetterForm.value = emptyLetterForm();
   handleEmployeeChange();
   isCreateDrawerOpen.value = true;
 };
@@ -437,7 +436,7 @@ const handleOpenCreateDrawer = () => {
 const liveRenderedBody = computed(() => {
   const tmpl = currentSelectedTemplate.value;
   const emp = currentSelectedEmployee.value;
-  if (!tmpl || !emp) return '';
+  if (!tmpl.body || !emp.name) return '';
 
   const activePosition = tmpl.letter_type === 'promotion'
     ? (newLetterForm.value.new_position || emp.position)
@@ -471,7 +470,10 @@ const liveRenderedBody = computed(() => {
 const handleSaveBottomDrawer = () => {
   const emp = currentSelectedEmployee.value;
   const tmpl = currentSelectedTemplate.value;
-  if (!emp || !tmpl) return;
+  if (!emp.name || !tmpl.name) {
+    toast.warning('Please select an employee and a letter template.');
+    return;
+  }
 
   const structuredMergeData: Record<string, any> = {
     employee_name: emp.name,
@@ -661,7 +663,7 @@ const confirmRevokeLetter = () => {
             <thead>
               <tr>
                 <th v-if="isColVisible('select')" class="th-check">
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="isAllLettersSelected"
                     :indeterminate="isPartiallyLettersSelected"
                     @update:model-value="(v) => toggleSelectAllLetters(Boolean(v))"
@@ -687,7 +689,7 @@ const confirmRevokeLetter = () => {
               >
                 <!-- Checkbox -->
                 <td v-if="isColVisible('select')" class="td-check" @click.stop>
-                  <FormCheckbox
+                  <FormCheckbox size="sm"
                     :model-value="selectedLetterIds.includes(letter.id)"
                     @update:model-value="(v) => toggleSelectLetter(letter.id, Boolean(v))"
                   />
@@ -825,7 +827,7 @@ const confirmRevokeLetter = () => {
                 </div>
 
                 <!-- Employee Preview Section (Figma 7454:138647) -->
-                <div class="figma-emp-preview-bar">
+                <div v-if="currentSelectedEmployee.name" class="figma-emp-preview-bar">
                   <div class="emp-preview-left">
                     <img :src="currentSelectedEmployee.avatar" :alt="currentSelectedEmployee.name" class="emp-preview-avatar" />
                     <div class="emp-preview-meta">
@@ -1357,7 +1359,7 @@ const confirmRevokeLetter = () => {
           size="md"
           @click="handleIssueLetter(selectedLetter)"
         >
-          Issue &amp; Seal Letter
+          Submit
         </AppButton>
       </template>
     </BaseModal>
@@ -1380,7 +1382,7 @@ const confirmRevokeLetter = () => {
     <QuickCreateModal
       :show="isRevokeModalOpen"
       title="Revoke Letter"
-      submit-label="Confirm Revocation"
+      submit-label="Submit"
       :show-expand-button="false"
       width="sm"
       @close="isRevokeModalOpen = false"

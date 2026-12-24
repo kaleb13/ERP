@@ -502,7 +502,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :model-value="isAllSelected"
                   :indeterminate="isSomeSelected"
                   aria-label="Select all delivery notices"
@@ -570,7 +570,7 @@ const getRowActionItems = (n: DeliveryNoticeRecord): DropdownMenuItem[] => {
             @click="router.push(`/procurement/delivery-notices/${n.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                     :model-value="selectedRowIds.includes(n.id)"
                     :aria-label="`Select ${n.notice_number}`"
                     @update:model-value="(val) => handleSelectRow(n.id, Boolean(val))"

@@ -519,7 +519,7 @@ const paginatedRecords = computed(() => {
           <thead>
             <tr>
               <th class="th-checkbox">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   @update:modelValue="handleToggleSelectAll"
                 />
@@ -544,7 +544,7 @@ const paginatedRecords = computed(() => {
             >
               <!-- Checkbox -->
               <td class="td-checkbox" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :modelValue="selectedRowIds.includes(item.id)"
                   @update:modelValue="() => handleToggleRowSelect(item.id)"
                 />

@@ -105,7 +105,7 @@ const buildInitialSupplierRows = (): AssignedSupplierDraft[] => {
       }));
     if (assigned.length > 0) return assigned;
   }
-  return [createBlankSupplierRow()];
+  return [];
 };
 
 const scopeForm = ref({
@@ -125,8 +125,8 @@ const createBlankRow = (order = 1): CriterionRowDraft => ({
   name: '',
   source_lookup_value_id: 'manual',
   weight_percent: 0,
-  target_value: 5,
-  floor_value: 1,
+  target_value: '',
+  floor_value: '',
   display_order: order
 });
 
@@ -147,7 +147,7 @@ const buildInitialRows = (): CriterionRowDraft[] => {
       }));
     }
   }
-  return [createBlankRow(1)];
+  return [];
 };
 
 const kpiRows = ref<CriterionRowDraft[]>(buildInitialRows());
@@ -389,8 +389,8 @@ const clearForm = () => {
     effective_to: '',
     is_default: false
   };
-  kpiRows.value = [createBlankRow(1)];
-  supplierRows.value = [createBlankSupplierRow()];
+  kpiRows.value = [];
+  supplierRows.value = [];
   errors.value = {};
   isSaved.value = false;
   toast.info('Form cleared.');
@@ -661,6 +661,7 @@ const handleSave = () => {
       </div>
 
       <BaseAlert
+        v-if="kpiRows.length > 0"
         type="subtle"
         :status="weightAlertStatus"
         :title="weightAlertTitle"
@@ -678,7 +679,7 @@ const handleSave = () => {
         :columns="kpiColumns"
         entityName="KPI Line"
         entityNamePlural="KPI Lines"
-        :defaultInitialRow="true"
+
         :newRowFactory="createNewRow"
       >
         <template #expand-modal="{ row }">
@@ -775,7 +776,7 @@ const handleSave = () => {
         :columns="supplierColumns"
         entityName="Supplier"
         entityNamePlural="Suppliers"
-        :defaultInitialRow="true"
+
         :newRowFactory="createNewSupplierRow"
       >
         <template #expand-modal="{ row, getRowOptions }">

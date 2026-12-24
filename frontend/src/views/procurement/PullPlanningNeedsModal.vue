@@ -129,12 +129,6 @@ const selectedTotalAmount = computed(() =>
     .reduce((sum, c) => sum + c.estimatedTotal, 0)
 );
 
-const importCtaLabel = computed(() =>
-  selectedIds.value.length > 0
-    ? `Import Selected (${selectedIds.value.length})`
-    : 'Import Selected'
-);
-
 const handleConfirmImport = () => {
   const chosen = allCandidates.value.filter((c) => selectedIds.value.includes(c.line.id));
   if (chosen.length === 0) return;
@@ -155,7 +149,7 @@ const handleConfirmImport = () => {
     :show="show"
     title="Pull from Annual Planning Needs"
     :showExpandButton="false"
-    :saveLabel="importCtaLabel"
+    saveLabel="Save"
     :disabled="selectedIds.length === 0"
     width="lg"
     @update:show="emit('update:show', $event)"
@@ -207,7 +201,7 @@ const handleConfirmImport = () => {
           <thead>
             <tr>
               <th class="th-check">
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   @update:modelValue="toggleSelectAll"
                 />
@@ -226,7 +220,7 @@ const handleConfirmImport = () => {
               @click="toggleRow(item.line.id, !selectedIds.includes(item.line.id))"
             >
               <td class="td-check" @click.stop>
-                <FormCheckbox
+                <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(item.line.id)"
                   @update:modelValue="(val) => toggleRow(item.line.id, val)"
                 />

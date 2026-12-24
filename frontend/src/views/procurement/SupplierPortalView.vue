@@ -673,7 +673,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllPageSelected"
                   :indeterminate="isPartiallySelected"
                   @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
@@ -775,7 +775,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
             @click="openSupplierPortal(item)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(item.supplier.id)"
                   @update:modelValue="(v) => toggleSelectRow(item.supplier.id, Boolean(v))"
                 />

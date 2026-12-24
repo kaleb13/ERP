@@ -189,21 +189,7 @@ const newPerspectiveFactory = (): PerspectiveRow => ({
   state: true
 });
 
-const perspectivesList = ref<PerspectiveRow[]>([
-  {
-    id: 1,
-    code: 'CUSTOMER',
-    name: 'Customer / Citizen',
-    role_lookup_value_id: 'goal',
-    order: 1,
-    min_weight_percent: 20,
-    max_weight_percent: 30,
-    default_weight_percent: 25,
-    colour: DEFAULT_PERSPECTIVE_COLOUR,
-    description: '',
-    state: true
-  }
-]);
+const perspectivesList = ref<PerspectiveRow[]>([]);
 
 // ─── Child 2: Scorecard Levels [LINE] ───
 interface ScorecardLevelRow {
@@ -254,31 +240,7 @@ const newScorecardLevelFactory = (): ScorecardLevelRow => ({
   state: true
 });
 
-const scorecardLevelsList = ref<ScorecardLevelRow[]>([
-  {
-    id: 1,
-    code: 'ORGANISATION',
-    name: 'Organisation',
-    subject_lookup_value_id: 'entity',
-    parent_code: '',
-    order: 1,
-    period_type_lookup_value_id: 'annual',
-    planning_mode_lookup_value_id: 'assigned_top_down',
-    requires_agreement: false,
-    agreement_period_type_lookup_value_id: '',
-    agreement_counterparty_rule_lookup_value_id: '',
-    agreement_counterparty_scorecard_level_code: '',
-    agreement_counterparty_mandate_lookup_value_id: '',
-    perspectives_locked: false,
-    requires_self_assessment: false,
-    min_objectives: '',
-    max_objectives: '',
-    min_measures: '',
-    max_measures: '',
-    min_aligned_objectives: '',
-    state: true
-  }
-]);
+const scorecardLevelsList = ref<ScorecardLevelRow[]>([]);
 
 // ─── Child 3: Objective Levels [LINE] ───
 interface ObjectiveLevelRow {
@@ -305,19 +267,7 @@ const newObjectiveLevelFactory = (): ObjectiveLevelRow => ({
   state: true
 });
 
-const objectiveLevelsList = ref<ObjectiveLevelRow[]>([
-  {
-    id: 1,
-    code: 'STRATEGIC_OBJECTIVE',
-    name: 'Strategic Objective',
-    depth: 1,
-    carries_measures: true,
-    measures_on_parent: false,
-    is_cascaded: true,
-    requires_assignment: false,
-    state: true
-  }
-]);
+const objectiveLevelsList = ref<ObjectiveLevelRow[]>([]);
 
 // ─── Derived Options & Totals ───
 const directiveOptions = computed(() =>
@@ -472,9 +422,9 @@ watch(
 
 const clearForm = () => {
   form.value = createEmptyForm();
-  perspectivesList.value = [newPerspectiveFactory()];
-  scorecardLevelsList.value = [newScorecardLevelFactory()];
-  objectiveLevelsList.value = [newObjectiveLevelFactory()];
+  perspectivesList.value = [];
+  scorecardLevelsList.value = [];
+  objectiveLevelsList.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
   isDraft.value = false;
@@ -1392,7 +1342,6 @@ const handleSave = (asDraft = false) => {
           v-model="perspectivesList"
           :columns="perspectiveColumns"
           :new-row-factory="newPerspectiveFactory"
-          :default-initial-row="true"
         >
           <template #expand-modal="{ row }">
             <div class="expand-grid-2">
@@ -1444,7 +1393,6 @@ const handleSave = (asDraft = false) => {
           v-model="scorecardLevelsList"
           :columns="scorecardLevelColumns"
           :new-row-factory="newScorecardLevelFactory"
-          :default-initial-row="true"
         >
           <template #expand-modal="{ row }">
             <div class="expand-grid-2">
@@ -1568,7 +1516,6 @@ const handleSave = (asDraft = false) => {
           v-model="objectiveLevelsList"
           :columns="objectiveLevelColumns"
           :new-row-factory="newObjectiveLevelFactory"
-          :default-initial-row="true"
         >
           <template #expand-modal="{ row }">
             <div class="expand-grid-2">

@@ -506,7 +506,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
           @click="router.push('/procurement/import-shipments/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
-          New Import Shipment
+          Create Import Shipment
         </AppButton>
       </template>
 
@@ -551,7 +551,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
         <thead>
           <tr>
             <th class="th-checkbox">
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="isAllSelected"
                   :indeterminate="isPartiallySelected"
                   aria-label="Select all shipments"
@@ -663,7 +663,7 @@ const getRowActionItems = (row: ImportShipmentRecord): DropdownMenuItem[] => {
             @click="router.push(`/procurement/import-shipments/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
-              <FormCheckbox
+              <FormCheckbox size="sm"
                   :modelValue="selectedIds.includes(row.id)"
                   :aria-label="`Select ${row.shipment_number}`"
                   @update:modelValue="() => toggleSelectRow(row.id)"
