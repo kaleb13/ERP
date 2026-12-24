@@ -350,6 +350,10 @@ onUnmounted(() => {
 <template>
   <div class="base-table-outer">
     <ParkedDraftBanner />
+    <!-- Alerts are their own part above the table card, never inside it -->
+    <div v-if="$slots.alert" class="table-alerts">
+      <slot name="alert" />
+    </div>
     <div :class="['table-section-card', { 'is-fullscreen': isFullscreen }]">
     <!-- Optional Header Title & Subtitle -->
     <div v-if="props.title || $slots.header || $slots['header-extra']" class="table-header-title-block">
@@ -373,11 +377,6 @@ onUnmounted(() => {
         <p v-if="props.subtitle && !$slots.header" class="table-block-subtitle">{{ props.subtitle }}</p>
       </div>
       <slot name="header-extra" />
-    </div>
-
-    <!-- Card-level alert: sits under the title, above the toolbar -->
-    <div v-if="$slots.alert" class="table-alert-slot">
-      <slot name="alert" />
     </div>
 
     <!-- Action Controls Toolbar -->
@@ -691,8 +690,8 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.table-alert-slot {
-  padding: 0 24px 4px;
+.base-table-outer > .table-alerts {
+  margin-bottom: 16px;
 }
 
 /* TABLE SECTION CARD CONTAINER */

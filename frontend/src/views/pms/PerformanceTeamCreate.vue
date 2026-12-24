@@ -243,6 +243,7 @@ function getMemberMoveWarning(row: Record<string, any>): string | undefined {
 function getMemberStartError(row: Record<string, any>): string | undefined {
   if (!row.employee_id) return undefined;
   if (!row.start_date) return 'Start date is required';
+  if (form.start_date && row.start_date < form.start_date) return 'Before the team started';
   return undefined;
 }
 
@@ -512,6 +513,8 @@ async function handleSave() {
       <div class="form-grid-3">
         <FormEntitySelect
           v-model="form.entity_id"
+          :disabled="isEditMode"
+          :hint="isEditMode ? 'Fixed, because members and history belong to it.' : ''"
           label="Entity"
           placeholder="Select Entity"
           :options="entityOptions"
@@ -543,6 +546,8 @@ async function handleSave() {
 
         <FormSelect
           v-model="form.team_type"
+          :disabled="isEditMode"
+          :hint="isEditMode ? 'Fixed once the team exists.' : ''"
           label="Type"
           placeholder="Select Type"
           :options="performanceTeamTypeOptions"

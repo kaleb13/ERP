@@ -75,3 +75,7 @@ When implementing or refining an Operational Lifecycle Status page:
     - **Prevent Hidden Information**: Never bury critical operational distinctions in plain text if doing so conceals vital workflow differences or routing categories from quick visual identification.
     - **Decision Criteria**: Evaluate the operational impact, cardinality, and column count of the specific table. If a lookup represents a critical operational mode (e.g., `Centralized` vs `Decentralized` procurement unit mode) in a moderate table, a badge may be optimal; if the table already has several badged/highlighted columns or the lookup is secondary metadata, render it in clean plain tertiary text.
     - **Semantic Badge Colors**: Do not give every lookup badge the same color by default. Choose a color only when it communicates the value's business meaning; use neutral for non-emphasized alternatives and tertiary text for low-salience lookups. Keep lifecycle State colors distinct from other classifications (for example, Active uses success, while Inactive is neutral).
+
+## Metric card icon colours
+
+**Four metric cards, four icon colours:** a row of four `MetricCard`s with icons shows brand blue, green, amber and purple, left to right. `MetricCard` does this itself; never pass `iconTone` to force two alike in such a row.

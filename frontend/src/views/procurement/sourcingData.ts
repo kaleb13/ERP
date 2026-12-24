@@ -1864,6 +1864,13 @@ export const isTenderMethod = (methodId: string) =>
   ['OPEN_TENDER', 'RESTRICTED_TENDER'].includes(methodId);
 
 // ─── Relational Query & Computation Helpers ──────────────────────────────────
+/** True once the submission deadline has passed. A date without a time runs to the end of that day. */
+export const isPastClosing = (closingAt: string | null | undefined): boolean => {
+  if (!closingAt) return false;
+  const value = closingAt.length === 10 ? `${closingAt}T23:59:59` : closingAt.replace(' ', 'T');
+  return Date.now() > new Date(value).getTime();
+};
+
 export const getRfqById = (id: number) => rfqsStore.value.find((r) => r.id === id) ?? null;
 
 export const getRfqTenderDetail = (rfqId: number) =>

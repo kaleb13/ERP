@@ -28,7 +28,7 @@ import {
   performancePeriodsStore,
   pmsEntitiesCatalog,
   getEntityById,
-  getFrameworkById
+  getPeriodFramework
 } from './performancePeriodData';
 import {
   scorecardsStore,
@@ -36,8 +36,6 @@ import {
   scorecardObjectivesStore,
   scorecardMeasuresStore,
   scorecardApprovalsStore,
-  pmsPerspectivesCatalog,
-  pmsScorecardLevelsCatalog,
   pmsMeasuresDictionary,
   pmsOrgUnitsCatalog,
   pmsEmployeesCatalog,
@@ -59,6 +57,16 @@ import {
   getScorecardObjectives,
   getScorecardMeasures,
   generateScorecardCode,
+  findScorecardsForSubject,
+  scorecardLevelRefs,
+  scorecardPerspectiveRefs,
+  objectiveLevelIdFor,
+  getScorecardStateLabel,
+  isScorecardEditable,
+  findNewerVersion,
+  retireReturnedVersion,
+  carryOverScorecardChildren,
+  removeScorecardChildren,
   type ScorecardObjectiveOrigin,
   type RollupMethod,
   type MeasureUnitType,
@@ -67,7 +75,7 @@ import {
   type MeasureFrequency,
   type MeasureRollupRelation
 } from './scorecardData';
-import { getSchemeComponentsOrdered } from './evaluationSchemeData';
+import { getSchemeComponentsOrdered, getComponentTypeLabel } from './evaluationSchemeData';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -166,17 +174,17 @@ const selectedPeriod = computed(
 );
 
 const pinnedFramework = computed(() =>
-  getFrameworkById(selectedPeriod.value?.performance_framework_id || 1)
+  getPeriodFramework(selectedPeriod.value?.performance_framework_id || 1)
 );
 
-const usesPerspectives = computed(() => pinnedFramework.value?.id !== 4);
+const usesPerspectives = computed(() => pinnedFramework.value.uses_perspectives);
 
 const selectedLevel = computed(() =>
   form.scorecard_level_id ? getScorecardLevelById(Number(form.scorecard_level_id)) : null
 );
 
 const availablePerspectives = computed(() =>
-  pmsPerspectivesCatalog.filter((p) => p.performance_framework_id === pinnedFramework.value?.id)
+  scorecardPerspectiveRefs().filter((p) => p.performance_framework_id === pinnedFramework.value?.id)
 );
 
 const createDefaultPerspectiveRow = (): PerspectiveDraftRow => {
@@ -211,7 +219,7 @@ const createDefaultMeasureRow = (): MeasureDraftRow => {
   const firstObj = objectiveRows.value[0];
   return {
     id: Date.now() + Math.random(),
-    objective_code: firstObj?.code || 'OBJ-1',
+    objective_code: firstObj?.code || '',
     measure_id: '',
     name: '',
     unit: 'percent',
@@ -440,7 +448,7 @@ const periodOptions = computed(() =>
 );
 
 const levelOptions = computed(() =>
-  pmsScorecardLevelsCatalog
+  scorecardLevelRefs()
     .filter(
       (l) =>
         !form.performance_period_id ||
@@ -515,7 +523,7 @@ const schemeComponentOptions = computed(() => {
   if (!form.evaluation_scheme_id) return [];
   return getSchemeComponentsOrdered(Number(form.evaluation_scheme_id)).map((c) => ({
     value: String(c.id),
-    label: c.name
+    label: `${getComponentTypeLabel(c.component_type_lookup_value_id)} (${c.weight_percent}%)`
   }));
 });
 
@@ -636,6 +644,14 @@ const objectiveColumns = computed<DynamicTableColumn[]>(() => {
   return cols;
 });
 
+/** A measure must say which objective it measures; it is never attached to one by guess. */
+function getMeasureObjectiveError(row: Record<string, any>): string | undefined {
+  if (!String(row.name ?? '').trim()) return undefined;
+  return objectiveCodeOptions.value.some((o) => o.value === row.objective_code)
+    ? undefined
+    : 'Select an objective';
+}
+
 const measureColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'objective_code',
@@ -643,7 +659,8 @@ const measureColumns = computed<DynamicTableColumn[]>(() => [
     minWidth: '200px',
     type: 'select',
     options: objectiveCodeOptions.value,
-    placeholder: 'Select Objective'
+    placeholder: 'Select Objective',
+    error: getMeasureObjectiveError
   },
   {
     key: 'name',
@@ -878,7 +895,7 @@ function hydrateForm() {
       meas.length > 0
         ? meas.map((m) => ({
             id: m.id,
-            objective_code: objCodeById.get(m.scorecard_objective_id) || 'OBJ-1',
+            objective_code: objCodeById.get(m.scorecard_objective_id) || '',
             measure_id: m.measure_id ? String(m.measure_id) : '',
             name: m.name,
             unit: m.unit,
@@ -933,6 +950,28 @@ function hydrateForm() {
 
 watch([editId, reviseId], hydrateForm, { immediate: true });
 
+/** A link or a typed address must not open a plan that can no longer be changed. */
+function guardSource() {
+  const source = sourceScorecard.value;
+  if (!source || (!isEditMode.value && reviseId.value === null)) return;
+  const newer = findNewerVersion(source);
+  if (newer) {
+    toast.info(`Version ${newer.version} of ${source.code} already exists. Opened it instead.`);
+    router.replace(`/pms/scorecards/${newer.id}`);
+    return;
+  }
+  const canRevise = ['agreed', 'locked', 'in_progress'].includes(source.scorecard_state);
+  if (isEditMode.value ? isScorecardEditable(source.scorecard_state) : canRevise) return;
+  toast.info(
+    canRevise
+      ? `${source.code} is ${getScorecardStateLabel(source.scorecard_state)}. Use Create Version to change it.`
+      : `${source.code} is ${getScorecardStateLabel(source.scorecard_state)} and cannot be changed.`
+  );
+  router.replace(`/pms/scorecards/${source.id}`);
+}
+
+watch([editId, reviseId], guardSource, { immediate: true });
+
 watch(
   [form, perspectiveRows, objectiveRows, childSections, measureRows],
   () => {
@@ -982,6 +1021,33 @@ const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
   }
 ]);
 
+const sameSubjectCards = computed(() => {
+  const subject = selectedLevel.value?.subject;
+  if (!subject) return [];
+  const subjectIds: Record<string, string> = {
+    organization_unit: form.organization_unit_id,
+    employee: form.employee_id,
+    team: form.performance_team_id,
+    committee: form.committee_id,
+    initiative: form.strategic_initiative_id,
+    strategic_theme: form.strategic_theme_id
+  };
+  return findScorecardsForSubject(
+    Number(form.performance_period_id),
+    Number(form.scorecard_level_id),
+    subject,
+    Number(subjectIds[subject]) || null
+  );
+});
+
+/** A live plan already covering this subject. Versions of the plan being worked on do not count. */
+const duplicateCard = computed(
+  () =>
+    sameSubjectCards.value.find(
+      (card) => card.scorecard_state !== 'cancelled' && card.code !== sourceScorecard.value?.code
+    ) ?? null
+);
+
 function validateHeader(asDraft: boolean): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 
@@ -1011,10 +1077,22 @@ function validateHeader(asDraft: boolean): boolean {
     return false;
   }
 
+  if (duplicateCard.value) {
+    activeTab.value = 'details';
+    toast.error(`${duplicateCard.value.code} already covers this subject for the period.`);
+    return false;
+  }
+
   if (isReviseMode.value && !asDraft && !stripRichHtml(form.revision_reason)) {
     activeTab.value = 'details';
     fieldErrors.revision_reason = 'Revision reason is required when submitting a mid-period revision.';
     toast.error('Provide a revision reason before submitting.');
+    return false;
+  }
+
+  if (measureRows.value.some((m) => getMeasureObjectiveError(m))) {
+    activeTab.value = 'measures';
+    toast.error('Choose an objective for every measure.');
     return false;
   }
 
@@ -1122,6 +1200,7 @@ function persistScorecard(asDraft: boolean) {
       : null;
     existing.monitoring_modality = stripRichHtml(form.monitoring_modality) || null;
     existing.scorecard_state = targetState;
+    existing.revision_reason = stripRichHtml(form.revision_reason) || existing.revision_reason;
     existing.logs.unshift({
       id: Date.now(),
       category: 'workflow',
@@ -1136,11 +1215,12 @@ function persistScorecard(asDraft: boolean) {
     cardCode = isNewVersion && sourceScorecard.value
       ? sourceScorecard.value.code
       : generateScorecardCode(Number(form.performance_period_id));
-    const nextVersion = isNewVersion && sourceScorecard.value ? sourceScorecard.value.version + 1 : 1;
-
-    if (isReviseMode.value && sourceScorecard.value) {
-      sourceScorecard.value.scorecard_state = 'closed';
-    }
+    // A cancelled plan keeps its version number, so its replacement takes the next one.
+    const nextVersion =
+      Math.max(
+        isNewVersion && sourceScorecard.value ? sourceScorecard.value.version : 0,
+        ...sameSubjectCards.value.map((card) => card.version)
+      ) + 1;
 
     scorecardsStore.value.unshift({
       id: cardId,
@@ -1198,15 +1278,32 @@ function persistScorecard(asDraft: boolean) {
     });
   }
 
+  const savedCard = scorecardsStore.value.find((c) => c.id === cardId);
+  if (!asDraft && savedCard) retireReturnedVersion(savedCard);
+
+  // Rows are updated in place so values this form does not show (threshold, stretch,
+  // description, targets, links) survive a save.
+  const sourceCardId = sourceScorecard.value?.id ?? null;
+  const keepIds = sourceCardId === cardId;
+  const previousPersps = sourceCardId ? [...getScorecardPerspectives(sourceCardId)] : [];
+  const previousObjs = sourceCardId ? [...getScorecardObjectives(sourceCardId)] : [];
+  const previousMeas = sourceCardId ? [...getScorecardMeasures(sourceCardId)] : [];
+  const objectiveIdMap = new Map<number, number>();
+  const measureIdMap = new Map<number, number>();
+  const nextIdAfter = (rows: Array<{ id: number }>) => Math.max(0, ...rows.map((r) => r.id)) + 1;
+  let nextPerspId = nextIdAfter(scorecardPerspectivesStore.value);
+  let nextObjId = nextIdAfter(scorecardObjectivesStore.value);
+  let nextMeasId = nextIdAfter(scorecardMeasuresStore.value);
+
   // Persist child Perspectives
   scorecardPerspectivesStore.value = scorecardPerspectivesStore.value.filter(
     (p) => p.scorecard_id !== cardId
   );
   const perspRecordIdByRefId = new Map<string, number>();
-  let nextPerspId = Math.max(0, ...scorecardPerspectivesStore.value.map((p) => p.id)) + 1;
   if (usesPerspectives.value) {
     perspectiveRows.value.forEach((p, idx) => {
-      const recId = nextPerspId++;
+      const prev = previousPersps.find((x) => x.id === p.id);
+      const recId = keepIds && prev ? prev.id : nextPerspId++;
       perspRecordIdByRefId.set(p.perspective_id, recId);
       scorecardPerspectivesStore.value.push({
         id: recId,
@@ -1229,12 +1326,13 @@ function persistScorecard(asDraft: boolean) {
     (o) => o.scorecard_id !== cardId
   );
 
-  let nextObjId = Math.max(0, ...scorecardObjectivesStore.value.map((o) => o.id)) + 1;
   const objIdByCode = new Map<string, number>();
   objectiveRows.value
     .filter((o) => o.name.trim() || asDraft)
     .forEach((o, idx) => {
-      const recId = nextObjId++;
+      const prev = previousObjs.find((x) => x.id === o.id);
+      const recId = keepIds && prev ? prev.id : nextObjId++;
+      if (prev) objectiveIdMap.set(prev.id, recId);
       const code = o.code.trim() || `OBJ-${idx + 1}`;
       objIdByCode.set(code, recId);
       scorecardObjectivesStore.value.push({
@@ -1244,15 +1342,15 @@ function persistScorecard(asDraft: boolean) {
           ? perspRecordIdByRefId.get(o.perspective_id) ?? null
           : null,
         parent_id: null,
-        objective_level_id: 1,
+        objective_level_id: prev?.objective_level_id ?? objectiveLevelIdFor(pinnedFramework.value.id, 1),
         code,
         name: o.name.trim() || `Draft Objective ${idx + 1}`,
         statement: o.statement.trim(),
         weight_percent: Number(o.weight_percent) || 0,
         absolute_weight_percent: Number(o.weight_percent) || 0,
         rollup_method: o.rollup_method || 'average',
-        realignment_required: false,
-        realignment_note: null,
+        realignment_required: prev?.realignment_required ?? false,
+        realignment_note: prev?.realignment_note ?? null,
         origin: o.origin,
         assigned_by_employee_id:
           o.origin === 'unplanned_assignment' && o.assigned_by_employee_id
@@ -1279,7 +1377,9 @@ function persistScorecard(asDraft: boolean) {
     section.rows
       .filter((c) => c.name.trim() || asDraft)
       .forEach((c, cIdx) => {
-        const recId = nextObjId++;
+        const prev = previousObjs.find((x) => x.id === c.id);
+        const recId = keepIds && prev ? prev.id : nextObjId++;
+        if (prev) objectiveIdMap.set(prev.id, recId);
         const childCode = c.code.trim() || `${parentCode}.${cIdx + 1}`;
         const childWeight = Number(c.weight_percent) || 0;
         objIdByCode.set(childCode, recId);
@@ -1290,15 +1390,15 @@ function persistScorecard(asDraft: boolean) {
             ? perspRecordIdByRefId.get(c.perspective_id) ?? null
             : null,
           parent_id: parentRecId,
-          objective_level_id: 2,
+          objective_level_id: prev?.objective_level_id ?? objectiveLevelIdFor(pinnedFramework.value.id, 2),
           code: childCode,
           name: c.name.trim() || `Draft Child Objective ${cIdx + 1}`,
           statement: c.statement.trim(),
           weight_percent: childWeight,
           absolute_weight_percent: Number(((parentWeight * childWeight) / 100).toFixed(2)),
           rollup_method: c.rollup_method || 'average',
-          realignment_required: false,
-          realignment_note: null,
+          realignment_required: prev?.realignment_required ?? false,
+          realignment_note: prev?.realignment_note ?? null,
           origin: c.origin,
           assigned_by_employee_id:
             c.origin === 'unplanned_assignment' && c.assigned_by_employee_id
@@ -1316,36 +1416,55 @@ function persistScorecard(asDraft: boolean) {
   });
 
   const fallbackObjId = Array.from(objIdByCode.values())[0] || nextObjId;
-  let nextMeasId = Math.max(0, ...scorecardMeasuresStore.value.map((m) => m.id)) + 1;
   measureRows.value
     .filter((m) => m.name.trim() || asDraft)
     .forEach((m, idx) => {
+      const prev = previousMeas.find((x) => x.id === m.id);
+      const recId = keepIds && prev ? prev.id : nextMeasId++;
+      if (prev) measureIdMap.set(prev.id, recId);
       scorecardMeasuresStore.value.push({
-        id: nextMeasId++,
+        id: recId,
         scorecard_objective_id: objIdByCode.get(m.objective_code) ?? fallbackObjId,
         measure_id: m.measure_id ? Number(m.measure_id) : null,
         name: m.name.trim() || `Draft Indicator ${idx + 1}`,
-        description: '',
+        description: prev?.description ?? '',
         unit: m.unit,
         polarity: m.polarity,
         scoring_method: m.scoring_method,
         frequency: m.frequency,
-        parent_scorecard_measure_id: null,
+        parent_scorecard_measure_id: prev?.parent_scorecard_measure_id ?? null,
         weight_percent: Number(m.weight_percent) || 0,
-        baseline_value: Number(m.baseline_value) || 0,
-        target_operator: m.polarity === 'lower_is_better' ? 'at_most' : 'at_least',
+        baseline_value:
+          prev?.baseline_value === null && !Number(m.baseline_value) ? null : Number(m.baseline_value) || 0,
+        target_operator:
+          prev && prev.polarity === m.polarity
+            ? prev.target_operator
+            : m.polarity === 'lower_is_better'
+              ? 'at_most'
+              : 'at_least',
         target_value: Number(m.target_value) || 0,
-        threshold_value: null,
-        stretch_value: null,
-        target_text: null,
+        threshold_value: prev?.threshold_value ?? null,
+        stretch_value: prev?.stretch_value ?? null,
+        target_text: prev?.target_text ?? null,
         rollup_relation: m.rollup_relation,
-        excluded_from_rollup: m.rollup_relation === 'supporting',
+        excluded_from_rollup:
+          prev && prev.rollup_relation === m.rollup_relation
+            ? prev.excluded_from_rollup
+            : m.rollup_relation === 'supporting',
         requires_evidence: m.requires_evidence,
         is_bonus: m.is_bonus,
         remark: m.remark.trim() || null,
         order: idx + 1
       });
     });
+
+  if (keepIds) {
+    const gone = <T extends { id: number }>(rows: T[], kept: Map<number, number>) =>
+      new Set(rows.filter((r) => !kept.has(r.id)).map((r) => r.id));
+    removeScorecardChildren(gone(previousObjs, objectiveIdMap), gone(previousMeas, measureIdMap));
+  } else {
+    carryOverScorecardChildren(objectiveIdMap, measureIdMap);
+  }
 
   // Seed pending workflow approval step when submitted
   if (!asDraft) {
@@ -1431,10 +1550,28 @@ function persistScorecard(asDraft: boolean) {
           type="subtle"
           status="info"
           :title="`Create Version v${sourceScorecard.version + 1} (${sourceScorecard.code})`"
-          description="Submitting this revision closes the previous version and preserves all historical evaluation snapshots."
+          description="The current version stays in effect until this one is locked. Its history is kept."
         >
           <template #title-badge>
             <BaseBadge color="blue" size="sm">Version v{{ sourceScorecard.version + 1 }}</BaseBadge>
+          </template>
+        </BaseAlert>
+
+        <BaseAlert
+          v-if="duplicateCard"
+          type="subtle"
+          status="warning"
+          title="Scorecard Already Exists"
+          :description="`${duplicateCard.code} (${duplicateCard.name}) already covers this level and subject for the period.`"
+        >
+          <template #button>
+            <AppButton
+              variant="secondary-gray"
+              size="md"
+              @click="router.push(`/pms/scorecards/${duplicateCard.id}`)"
+            >
+              Open Scorecard
+            </AppButton>
           </template>
         </BaseAlert>
 

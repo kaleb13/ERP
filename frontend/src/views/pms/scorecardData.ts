@@ -1,8 +1,9 @@
 import { ref } from 'vue';
+import { perspectivesStore, scorecardLevelsStore, objectiveLevelsStore } from './d1/pmsFrameworkData';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
   performancePeriodsStore,
-  getFrameworkById,
+  getPeriodFramework,
   getEntityById
 } from './performancePeriodData';
 
@@ -204,19 +205,6 @@ export interface PmsFormTemplateRef {
   name: string;
 }
 
-export const pmsPerspectivesCatalog: PmsPerspectiveRef[] = [
-  { id: 1, performance_framework_id: 1, code: 'CUSTOMER', name: 'Customer', role: 'goal', min_weight_percent: 20, max_weight_percent: 25, default_weight_percent: 25, order: 1 },
-  { id: 2, performance_framework_id: 1, code: 'FINANCE', name: 'Finance', role: 'constraint', min_weight_percent: 10, max_weight_percent: 15, default_weight_percent: 15, order: 2 },
-  { id: 3, performance_framework_id: 1, code: 'INTERNAL_PROCESS', name: 'Internal Process', role: 'enabler', min_weight_percent: 30, max_weight_percent: 40, default_weight_percent: 35, order: 3 },
-  { id: 4, performance_framework_id: 1, code: 'LEARNING_GROWTH', name: 'Learning', role: 'enabler', min_weight_percent: 20, max_weight_percent: 30, default_weight_percent: 25, order: 4 },
-  { id: 5, performance_framework_id: 2, code: 'FINANCE', name: 'Financial', role: 'goal', min_weight_percent: 20, max_weight_percent: 35, default_weight_percent: 30, order: 1 },
-  { id: 6, performance_framework_id: 2, code: 'CUSTOMER', name: 'Customer Value', role: 'goal', min_weight_percent: 20, max_weight_percent: 30, default_weight_percent: 25, order: 2 },
-  { id: 7, performance_framework_id: 2, code: 'INTERNAL_PROCESS', name: 'Operations', role: 'enabler', min_weight_percent: 20, max_weight_percent: 35, default_weight_percent: 25, order: 3 },
-  { id: 8, performance_framework_id: 2, code: 'LEARNING_GROWTH', name: 'People', role: 'enabler', min_weight_percent: 15, max_weight_percent: 25, default_weight_percent: 20, order: 4 },
-  { id: 9, performance_framework_id: 3, code: 'OUTCOME', name: 'Outcomes', role: 'goal', min_weight_percent: null, max_weight_percent: null, default_weight_percent: 60, order: 1 },
-  { id: 10, performance_framework_id: 3, code: 'OUTPUT', name: 'Outputs', role: 'enabler', min_weight_percent: null, max_weight_percent: null, default_weight_percent: 40, order: 2 }
-];
-
 export const pmsScorecardLevelsCatalog: PmsScorecardLevelRef[] = [
   { id: 1, performance_framework_id: 1, code: 'ORGANISATION', name: 'Organisation', subject: 'entity', parent_id: null, perspectives_locked: true, requires_agreement: false, order: 1 },
   { id: 2, performance_framework_id: 1, code: 'WORK_PROCESS', name: 'Directorate', subject: 'organization_unit', parent_id: 1, perspectives_locked: false, requires_agreement: true, order: 2 },
@@ -227,13 +215,6 @@ export const pmsScorecardLevelsCatalog: PmsScorecardLevelRef[] = [
   { id: 7, performance_framework_id: 2, code: 'COMMITTEE', name: 'Committee', subject: 'committee', parent_id: 5, perspectives_locked: false, requires_agreement: false, order: 2 },
   { id: 8, performance_framework_id: 2, code: 'EMPLOYEE', name: 'Employee', subject: 'employee', parent_id: 6, perspectives_locked: false, requires_agreement: true, order: 3 },
   { id: 9, performance_framework_id: 3, code: 'PROGRAMME', name: 'Initiative', subject: 'initiative', parent_id: null, perspectives_locked: false, requires_agreement: true, order: 1 }
-];
-
-export const pmsObjectiveLevelsCatalog: PmsObjectiveLevelRef[] = [
-  { id: 1, performance_framework_id: 1, code: 'STRATEGIC_GOAL', name: 'Strategic Goal', depth: 1 },
-  { id: 2, performance_framework_id: 1, code: 'INDIVIDUAL_GOAL', name: 'Operational Goal', depth: 2 },
-  { id: 3, performance_framework_id: 2, code: 'CORPORATE_OBJ', name: 'Corporate Goal', depth: 1 },
-  { id: 4, performance_framework_id: 3, code: 'LOGFRAME_OUTCOME', name: 'LogFrame Result', depth: 1 }
 ];
 
 export const pmsMeasuresDictionary: PmsDictionaryMeasureRef[] = [
@@ -659,11 +640,52 @@ export function getAdequacyLabel(v: PlanAdequacyVerdict): string {
   return planAdequacyOptions.find((o) => o.value === v)?.label || v;
 }
 
+// ─── Levels and perspectives, read from Framework & Setup ────────────────────
+
+export function scorecardLevelRefs(): PmsScorecardLevelRef[] {
+  return scorecardLevelsStore
+    .filter((l) => l.state === 1)
+    .map((l) => ({
+      id: l.id,
+      performance_framework_id: l.performance_framework_id,
+      code: l.code,
+      name: l.name,
+      subject: l.subject_lookup_value_id as ScorecardSubjectType,
+      parent_id: l.parent_id,
+      perspectives_locked: l.perspectives_locked,
+      requires_agreement: l.requires_agreement,
+      order: l.order
+    }));
+}
+
+export function scorecardPerspectiveRefs(): PmsPerspectiveRef[] {
+  return perspectivesStore
+    .filter((x) => x.state === 1)
+    .map((x) => ({
+      id: x.id,
+      performance_framework_id: x.performance_framework_id,
+      code: x.code,
+      name: x.name,
+      role: x.role_lookup_value_id,
+      min_weight_percent: x.min_weight_percent,
+      max_weight_percent: x.max_weight_percent,
+      default_weight_percent: x.default_weight_percent ?? 0,
+      order: x.order
+    }));
+}
+
+export function objectiveLevelIdFor(frameworkId: number, depth: number): number | null {
+  return (
+    objectiveLevelsStore.find((l) => l.performance_framework_id === frameworkId && l.depth === depth)
+      ?.id ?? null
+  );
+}
+
 export const getScorecardLevelById = (id?: number | null) =>
-  pmsScorecardLevelsCatalog.find((l) => l.id === id) || pmsScorecardLevelsCatalog[0];
+  scorecardLevelRefs().find((l) => l.id === id) || scorecardLevelRefs()[0];
 
 export const getPerspectiveRefById = (id?: number | null) =>
-  pmsPerspectivesCatalog.find((p) => p.id === id) || null;
+  scorecardPerspectiveRefs().find((p) => p.id === id) || null;
 
 export const getEmployeeRefById = (id?: number | null) =>
   pmsEmployeesCatalog.find((e) => e.id === id) || null;
@@ -854,7 +876,7 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     name: 'Selamawit Scorecard',
     entity_id: 20,
     performance_period_id: 2,
-    scorecard_level_id: 4,
+    scorecard_level_id: 3,
     strategic_plan_id: 1,
     parent_id: 2,
     organization_unit_id: 51,
@@ -896,7 +918,7 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     name: 'Dawit Scorecard',
     entity_id: 20,
     performance_period_id: 2,
-    scorecard_level_id: 4,
+    scorecard_level_id: 3,
     strategic_plan_id: 1,
     parent_id: 2,
     organization_unit_id: 51,
@@ -978,7 +1000,7 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     name: 'WASH Scorecard',
     entity_id: 30,
     performance_period_id: 6,
-    scorecard_level_id: 9,
+    scorecard_level_id: 11,
     strategic_plan_id: 3,
     parent_id: null,
     organization_unit_id: 61,
@@ -1059,24 +1081,24 @@ export const scorecardObjectivesStore = ref<ScorecardObjectiveRecord[]>([
   { id: 8, scorecard_id: 2, scorecard_perspective_id: 8, parent_id: null, objective_level_id: 1, code: 'LG1.1', name: 'Online Renewal Shift', statement: 'Migrate walk-in renewals to verified online self-service submissions.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
 
   // Scorecard 3 (Selamawit Individual)
-  { id: 9, scorecard_id: 3, scorecard_perspective_id: 9, parent_id: null, objective_level_id: 2, code: 'C1.4', name: 'Zero Unresolved Complaints', statement: 'Provide clear first-time document checklists to every assigned applicant.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
-  { id: 10, scorecard_id: 3, scorecard_perspective_id: 10, parent_id: null, objective_level_id: 2, code: 'F1.4', name: 'Verify Fee Receipts', statement: 'Confirm 100% receipt match prior to digital signature routing.', weight_percent: 10, absolute_weight_percent: 10, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
-  { id: 11, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 2, code: 'IP1.4', name: 'Timely File Examination', statement: 'Examine and clear 320 new licence applications within 5 working days.', weight_percent: 34, absolute_weight_percent: 34, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
-  { id: 12, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 2, code: 'IP9', name: 'Tender Committee Duty', statement: 'Complete technical compliance evaluations for assigned Q1-Q2 tenders.', weight_percent: 6, absolute_weight_percent: 6, rollup_method: 'none', realignment_required: false, realignment_note: null, origin: 'committee_work', committee_id: 21, is_mandatory: false, order: 4 },
-  { id: 13, scorecard_id: 3, scorecard_perspective_id: 12, parent_id: null, objective_level_id: 2, code: 'LG1.4', name: 'Digital Portal Coaching', statement: 'Guide walk-in traders through online renewal filing and complete 2 skill modules.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 5 },
+  { id: 9, scorecard_id: 3, scorecard_perspective_id: 9, parent_id: null, objective_level_id: 4, code: 'C1.4', name: 'Zero Unresolved Complaints', statement: 'Provide clear first-time document checklists to every assigned applicant.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 10, scorecard_id: 3, scorecard_perspective_id: 10, parent_id: null, objective_level_id: 4, code: 'F1.4', name: 'Verify Fee Receipts', statement: 'Confirm 100% receipt match prior to digital signature routing.', weight_percent: 10, absolute_weight_percent: 10, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
+  { id: 11, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 4, code: 'IP1.4', name: 'Timely File Examination', statement: 'Examine and clear 320 new licence applications within 5 working days.', weight_percent: 34, absolute_weight_percent: 34, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
+  { id: 12, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 4, code: 'IP9', name: 'Tender Committee Duty', statement: 'Complete technical compliance evaluations for assigned Q1-Q2 tenders.', weight_percent: 6, absolute_weight_percent: 6, rollup_method: 'none', realignment_required: false, realignment_note: null, origin: 'committee_work', committee_id: 21, is_mandatory: false, order: 4 },
+  { id: 13, scorecard_id: 3, scorecard_perspective_id: 12, parent_id: null, objective_level_id: 4, code: 'LG1.4', name: 'Digital Portal Coaching', statement: 'Guide walk-in traders through online renewal filing and complete 2 skill modules.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 5 },
 
   // Scorecard 4 (Dawit — Submitted with Realignment Notice)
-  { id: 14, scorecard_id: 4, scorecard_perspective_id: 13, parent_id: null, objective_level_id: 2, code: 'C1.3', name: 'Seamless Renewal Service', statement: 'Deliver error-free renewal certificates on first review.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
-  { id: 15, scorecard_id: 4, scorecard_perspective_id: 14, parent_id: null, objective_level_id: 2, code: 'F1.3', name: 'Zero Fee Exceptions', statement: 'Zero unverified fee waivers across assigned files.', weight_percent: 15, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
-  { id: 16, scorecard_id: 4, scorecard_perspective_id: 15, parent_id: null, objective_level_id: 2, code: 'IP1.3', name: 'Clear Corporate Files', statement: 'Examine 280 corporate files within updated 4.5-day turnaround target.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: true, realignment_note: 'Parent objective IP1.1 tightened e-portal turnaround from 5.0 days to 4.5 days.', origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
-  { id: 17, scorecard_id: 4, scorecard_perspective_id: 16, parent_id: null, objective_level_id: 2, code: 'LG1.3', name: 'Lead Portal Clinics', statement: 'Facilitate weekly change-army knowledge sharing sessions.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
+  { id: 14, scorecard_id: 4, scorecard_perspective_id: 13, parent_id: null, objective_level_id: 4, code: 'C1.3', name: 'Seamless Renewal Service', statement: 'Deliver error-free renewal certificates on first review.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 15, scorecard_id: 4, scorecard_perspective_id: 14, parent_id: null, objective_level_id: 4, code: 'F1.3', name: 'Zero Fee Exceptions', statement: 'Zero unverified fee waivers across assigned files.', weight_percent: 15, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
+  { id: 16, scorecard_id: 4, scorecard_perspective_id: 15, parent_id: null, objective_level_id: 4, code: 'IP1.3', name: 'Clear Corporate Files', statement: 'Examine 280 corporate files within updated 4.5-day turnaround target.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: true, realignment_note: 'Parent objective IP1.1 tightened e-portal turnaround from 5.0 days to 4.5 days.', origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
+  { id: 17, scorecard_id: 4, scorecard_perspective_id: 16, parent_id: null, objective_level_id: 4, code: 'LG1.3', name: 'Lead Portal Clinics', statement: 'Facilitate weekly change-army knowledge sharing sessions.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
 
   // Scorecard 5 (Rahel Corporate BSC)
-  { id: 18, scorecard_id: 5, scorecard_perspective_id: 17, parent_id: null, objective_level_id: 3, code: 'F2', name: 'Faster Monthly Close', statement: 'Close monthly payroll and general ledger reconciliations by working day 5.', weight_percent: 55, absolute_weight_percent: 55, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
-  { id: 19, scorecard_id: 5, scorecard_perspective_id: 19, parent_id: null, objective_level_id: 3, code: 'OP2', name: 'Accurate Tax Filings', statement: 'Zero late statutory filings across HQ and retail branches.', weight_percent: 45, absolute_weight_percent: 45, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 2 },
+  { id: 18, scorecard_id: 5, scorecard_perspective_id: 17, parent_id: null, objective_level_id: 2, code: 'F2', name: 'Faster Monthly Close', statement: 'Close monthly payroll and general ledger reconciliations by working day 5.', weight_percent: 55, absolute_weight_percent: 55, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 19, scorecard_id: 5, scorecard_perspective_id: 19, parent_id: null, objective_level_id: 2, code: 'OP2', name: 'Accurate Tax Filings', statement: 'Zero late statutory filings across HQ and retail branches.', weight_percent: 45, absolute_weight_percent: 45, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 2 },
 
   // Scorecard 6 (Programme Draft)
-  { id: 20, scorecard_id: 6, scorecard_perspective_id: 21, parent_id: null, objective_level_id: 4, code: 'OUT-1', name: 'Expand Rural Water', statement: 'Commission solar-powered rural water schemes with trained community committees.', weight_percent: 60, absolute_weight_percent: 60, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 }
+  { id: 20, scorecard_id: 6, scorecard_perspective_id: 21, parent_id: null, objective_level_id: null, code: 'OUT-1', name: 'Expand Rural Water', statement: 'Commission solar-powered rural water schemes with trained community committees.', weight_percent: 60, absolute_weight_percent: 60, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 }
 ]);
 
 export const scorecardObjectiveLinksStore = ref<ScorecardObjectiveLinkRecord[]>([
@@ -1203,6 +1225,130 @@ export function hasScorecardRealignmentFlag(scorecardId: number): boolean {
 export function generateScorecardCode(periodId: number): string {
   const period = getPeriodRefById(periodId);
   const tag = period ? period.code.replace(/^PP-/, '') : '2026';
-  const seq = String(scorecardsStore.value.length + 43).padStart(4, '0');
-  return `SC-${tag}-${seq}`;
+  // Highest number in use + 1: counting records would repeat a code after a delete.
+  const highest = scorecardsStore.value.reduce(
+    (max, card) => Math.max(max, Number(card.code.split('-').pop()) || 0),
+    42
+  );
+  return `SC-${tag}-${String(highest + 1).padStart(4, '0')}`;
+}
+
+// ─── Lifecycle protection ────────────────────────────────────────────────────
+
+/** Only a draft or returned plan is edited directly; a locked plan changes through a new version. */
+export function isScorecardEditable(state: ScorecardState): boolean {
+  return state === 'draft' || state === 'returned';
+}
+
+export function findNewerVersion(card: ScorecardRecord): ScorecardRecord | undefined {
+  return scorecardsStore.value.find(
+    (s) => s.revised_from_id === card.id && s.scorecard_state !== 'cancelled'
+  );
+}
+
+/** A returned plan is superseded once its replacement is submitted. */
+export function retireReturnedVersion(card: ScorecardRecord) {
+  const previous = scorecardsStore.value.find((s) => s.id === card.revised_from_id);
+  if (previous?.scorecard_state === 'returned') previous.scorecard_state = 'closed';
+}
+
+/** The live plan stays in effect until its replacement is locked. */
+export function closeReplacedVersion(card: ScorecardRecord) {
+  const previous = scorecardsStore.value.find((s) => s.id === card.revised_from_id);
+  if (previous && previous.scorecard_state !== 'cancelled') previous.scorecard_state = 'closed';
+}
+
+/** Status changes a user may make by hand. Approval, agreement and lock happen on the plan itself. */
+export const SCORECARD_MANUAL_TRANSITIONS: Record<ScorecardState, ScorecardState[]> = {
+  draft: ['cancelled'],
+  submitted: ['cancelled'],
+  reviewed: ['cancelled'],
+  returned: ['cancelled'],
+  approved: ['cancelled'],
+  agreed: ['cancelled'],
+  locked: ['evaluated'],
+  in_progress: ['evaluated'],
+  evaluated: ['closed'],
+  closed: [],
+  cancelled: []
+};
+
+export const SCORECARD_WORKFLOW_NEXT: Partial<Record<ScorecardState, ScorecardState>> = {
+  draft: 'submitted',
+  submitted: 'approved',
+  reviewed: 'approved',
+  approved: 'agreed',
+  agreed: 'in_progress'
+};
+
+type ChildStore = { value: Array<{ id: number }> };
+
+function copyRows(store: ChildStore, key: string, idMap: Map<number, number>) {
+  let next = Math.max(0, ...store.value.map((r) => r.id)) + 1;
+  const copies = store.value
+    .filter((r) => idMap.has((r as any)[key]))
+    .map((r) => ({ ...r, id: next++, [key]: idMap.get((r as any)[key]) }));
+  store.value.push(...copies);
+}
+
+/** A new version keeps the targets, standards, assignments and links of the rows it carries over. */
+export function carryOverScorecardChildren(
+  objectiveIds: Map<number, number>,
+  measureIds: Map<number, number>
+) {
+  copyRows(scorecardObjectiveLinksStore, 'scorecard_objective_id', objectiveIds);
+  copyRows(scorecardMeasureTargetsStore, 'scorecard_measure_id', measureIds);
+  copyRows(scorecardMeasureStandardsStore, 'scorecard_measure_id', measureIds);
+  copyRows(scorecardMeasureAssignmentsStore, 'scorecard_measure_id', measureIds);
+}
+
+/** Removing an objective or measure removes what hangs off it. */
+export function removeScorecardChildren(objectiveIds: Set<number>, measureIds: Set<number>) {
+  scorecardObjectiveLinksStore.value = scorecardObjectiveLinksStore.value.filter(
+    (l) =>
+      !objectiveIds.has(l.scorecard_objective_id) &&
+      !objectiveIds.has(l.parent_scorecard_objective_id)
+  );
+  scorecardMeasureTargetsStore.value = scorecardMeasureTargetsStore.value.filter(
+    (r) => !measureIds.has(r.scorecard_measure_id)
+  );
+  scorecardMeasureStandardsStore.value = scorecardMeasureStandardsStore.value.filter(
+    (r) => !measureIds.has(r.scorecard_measure_id)
+  );
+  scorecardMeasureAssignmentsStore.value = scorecardMeasureAssignmentsStore.value.filter(
+    (r) => !measureIds.has(r.scorecard_measure_id)
+  );
+  scorecardMeasureRollupSourcesStore.value = scorecardMeasureRollupSourcesStore.value.filter(
+    (r) =>
+      !measureIds.has(r.parent_scorecard_measure_id) &&
+      !measureIds.has(r.source_scorecard_measure_id)
+  );
+}
+
+// ─── One plan per period, level and subject ──────────────────────────────────
+
+const SUBJECT_COLUMN: Partial<Record<ScorecardSubjectType, keyof ScorecardRecord>> = {
+  organization_unit: 'organization_unit_id',
+  employee: 'employee_id',
+  team: 'performance_team_id',
+  committee: 'committee_id',
+  initiative: 'strategic_initiative_id',
+  strategic_theme: 'strategic_theme_id'
+};
+
+/** Every saved version for the same window, level and subject, whatever its status. */
+export function findScorecardsForSubject(
+  periodId: number,
+  levelId: number,
+  subject: ScorecardSubjectType,
+  subjectId: number | null
+): ScorecardRecord[] {
+  const column = SUBJECT_COLUMN[subject];
+  if (!periodId || !levelId || (column && !subjectId)) return [];
+  return scorecardsStore.value.filter(
+    (card) =>
+      card.performance_period_id === periodId &&
+      card.scorecard_level_id === levelId &&
+      (!column || card[column] === subjectId)
+  );
 }

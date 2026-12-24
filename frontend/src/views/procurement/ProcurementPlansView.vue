@@ -366,30 +366,6 @@ const handleDelete = async (plan: ProcurementPlanRecord) => {
   toast.success(`Procurement plan "${plan.plan_number}" deleted.`);
 };
 
-const handleBulkChangeStatus = (status: string) => {
-  const set = new Set(selectedIds.value);
-  const mapped: PlanStatus =
-    status === 'Approved'
-      ? 'approved'
-      : status === 'Rejected'
-        ? 'rejected'
-        : status === 'Locked'
-          ? 'closed'
-          : status === 'Expired'
-            ? 'cancelled'
-            : 'submitted';
-  procurementPlansStore.value.forEach((p) => {
-    if (set.has(p.id)) {
-      p.plan_status_lookup_value_id = mapped;
-      if (mapped === 'approved' && !p.approved_at) {
-        p.approved_at = new Date().toISOString().slice(0, 16).replace('T', ' ');
-      }
-    }
-  });
-  toast.success(`${selectedIds.value.length} plan(s) updated to ${getPlanStatusLabel(mapped)}.`);
-  selectedIds.value = [];
-};
-
 const handleBulkDeactivate = async () => {
   const count = selectedIds.value.length;
   if (count === 0) return;
@@ -759,10 +735,10 @@ const getFilterUnitOptions = computed(() => [
       :show="selectedIds.length > 0"
       :selectedCount="selectedIds.length"
       :totalCount="filteredPlans.length"
+      :showChangeStatus="false"
       :showDuplicate="false"
       :showEdit="false"
       @selectAll="selectAllFiltered"
-      @changeStatus="handleBulkChangeStatus"
       @deactivate="handleBulkDeactivate"
       @delete="handleBulkDelete"
       @clear="selectedIds = []"

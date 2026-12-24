@@ -8,8 +8,7 @@ export type PlanStatus =
   | 'approved'
   | 'revised'
   | 'rejected'
-  | 'closed'
-  | 'cancelled';
+  | 'closed';
 export type PlanVersionStatus = 'submitted' | 'approved' | 'rejected';
 export type PlanLineStatus = 'pending' | 'approved' | 'on_hold' | 'rejected';
 export type RowState = 'active' | 'inactive';
@@ -108,8 +107,7 @@ export const planStatusOptions = [
   { value: 'approved', label: 'Approved' },
   { value: 'revised', label: 'Revised' },
   { value: 'rejected', label: 'Rejected' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'cancelled', label: 'Cancelled' }
+  { value: 'closed', label: 'Closed' }
 ];
 
 export const planVersionStatusOptions = [
@@ -260,7 +258,6 @@ export function getPlanStatusBadgeColor(
     case 'revised':
       return 'warning';
     case 'rejected':
-    case 'cancelled':
       return 'error';
     case 'closed':
       return 'blue';
@@ -871,10 +868,17 @@ export const procurementPlanLinesStore = ref<ProcurementPlanVersionLineRecord[]>
 // ─── Store Helpers ────────────────────────────────────────────────────────────
 export function getCurrentPlanVersion(planId: number): ProcurementPlanVersionRecord | undefined {
   const versions = procurementPlanVersionsStore.value.filter((v) => v.procurement_plan_id === planId);
+  // A revision waiting for approval is not current yet: the approved version stays in force
   return (
+    versions.find((v) => v.superseded_at === null && v.plan_version_status_lookup_value_id === 'approved') ||
     versions.find((v) => v.superseded_at === null) ||
     versions.slice().sort((a, b) => b.version_number - a.version_number)[0]
   );
+}
+
+/** The version being worked on: the newest one not superseded, approved or not. Use for editing. */
+export function getWorkingPlanVersion(planId: number): ProcurementPlanVersionRecord | undefined {
+  return getPlanVersions(planId).find((v) => v.superseded_at === null) ?? getCurrentPlanVersion(planId);
 }
 
 export function getPlanVersions(planId: number): ProcurementPlanVersionRecord[] {

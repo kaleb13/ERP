@@ -5,17 +5,16 @@
   - Supports `?po=PO-2026-0184` pre-population ("Create from Order")
   - Supports `?edit=<id>` when updating an unreceived delivery notice
   - Announced Items live in their own tab with <DynamicSubTable />
-  - Strict 1-word primary CTA (`Submit`), `Clear Form`, 3-dot `Save as Draft`, transparent breadcrumb
+  - Strict 1-word primary CTA (`Submit`), `Clear Form`, transparent breadcrumb
 -->
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Truck, Layers, MoreVertical, Save } from 'lucide-vue-next';
+import { Truck, Layers } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
@@ -327,15 +326,6 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: editingId.value !== null ? 'Edit Delivery Notice' : 'Create Delivery Notice' }
 ]);
 
-const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
-  {
-    key: 'save-draft',
-    label: 'Save as Draft',
-    icon: Save,
-    onClick: () => handleSave('draft')
-  }
-]);
-
 const clearForm = () => {
   fieldErrors.value = {};
   form.value = {
@@ -474,21 +464,6 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <BaseDropdownMenu :items="topMoreMenuItems" minWidth="180px">
-          <template #trigger="{ isOpen, toggle }">
-            <AppButton
-              variant="secondary-gray"
-              size="md"
-              :iconOnly="true"
-              :active="isOpen"
-              title="More actions"
-              @click="toggle"
-            >
-              <MoreVertical :size="16" />
-            </AppButton>
-          </template>
-        </BaseDropdownMenu>
-
         <FormClearUndoButton
           :is-undo="canUndo"
           size="md"

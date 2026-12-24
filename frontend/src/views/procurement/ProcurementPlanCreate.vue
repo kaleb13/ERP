@@ -51,7 +51,7 @@ import {
   getBudgetLineCeiling,
   costCenterOptions,
   generatePlanNumber,
-  getCurrentPlanVersion,
+  getWorkingPlanVersion,
   getVersionLines,
   formatCurrencyETB
 } from './procurementPlanData';
@@ -371,7 +371,7 @@ const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
     revision_reason: ''
   };
 
-  const currentVer = getCurrentPlanVersion(existing.id);
+  const currentVer = getWorkingPlanVersion(existing.id);
   if (currentVer) {
     const existingLines = getVersionLines(currentVer.id);
     if (existingLines.length > 0) {
@@ -615,11 +615,15 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       plan.plan_status_lookup_value_id = 'revised';
       plan.notes = form.value.notes;
 
-      const currentVer = getCurrentPlanVersion(plan.id);
-      if (currentVer) {
-        currentVer.superseded_at = today;
-      }
-      const nextVerNum = currentVer ? currentVer.version_number + 1 : 0;
+      // The approved version stays current until the revision is approved.
+      // Only an earlier revision that never got approved is retired now.
+      const planVersions = procurementPlanVersionsStore.value.filter((v) => v.procurement_plan_id === plan.id);
+      planVersions.forEach((v) => {
+        if (v.superseded_at === null && v.plan_version_status_lookup_value_id !== 'approved') {
+          v.superseded_at = today;
+        }
+      });
+      const nextVerNum = planVersions.length ? Math.max(...planVersions.map((v) => v.version_number)) + 1 : 0;
       const nextVerId = Math.max(0, ...procurementPlanVersionsStore.value.map((v) => v.id)) + 1;
 
       procurementPlanVersionsStore.value.push({
@@ -664,7 +668,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       plan.plan_status_lookup_value_id = targetStatus;
       plan.notes = form.value.notes;
 
-      const currentVer = getCurrentPlanVersion(plan.id);
+      const currentVer = getWorkingPlanVersion(plan.id);
       if (currentVer) {
         persistLinesForVersion(currentVer.id);
       }

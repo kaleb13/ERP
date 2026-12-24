@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -357,6 +358,10 @@ const tableCurrentPage = ref(1);
 const tablePerPage = ref(10);
 const tableStatusFilter = ref('all');
 
+const pendingConsentSwaps = computed(() =>
+  swaps.value.filter(s => s.show_consent_banner && s.swap_state === 'requested')
+);
+
 const activeFilterChips = computed(() =>
   tableStatusFilter.value === 'all'
     ? []
@@ -446,6 +451,22 @@ const paginatedTableSwaps = computed(() => {
       :showFullscreen="true"
       @toggleColumn="handleToggleColumn"
     >
+      <template v-if="pendingConsentSwaps.length > 0" #alert>
+        <BaseAlert
+          v-for="swap in pendingConsentSwaps"
+          :key="swap.id"
+          type="subtle"
+          status="info"
+          :title="`Shift Swap Request ${swap.code}`"
+          :description="`${swap.requester_name} (${swap.requester_role}) would like to swap shifts with ${swap.counterpart_name} (${swap.counterpart_role}). Accept the offer if the swap suits you, or reject the request.`"
+        >
+          <template #button>
+            <AppButton variant="primary" size="sm" @click="handleBannerAccept(swap)">Accept the Swap</AppButton>
+            <AppButton variant="secondary-gray" size="sm" @click="handleBannerReject(swap)">Reject the Swap</AppButton>
+          </template>
+        </BaseAlert>
+      </template>
+
       <template #header-extra>
         <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
           <template #icon-left><Plus :size="15" /></template>
@@ -470,39 +491,6 @@ const paginatedTableSwaps = computed(() => {
               <BaseBadge :color="getSwapStatusColor(swap.swap_state)">
                 {{ getSwapStatusLabel(swap.swap_state) }}
               </BaseBadge>
-            </div>
-
-            <!-- Blue Prompt Banner (Figma Node 6328:117934 & 6328:117935) -->
-            <div v-if="swap.show_consent_banner && swap.swap_state === 'requested'" class="banner-wrapper">
-              <div class="banner-prompt-box">
-                <div class="banner-top">
-                  <Info :size="20" class="banner-info-icon" />
-                  <div class="banner-text-col">
-                    <h4 class="banner-title">Shift Swaps Requst</h4>
-                    <p class="banner-desc">
-                      {{ swap.requester_name }} the {{ swap.requester_role }} would like to swap shift with you {{ swap.counterpart_name }} the {{ swap.counterpart_role }} So If you think this swap is appropriate and you would like to accept the offer you can click accept the offer if not you can reject the swap request.
-                    </p>
-                  </div>
-                </div>
-                <div class="banner-actions">
-                  <button 
-                    type="button" 
-                    class="btn-banner-accept"
-                    @click="handleBannerAccept(swap)"
-                  >
-                    <Check :size="16" />
-                    <span>Accept the Swap</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="btn-banner-reject"
-                    @click="handleBannerReject(swap)"
-                  >
-                    <X :size="16" />
-                    <span>Reject the Swap</span>
-                  </button>
-                </div>
-              </div>
             </div>
 
             <!-- Exchange Parties Grid (Figma Node 6328:117951) -->
@@ -860,102 +848,6 @@ const paginatedTableSwaps = computed(() => {
 /* Badges */
 
 /* Blue Prompt Banner (Card 1, Figma Node 6328:117934 & 6328:117935) */
-.banner-wrapper {
-  padding: 0 24px;
-  width: 100%;
-}
-
-.banner-prompt-box {
-  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
-  border: 1px solid var(--alias-color-border-brand, #83bff6);
-  border-radius: 16px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-}
-
-.banner-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.banner-info-icon {
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.banner-text-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.banner-title {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  line-height: 24px;
-  margin: 0;
-}
-
-.banner-desc {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 400;
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  line-height: 18px;
-  margin: 0;
-}
-
-.banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-left: 32px;
-}
-
-.btn-banner-accept {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background-color: var(--alias-color-background-brand-blue, #0b529c);
-  border: 1px solid var(--alias-color-background-brand-blue, #0b529c);
-  border-radius: 8px;
-  color: #ffffff;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
-  transition: background-color 0.15s ease;
-}
-
-.btn-banner-accept:hover {
-  background-color: var(--alias-color-background-brand-blue-hover, #0d457f);
-}
-
-.btn-banner-reject {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  border-radius: 8px;
-  color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(10, 13, 18, 0.05);
-  transition: background-color 0.15s ease;
-}
-
-.btn-banner-reject:hover {
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-}
 
 /* Exchange Row */
 .exchange-row {

@@ -247,3 +247,7 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
   </div>
 </FormCheckboxCard>
 ```
+
+## Save as Draft
+
+**Save as Draft:** a create or detail page shows the 3-dot `Save as Draft` item only when that record's status list in the module schema includes `draft`. No `draft` status, no item (and no 3-dot menu if it would be empty).

@@ -2,13 +2,13 @@
 name: qmt-web
 description: Unified QMT Web architecture, Haleta ERP UI/UX craft, typography/token standards, and SQL schema-to-UI runbook for building or refining Vue 3 web screens, forms, tables, drawers, and detail dossiers. Use via /qmt-web or whenever creating, editing, or auditing frontend pages and components in frontend/src/.
 metadata:
-  version: "1.14.0"
+  version: "1.17.0"
   last_updated: "2026-12-24"
 ---
 
 # QMT Web — Haleta ERP Implementation Skill (`/qmt-web`)
 
-> **Version:** `1.14.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
+> **Version:** `1.17.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
 
 Build every Haleta ERP web screen strictly inside the **QMT Design System**, **Haleta UX Craft Laws**, and **Schema Alignment Standards**. Before coding, load the two detailed references inside this skill when your task touches schemas, tables, forms, or components:
 - [Schema Representation Guide](references/schema-to-web.md) — SQL-to-UI mapping, Master-Child integrity, Tier 1/2/3 creation flows, `State` vs `Status`, lookup representation, and zero-phantom-field rules.
@@ -85,6 +85,7 @@ Also check [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructio
      - **Clean Expanded Row Modal Law (`#expand-modal` / `<DynamicTableModal>`)**: NEVER place `<BaseAlert>` banners, policy callouts, or computed metric/summary strips inside expanded row detail modals. Keep `#expand-modal` strictly focused on the row's form inputs, checkboxes, and textareas; use inline field `:error` for row-level validation and keep aggregate alerts on the owning parent table card.
      - **Unique Row Picker Law (`unique: true` + `getRowOptions`)**: Whenever a `DynamicSubTable` `select` column forbids duplicates across rows (e.g., Invited Suppliers, Evaluation Criteria, Required Documents, Publication Channels, Requisition/PO/GRN/Quotation Lines, Unit Members, Rating Grades, KPI Criteria), ALWAYS set `unique: true` on the column and bind `:options="getRowOptions('col_key')"` inside `#expand-modal` so already-selected values are excluded from subsequent rows at the source — NEVER show already-selected items in the next row only to render a duplicate-error alert banner.
      - **Inline Row Errors vs. Document/Section-Wide Alerts Law**: NEVER show a `<BaseAlert>` banner above a table for row/line-specific errors or warnings (over-quantity on a line, unqualified supplier on a row, duplicate row, missing cell value). Display line-specific errors and soft warnings directly inline on the offending cell via `DynamicTableColumn.error` / `warning` (and `:error` / `:hint` in `#expand-modal`). Reserve `<BaseAlert>` strictly for **document-wide or section-wide aggregate issues** (e.g. *Total Weights ≠ 100%*, *Invited Suppliers Below Minimum Quotations*, *Document Locked*, *Whole-Document Budget/Policy Threshold*).
+   - **Alerts on main list pages sit above the table:** on a top-level page built on our standard table (`AppDataTable`), an alert or warning banner is its own part on top of the table, passed through its `#alert` slot, never inside the table card, toolbar or card view. Content inside create and detail pages keeps its alerts where they are, including in its section cards.
    - **Table + Card Views**: one `AppDataTable` (`v-model:view`, `#cards`, `activeFilters`); same toolbar in both views, `Columns` in table only, icon-only primary `BaseTabs` view tabs (also for tree/list), cards on phones, one `list-card` hover/selected style. See `table-architecture.instructions.md`.
    - **Unified Checkbox Standard (Pages, Modals & Table Columns)**:
      - **In Pages & Modals**: Every `<FormCheckbox>` uses the default `md` size (`16/24` Medium `#404040` title, `14/20` Regular `#737373` description; table cells use `size="sm"`, `14/20` and `12/18`) and MUST separate a short crisp `label` from its supporting `description` (never stuffing long parenthetical or em-dash sentences into `label` without `description`).
@@ -155,3 +156,11 @@ Keep `qmt-web` synchronized whenever Web features, QMT components, schema patter
    - Edit the relevant rule in `SKILL.md` or `references/*.md` (and [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructions.md) if the refinement applies to shared UX taste).
    - Increment `metadata.version`, `metadata.last_updated`, and the header `**Version:**` badge in `SKILL.md`.
    - Prepend a concise entry to [CHANGELOG.md](CHANGELOG.md) stating the new version, date, and what changed, and report the bump to the user.
+
+## Save as Draft
+
+**Save as Draft:** a create or detail page shows the 3-dot `Save as Draft` item only when that record's status list in the module schema includes `draft`. No `draft` status, no item (and no 3-dot menu if it would be empty).
+
+## Metric card icon colours
+
+**Four metric cards, four icon colours:** a row of four `MetricCard`s with icons shows brand blue, green, amber and purple, left to right. `MetricCard` does this itself; never pass `iconTone` to force two alike in such a row.

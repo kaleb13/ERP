@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
@@ -8,6 +8,8 @@ import {
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseButton from '../../components/common/ui/BaseButton.vue';
+import OrgUnitNode from './components/OrgUnitNode.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
@@ -182,7 +184,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
   1: {
     id: 101,
     code: 'OU - EAST',
-    name: '',
+    name: 'East Region Operations',
     type: 'Department',
     head_name: 'Almaz Ayana',
     head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -194,7 +196,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
       {
         id: 102,
         code: 'OU - EAST',
-        name: '',
+        name: 'East Region Operations',
         type: 'Department',
         head_name: 'Almaz Ayana',
         head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -206,7 +208,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
           {
             id: 105,
             code: 'OU - EAST',
-            name: '',
+            name: 'East Region Operations',
             type: 'Department',
             head_name: 'Almaz Ayana',
             head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -220,7 +222,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
       {
         id: 103,
         code: 'OU - EAST',
-        name: '',
+        name: 'East Region Operations',
         type: 'Department',
         head_name: 'Almaz Ayana',
         head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -232,7 +234,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
           {
             id: 106,
             code: 'OU - EAST',
-            name: '',
+            name: 'East Region Operations',
             type: 'Department',
             head_name: 'Almaz Ayana',
             head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -244,7 +246,7 @@ const hierarchyTrees = ref<Record<number, StructureTreeNode>>({
               {
                 id: 107,
                 code: 'OU - EAST',
-                name: '',
+                name: 'East Region Operations',
                 type: 'Department',
                 head_name: 'Almaz Ayana',
                 head_avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
@@ -338,15 +340,38 @@ const currentSort = ref('name');
 const sortOrder = ref<'asc' | 'desc'>('asc');
 const selectedRowIds = ref<number[]>([]);
 
+const treeStatus = ref<'all' | OrgStructureState>('all');
+const treeFilterItems = computed(() =>
+  ([
+    ['all', 'All'],
+    ['active', 'Published'],
+    ['draft', 'Draft'],
+    ['superseded', 'Superseded']
+  ] as const).map(([value, label]) => ({
+    key: value,
+    label,
+    selected: treeStatus.value === value,
+    onClick: () => { treeStatus.value = value; }
+  }))
+);
+
 const filteredTreeStructures = computed(() => {
-  if (!treeSearchQuery.value.trim()) return structures.value;
-  const q = treeSearchQuery.value.toLowerCase();
-  return structures.value.filter(s => 
-    s.name.toLowerCase().includes(q) || 
-    s.entity_name.toLowerCase().includes(q) ||
-    s.code.toLowerCase().includes(q)
+  const q = treeSearchQuery.value.trim().toLowerCase();
+  return structures.value.filter(s =>
+    (treeStatus.value === 'all' || s.structure_state_lookup_value_id === treeStatus.value) &&
+    (!q || `${s.name} ${s.entity_name} ${s.code}`.toLowerCase().includes(q))
   );
 });
+
+const structureMenu = (item: OrgStructureRecord) => [
+  { key: 'edit', label: 'Edit', icon: Edit2, onClick: () => handleEditStructure(item) },
+  { key: 'unit', label: 'Create Unit', icon: Plus, onClick: () => handleOpenAddUnitForStructure(item) },
+  { key: 'copy', label: 'Copy Structure', icon: Copy, onClick: () => handleOpenCopyStructure(item) },
+  ...(item.structure_state_lookup_value_id === 'draft'
+    ? [{ key: 'publish', label: 'Publish', icon: CheckCircle2, onClick: () => handlePublishStructure(item) }]
+    : []),
+  { key: 'delete', label: 'Delete', icon: Trash2, destructive: true, onClick: () => handleDeleteStructure(item.id) }
+];
 
 const filteredTableStructures = computed(() => {
   return structures.value.filter(s => {
@@ -432,35 +457,6 @@ const handleBatchDelete = () => {
   showToast('Selected blueprints removed.');
 };
 
-// ─── 3-Dot Menus State Management (Screenshots 3 & 4) ───
-const activeStructureMenuId = ref<number | null>(null);
-const activeNodeMenuId = ref<number | null>(null);
-const activeTableMenuId = ref<number | null>(null);
-
-const toggleStructureMenu = (id: number, e: MouseEvent) => {
-  e.stopPropagation();
-  closeAllMenus();
-  activeStructureMenuId.value = id;
-};
-
-const toggleNodeMenu = (id: number, e: MouseEvent) => {
-  e.stopPropagation();
-  closeAllMenus();
-  activeNodeMenuId.value = id;
-};
-
-const toggleTableMenu = (id: number, e: MouseEvent) => {
-  e.stopPropagation();
-  closeAllMenus();
-  activeTableMenuId.value = id;
-};
-
-const closeAllMenus = () => {
-  activeStructureMenuId.value = null;
-  activeNodeMenuId.value = null;
-  activeTableMenuId.value = null;
-};
-
 // ─── Structure Modal (Create & Edit) ───
 const showStructureModal = ref(false);
 const isEditingStructure = ref(false);
@@ -474,7 +470,6 @@ const structureForm = ref({
 });
 
 const handleOpenCreateStructure = () => {
-  closeAllMenus();
   isEditingStructure.value = false;
   structureForm.value = {
     id: 0,
@@ -488,7 +483,6 @@ const handleOpenCreateStructure = () => {
 };
 
 const handleEditStructure = (item: OrgStructureRecord) => {
-  closeAllMenus();
   isEditingStructure.value = true;
   structureForm.value = {
     id: item.id,
@@ -568,7 +562,6 @@ const handleSaveStructure = () => {
 };
 
 const handleDeleteStructure = (id: number) => {
-  closeAllMenus();
   structures.value = structures.value.filter(s => s.id !== id);
   if (selectedStructureId.value === id && structures.value.length > 0) {
     selectedStructureId.value = structures.value[0].id;
@@ -600,7 +593,6 @@ const copyForm = ref({
 });
 
 const handleOpenCopyStructure = (item: OrgStructureRecord) => {
-  closeAllMenus();
   sourceStructureToCopy.value = item;
   copyForm.value = {
     name: `${item.name} - Copy`,
@@ -682,7 +674,6 @@ const handleSaveCopyStructure = () => {
 
 // ─── Publish Blueprint Action ───
 const handlePublishStructure = (item: OrgStructureRecord) => {
-  closeAllMenus();
   item.structure_state_lookup_value_id = 'active';
   showToast(`Blueprint "${item.name}" has been published and set to Active.`);
 };
@@ -726,7 +717,6 @@ const unitForm = ref({
 });
 
 const handleOpenCreateUnitsGlobal = () => {
-  closeAllMenus();
   isEditingNode.value = false;
   targetNodeParent.value = null;
   editingNodeRef.value = null;
@@ -743,14 +733,12 @@ const handleOpenCreateUnitsGlobal = () => {
 };
 
 const handleOpenAddUnitForStructure = (item: OrgStructureRecord) => {
-  closeAllMenus();
   selectedStructureId.value = item.id;
   activeMainTab.value = 'tree';
   handleOpenCreateUnitsGlobal();
 };
 
 const handleAddDivisionToNode = (node: StructureTreeNode) => {
-  closeAllMenus();
   isEditingNode.value = false;
   targetNodeParent.value = node;
   editingNodeRef.value = null;
@@ -767,7 +755,6 @@ const handleAddDivisionToNode = (node: StructureTreeNode) => {
 };
 
 const handleEditNode = (node: StructureTreeNode) => {
-  closeAllMenus();
   isEditingNode.value = true;
   editingNodeRef.value = node;
   targetNodeParent.value = null;
@@ -839,7 +826,6 @@ const handleSaveUnit = () => {
 };
 
 const handleDeleteNode = (nodeId: number) => {
-  closeAllMenus();
   const tree = hierarchyTrees.value[selectedStructureId.value];
   if (!tree) return;
   if (tree.id === nodeId) {
@@ -862,14 +848,6 @@ const handleResetZoom = () => { zoomLevel.value = 0.8; };
 const showToast = (msg: string) => {
   toast.success('Org Structures', msg);
 };
-
-onMounted(() => {
-  window.addEventListener('click', closeAllMenus);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('click', closeAllMenus);
-});
 
 const currentPage = ref(1);
 const perPage = ref(10);
@@ -1132,10 +1110,14 @@ const paginatedTableStructures = computed(() => {
               placeholder="Search structure..."
             />
           </div>
-          <button type="button" class="btn-filter-toggle">
-            <Filter :size="14" />
-            <span>Filter</span>
-          </button>
+          <BaseDropdownMenu :items="treeFilterItems" align="right" minWidth="160px">
+            <template #trigger="{ toggle }">
+              <BaseButton variant="secondary-gray" :badge="treeStatus === 'all' ? undefined : 1" @click.stop="toggle">
+                <template #icon-left><Filter :size="14" /></template>
+                Filter
+              </BaseButton>
+            </template>
+          </BaseDropdownMenu>
         </div>
 
         <!-- Vertical Stack of Structure Cards -->
@@ -1156,40 +1138,14 @@ const paginatedTableStructures = computed(() => {
                 </BaseBadge>
               </div>
 
-              <!-- 3-Dot Menu Button on Structure Card (Screenshot 3) -->
-              <div class="menu-relative-wrapper" @click.stop>
-                <button 
-                  type="button" 
-                  class="btn-card-dots" 
-                  @click="toggleStructureMenu(item.id, $event)"
-                  title="Structure Options"
-                >
-                  <MoreVertical :size="15" />
-                </button>
-
-                <!-- Structure 3-Dot Floating Menu (Screenshot 3) -->
-                <div v-if="activeStructureMenuId === item.id" class="dropdown-popover-menu" @click.stop>
-                  <button class="popover-menu-item" @click="handleEditStructure(item)">
-                    <Edit2 :size="16" />
-                    <span>Edit</span>
-                  </button>
-                  <button class="popover-menu-item" @click="handleOpenAddUnitForStructure(item)">
-                    <Plus :size="16" />
-                    <span>Create Unit</span>
-                  </button>
-                  <button class="popover-menu-item" @click="handleOpenCopyStructure(item)">
-                    <Copy :size="16" />
-                    <span>Copy Structure</span>
-                  </button>
-                  <button v-if="item.structure_state_lookup_value_id === 'draft'" class="popover-menu-item item-publish" @click="handlePublishStructure(item)">
-                    <CheckCircle2 :size="16" class="text-emerald-600" />
-                    <span>Publish</span>
-                  </button>
-                  <button class="popover-menu-item item-delete" @click="handleDeleteStructure(item.id)">
-                    <Trash2 :size="16" />
-                    <span>Delete</span>
-                  </button>
-                </div>
+              <div @click.stop>
+                <BaseDropdownMenu :items="structureMenu(item)" align="right" minWidth="176px">
+                  <template #trigger="{ toggle }">
+                    <BaseButton variant="tertiary-gray" size="sm" icon-only title="Structure Options" @click.stop="toggle">
+                      <MoreVertical :size="15" />
+                    </BaseButton>
+                  </template>
+                </BaseDropdownMenu>
               </div>
             </div>
 
@@ -1219,15 +1175,15 @@ const paginatedTableStructures = computed(() => {
 
           <div class="right-header-actions-group">
             <!-- Focus Mode Toggle (Hide/Show Left List) -->
-            <button 
-              type="button" 
-              class="btn-header-action" 
-              @click="isSidebarCollapsed = !isSidebarCollapsed"
+            <BaseButton
+              variant="secondary-gray"
+              :active="isSidebarCollapsed"
               :title="isSidebarCollapsed ? 'Show Structures List' : 'Focus Mode (Hide List)'"
+              @click="isSidebarCollapsed = !isSidebarCollapsed"
             >
-              <PanelLeft :size="16" />
-              <span>Focus</span>
-            </button>
+              <template #icon-left><PanelLeft :size="16" /></template>
+              Focus
+            </BaseButton>
 
             <!-- + Create Units Action Button -->
             <AppButton
@@ -1245,17 +1201,17 @@ const paginatedTableStructures = computed(() => {
         <div class="diagram-canvas-viewport">
           <!-- Floating Zoom Bar on Top Right (Figma Node 5520:79204) -->
           <div class="floating-zoom-tools">
-            <button type="button" class="zoom-btn" @click="handleZoomOut" title="Zoom Out">
+            <BaseButton variant="tertiary-gray" size="sm" icon-only title="Zoom Out" @click="handleZoomOut">
               <ZoomOut :size="14" />
-            </button>
+            </BaseButton>
             <span class="zoom-level-text">{{ Math.round(zoomLevel * 100) }}%</span>
-            <button type="button" class="zoom-btn" @click="handleZoomIn" title="Zoom In">
+            <BaseButton variant="tertiary-gray" size="sm" icon-only title="Zoom In" @click="handleZoomIn">
               <ZoomIn :size="14" />
-            </button>
+            </BaseButton>
             <div class="zoom-divider"></div>
-            <button type="button" class="zoom-btn" @click="handleResetZoom" title="Reset Zoom">
+            <BaseButton variant="tertiary-gray" size="sm" icon-only title="Reset Zoom" @click="handleResetZoom">
               <RotateCcw :size="14" />
-            </button>
+            </BaseButton>
           </div>
 
           <!-- Scaled Diagram Area -->
@@ -1268,261 +1224,14 @@ const paginatedTableStructures = computed(() => {
             }"
           >
             <div v-if="hierarchyTrees[selectedStructure.id]" class="tree-hierarchy-flow">
-              <!-- LEVEL 0: ROOT NODE CARD (Screenshot 2) -->
-              <div class="tree-node-wrapper">
-                <div 
-                  class="org-unit-node-card cursor-pointer"
-                  :class="{ 'node-active': selectedNodeId === hierarchyTrees[selectedStructure.id].id }"
-                  @click="toggleSelectNode(hierarchyTrees[selectedStructure.id].id)"
-                >
-                  <div class="node-card-header">
-                    <span class="node-unit-name">{{ hierarchyTrees[selectedStructure.id].name }}</span>
-                    
-                    <!-- 3-Dot Menu on Node (Screenshot 4) -->
-                    <div class="menu-relative-wrapper" @click.stop>
-                      <button 
-                        type="button" 
-                        class="btn-node-dots" 
-                        @click="toggleNodeMenu(hierarchyTrees[selectedStructure.id].id, $event)"
-                        title="Unit Options"
-                      >
-                        <MoreVertical :size="14" />
-                      </button>
-
-                      <div v-if="activeNodeMenuId === hierarchyTrees[selectedStructure.id].id" class="dropdown-popover-menu" @click.stop>
-                        <button class="popover-menu-item" @click="handleEditNode(hierarchyTrees[selectedStructure.id])">
-                          <Edit2 :size="16" />
-                          <span>Edit</span>
-                        </button>
-                        <button class="popover-menu-item" @click="handleAddDivisionToNode(hierarchyTrees[selectedStructure.id])">
-                          <Plus :size="16" />
-                          <span>Create Division</span>
-                        </button>
-                        <button class="popover-menu-item item-delete" @click="handleDeleteNode(hierarchyTrees[selectedStructure.id].id)">
-                          <Trash2 :size="16" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="node-unit-type-subtext">
-                    Type: {{ hierarchyTrees[selectedStructure.id].type }}
-                  </div>
-
-                  <div class="node-card-divider"></div>
-
-                  <!-- Head Manager Profile Row -->
-                  <div class="node-profile-row">
-                    <img 
-                      :src="hierarchyTrees[selectedStructure.id].head_avatar" 
-                      class="node-profile-avatar" 
-                      alt="" 
-                    />
-                    <div class="node-profile-meta">
-                      <span class="node-profile-name">{{ hierarchyTrees[selectedStructure.id].head_name }}</span>
-                      <span class="node-profile-title">{{ hierarchyTrees[selectedStructure.id].head_title }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Vertical stem line -->
-                <div 
-                  v-if="hierarchyTrees[selectedStructure.id].children && hierarchyTrees[selectedStructure.id].children!.length > 0" 
-                  class="connector-stem-vertical"
-                ></div>
-              </div>
-
-              <!-- LEVEL 1: CHILDREN ROW (Screenshot 2) -->
-              <div 
-                v-if="hierarchyTrees[selectedStructure.id].children && hierarchyTrees[selectedStructure.id].children!.length > 0" 
-                class="tree-children-branches-row"
-              >
-                <div 
-                  v-for="childNode in hierarchyTrees[selectedStructure.id].children" 
-                  :key="childNode.id"
-                  class="tree-branch-column"
-                >
-                  <!-- Child Node Card -->
-                  <div 
-                    class="org-unit-node-card cursor-pointer"
-                    :class="{ 'node-active': selectedNodeId === childNode.id }"
-                    @click="toggleSelectNode(childNode.id)"
-                  >
-                    <div class="node-card-header">
-                      <span class="node-unit-name">{{ childNode.name }}</span>
-                      
-                      <!-- 3-Dot Menu on Child Node -->
-                      <div class="menu-relative-wrapper" @click.stop>
-                        <button 
-                          type="button" 
-                          class="btn-node-dots" 
-                          @click="toggleNodeMenu(childNode.id, $event)"
-                          title="Unit Options"
-                        >
-                          <MoreVertical :size="14" />
-                        </button>
-
-                        <div v-if="activeNodeMenuId === childNode.id" class="dropdown-popover-menu" @click.stop>
-                          <button class="popover-menu-item" @click="handleEditNode(childNode)">
-                            <Edit2 :size="16" />
-                            <span>Edit</span>
-                          </button>
-                          <button class="popover-menu-item" @click="handleAddDivisionToNode(childNode)">
-                            <Plus :size="16" />
-                            <span>Create Division</span>
-                          </button>
-                          <button class="popover-menu-item item-delete" @click="handleDeleteNode(childNode.id)">
-                            <Trash2 :size="16" />
-                            <span>Delete</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="node-unit-type-subtext">
-                      Type: {{ childNode.type }}
-                    </div>
-
-                    <div class="node-card-divider"></div>
-
-                    <div class="node-profile-row">
-                      <img 
-                        :src="childNode.head_avatar" 
-                        class="node-profile-avatar" 
-                        alt="" 
-                      />
-                      <div class="node-profile-meta">
-                        <span class="node-profile-name">{{ childNode.head_name }}</span>
-                        <span class="node-profile-title">{{ childNode.head_title }}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Connector from Child to Sub-Children -->
-                  <div 
-                    v-if="childNode.children && childNode.children.length > 0" 
-                    class="connector-stem-vertical-sm"
-                  ></div>
-
-                  <!-- LEVEL 2: SUB-CHILDREN STACK (Screenshot 2 right side) -->
-                  <div 
-                    v-if="childNode.children && childNode.children.length > 0" 
-                    class="sub-children-stack"
-                  >
-                    <div 
-                      v-for="subNode in childNode.children" 
-                      :key="subNode.id"
-                      class="sub-node-branch-item"
-                    >
-                      <div 
-                        class="org-unit-node-card cursor-pointer"
-                        :class="{ 'node-active': selectedNodeId === subNode.id }"
-                        @click="toggleSelectNode(subNode.id)"
-                      >
-                        <div class="node-card-header">
-                          <span class="node-unit-name">{{ subNode.name }}</span>
-                          
-                          <!-- 3-Dot Menu on Sub Node -->
-                          <div class="menu-relative-wrapper" @click.stop>
-                            <button 
-                              type="button" 
-                              class="btn-node-dots" 
-                              @click="toggleNodeMenu(subNode.id, $event)"
-                              title="Unit Options"
-                            >
-                              <MoreVertical :size="14" />
-                            </button>
-
-                            <div v-if="activeNodeMenuId === subNode.id" class="dropdown-popover-menu" @click.stop>
-                              <button class="popover-menu-item" @click="handleEditNode(subNode)">
-                                <Edit2 :size="16" />
-                                <span>Edit</span>
-                              </button>
-                              <button class="popover-menu-item" @click="handleAddDivisionToNode(subNode)">
-                                <Plus :size="16" />
-                                <span>Create Division</span>
-                              </button>
-                              <button class="popover-menu-item item-delete" @click="handleDeleteNode(subNode.id)">
-                                <Trash2 :size="16" />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div class="node-unit-type-subtext">
-                          Type: {{ subNode.type }}
-                        </div>
-
-                        <div class="node-card-divider"></div>
-
-                        <div class="node-profile-row">
-                          <img 
-                            :src="subNode.head_avatar" 
-                            class="node-profile-avatar" 
-                            alt="" 
-                          />
-                          <div class="node-profile-meta">
-                            <span class="node-profile-name">{{ subNode.head_name }}</span>
-                            <span class="node-profile-title">{{ subNode.head_title }}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- Sub-sub children connector -->
-                      <div v-if="subNode.children && subNode.children.length > 0" class="connector-stem-vertical-sm"></div>
-
-                      <div v-if="subNode.children && subNode.children.length > 0" class="sub-children-stack">
-                        <div 
-                          v-for="deepNode in subNode.children" 
-                          :key="deepNode.id"
-                          class="org-unit-node-card cursor-pointer"
-                          :class="{ 'node-active': selectedNodeId === deepNode.id }"
-                          @click="toggleSelectNode(deepNode.id)"
-                        >
-                          <div class="node-card-header">
-                            <span class="node-unit-name">{{ deepNode.name }}</span>
-                            <div class="menu-relative-wrapper" @click.stop>
-                              <button 
-                                type="button" 
-                                class="btn-node-dots" 
-                                @click="toggleNodeMenu(deepNode.id, $event)"
-                              >
-                                <MoreVertical :size="14" />
-                              </button>
-
-                              <div v-if="activeNodeMenuId === deepNode.id" class="dropdown-popover-menu" @click.stop>
-                                <button class="popover-menu-item" @click="handleEditNode(deepNode)">
-                                  <Edit2 :size="16" />
-                                  <span>Edit</span>
-                                </button>
-                                <button class="popover-menu-item" @click="handleAddDivisionToNode(deepNode)">
-                                  <Plus :size="16" />
-                                  <span>Create Division</span>
-                                </button>
-                                <button class="popover-menu-item item-delete" @click="handleDeleteNode(deepNode.id)">
-                                  <Trash2 :size="16" />
-                                  <span>Delete</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                          <div class="node-unit-type-subtext">Type: {{ deepNode.type }}</div>
-                          <div class="node-card-divider"></div>
-                          <div class="node-profile-row">
-                            <img :src="deepNode.head_avatar" class="node-profile-avatar" alt="" />
-                            <div class="node-profile-meta">
-                              <span class="node-profile-name">{{ deepNode.head_name }}</span>
-                              <span class="node-profile-title">{{ deepNode.head_title }}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <OrgUnitNode
+                :node="hierarchyTrees[selectedStructure.id]"
+                :selected-id="selectedNodeId"
+                @select="toggleSelectNode"
+                @edit="handleEditNode"
+                @add="handleAddDivisionToNode"
+                @remove="handleDeleteNode"
+              />
             </div>
 
             <!-- Empty State for Structure with 0 Units -->
@@ -1935,25 +1644,6 @@ const paginatedTableStructures = computed(() => {
   border-color: var(--alias-color-background-brand-blue, #0b529c);
 }
 
-.btn-filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.btn-filter-toggle:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-}
-
 .structures-vertical-stack {
   display: flex;
   flex-direction: column;
@@ -2013,82 +1703,7 @@ const paginatedTableStructures = computed(() => {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-.btn-card-dots,
-.btn-node-dots {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--alias-color-text-tertiary, #737373);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-card-dots:hover,
-.btn-node-dots:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  color: var(--alias-color-text-secondary, #404040);
-}
-
 /* ─── 3-Dot Floating Popover Menus ─── */
-.menu-relative-wrapper {
-  position: relative;
-}
-
-.dropdown-popover-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-  min-width: 155px;
-  padding: 6px;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.popover-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  color: var(--alias-color-text-secondary, #404040);
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.12s ease;
-}
-
-.popover-menu-item:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-}
-
-.popover-menu-item.item-delete {
-  color: var(--alias-color-icon-error, #e7000b);
-}
-
-.popover-menu-item.item-delete:hover {
-  background-color: var(--alias-color-background-error-surface, #fef2f2);
-}
-
-.popover-menu-item.item-publish {
-  color: var(--alias-color-icon-success, #009966);
-}
-
-.popover-menu-item.item-publish:hover {
-  background-color: var(--alias-color-background-success-surface, #ecfdf5);
-}
 
 /* ─── Right Card: Tree Studio (Figma Node 5520:79113) ─── */
 .tree-right-card {
@@ -2140,27 +1755,6 @@ const paginatedTableStructures = computed(() => {
   gap: 10px;
 }
 
-.btn-header-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-secondary, #404040);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-header-action:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-}
-
 .btn-secondary-create-units {
   display: inline-flex;
   align-items: center;
@@ -2196,24 +1790,6 @@ const paginatedTableStructures = computed(() => {
   padding: 3px 6px;
   gap: 4px;
   z-index: 30;
-}
-
-.zoom-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--alias-color-text-tertiary, #737373);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.zoom-btn:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  color: var(--alias-color-text-secondary, #404040);
 }
 
 .zoom-level-text {
@@ -2253,152 +1829,9 @@ const paginatedTableStructures = computed(() => {
   gap: 0;
 }
 
-.tree-node-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 /* ─── Individual Org Node Card (Figma Node 5520:79115) ─── */
-.org-unit-node-card {
-  width: 280px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  transition: all 0.15s ease;
-  position: relative;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-}
-
-.org-unit-node-card:hover {
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-}
-
-.org-unit-node-card.node-active {
-  border: 1.5px solid var(--alias-color-background-brand-blue, #0b529c);
-  box-shadow: 0 0 0 2px rgba(11, 82, 156, 0.1);
-}
-
-.node-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.node-unit-name {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.node-unit-type-subtext {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-  margin-top: 2px;
-}
-
-.node-card-divider {
-  height: 1px;
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
-  margin: 10px 0 12px;
-  width: 100%;
-}
-
-.node-profile-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.node-profile-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.node-profile-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.node-profile-name {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.node-profile-title {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-}
 
 /* ─── Connecting Tree Lines ─── */
-.connector-stem-vertical {
-  width: 2px;
-  height: 32px;
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
-}
-
-.connector-stem-vertical-sm {
-  width: 2px;
-  height: 24px;
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
-}
-
-.tree-children-branches-row {
-  display: flex;
-  gap: 40px;
-  position: relative;
-  padding-top: 24px;
-}
-
-.tree-children-branches-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 140px;
-  right: 140px;
-  height: 2px;
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
-}
-
-.tree-branch-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-}
-
-.tree-branch-column::before {
-  content: '';
-  position: absolute;
-  top: -24px;
-  left: 50%;
-  width: 2px;
-  height: 24px;
-  background-color: var(--alias-color-background-tertiary, #e5e5e5);
-  transform: translateX(-50%);
-}
-
-.sub-children-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.sub-node-branch-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
 
 /* Ethiopian GC Date field */
 .gc-date-field {

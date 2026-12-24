@@ -1,4 +1,6 @@
 import { ref } from 'vue';
+import { frameworksStore, trackingDepthOptions, weightModeOptions } from './d1/pmsFrameworkData';
+import { strategicPlansStore } from './d1/strategyData';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -271,6 +273,74 @@ export function getTransitionActionLabel(target: PerformancePeriodState): string
   }
 }
 
+// ─── Frameworks and strategic plans, read from Framework & Setup ─────────────
+
+export interface PeriodFramework extends PmsFrameworkRef {
+  uses_perspectives: boolean;
+}
+
+type SharedFramework = (typeof frameworksStore)[number];
+
+function toPeriodFramework(f: SharedFramework): PeriodFramework {
+  return {
+    id: f.id,
+    code: f.code,
+    name: f.name,
+    version: f.version,
+    evaluation_period_type: f.evaluation_period_type_lookup_value_id as PerformancePeriodType,
+    agreement_due_days: f.agreement_due_days,
+    evaluation_due_days: f.evaluation_due_days,
+    report_accept_note_required: f.report_accept_note_required,
+    tracking_depth:
+      trackingDepthOptions.find((o) => o.value === f.tracking_depth_lookup_value_id)?.label ?? '',
+    weight_mode: weightModeOptions.find((o) => o.value === f.weight_mode_lookup_value_id)?.label ?? '',
+    locked_at: f.locked_at ? f.locked_at.slice(0, 10) : null,
+    uses_perspectives: f.uses_perspectives
+  };
+}
+
+export function getPeriodFramework(id?: number | null): PeriodFramework {
+  return toPeriodFramework(frameworksStore.find((f) => f.id === id) ?? frameworksStore[0]);
+}
+
+/** Every framework, for filters. */
+export function allPeriodFrameworks(): PeriodFramework[] {
+  return frameworksStore.map(toPeriodFramework);
+}
+
+/** A new period can only pin a published framework of the platform or its own entity. */
+export function selectablePeriodFrameworks(entityId: string, pinnedId?: number | null): PeriodFramework[] {
+  return frameworksStore
+    .filter(
+      (f) =>
+        f.id === pinnedId ||
+        (f.state === 1 &&
+          f.publication_state_lookup_value_id === 'published' &&
+          (f.entity_id === null || !entityId || f.entity_id === entityId))
+    )
+    .map(toPeriodFramework);
+}
+
+export function lockFramework(id: number, date: string) {
+  const framework = frameworksStore.find((f) => f.id === id);
+  if (framework && !framework.locked_at) framework.locked_at = date;
+}
+
+export function periodStrategicPlans(): PmsStrategicPlanRef[] {
+  return strategicPlansStore.value.map((p) => ({
+    id: p.id,
+    entity_id: Number(p.entity_id),
+    code: p.code,
+    name: p.name,
+    period_start: p.period_start,
+    period_end: p.period_end
+  }));
+}
+
+export function getPeriodStrategicPlan(id?: number | null): PmsStrategicPlanRef | null {
+  return periodStrategicPlans().find((p) => p.id === id) ?? null;
+}
+
 export function getEntityById(id?: number | null): PmsEntityRef | null {
   return pmsEntitiesCatalog.find((e) => e.id === id) || null;
 }
@@ -284,7 +354,7 @@ export function getStrategicPlanById(id?: number | null): PmsStrategicPlanRef | 
 }
 
 export function isEvaluationWindow(record: PerformancePeriodRecord): boolean {
-  const fw = getFrameworkById(record.performance_framework_id);
+  const fw = getPeriodFramework(record.performance_framework_id);
   return record.period_type === fw.evaluation_period_type;
 }
 
@@ -486,7 +556,7 @@ export const performancePeriodsStore = ref<PerformancePeriodRecord[]>([
     name: 'FY 2026/27 Q1',
     entity_id: 20,
     performance_framework_id: 1,
-    parent_id: 2,
+    parent_id: 1,
     strategic_plan_id: null,
     period_type: 'quarter',
     period_state: 'closed',
@@ -576,10 +646,15 @@ export function generatePerformancePeriodCode(
       : type === 'quarter'
       ? '-Q'
       : '-M';
-  const seq = performancePeriodsStore.value.filter((p) => p.entity_id === entityId).length + 1;
-  const candidate = type === 'annual' ? prefix : `${prefix}${typeTag}${seq}`;
-  if (performancePeriodsStore.value.some((p) => p.entity_id === entityId && p.code === candidate)) {
-    return `${candidate}-${seq}`;
+  // Codes are unique per entity, so keep counting until one is free.
+  const taken = new Set(
+    performancePeriodsStore.value.filter((p) => p.entity_id === entityId).map((p) => p.code)
+  );
+  let seq = 1;
+  let candidate = type === 'annual' ? prefix : `${prefix}${typeTag}${seq}`;
+  while (taken.has(candidate)) {
+    seq += 1;
+    candidate = type === 'annual' ? `${prefix}-${seq}` : `${prefix}${typeTag}${seq}`;
   }
   return candidate;
 }
@@ -608,9 +683,9 @@ export function transitionPerformancePeriodState(params: {
   record.period_state = params.toState;
 
   // Rule 6: Framework version locks when the first period on it leaves draft
-  const fw = getFrameworkById(record.performance_framework_id);
+  const fw = getPeriodFramework(record.performance_framework_id);
   if (prev === 'draft' && params.toState !== 'draft' && !fw.locked_at) {
-    fw.locked_at = new Date().toISOString().slice(0, 10);
+    lockFramework(fw.id, new Date().toISOString().slice(0, 10));
   }
 
   if (params.toState === 'closed' && !record.results_announced_at) {

@@ -67,7 +67,11 @@ const selectedVersionId = ref<string>('');
 
 const initializeSelectedVersion = () => {
   if (!plan.value) return;
-  const current = getCurrentPlanVersion(plan.value.id);
+  // Show the revision awaiting a decision first, otherwise the version in force
+  const pending = getPlanVersions(plan.value.id).find(
+    (v) => v.superseded_at === null && v.plan_version_status_lookup_value_id === 'submitted'
+  );
+  const current = pending ?? getCurrentPlanVersion(plan.value.id);
   selectedVersionId.value = current ? String(current.id) : '';
 };
 
@@ -727,15 +731,6 @@ const approvalStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     };
   }
 
-  if (status === 'cancelled') {
-    return {
-      variant: 'rejected',
-      sectionTitle: 'Plan Cancelled',
-      sectionDescription:
-        'This procurement plan has been cancelled and is no longer available for requisition drawdown.',
-      sealHeading: 'Cancelled'
-    };
-  }
 
   return {
     variant: 'waiting',
@@ -785,7 +780,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
           (idx === ladder.length - 1 ? lastDecisionRemark.value || undefined : undefined),
         state: 'done'
       });
-    } else if (status === 'rejected' || status === 'cancelled' || status === 'returned') {
+    } else if (status === 'rejected' || status === 'returned') {
       const state = idx < doneCount ? 'done' : idx === doneCount ? 'error' : 'queued';
       steps.push({
         id: stage.id,
@@ -858,7 +853,13 @@ const handleSubmitApprovalDecision = () => {
         lastDecisionRemark.value = enteredRemark;
         plan.value.approved_at = new Date().toISOString().slice(0, 16).replace('T', ' ');
         if (activeVersion.value) {
+          const approvedId = activeVersion.value.id;
           activeVersion.value.plan_version_status_lookup_value_id = 'approved';
+          versions.value.forEach((v) => {
+            if (v.id !== approvedId && v.superseded_at === null) {
+              v.superseded_at = new Date().toISOString().slice(0, 10);
+            }
+          });
         }
         versionLines.value.forEach((l) => {
           if (l.plan_line_status_lookup_value_id === 'pending') {
@@ -872,12 +873,25 @@ const handleSubmitApprovalDecision = () => {
       lastDecisionRemark.value = enteredRemark;
       toast.warning(`${plan.value.plan_number} returned for revision.`);
     } else {
-      plan.value.plan_status_lookup_value_id = 'rejected';
+      const rejected = activeVersion.value;
+      const inForce = versions.value.find(
+        (v) => v.id !== rejected?.id && v.superseded_at === null && v.plan_version_status_lookup_value_id === 'approved'
+      );
       lastDecisionRemark.value = enteredRemark;
-      if (activeVersion.value) {
-        activeVersion.value.plan_version_status_lookup_value_id = 'rejected';
+      if (rejected) {
+        rejected.plan_version_status_lookup_value_id = 'rejected';
       }
-      toast.error(`${plan.value.plan_number} has been rejected.`);
+      if (rejected && inForce) {
+        // Rejecting a revision leaves the approved plan in force
+        rejected.superseded_at = new Date().toISOString().slice(0, 10);
+        plan.value.plan_status_lookup_value_id = 'approved';
+        completedStageCountByPlan.value[plan.value.id] = planApprovalLadder.value.length;
+        selectedVersionId.value = String(inForce.id);
+        toast.error(`Revision v${rejected.version_number} rejected. v${inForce.version_number} stays in force.`);
+      } else {
+        plan.value.plan_status_lookup_value_id = 'rejected';
+        toast.error(`${plan.value.plan_number} has been rejected.`);
+      }
     }
     approvalResolution.value = '';
     approvalRemark.value = '';

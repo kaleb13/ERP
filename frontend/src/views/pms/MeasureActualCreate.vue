@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Activity, ShieldCheck, MoreVertical } from 'lucide-vue-next';
+import { Activity, ShieldCheck } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -543,14 +542,6 @@ function saveActual(asDraft: boolean) {
   toast.success(asDraft ? 'Draft saved.' : 'Measure actual saved.');
   router.push('/pms/measure-actuals');
 }
-
-const headerMenuItems = computed<DropdownMenuItem[]>(() => [
-  {
-    key: 'draft',
-    label: 'Save as Draft',
-    onClick: () => saveActual(true)
-  }
-]);
 </script>
 
 <template>
@@ -564,14 +555,6 @@ const headerMenuItems = computed<DropdownMenuItem[]>(() => [
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <BaseDropdownMenu :items="headerMenuItems" align="right">
-          <template #trigger="{ toggle }">
-            <AppButton variant="secondary-gray" size="md" :iconOnly="true" @click="toggle">
-              <MoreVertical :size="16" />
-            </AppButton>
-          </template>
-        </BaseDropdownMenu>
-
         <FormClearUndoButton
           :is-undo="canUndo"
           size="md"

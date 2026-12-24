@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  ChevronLeft, ChevronRight, Wand2, Save, RotateCcw
+  ChevronLeft, ChevronRight, Wand2, RotateCcw
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -441,8 +441,7 @@ const handlePublishRoster = () => {
           size="md"
           @click="handleSaveDraft"
         >
-          <template #icon-left><Save :size="13" /></template>
-          Save Draft
+          Save
         </AppButton>
 
         <AppButton

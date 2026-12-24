@@ -2,13 +2,13 @@
 name: qmt-figma
 description: Unified QMT Figma workflow, Haleta ERP UI/UX craft, Figma Plugin API guardrails, and SQL schema-to-Figma runbook for designing or editing Haleta ERP screens, templates, tables, forms, and components in Figma. Use via /qmt-figma or whenever creating, updating, or auditing Figma designs.
 metadata:
-  version: "1.6.0"
+  version: "1.9.0"
   last_updated: "2026-12-24"
 ---
 
 # QMT Figma — Haleta ERP Design Skill (`/qmt-figma`)
 
-> **Version:** `1.6.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
+> **Version:** `1.9.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
 
 Build and refine every Haleta ERP Figma screen using **real linked QMT components**, the **Haleta UX Craft Laws**, and **1:1 SQL Schema Fidelity**. Load the two references inside this skill when touching schemas, tables, forms, or template cloning:
 - [Schema Representation in Figma](references/schema-to-figma.md) — SQL-to-Figma architecture, Tier 1/2/3 creation flows, `FormCheckboxCard` real-bool law, `State` vs `Status`, lookup `Badge` colors, and zero phantom/backend fields.
@@ -88,3 +88,15 @@ Before finishing any `/qmt-figma` task:
 1. Verify every shared control (`Button`, `Input field`, `Badge`, `Alert - 2`, `Table header gray`, `Table cell/*`, `Checkbox`, `Toggle`) is a **linked `INSTANCE`** (no detached shapes, no `_` internal components).
 2. Confirm `fills = []` on all text wrappers & breadcrumb bars, Sidebar `height <= 800px`, Column-First vertical tables, and `1px` `strokeLeftWeight` dividers (`color/border/subtle`) on Dynamic Tables.
 3. Call `get_screenshot` on the completed target frame(s) and visually inspect alignment, text wrapping/clipping, contrast, and spacing before reporting back with clickable Figma URLs.
+
+## Alert placement
+
+On main list pages, place a table alert as its own frame above the standard table. Alerts inside create and detail pages stay within their section cards.
+
+## Save as Draft
+
+**Save as Draft:** a create or detail page shows the 3-dot `Save as Draft` item only when that record's status list in the module schema includes `draft`. No `draft` status, no item (and no 3-dot menu if it would be empty).
+
+## Metric card icon colours
+
+**Four metric cards, four icon colours:** a row of four `MetricCard`s with icons shows brand blue, green, amber and purple, left to right. `MetricCard` does this itself; never pass `iconTone` to force two alike in such a row.

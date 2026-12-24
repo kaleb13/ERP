@@ -52,6 +52,7 @@ import {
   type BidEnvelopeType,
   type Incoterm,
   getRfqById,
+  isPastClosing,
   getRfqTenderDetail,
   getRfqLines,
   getRfqCriteria,
@@ -102,8 +103,10 @@ const isAccessibleOnPortal = computed(() => {
   return !!myRfqSupplier.value || rfq.value.is_public;
 });
 
-const isBiddingOpen = computed(() =>
-  ['issued', 'open'].includes(rfq.value?.rfq_status_lookup_value_id ?? '')
+const isBiddingOpen = computed(
+  () =>
+    ['issued', 'open'].includes(rfq.value?.rfq_status_lookup_value_id ?? '') &&
+    !isPastClosing(rfq.value?.closing_at)
 );
 
 const todayIso = () => new Date().toISOString().split('T')[0];
@@ -555,6 +558,11 @@ const openEnvelopeModal = (envType?: BidEnvelopeType) => {
 
 const submitSealedEnvelope = () => {
   if (!rfq.value) return;
+  // Re-checked on submit: the page may have stayed open past the deadline
+  if (isPastClosing(rfq.value.closing_at)) {
+    toast.error('The closing date has passed. Envelopes can no longer be submitted.');
+    return;
+  }
   const rs = ensureSupplierRecord();
   if (!rs) return;
   const alreadyExists = activeEnvelopes.value.some(
@@ -917,6 +925,10 @@ const directQuoteTotal = computed(
 const submitDirectQuotation = () => {
   quoteValidationError.value = '';
   if (!rfq.value) return;
+  if (isPastClosing(rfq.value.closing_at)) {
+    quoteValidationError.value = 'The closing date has passed. Quotations can no longer be submitted.';
+    return;
+  }
 
   if (quoteLines.value.length === 0) {
     quoteValidationError.value = 'Add at least one quoted line before submitting.';

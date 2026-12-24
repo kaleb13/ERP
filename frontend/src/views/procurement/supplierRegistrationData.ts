@@ -468,6 +468,11 @@ export function syncQualifiedSupplierToHub(
     verified_at: d.verified_at ?? null
   }));
 
+  // Registration approval only creates the supplier; it becomes eligible when the qualification is approved
+  const qualStatus = reg.qualification_status_lookup_value_id ?? 'submitted';
+  const isQualified = qualStatus === 'approved';
+  const summaryStatus = qualStatus === 'draft' ? ('submitted' as const) : qualStatus;
+
   const mappedCategories = categories
     .filter((c) => c.is_approved === true)
     .map((c, idx) => {
@@ -480,8 +485,8 @@ export function syncQualifiedSupplierToHub(
         is_preferred: Boolean(c.is_preferred),
         minimum_order_value: c.minimum_order_value ?? null,
         approved_at: c.approved_at || today,
-        status: 'active' as const,
-        supplier_procurement_status_lookup_value_id: 'active' as const
+        status: isQualified ? ('active' as const) : ('pending' as const),
+        supplier_procurement_status_lookup_value_id: isQualified ? ('active' as const) : undefined
       };
     });
 
@@ -509,20 +514,36 @@ export function syncQualifiedSupplierToHub(
     application_type_lookup_value_id: 'new' as const,
     channel: 'internal' as const,
     channel_lookup_value_id: 'internal' as const,
-    qualified_from: reg.qualified_from || today,
-    qualified_to: reg.qualified_to || today,
+    qualified_from: isQualified ? reg.qualified_from || today : '',
+    qualified_to: isQualified ? reg.qualified_to || today : '',
     maximum_order_value: reg.maximum_order_value,
     currency_id: reg.currency_id || 'ETB',
     review_notes: reg.qualification_review_note || undefined,
     decision_notes: reg.qualification_decision_note || undefined,
-    status: 'approved' as const,
-    qualification_status_lookup_value_id: 'approved' as const,
-    decided_by: reg.qualification_decided_by || 'Marta Tadesse',
-    decided_at: (reg.qualification_decided_at || today).slice(0, 10)
+    status: summaryStatus,
+    qualification_status_lookup_value_id: qualStatus,
+    decided_by: reg.qualification_decided_by || '',
+    decided_at: (reg.qualification_decided_at || '').slice(0, 10)
   };
 
+  const qualifiedLog = () => ({
+    id: Date.now(),
+    scope: 'Initial Qualification',
+    from_status: 'pending',
+    to_status: 'active',
+    effective_from: reg.qualified_from || today,
+    effective_to: null,
+    changed_at: today,
+    changed_by: reg.qualification_decided_by || 'Marta Tadesse',
+    reason: `Qualified via ${reg.registration_number} / ${qualificationPayload.qualification_number}.`
+  });
+
   if (existing) {
-    existing.eligibility_status = 'active';
+    // Never lift a suspension or blacklisting from here
+    if (isQualified && existing.eligibility_status === 'pending') {
+      existing.eligibility_status = 'active';
+      existing.status_logs.unshift(qualifiedLog());
+    }
     existing.qualification = qualificationPayload;
     existing.documents = mappedDocs;
     existing.categories = mappedCategories;
@@ -551,23 +572,11 @@ export function syncQualifiedSupplierToHub(
     bank_summary: reg.bank_details
       ? `${reg.bank_details.bank_name}, ${reg.bank_details.branch} — ${maskAccountNumber(reg.bank_details.account_number)}`
       : 'Not configured',
-    eligibility_status: 'active',
+    eligibility_status: isQualified ? 'active' : 'pending',
     qualification: qualificationPayload,
     documents: mappedDocs,
     categories: mappedCategories,
-    status_logs: [
-      {
-        id: Date.now(),
-        scope: 'Initial Qualification',
-        from_status: 'pending',
-        to_status: 'active',
-        effective_from: reg.qualified_from || today,
-        effective_to: null,
-        changed_at: today,
-        changed_by: reg.qualification_decided_by || 'Marta Tadesse',
-        reason: `Qualified via ${reg.registration_number} / ${qualificationPayload.qualification_number}.`
-      }
-    ],
+    status_logs: isQualified ? [qualifiedLog()] : [],
     risk: {
       risk_level: 'low',
       risk_score: 0,

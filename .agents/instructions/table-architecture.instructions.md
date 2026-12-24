@@ -459,3 +459,10 @@ Other switches between layouts of the same records (such as tree and list on Org
 - On phones the component forces cards and hides the switch.
 - A later board or calendar view is added as another tab, not as a second toolbar.
 - **Card surface:** add `list-card` to each card. `BaseTable` gives it the surface, 14px radius, hover (brand-subtle border and soft shadow) and selected border. Page styles cover layout only. Use `cursor: pointer` only when the card opens something.
+
+## Alerts and tables
+
+**Alerts on main list pages sit above the table:** on a top-level page built on our standard table (`AppDataTable`), an alert or warning banner is its own part on top of the table, passed through its `#alert` slot, never inside the table card, toolbar or card view. Content inside create and detail pages keeps its alerts where they are, including in its section cards.
+
+- Actions on the alert go in `BaseAlert` `#button`.
+- Keep the empty-table rule: total and weight alerts stay hidden until rows exist.

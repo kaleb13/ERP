@@ -361,6 +361,8 @@ function submitAddMember() {
   if (!addMemberModal.role) addMemberModal.errorRole = 'Role is required.';
   if (!addMemberModal.start_date) {
     addMemberModal.errorStart = 'Start date is required.';
+  } else if (addMemberModal.start_date < team.value.start_date) {
+    addMemberModal.errorStart = `The team started on ${formatDisplayDate(team.value.start_date)}.`;
   } else if (previousMembership.value && addMemberModal.start_date < (previousMembership.value.end_date as string)) {
     addMemberModal.errorStart = 'Start date is before the previous membership ended.';
   } else if (pendingMoves.value.some(({ member }) => addMemberModal.start_date < member.start_date)) {

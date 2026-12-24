@@ -42,7 +42,10 @@ import {
   resolveScorecardSubjectDisplay,
   getScorecardTotalWeight,
   hasScorecardRealignmentFlag,
-  type ScorecardRecord
+  type ScorecardRecord,
+  SCORECARD_MANUAL_TRANSITIONS,
+  SCORECARD_WORKFLOW_NEXT,
+  type ScorecardState
 } from './scorecardData';
 
 const router = useRouter();
@@ -51,23 +54,38 @@ const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete()
 const { openStatusModal, openStateModal } = useStatusTransitionModal();
 
 const handleOpenScorecardStatusTransition = (row: ScorecardRecord) => {
-  const reasonRequiredStates = new Set(['returned', 'cancelled', 'closed']);
+  const current = row.scorecard_state;
+  const manual = SCORECARD_MANUAL_TRANSITIONS[current];
+  const workflowNext = SCORECARD_WORKFLOW_NEXT[current];
+  if (manual.length === 0 && !workflowNext) {
+    toast.info(`${row.code} is ${getScorecardStateLabel(current)}. Its status is final.`);
+    return;
+  }
+  const option = (value: ScorecardState) => ({
+    value,
+    label: getScorecardStateLabel(value),
+    color: getScorecardStateColor(value)
+  });
   openStatusModal({
     entityType: 'Scorecard',
     entityName: `${row.name} (${row.code})`,
-    current: row.scorecard_state,
-    currentLabel: getScorecardStateLabel(row.scorecard_state),
-    currentColor: getScorecardStateColor(row.scorecard_state),
-    options: scorecardStateOptions.map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getScorecardStateColor(opt.value),
-      requiresReason: reasonRequiredStates.has(opt.value),
-      reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Enter reason for setting scorecard ${row.code} to ${opt.label}...`
-    })),
+    current,
+    currentLabel: getScorecardStateLabel(current),
+    currentColor: getScorecardStateColor(current),
+    options: [
+      option(current),
+      ...(workflowNext
+        ? [{ ...option(workflowNext), disabled: true, description: 'Done on the scorecard page' }]
+        : []),
+      ...manual.map((value) => ({
+        ...option(value),
+        requiresReason: value === 'cancelled' || value === 'closed',
+        reasonLabel: `${getScorecardStateLabel(value)} Reason`
+      }))
+    ],
     onApply: (nextStatus, reason) => {
-      row.scorecard_state = nextStatus as ScorecardRecord['scorecard_state'];
+      if (!manual.includes(nextStatus as ScorecardState)) return;
+      row.scorecard_state = nextStatus as ScorecardState;
       toast.success(
         `Scorecard ${row.code} status updated to ${getScorecardStateLabel(row.scorecard_state)}${reason ? ` (${reason})` : ''}.`
       );
@@ -76,6 +94,10 @@ const handleOpenScorecardStatusTransition = (row: ScorecardRecord) => {
 };
 
 const handleOpenScorecardStateTransition = (row: ScorecardRecord) => {
+  if (row.state === 'active' && row.scorecard_state !== 'draft') {
+    toast.info('Only draft scorecards can be deactivated. Cancel the plan from its status instead.');
+    return;
+  }
   openStateModal({
     entityType: 'Scorecard',
     entityName: `${row.name} (${row.code})`,
@@ -435,7 +457,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
       <MetricCard
         label="Pending Approval"
         :value="kpiPendingApproval"
-        subtext="Awaiting committee"
+        subtext="Awaiting approval"
         :icon="Clock"
         :trailing-icon="true"
         :show-menu="false"

@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  MoreVertical, ArrowRight, CheckCircle2, Printer, Filter, Copy, Check
+  MoreVertical, Edit2, ArrowRight, CheckCircle2, Printer, Filter, Copy, Check
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -19,8 +19,8 @@ import {
   performancePeriodsStore,
   PERIOD_STATE_TRANSITIONS,
   getEntityById,
-  getFrameworkById,
-  getStrategicPlanById,
+  getPeriodFramework,
+  getPeriodStrategicPlan,
   getPeriodTypeLabel,
   getPeriodTypeBadgeColor,
   getPeriodStateLabel,
@@ -45,7 +45,7 @@ watch(periodId, () => {
 });
 
 const framework = computed(() =>
-  period.value ? getFrameworkById(period.value.performance_framework_id) : null
+  period.value ? getPeriodFramework(period.value.performance_framework_id) : null
 );
 
 const parentPeriod = computed(() =>
@@ -56,7 +56,7 @@ const parentPeriod = computed(() =>
 
 const strategicPlan = computed(() =>
   period.value?.strategic_plan_id
-    ? getStrategicPlanById(period.value.strategic_plan_id)
+    ? getPeriodStrategicPlan(period.value.strategic_plan_id)
     : null
 );
 
@@ -88,6 +88,14 @@ const primaryNextState = computed<PerformancePeriodState | null>(() => {
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!period.value) return [];
   const items: DropdownMenuItem[] = [];
+  if (isActiveRecord.value && period.value.period_state !== 'closed') {
+    items.push({
+      key: 'edit',
+      label: 'Edit',
+      icon: Edit2,
+      onClick: () => router.push(`/pms/periods/${period.value?.id}/edit`)
+    });
+  }
   if (isActiveRecord.value && period.value.period_state === 'evaluation') {
     items.push({
       key: 'close-direct',
@@ -278,7 +286,7 @@ const filteredActivityEntries = computed(() => {
           size="md"
           @click="openTransitionModal(primaryNextState)"
         >
-          Submit
+          {{ getTransitionActionLabel(primaryNextState) }}
           <template #icon-right><ArrowRight :size="15" /></template>
         </AppButton>
       </div>

@@ -71,6 +71,7 @@ import {
   createDefaultOpeningAttendance,
   getQuotationLines,
   getRfqById,
+  isPastClosing,
   getRfqTenderDetail,
   getRfqLines,
   getRfqSuppliers,
@@ -2269,8 +2270,12 @@ const bidForm = ref({
   late_acceptance_reason: ''
 });
 
+const lateReasonError = ref('');
+const isLateEnvelope = computed(() => isPastClosing(rfq.value?.closing_at));
+
 const openBidModal = () => {
   bidSupplierError.value = '';
+  lateReasonError.value = '';
   bidForm.value = {
     rfq_supplier_id: suppliers.value[0] ? String(suppliers.value[0].id) : '',
     envelope_type_lookup_value_id: tenderDetail.value?.is_two_envelope ? 'technical' : 'single',
@@ -2288,6 +2293,11 @@ const saveBidSubmission = () => {
     return;
   }
   bidSupplierError.value = '';
+  if (isLateEnvelope.value && !bidForm.value.late_acceptance_reason.trim()) {
+    lateReasonError.value = 'A reason is required to accept a late envelope.';
+    return;
+  }
+  lateReasonError.value = '';
   const subNo = generateSubmissionNumber();
   bidSubmissionsStore.value.push({
     id: Date.now(),
@@ -5674,7 +5684,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           placeholder="e.g. WAX-SEAL-091 or BOX-A-04"
         />
         <FormInput v-model="bidForm.read_out_discount" label="Envelope Discount Note" />
-        <FormTextarea v-model="bidForm.late_acceptance_reason" label="Late Acceptance Reason" :rows="2" />
+        <FormTextarea
+          v-if="isLateEnvelope"
+          v-model="bidForm.late_acceptance_reason"
+          label="Late Acceptance Reason"
+          :rows="2"
+          :error="lateReasonError"
+          required
+        />
       </div>
     </QuickCreateModal>
 

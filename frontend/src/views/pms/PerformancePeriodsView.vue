@@ -27,12 +27,12 @@ import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateForma
 import {
   performancePeriodsStore,
   pmsEntitiesCatalog,
-  pmsFrameworksCatalog,
   periodTypeOptions,
   periodStateOptions,
   PERIOD_STATE_TRANSITIONS,
   getEntityById,
-  getFrameworkById,
+  getPeriodFramework,
+  allPeriodFrameworks,
   getPeriodTypeLabel,
   getPeriodStateLabel,
   getPeriodStateBadgeColor,
@@ -43,6 +43,7 @@ import {
   type PerformancePeriodRecord,
   type PerformancePeriodState
 } from './performancePeriodData';
+import { scorecardsStore } from './scorecardData';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -92,6 +93,10 @@ const handleOpenPeriodStatusTransition = (row: PerformancePeriodRecord) => {
 };
 
 const handleOpenPeriodStateTransition = (row: PerformancePeriodRecord) => {
+  if (row.state === 'active' && row.period_state !== 'draft') {
+    toast.info('Only draft periods can be deactivated. This one is already running.');
+    return;
+  }
   openStateModal({
     entityType: 'Performance Period',
     entityName: `${row.name} (${row.code})`,
@@ -220,7 +225,7 @@ const filteredPeriods = computed(() => {
     const q = searchQuery.value.toLowerCase().trim();
     list = list.filter((p) => {
       const entityName = getEntityById(p.entity_id)?.name.toLowerCase() || '';
-      const fwCode = getFrameworkById(p.performance_framework_id).code.toLowerCase();
+      const fwCode = getPeriodFramework(p.performance_framework_id).code.toLowerCase();
       return (
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
@@ -319,7 +324,7 @@ const transitionModal = reactive<{
 
 const willLockFramework = computed(() => {
   if (!transitionModal.record) return false;
-  const fw = getFrameworkById(transitionModal.record.performance_framework_id);
+  const fw = getPeriodFramework(transitionModal.record.performance_framework_id);
   return transitionModal.record.period_state === 'draft' && !fw.locked_at;
 });
 
@@ -369,14 +374,20 @@ const handleToggleState = async (p: PerformancePeriodRecord) => {
   toast.success(`${p.code} marked as ${p.state === 'active' ? 'Active' : 'Inactive'}.`);
 };
 
-const handleDelete = async (p: PerformancePeriodRecord) => {
-  if (p.period_state !== 'draft') {
-    toast.error('Only Draft performance periods can be deleted.');
-    return;
+/** Why a period cannot be deleted, or '' when it can. `removing` covers sub-periods deleted together. */
+function deleteBlocker(p: PerformancePeriodRecord, removing: Set<number>): string {
+  if (p.period_state !== 'draft') return 'Only Draft performance periods can be deleted.';
+  if (performancePeriodsStore.value.some((c) => c.parent_id === p.id && !removing.has(c.id))) {
+    return `${p.code} has sub-periods. Delete those first.`;
   }
-  const hasChildren = performancePeriodsStore.value.some((c) => c.parent_id === p.id);
-  if (hasChildren) {
-    toast.error('Remove child sub-periods before deleting a parent period.');
+  const cards = scorecardsStore.value.filter((c) => c.performance_period_id === p.id).length;
+  return cards ? `${p.code} has ${cards} scorecard${cards === 1 ? '' : 's'} and is kept.` : '';
+}
+
+const handleDelete = async (p: PerformancePeriodRecord) => {
+  const blocker = deleteBlocker(p, new Set([p.id]));
+  if (blocker) {
+    toast.info(blocker);
     return;
   }
   const ok = await confirmDelete({
@@ -414,25 +425,31 @@ const handleBulkDeactivate = async () => {
 
 const handleBulkDelete = async () => {
   const targets = performancePeriodsStore.value.filter((p) => selectedRowIds.value.includes(p.id));
-  const nonDraft = targets.filter((p) => p.period_state !== 'draft');
-  if (nonDraft.length > 0) {
-    toast.error('Only Draft performance periods can be deleted.');
+  if (targets.length === 0) return;
+  // Keeping one period can block its parent, so narrow the set until it stops changing.
+  let removing = new Set(targets.map((t) => t.id));
+  let size = -1;
+  while (size !== removing.size) {
+    size = removing.size;
+    removing = new Set(targets.filter((t) => removing.has(t.id) && !deleteBlocker(t, removing)).map((t) => t.id));
+  }
+  if (removing.size === 0) {
+    toast.info('These periods are running, have sub-periods or have scorecards, so they are kept.');
     return;
   }
-  if (targets.length === 0) return;
+  const count = removing.size;
+  const kept = targets.length - count;
   const ok = await confirmDelete({
-    entityType: targets.length === 1 ? 'Performance Period' : 'Performance Periods',
-    entityName:
-      targets.length === 1 ? targets[0].name : `${targets.length} draft performance periods`,
-    count: targets.length
+    entityType: count === 1 ? 'Performance Period' : 'Performance Periods',
+    count,
+    message: kept
+      ? `${count} will be deleted. ${kept} in use will be kept.`
+      : undefined
   });
   if (!ok) return;
-  const delSet = new Set(targets.map((t) => t.id));
-  performancePeriodsStore.value = performancePeriodsStore.value.filter(
-    (item) => !delSet.has(item.id)
-  );
+  performancePeriodsStore.value = performancePeriodsStore.value.filter((item) => !removing.has(item.id));
   selectedRowIds.value = [];
-  toast.success(`Deleted ${delSet.size} draft performance period(s).`);
+  toast.success(`Deleted ${count} performance period${count === 1 ? '' : 's'}.`);
 };
 
 const resolvePrimaryNextTransition = (
@@ -441,7 +458,7 @@ const resolvePrimaryNextTransition = (
   const allowed = PERIOD_STATE_TRANSITIONS[p.period_state] || [];
   if (allowed.length === 0) return null;
   if (p.period_state === 'planning') {
-    const fw = getFrameworkById(p.performance_framework_id);
+    const fw = getPeriodFramework(p.performance_framework_id);
     return fw.agreement_due_days === null ? 'in_progress' : 'agreement';
   }
   return allowed[0];
@@ -502,7 +519,7 @@ const entityFilterOptions = computed(() =>
 );
 
 const frameworkFilterOptions = computed(() =>
-  pmsFrameworksCatalog.value.map((f) => ({
+  allPeriodFrameworks().map((f) => ({
     value: String(f.id),
     label: `${f.code} v${f.version}`
   }))
@@ -534,7 +551,7 @@ const frameworkFilterOptions = computed(() =>
       <MetricCard
         label="In Evaluation"
         :value="inEvaluationCount"
-        subtext="Calibration open"
+        subtext="Being evaluated"
         :icon="ClipboardCheck"
         :trailing-icon="true"
         :show-menu="false"
@@ -737,7 +754,7 @@ const frameworkFilterOptions = computed(() =>
             </td>
             <td v-if="isColVisible('framework')">
               <span class="tertiary-plain-text tabular-nums">
-                {{ getFrameworkById(row.performance_framework_id).code }} v{{ getFrameworkById(row.performance_framework_id).version }}
+                {{ getPeriodFramework(row.performance_framework_id).code }} v{{ getPeriodFramework(row.performance_framework_id).version }}
               </span>
             </td>
             <td v-if="isColVisible('next_deadline')">
@@ -849,9 +866,13 @@ const frameworkFilterOptions = computed(() =>
           title="Locks Framework Version"
           :description="`Leaving Draft will permanently lock ${
             transitionModal.record
-              ? getFrameworkById(transitionModal.record.performance_framework_id).code
+              ? getPeriodFramework(transitionModal.record.performance_framework_id).code
               : 'the pinned framework'
-          } v1 so historical periods preserve their rulebook.`"
+          } v${
+            transitionModal.record
+              ? getPeriodFramework(transitionModal.record.performance_framework_id).version
+              : ''
+          } so historical periods preserve their rulebook.`"
         >
           <template #title-badge>
             <BaseBadge color="warning" size="sm">Rulebook Lock</BaseBadge>

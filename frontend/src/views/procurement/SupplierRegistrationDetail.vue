@@ -657,6 +657,7 @@ const submitStage2QualificationDecision = () => {
     syncQualifiedSupplierToHub(reg, categories.value, documents.value, portalUsers.value);
     toast.success(`${reg.qualification_number} approved.`);
   } else {
+    syncQualifiedSupplierToHub(reg, categories.value, documents.value, portalUsers.value);
     toast.success(
       `${reg.qualification_number} ${resolution.value === 'returned' ? 'returned for revision' : 'rejected'}.`
     );

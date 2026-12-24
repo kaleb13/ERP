@@ -3943,9 +3943,13 @@ html[data-contrast="high"] {
   }
 }
 
+/* Alerts above a table or table card */
+.table-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
-
-
-
-
-
+.table-alerts:empty {
+  display: none;
+}

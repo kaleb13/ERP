@@ -6,6 +6,7 @@ import {
   GitBranch,
   Layers,
   MoreVertical,
+  Edit2,
   Send,
   CheckCircle2,
   Lock,
@@ -37,8 +38,9 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
-import { getEntityById, getFrameworkById } from './performancePeriodData';
+import { getEntityById, getPeriodFramework } from './performancePeriodData';
 import {
   performanceAgreementsStore,
   generateAgreementCode,
@@ -88,12 +90,16 @@ import {
   formatMeasureTargetSummary,
   type ScorecardMeasureRecord,
   type ScorecardMeasureAssignmentRecord,
-  type TargetBucket
+  type TargetBucket,
+  retireReturnedVersion,
+  isScorecardEditable,
+  closeReplacedVersion
 } from './scorecardData';
 
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { confirmAction } = useConfirmDelete();
 
 const scorecardId = computed(() => Number(route.params.id));
 const scorecard = computed(
@@ -107,7 +113,7 @@ const period = computed(() =>
 );
 
 const framework = computed(() =>
-  period.value ? getFrameworkById(period.value.performance_framework_id) : null
+  period.value ? getPeriodFramework(period.value.performance_framework_id) : null
 );
 
 const level = computed(() =>
@@ -295,6 +301,14 @@ const canReviseVersion = computed(() => {
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!scorecard.value) return [];
   const items: DropdownMenuItem[] = [];
+  if (isActiveRecord.value && isScorecardEditable(scorecard.value.scorecard_state)) {
+    items.push({
+      key: 'edit',
+      label: 'Edit',
+      icon: Edit2,
+      onClick: () => router.push(`/pms/scorecards/${scorecard.value?.id}/edit`)
+    });
+  }
   if (canReviseVersion.value) {
     items.push({
       key: 'new-version',
@@ -316,7 +330,19 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function submitDraftScorecard() {
+async function confirmStep(title: string, message: string): Promise<boolean> {
+  if (!scorecard.value) return false;
+  return confirmAction({
+    tone: 'warning',
+    title,
+    entityType: 'Scorecard',
+    entityName: `${scorecard.value.name} (${scorecard.value.code})`,
+    message,
+    confirmLabel: 'Submit'
+  });
+}
+
+async function submitDraftScorecard() {
   if (!scorecard.value) return;
   if (perspectives.value.length > 0) {
     const perspSum = Number(
@@ -338,7 +364,12 @@ function submitDraftScorecard() {
     return;
   }
 
+  if (!(await confirmStep('Submit for approval?', 'The plan goes to the supervisor for approval and can no longer be edited unless it is returned.'))) {
+    return;
+  }
+
   scorecard.value.scorecard_state = 'submitted';
+  retireReturnedVersion(scorecard.value);
   scorecard.value.returned_reason = null;
 
   const hasPendingStep = scorecardApprovalsStore.value.some(
@@ -372,8 +403,11 @@ function submitDraftScorecard() {
   toast.success(`${scorecard.value.code} submitted for approval.`);
 }
 
-function markScorecardAgreed() {
+async function markScorecardAgreed() {
   if (!scorecard.value) return;
+  if (!(await confirmStep('Record the agreement?', 'This marks the approved plan as agreed by both parties. The next step locks it.'))) {
+    return;
+  }
   scorecard.value.scorecard_state = 'agreed';
   scorecard.value.logs.unshift({
     id: Date.now(),
@@ -385,12 +419,17 @@ function markScorecardAgreed() {
   toast.success(`${scorecard.value.code} marked as Agreed.`);
 }
 
-function lockAndStartExecution() {
+async function lockAndStartExecution() {
   if (!scorecard.value) return;
+  const replaces = scorecard.value.revised_from_id !== null ? ' The version it replaces closes.' : '';
+  if (!(await confirmStep('Lock and start execution?', `The plan locks and execution starts. Later changes need a new version.${replaces}`))) {
+    return;
+  }
   const stamp = todayIso();
   scorecard.value.locked_at = stamp;
   scorecard.value.locked_by_employee_id = scorecard.value.supervisor_employee_id;
   scorecard.value.scorecard_state = 'in_progress';
+  closeReplacedVersion(scorecard.value);
   const sup = getEmployeeRefById(scorecard.value.supervisor_employee_id);
   scorecard.value.logs.unshift({
     id: Date.now(),

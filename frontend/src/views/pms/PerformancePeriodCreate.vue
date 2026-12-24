@@ -11,16 +11,19 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
+import { formatDisplayDate } from '../../utils/dateFormat';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
 import {
   performancePeriodsStore,
   pmsEntitiesCatalog,
-  pmsFrameworksCatalog,
-  pmsStrategicPlansCatalog,
   periodTypeOptions,
-  getFrameworkById,
-  getStrategicPlanById,
+  getPeriodFramework,
+  selectablePeriodFrameworks,
+  periodStrategicPlans,
+  lockFramework,
+  getPeriodStrategicPlan,
   addDaysIso,
   generatePerformancePeriodCode,
   type PerformancePeriodType
@@ -31,6 +34,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { confirmAction } = useConfirmDelete();
 
 const editId = computed(() => {
   if (route.params.id) return Number(route.params.id);
@@ -45,6 +49,10 @@ const existingPeriod = computed(() =>
     : null
 );
 
+/** Once a period leaves Draft its rulebook, hierarchy and window are fixed. */
+const isStructureLocked = computed(
+  () => isEditMode.value && existingPeriod.value?.period_state !== 'draft'
+);
 const isClosedPeriod = computed(
   () => isEditMode.value && existingPeriod.value?.period_state === 'closed'
 );
@@ -106,27 +114,31 @@ const entitySelectOptions = computed(() =>
 );
 
 const frameworkSelectOptions = computed(() =>
-  pmsFrameworksCatalog.value.map((f) => ({
+  selectablePeriodFrameworks(
+    form.entity_id,
+    existingPeriod.value?.performance_framework_id
+  ).map((f) => ({
     value: String(f.id),
     label: `${f.name} (${f.code} v${f.version})`
   }))
 );
+
+/** Only half years, quarters and months sit under a year. */
+const isSubPeriod = computed(() => ['half_year', 'quarter', 'month'].includes(form.period_type));
 
 const parentPeriodOptions = computed(() =>
   performancePeriodsStore.value
     .filter(
       (p) =>
         p.id !== editId.value &&
-        (!form.entity_id || String(p.entity_id) === form.entity_id) &&
-        (p.period_type === 'strategic' ||
-          p.period_type === 'annual' ||
-          p.period_type === 'half_year')
+        p.period_type === 'annual' &&
+        (!form.entity_id || String(p.entity_id) === form.entity_id)
     )
     .map((p) => ({ value: String(p.id), label: `${p.name} (${p.code})` }))
 );
 
 const strategicPlanOptions = computed(() =>
-  pmsStrategicPlansCatalog
+  periodStrategicPlans()
     .filter((s) => !form.entity_id || String(s.entity_id) === form.entity_id)
     .map((s) => ({ value: String(s.id), label: `${s.name} (${s.code})` }))
 );
@@ -139,12 +151,12 @@ const selectedParentPeriod = computed(() =>
 
 const selectedFramework = computed(() =>
   form.performance_framework_id
-    ? getFrameworkById(Number(form.performance_framework_id))
+    ? getPeriodFramework(Number(form.performance_framework_id))
     : null
 );
 
 const selectedStrategicPlan = computed(() =>
-  form.strategic_plan_id ? getStrategicPlanById(Number(form.strategic_plan_id)) : null
+  form.strategic_plan_id ? getPeriodStrategicPlan(Number(form.strategic_plan_id)) : null
 );
 
 const hasInheritedStrategicDates = computed(
@@ -162,14 +174,25 @@ const willLockFrameworkOnSave = computed(() => {
   return !selectedFramework.value.locked_at;
 });
 
+/** Last filled-in defaults, so they follow a date or framework change but never replace a typed date. */
+const autoDue = { agreement: '', evaluation: '' };
+
 function applyDefaultDeadlines() {
   const fw = selectedFramework.value;
   if (!fw) return;
-  if (form.period_start && fw.agreement_due_days !== null && !form.agreement_due_date) {
-    form.agreement_due_date = addDaysIso(form.period_start, fw.agreement_due_days);
+  const agreement =
+    form.period_start && fw.agreement_due_days !== null
+      ? addDaysIso(form.period_start, fw.agreement_due_days)
+      : '';
+  const evaluation =
+    form.period_end && fw.evaluation_due_days !== null
+      ? addDaysIso(form.period_end, fw.evaluation_due_days)
+      : '';
+  if (!form.agreement_due_date || form.agreement_due_date === autoDue.agreement) {
+    form.agreement_due_date = autoDue.agreement = agreement;
   }
-  if (form.period_end && fw.evaluation_due_days !== null && !form.evaluation_due_date) {
-    form.evaluation_due_date = addDaysIso(form.period_end, fw.evaluation_due_days);
+  if (!form.evaluation_due_date || form.evaluation_due_date === autoDue.evaluation) {
+    form.evaluation_due_date = autoDue.evaluation = evaluation;
   }
 }
 
@@ -187,6 +210,12 @@ function onEntityChanged() {
   ) {
     form.strategic_plan_id = '';
   }
+  if (
+    form.performance_framework_id &&
+    !frameworkSelectOptions.value.some((o) => o.value === form.performance_framework_id)
+  ) {
+    form.performance_framework_id = '';
+  }
 }
 
 function onParentChanged(val: string | number | null) {
@@ -203,6 +232,7 @@ function onParentChanged(val: string | number | null) {
 
 function onPeriodTypeChanged() {
   clearFieldError('period_type');
+  if (!isSubPeriod.value) form.parent_id = '';
   clearFieldError('strategic_plan_id');
   if (form.period_type === 'strategic' && selectedStrategicPlan.value) {
     form.period_start = selectedStrategicPlan.value.period_start;
@@ -212,7 +242,7 @@ function onPeriodTypeChanged() {
 
 function onStrategicPlanChanged(val: string | number | null) {
   clearFieldError('strategic_plan_id');
-  const sp = getStrategicPlanById(val ? Number(val) : null);
+  const sp = getPeriodStrategicPlan(val ? Number(val) : null);
   if (sp && form.period_type === 'strategic') {
     // SQL rule (line 1951): a strategic period has the dates of its strategic plan
     form.period_start = sp.period_start;
@@ -352,10 +382,26 @@ function validateForm(): boolean {
     fieldErrors.evaluation_due_date = 'Evaluation Due Date must be on or after Evaluation Start Date.';
   }
 
+  // Dates are only checked while they can still change.
+  if (!isStructureLocked.value && form.period_start && form.period_end) {
+    const parent = selectedParentPeriod.value;
+    if (parent && form.period_start < parent.period_start) {
+      fieldErrors.period_start = `${parent.code} starts on ${formatDisplayDate(parent.period_start)}.`;
+    }
+    if (parent && form.period_end > parent.period_end) {
+      fieldErrors.period_end = `${parent.code} ends on ${formatDisplayDate(parent.period_end)}.`;
+    }
+    const children = performancePeriodsStore.value.filter((p) => p.parent_id === editId.value);
+    const early = children.find((c) => c.period_start < form.period_start);
+    const late = children.find((c) => c.period_end > form.period_end);
+    if (early) fieldErrors.period_start = `${early.code} would start before this period.`;
+    if (late) fieldErrors.period_end = `${late.code} would end after this period.`;
+  }
+
   return Object.keys(fieldErrors).length === 0;
 }
 
-function submitForm(asDraft = false) {
+async function submitForm(asDraft = false) {
   if (isClosedPeriod.value) {
     toast.error('Closed performance periods cannot be modified.');
     return;
@@ -366,20 +412,35 @@ function submitForm(asDraft = false) {
   }
 
   const fwId = Number(form.performance_framework_id);
-  const fw = getFrameworkById(fwId);
+  const fw = getPeriodFramework(fwId);
+
+  if (!asDraft && canSaveAsDraft.value) {
+    const ok = await confirmAction({
+      tone: 'warning',
+      title: 'Open Planning?',
+      entityType: 'Performance Period',
+      entityName: form.name.trim(),
+      message: fw.locked_at
+        ? 'The period leaves Draft. Its framework, type and dates can no longer change.'
+        : `The period leaves Draft. Its framework, type and dates can no longer change, and ${fw.name} v${fw.version} locks permanently.`,
+      confirmLabel: 'Submit'
+    });
+    if (!ok) return;
+  }
+
   const resolvedType = (form.period_type || 'annual') as PerformancePeriodType;
 
   if (existingPeriod.value) {
     const r = existingPeriod.value;
     const wasDraft = r.period_state === 'draft';
     r.name = form.name.trim();
-    r.entity_id = Number(form.entity_id);
-    r.period_type = resolvedType;
-    r.parent_id = form.parent_id ? Number(form.parent_id) : null;
-    r.performance_framework_id = fwId;
-    r.strategic_plan_id = form.strategic_plan_id ? Number(form.strategic_plan_id) : null;
-    r.period_start = form.period_start;
-    r.period_end = form.period_end;
+    if (wasDraft) r.entity_id = Number(form.entity_id);
+    if (wasDraft) r.period_type = resolvedType;
+    if (wasDraft) r.parent_id = form.parent_id ? Number(form.parent_id) : null;
+    if (wasDraft) r.performance_framework_id = fwId;
+    if (wasDraft) r.strategic_plan_id = form.strategic_plan_id ? Number(form.strategic_plan_id) : null;
+    if (wasDraft) r.period_start = form.period_start;
+    if (wasDraft) r.period_end = form.period_end;
     r.planning_due_date = form.planning_due_date || null;
     r.plan_lock_date = form.plan_lock_date || null;
     r.agreement_due_date = form.agreement_due_date || null;
@@ -388,7 +449,7 @@ function submitForm(asDraft = false) {
 
     if (wasDraft && !asDraft) {
       r.period_state = 'planning';
-      if (!fw.locked_at) fw.locked_at = todayIso();
+      lockFramework(fw.id, todayIso());
       r.logs.unshift({
         id: Date.now(),
         from_state: 'draft',
@@ -418,9 +479,7 @@ function submitForm(asDraft = false) {
   const code = generatePerformancePeriodCode(entityId, resolvedType, form.period_start);
   const initialState = asDraft ? 'draft' : 'planning';
 
-  if (!asDraft && !fw.locked_at) {
-    fw.locked_at = todayIso();
-  }
+  if (!asDraft) lockFramework(fwId, todayIso());
 
   performancePeriodsStore.value.unshift({
     id: nextId,
@@ -502,7 +561,7 @@ function submitForm(asDraft = false) {
         <FormClearUndoButton
           :is-undo="canUndo"
           size="md"
-          :disabled="isClosedPeriod"
+          :disabled="isClosedPeriod || (isStructureLocked && !canUndo)"
           @clear="clearForm"
           @undo="undoChanges"
         />
@@ -513,7 +572,7 @@ function submitForm(asDraft = false) {
           :disabled="isClosedPeriod"
           @click="submitForm(false)"
         >
-          Save
+          {{ canSaveAsDraft ? 'Submit' : 'Save' }}
         </AppButton>
       </div>
     </div>
@@ -533,11 +592,19 @@ function submitForm(asDraft = false) {
       </BaseAlert>
 
       <BaseAlert
+        v-if="isStructureLocked && !isClosedPeriod"
+        type="subtle"
+        status="info"
+        title="Structure Is Fixed"
+        description="This period has left Draft, so its entity, framework, type and dates cannot change. The name and due dates still can."
+      />
+
+      <BaseAlert
         v-if="willLockFrameworkOnSave && selectedFramework"
         type="subtle"
         status="warning"
         :title="`Locks ${selectedFramework.code} v${selectedFramework.version}`"
-        description="When the first period on a framework version leaves Draft, that version locks permanently. Use Save as Draft from the 3-dot menu if rulebook edits are still pending."
+        description="Submitting opens Planning and locks this framework version permanently. Use Save as Draft from the 3-dot menu if rulebook edits are still pending."
       >
         <template #title-badge>
           <BaseBadge color="warning" size="sm">Rulebook Lock</BaseBadge>
@@ -551,7 +618,7 @@ function submitForm(asDraft = false) {
           label="Entity"
           placeholder="Select Entity"
           :options="entitySelectOptions"
-          :disabled="isClosedPeriod"
+          :disabled="isStructureLocked"
           :error="fieldErrors.entity_id"
           :teleport="true"
           required
@@ -572,7 +639,7 @@ function submitForm(asDraft = false) {
           label="Type"
           placeholder="Select Type"
           :options="periodTypeOptions"
-          :disabled="isClosedPeriod"
+          :disabled="isStructureLocked"
           :error="fieldErrors.period_type"
           :teleport="true"
           required
@@ -585,7 +652,8 @@ function submitForm(asDraft = false) {
           label="Parent"
           placeholder="Select Period"
           :options="parentPeriodOptions"
-          :disabled="isClosedPeriod"
+          :disabled="isStructureLocked || !isSubPeriod"
+          :hint="form.period_type && !isSubPeriod ? 'Only half years, quarters and months sit under a year.' : ''"
           :clearable="true"
           :teleport="true"
           @update:model-value="onParentChanged"
@@ -604,7 +672,7 @@ function submitForm(asDraft = false) {
           label="Framework"
           placeholder="Select Framework"
           :options="frameworkSelectOptions"
-          :disabled="isClosedPeriod"
+          :disabled="isStructureLocked"
           :error="fieldErrors.performance_framework_id"
           :teleport="true"
           required
@@ -616,7 +684,7 @@ function submitForm(asDraft = false) {
           label="Plan"
           placeholder="Select Plan"
           :options="strategicPlanOptions"
-          :disabled="isClosedPeriod"
+          :disabled="isStructureLocked"
           :error="fieldErrors.strategic_plan_id"
           :required="form.period_type === 'strategic'"
           :clearable="true"
@@ -633,22 +701,22 @@ function submitForm(asDraft = false) {
           v-model="form.period_start"
           label="Start Date"
           type="date"
-          :disabled="isClosedPeriod || hasInheritedStrategicDates"
+          :disabled="isStructureLocked || hasInheritedStrategicDates"
           :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_start"
           required
-          @update:model-value="onPeriodDatesChanged"
+          @update:model-value="onPeriodDatesChanged; applyDefaultDeadlines()"
         />
 
         <FormInput
           v-model="form.period_end"
           label="End Date"
           type="date"
-          :disabled="isClosedPeriod || hasInheritedStrategicDates"
+          :disabled="isStructureLocked || hasInheritedStrategicDates"
           :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_end"
           required
-          @update:model-value="onPeriodDatesChanged"
+          @update:model-value="onPeriodDatesChanged; applyDefaultDeadlines()"
         />
 
         <FormInput

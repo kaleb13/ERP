@@ -1,5 +1,14 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.17.0 — 2026-12-24
+- Four-card metric rows use four different icon colours.
+
+## 1.16.0 — 2026-12-24
+- Save as Draft appears only when the record has a draft status in the schema.
+
+## 1.15.0 — 2026-12-24
+- Main list pages: alerts sit above the standard table. Inner create and detail pages are unchanged.
+
 ## 1.14.0 — 2026-12-24
 - All card views share one hover and selected style (`list-card`).
 

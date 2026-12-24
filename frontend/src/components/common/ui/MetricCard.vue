@@ -822,6 +822,28 @@ function handleCardKeydown(event: KeyboardEvent) {
   color: var(--qmt-badge-gray-icon, #737373);
 }
 
+/* A row of exactly four cards always shows four different icon colours, by position.
+   This overrides the tone guessed from the label or passed by the page. */
+.metric-card:nth-child(1):nth-last-child(4) .metric-icon-tile {
+  background-color: var(--qmt-badge-brand-bg, #e1eefd);
+  color: var(--qmt-badge-brand-icon, #0b529c);
+}
+
+.metric-card:nth-child(2):nth-last-child(3) .metric-icon-tile {
+  background-color: var(--qmt-badge-success-bg, #d0fae5);
+  color: var(--qmt-badge-success-icon, #009966);
+}
+
+.metric-card:nth-child(3):nth-last-child(2) .metric-icon-tile {
+  background-color: var(--qmt-badge-warning-bg, #fef3c6);
+  color: var(--qmt-badge-warning-icon, #bb4d00);
+}
+
+.metric-card:nth-child(4):nth-last-child(1) .metric-icon-tile {
+  background-color: var(--qmt-badge-purple-bg, #faf5ff);
+  color: var(--qmt-badge-purple-icon, #ad46ff);
+}
+
 /* ── Label Row ── */
 .metric-label-row {
   display: flex;
