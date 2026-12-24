@@ -86,12 +86,13 @@ const inspectingMethod = ref<PurchaseMethodRecord | null>(null);
 // ─── Modal State: Purchase Method ───
 const showMethodModal = ref(false);
 const editingMethodId = ref<number | null>(null);
-const methodFormErrors = ref<{ code?: string; name?: string }>({});
+const methodFormErrors = ref<{
+  minimum_quotations?: string; code?: string; name?: string }>({});
 const methodForm = ref({
   code: '',
   name: '',
   description: '',
-  minimum_quotations: 3,
+  minimum_quotations: '' as unknown as number,
   entity_id: '2',
   requires_committee: false,
   requires_sealed_bid: false,
@@ -106,7 +107,7 @@ const editingBandId = ref<number | null>(null);
 const bandFormErrors = ref<{ minimum_amount?: string; maximum_amount?: string; dates?: string }>({});
 const bandForm = ref({
   minimum_amount: 0,
-  maximum_amount: 50000 as number | null,
+  maximum_amount: '' as unknown as number | null,
   currency_code: 'ETB',
   entity_id: '2',
   noLimit: false,
@@ -347,7 +348,7 @@ const openCreateModal = () => {
     code: '',
     name: '',
     description: '',
-    minimum_quotations: 3,
+    minimum_quotations: '' as unknown as number,
     entity_id: '2',
     requires_committee: false,
     requires_sealed_bid: false,
@@ -364,7 +365,7 @@ const handleExpandFullForm = () => {
     path: '/procurement/methods/create',
     query: {
       name: methodForm.value.name || undefined,
-      minimum_quotations: String(methodForm.value.minimum_quotations || 3),
+      minimum_quotations: String(methodForm.value.minimum_quotations) || undefined,
       entity_id: methodForm.value.entity_id,
       requires_committee: methodForm.value.requires_committee ? '1' : undefined,
       requires_sealed_bid: methodForm.value.requires_sealed_bid ? '1' : undefined,
@@ -383,10 +384,11 @@ const openEditModal = (item: PurchaseMethodRecord) => {
 const handleSaveMethod = () => {
   const errors: typeof methodFormErrors.value = {};
   if (!methodForm.value.name.trim()) errors.name = 'Method Name is required.';
+  if (String(methodForm.value.minimum_quotations) === '') errors.minimum_quotations = 'Minimum quotations is required.';
   methodFormErrors.value = errors;
 
   if (Object.keys(errors).length > 0) {
-    toast.error('Please fill in required fields', 'Method Name is mandatory.');
+    toast.error('Please fill in required fields', Object.values(errors).join(' '));
     return;
   }
 
@@ -445,7 +447,7 @@ const openAddBandModal = () => {
   bandFormErrors.value = {};
   bandForm.value = {
     minimum_amount: 0,
-    maximum_amount: 50000,
+    maximum_amount: '' as unknown as number,
     currency_code: 'ETB',
     entity_id: '2',
     noLimit: false,
@@ -482,6 +484,10 @@ const handleSaveBand = () => {
   const minAmt = Number(bandForm.value.minimum_amount);
   const maxAmt = bandForm.value.noLimit ? null : Number(bandForm.value.maximum_amount);
 
+  if (!bandForm.value.noLimit && String(bandForm.value.maximum_amount ?? '') === '') {
+    toast.error('Invalid Amount Range', 'Enter a maximum ceiling or select no limit.');
+    return;
+  }
   if (maxAmt !== null && maxAmt <= minAmt) {
     toast.error('Invalid Amount Range', 'Maximum ceiling must be strictly greater than minimum floor.');
     return;
@@ -1249,6 +1255,7 @@ onUnmounted(() => {
 
         <FormInput
           v-model="methodForm.minimum_quotations"
+          :error="methodFormErrors.minimum_quotations"
           type="number"
           label="Minimum Quotations Required"
           required

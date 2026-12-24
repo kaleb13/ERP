@@ -734,7 +734,6 @@ const paginatedFields = computed(() => {
           </label>
           <FormInput 
             v-model="quickForm.name" 
-            placeholder=""
           />
         </div>
 

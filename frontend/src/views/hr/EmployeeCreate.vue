@@ -103,10 +103,10 @@ const form = ref({
   end_date: '',
   shift_pattern_id: '',
   is_working_days_only: false,
-  weekly_hours: '40',
-  probation_months: '0',
+  weekly_hours: '',
+  probation_months: '',
   probation_end_date: '',
-  notice_period_days: '0',
+  notice_period_days: '',
   tin: '',
   pension_number: '',
   notes: '',
@@ -383,7 +383,7 @@ const createBlankRow = (type: ChildTableType): any => {
       return {
         id,
         selected: false,
-        degree_level: "Bachelor's Degree",
+        degree_level: '',
         field_of_study: '',
         awarding_institute: '',
         graduation_date: '',
@@ -399,7 +399,7 @@ const createBlankRow = (type: ChildTableType): any => {
         certificate_number: '',
         issued_date: '',
         expiry_date: '',
-        verification_status: 'Valid / Cleared'
+        verification_status: ''
       };
     case 'priorWorkExperiences':
       return {
@@ -407,7 +407,7 @@ const createBlankRow = (type: ChildTableType): any => {
         selected: false,
         previous_employer: '',
         job_title: '',
-        employment_type: 'Permanent',
+        employment_type: '',
         start_date: '',
         end_date: '',
         reason_for_leaving: '',
@@ -420,20 +420,20 @@ const createBlankRow = (type: ChildTableType): any => {
         id,
         selected: false,
         skill: '',
-        proficiency: 'Intermediate',
-        years_of_experience: 1
+        proficiency: '',
+        years_of_experience: ''
       };
     case 'spokenLanguages':
       return {
         id,
         selected: false,
         language: '',
-        fluency_level: 'Fluent',
+        fluency_level: '',
         is_native: false,
-        speaking_level: 'Fluent',
-        listening_level: 'Fluent',
-        reading_level: 'Fluent',
-        writing_level: 'Fluent'
+        speaking_level: '',
+        listening_level: '',
+        reading_level: '',
+        writing_level: ''
       };
     case 'regulatoryClearances':
       return {
@@ -443,7 +443,7 @@ const createBlankRow = (type: ChildTableType): any => {
         ref_number: '',
         issue_date: '',
         expiry_date: '',
-        verification_status: 'Valid / Cleared',
+        verification_status: '',
         verified_by: '',
         notes: ''
       };
@@ -483,19 +483,19 @@ const createBlankRow = (type: ChildTableType): any => {
         selected: false,
         payment_provider: '',
         account_number: '',
-        account_holder_name: form.value.first_name ? `${form.value.first_name} ${form.value.middle_name || ''} ${form.value.last_name || ''}`.trim() : '',
+        account_holder_name: '',
         branch_name: '',
-        split_percent: bankAccountsList.value.length === 0 ? 100 : 0,
+        split_percent: '',
         is_primary: bankAccountsList.value.length === 0
       };
     case 'salaryComponentsList':
       return {
         id,
         selected: false,
-        component_name: 'Transport Allowance',
+        component_name: '',
         calc_type: 'Fixed Amount',
         amount: '',
-        payroll_formula: 'Default Component Formula',
+        payroll_formula: '',
         effective_from: '',
         effective_to: ''
       };
@@ -505,7 +505,7 @@ const createBlankRow = (type: ChildTableType): any => {
         selected: false,
         address_type: 'residence',
         country: 'Ethiopia',
-        region: 'Addis Ababa',
+        region: '',
         subcity_zone: '',
         woreda: '',
         kebele: '',
@@ -2145,10 +2145,10 @@ const clearForm = () => {
     end_date: '',
     shift_pattern_id: '',
     is_working_days_only: false,
-    weekly_hours: '40',
-    probation_months: '0',
+    weekly_hours: '',
+    probation_months: '',
     probation_end_date: '',
-    notice_period_days: '30',
+    notice_period_days: '',
     tin: '',
     pension_number: '',
     notes: '',
@@ -2386,7 +2386,6 @@ onUnmounted(() => {
             type="tel"
             v-model="form.phone"
             leading-text="ET"
-            placeholder="+251 900 000 000"
             required
           />
 
@@ -2548,20 +2547,17 @@ onUnmounted(() => {
                 <FormInput
                   v-model="row.house_number"
                   label="House Number"
-                  placeholder="e.g. 1045/B"
                   hint="Used for legal address records and official correspondence."
                 />
 
                 <FormInput
                   v-model="row.line"
                   label="Street"
-                  placeholder="e.g. Cameroon St., Bole"
                 />
 
                 <FormInput
                   v-model="row.postal_code"
                   label="Postal Code / P.O. Box"
-                  placeholder="e.g. 1176"
                 />
               </div>
 
@@ -2714,7 +2710,6 @@ onUnmounted(() => {
             <FormRichText
               v-model="form.notes"
               label="Remark"
-              placeholder="Enter remarks or background notes..."
               :max-length="5000"
             />
           </div>
@@ -2788,7 +2783,6 @@ onUnmounted(() => {
             <FormRichText
               v-model="form.accommodation_notes"
               label="Approved Workplace Accommodations / Assistive Tools"
-              placeholder="Document specific accommodation requirements, equipment specifications, or adjustments..."
               :max-length="5000"
             />
           </div>

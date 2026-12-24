@@ -100,7 +100,7 @@ const form = ref({
   valid_until: seedSource.value?.valid_until ?? '',
   currency_id: seedSource.value?.currency_id ?? initialBidSub?.currency_id ?? 'ETB',
   incoterm_lookup_value_id: (seedSource.value?.incoterm_lookup_value_id ?? 'ddp') as Incoterm,
-  payment_term_id: seedSource.value?.payment_term_id ?? 'NET-30',
+  payment_term_id: seedSource.value?.payment_term_id ?? '',
   lead_time_days: seedSource.value?.lead_time_days !== null && seedSource.value?.lead_time_days !== undefined ? String(seedSource.value.lead_time_days) : '',
   freight_amount: seedSource.value?.freight_amount ?? 0,
   other_charges: seedSource.value?.other_charges ?? 0,
@@ -361,7 +361,7 @@ const seedLinesFromRfq = (rfqIdNum: number) => {
       meets_specification: null,
       deviation_note: '',
       brand_offered_id: '',
-      country_of_origin_id: 'ET',
+      country_of_origin_id: '',
       product_id: l.product_id,
       measurement_id: l.measurement_id
     }));
@@ -460,7 +460,7 @@ const createDefaultLine = (): QuotedLineDraft => {
     rfq_line_id: nextLine ? String(nextLine.id) : '',
     supplier_item_code: '',
     description: nextLine?.description ?? '',
-    quoted_quantity: nextLine?.quantity ?? 1,
+    quoted_quantity: nextLine?.quantity ?? 0,
     unit_price: 0,
     discount_percent: 0,
     tax_rate_id: '',
@@ -469,7 +469,7 @@ const createDefaultLine = (): QuotedLineDraft => {
     meets_specification: null,
     deviation_note: '',
     brand_offered_id: '',
-    country_of_origin_id: 'ET',
+    country_of_origin_id: '',
     product_id: nextLine?.product_id ?? null,
     measurement_id: nextLine?.measurement_id ?? null
   };
@@ -1102,8 +1102,8 @@ const handleSave = () => {
                 description="Mark this line as an alternative to the requested RFQ specification."
               />
             </div>
-            <FormTextarea v-model="row.description" label="Offered Description" placeholder="Supplier's offered item description or model specification..." :rows="3" />
-            <FormTextarea v-model="row.deviation_note" label="Specification Deviation Note" placeholder="Any deviations from the RFQ technical specification..." :rows="3" />
+            <FormTextarea v-model="row.description" label="Offered Description" :rows="3" />
+            <FormTextarea v-model="row.deviation_note" label="Specification Deviation Note" :rows="3" />
           </div>
         </template>
       </DynamicSubTable>

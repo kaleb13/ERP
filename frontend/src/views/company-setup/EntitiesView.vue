@@ -363,7 +363,7 @@ const quickForm = ref({
   parent_id: '',
   code: '',
   abbreviation: '',
-  pos_type: 'retail' as 'retail' | 'hospitality' | 'mixed' | '',
+  pos_type: '' as 'retail' | 'hospitality' | 'mixed' | '',
   is_group: true,
   default_location_name: ''
 });
@@ -383,17 +383,12 @@ const quickParentOptions = computed(() => {
 });
 
 const openQuickCreate = () => {
-  const defaultParent = quickParentOptions.value[0]?.value ?? '';
-  const seq =
-    activeTab.value === 'outlet'
-      ? outletsStore.value.length + 1
-      : entitiesStore.value.filter((e) => e.entity_type_key === activeTab.value).length + 1;
   quickForm.value = {
     name: '',
-    parent_id: defaultParent,
-    code: `QMT-${activeMeta.value.codePrefix}-${String(seq).padStart(3, '0')}`,
+    parent_id: '',
+    code: '',
     abbreviation: '',
-    pos_type: 'retail',
+    pos_type: '',
     is_group: activeTab.value !== 'branch_shop',
     default_location_name: ''
   };
@@ -418,7 +413,7 @@ const saveQuickCreate = () => {
       code: quickForm.value.code.trim() || `OUT-${nextId}`,
       name: quickForm.value.name.trim(),
       entity_id: Number(quickForm.value.parent_id),
-      default_location_name: quickForm.value.default_location_name.trim() || 'Default Stock Location',
+      default_location_name: quickForm.value.default_location_name.trim(),
       pos_type: quickForm.value.pos_type,
       state: 'active'
     });
@@ -443,7 +438,11 @@ const saveQuickCreate = () => {
   entitiesStore.value.unshift({
     id: nextId,
     uuid: `ent-${nextId}`,
-    code: quickForm.value.code.trim() || `QMT-${nextId}`,
+    code:
+      quickForm.value.code.trim() ||
+      `QMT-${activeMeta.value.codePrefix}-${String(
+        entitiesStore.value.filter((e) => e.entity_type_key === activeTab.value).length + 1
+      ).padStart(3, '0')}`,
     name: trimmedName,
     abbreviation: abbr,
     entity_type_key: activeTab.value as EntityLevelKey,
@@ -454,12 +453,12 @@ const saveQuickCreate = () => {
     state: 'active',
     legal_name: trimmedName,
     trade_name: trimmedName,
-    legal_entity_type_id: 'plc',
+    legal_entity_type_id: '',
     date_established: new Date().toISOString().slice(0, 10),
     tin: '',
     vat_reg_number: '',
     vat_reg_date: '',
-    tax_center: 'Bole Woreda',
+    tax_center: '',
     email: '',
     phone: '',
     house_number: '',
@@ -467,8 +466,8 @@ const saveQuickCreate = () => {
     logo_url: resolveEntityLogo(parentEntity ?? null),
     costing_rule: 'wac',
     base_currency_id: 'ETB',
-    sectors: ['Retail & Distribution'],
-    primary_sector: 'Retail & Distribution',
+    sectors: [],
+    primary_sector: '',
     latitude: '',
     longitude: ''
   });
@@ -1112,7 +1111,6 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
           <FormInput
             v-model="quickForm.name"
             label="Name"
-            :placeholder="`e.g. ${activeTab === 'outlet' ? 'Bole POS Counter' : 'Qelem Meda'}`"
             :error="quickErrors.name"
             required
           />
@@ -1120,7 +1118,6 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             v-if="!activeMeta.parentLevel"
             v-model="quickForm.abbreviation"
             label="Abbreviation"
-            placeholder="e.g. QMT"
           />
         </div>
 
@@ -1128,19 +1125,16 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
           <FormInput
             v-model="quickForm.code"
             label="Code"
-            placeholder="e.g. QMT-ORG-001"
           />
           <FormInput
             v-if="activeTab === 'outlet'"
             v-model="quickForm.default_location_name"
             label="Default Stock Location"
-            placeholder="e.g. Main Storefront Shelf"
           />
           <FormInput
             v-else-if="activeMeta.parentLevel"
             v-model="quickForm.abbreviation"
             label="Abbreviation"
-            placeholder="e.g. QMT"
           />
           <FormSelect
             v-else

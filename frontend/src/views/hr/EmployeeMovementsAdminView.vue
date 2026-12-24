@@ -650,7 +650,7 @@ const paginatedRecords = computed(() => {
           @click="handleBatchEffect"
         >
           <ArrowUpRight :size="13" />
-          <span>Effect Selected</span>
+          <span>Submit</span>
         </button>
       </template>
     </TableFloatingBar>

@@ -253,15 +253,19 @@ const handleViewDetails = (item: SalaryScaleListItem) => {
 // ─── Quick Create Modal State & Handler (Rule 4 Standard) ───
 const showQuickModal = ref(false);
 const quickScaleForm = ref({
-  entity_name: 'Haleta Addis Ababa',
+  entity_name: '',
   effective_from: new Date().toISOString().slice(0, 10),
   effective_to: '',
-  number_of_steps: 5,
+  number_of_steps: '' as number | '',
   currency_code: 'ETB',
   is_default: false
 });
 
 const handleSaveQuickScale = () => {
+  if (!quickScaleForm.value.entity_name || !Number(quickScaleForm.value.number_of_steps)) {
+    toast.warning('Please select an owning entity and enter the number of steps.');
+    return;
+  }
   const newId = salaryScales.value.length > 0 ? Math.max(...salaryScales.value.map(s => s.id)) + 1 : 1;
   const newScale: SalaryScaleListItem = {
     id: newId,

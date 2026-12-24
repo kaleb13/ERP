@@ -470,7 +470,7 @@ const paginatedTableSwaps = computed(() => {
       <template #header-extra>
         <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
           <template #icon-left><Plus :size="15" /></template>
-          Create Shift Swaps
+          Create Shift Swap
         </AppButton>
       </template>
 
@@ -537,7 +537,7 @@ const paginatedTableSwaps = computed(() => {
                     @click="handleClaim(swap)"
                   >
                     <Hand :size="15" />
-                    <span>Claim</span>
+                    <span>Request</span>
                   </button>
                 </div>
 
@@ -731,7 +731,6 @@ const paginatedTableSwaps = computed(() => {
         <FormTextarea
           label="Reason for Swap Request"
           v-model="createForm.reason"
-          placeholder="Describe why you need this shift swap..."
           :rows="3"
           required
         />

@@ -42,7 +42,7 @@ const form = ref({
   scoring_method_lookup_value_id: (existing.value?.scoring_method_lookup_value_id ??
     (route.query.method as EvaluationScoringMethod) ??
     '') as EvaluationScoringMethod | '',
-  weight_percent: existing.value?.weight_percent ?? (route.query.weight ? Number(route.query.weight) : 20),
+  weight_percent: existing.value?.weight_percent ?? (route.query.weight ? Number(route.query.weight) : ('' as number | '')),
   maximum_score: existing.value?.maximum_score ?? (route.query.maxScore ? Number(route.query.maxScore) : 100),
   minimum_pass_score: (existing.value?.minimum_pass_score ?? '') as number | '',
   is_knockout: existing.value?.is_knockout ?? false,
@@ -81,7 +81,7 @@ const clearForm = () => {
     name: '',
     criterion_type_lookup_value_id: '',
     scoring_method_lookup_value_id: '',
-    weight_percent: 0,
+    weight_percent: '',
     maximum_score: 100,
     minimum_pass_score: '',
     is_knockout: false,
@@ -101,6 +101,7 @@ const handleSave = () => {
   if (!form.value.criterion_type_lookup_value_id) errs.type = 'Criterion type is required.';
   if (!form.value.scoring_method_lookup_value_id) errs.method = 'Scoring method is required.';
   if (!form.value.entity_id) errs.entity = 'Entity is required.';
+  if (String(form.value.weight_percent) === '') errs.weight_percent = 'Suggested weight is required.';
   const hasMinPass =
     form.value.minimum_pass_score !== '' &&
     form.value.minimum_pass_score !== null &&
@@ -225,7 +226,7 @@ const handleSave = () => {
       </div>
 
       <div class="form-grid-3">
-        <FormInput v-model.number="form.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" required />
+        <FormInput v-model.number="form.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" :error="fieldErrors.weight_percent" required />
         <FormInput v-model.number="form.maximum_score" type="number" label="Maximum Score" :min="1" required />
         <FormInput
           v-model="form.minimum_pass_score"

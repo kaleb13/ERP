@@ -323,22 +323,22 @@ const handleQuickWaive = (item: ClearanceItemRecord) => {
 const isFlagModalOpen = ref(false);
 const activeFlagItem = ref<ClearanceItemRecord | null>(null);
 const flagForm = ref({
-  amount: 0,
+  amount: '' as number | '',
   reason: ''
 });
 
 const openFlagModal = (item: ClearanceItemRecord) => {
   activeFlagItem.value = item;
   flagForm.value = {
-    amount: item.flagged_amount || 1500,
-    reason: item.notes || 'Unreturned asset / pending cash float reconciliation'
+    amount: item.flagged_amount || '',
+    reason: item.clearance_state === 'flagged' ? item.notes || '' : ''
   };
   isFlagModalOpen.value = true;
 };
 
 const handleSaveFlag = () => {
   if (!activeFlagItem.value) return;
-  if (flagForm.value.amount <= 0) {
+  if (Number(flagForm.value.amount) <= 0) {
     showToast('Please specify a positive deduction amount.');
     return;
   }
@@ -346,7 +346,7 @@ const handleSaveFlag = () => {
   updateClearanceState(
     activeFlagItem.value.id, 
     'flagged', 
-    flagForm.value.amount, 
+    Number(flagForm.value.amount), 
     flagForm.value.reason
   );
 

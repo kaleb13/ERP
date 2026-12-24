@@ -380,6 +380,14 @@ const colleagueOptions: SelectOption[] = [
 ];
 
 const openCreateModal = () => {
+  createForm.value = {
+    leave_type_id: '',
+    start_date: new Date().toISOString().slice(0, 10),
+    end_date: new Date().toISOString().slice(0, 10),
+    handover_employee_id: '',
+    is_half_day: false,
+    portion: 'First Half (Morning)'
+  };
   isCreateModalOpen.value = true;
 };
 
@@ -410,8 +418,8 @@ const handleSubmitQuickCreate = () => {
     requested_days: createForm.value.is_half_day ? 0.5 : 1.0,
     approved_days: null,
     is_half_day: createForm.value.is_half_day,
-    handover_employee_name: 'Sara Tesfera',
-    reason: 'Personal leave request.',
+    handover_employee_name: colleagueOptions.find(c => c.value === createForm.value.handover_employee_id)?.label || '',
+    reason: '',
     request_state: 'pending',
     is_pending_my_decision: false,
     is_currently_on_leave: false,

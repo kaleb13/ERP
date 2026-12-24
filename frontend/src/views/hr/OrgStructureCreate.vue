@@ -377,7 +377,6 @@ onUnmounted(() => {
           <FormRichText
             v-model="form.description"
             label="Strategic Description"
-            placeholder="Document structural rationale, departmental scope, or strategic reorganization purpose..."
             :max-length="5000"
           />
         </div>

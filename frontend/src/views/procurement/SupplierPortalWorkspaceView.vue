@@ -553,7 +553,7 @@ const selectedRaiseOrderLines = computed(() =>
 );
 const openRaiseFromOrderModal = () => {
   raiseOrderError.value = '';
-  raiseOrderSelection.value = openOrderOptions.value[0]?.value ?? '';
+  raiseOrderSelection.value = '';
   showRaiseFromOrderModal.value = true;
 };
 const confirmRaiseFromOrder = () => {
@@ -721,7 +721,9 @@ const openInvoiceModal = () => {
   invoiceForm.invoice_date = todayIso();
   invoiceForm.due_date = todayIso();
   invoiceForm.attachment_ref = '';
-  onInvoicePoChange(supplierPos.value[0]?.po_number ?? '');
+  invoiceForm.amount = 0;
+  invoiceForm.currency_id = 'ETB';
+  onInvoicePoChange('');
   showInvoiceModal.value = true;
 };
 
@@ -825,14 +827,14 @@ const createPriceItemRow = (existingCount: number): SupplierPriceListItemRow => 
   id: Date.now() + Math.floor(Math.random() * 1000),
   product_id: null,
   product_name: '',
-  supplier_item_code: `SKU-${String(existingCount + 1).padStart(2, '0')}`,
+  supplier_item_code: '',
   supplier_item_name: '',
   description: '',
-  minimum_quantity: 1,
+  minimum_quantity: 0,
   maximum_quantity: null,
   unit_price: 0,
-  measurement_id: 'unit',
-  lead_time_days: 2,
+  measurement_id: '',
+  lead_time_days: 0,
   pack_size: null,
   minimum_billable_quantity: null,
   is_available: true

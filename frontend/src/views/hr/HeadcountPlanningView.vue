@@ -79,7 +79,7 @@ const activeDropdownId = ref<number | null>(null);
 // Quick Approval Modal State
 const isApproveModalOpen = ref(false);
 const planToApprove = ref<HeadcountPlanRecord | null>(null);
-const approverNameInput = ref('Sofia Hailu (Chief Human Resources Officer)');
+const approverNameInput = ref('');
 
 // ─── Canonical Seed Data (Matching Image 1 & Image 4) ───
 const plans = ref<HeadcountPlanRecord[]>([
@@ -262,12 +262,17 @@ const handleCreate = () => {
 
 const openApproveModal = (plan: HeadcountPlanRecord) => {
   planToApprove.value = plan;
+  approverNameInput.value = '';
   isApproveModalOpen.value = true;
   activeDropdownId.value = null;
 };
 
 const confirmApproval = () => {
   if (!planToApprove.value) return;
+  if (!approverNameInput.value.trim()) {
+    toast.warning('Please enter the sanctioning authority.');
+    return;
+  }
   planToApprove.value.budget_state_lookup_value_id = 'approved';
   planToApprove.value.budget_state_label = 'Approved';
   planToApprove.value.approved_by_name = approverNameInput.value;

@@ -300,11 +300,11 @@ const reportsToOptions = [
 const quickForm = ref({
   job_title_id: '' as number | '',
   job_level_id: '' as number | '',
-  entity_id: 3,
+  entity_id: '' as number | '',
   organization_unit_id: '' as number | '',
   job_grade_id: '' as number | '',
   reports_to_position_id: null as number | null,
-  authorized_headcount: 1,
+  authorized_headcount: '' as number | '',
   is_key_position: false,
   guarantee_required_amount: ''
 });
@@ -419,6 +419,11 @@ const handleQuickSave = () => {
     return;
   }
 
+  if (!quickForm.value.entity_id || !Number(quickForm.value.authorized_headcount)) {
+    toast.warning('Please select an Owning Entity and enter the Authorized Headcount.');
+    return;
+  }
+
   const selectedTitle = jobTitleOptions.find(t => t.value === quickForm.value.job_title_id);
   const selectedLevel = jobLevelOptions.find(l => l.value === quickForm.value.job_level_id);
   const selectedEntity = entityOptions.find(e => e.value === quickForm.value.entity_id);
@@ -444,7 +449,7 @@ const handleQuickSave = () => {
     level_name: levelName,
     full_name: `${titleName} — ${levelName}`,
     tenant_id: 1,
-    entity_id: quickForm.value.entity_id,
+    entity_id: Number(quickForm.value.entity_id),
     entity_name: selectedEntity ? selectedEntity.label : 'Haleta Addis Ababa HQ',
     organization_unit_id,
     organization_unit_name: unitName,
@@ -452,7 +457,7 @@ const handleQuickSave = () => {
     job_grade_name: gradeName,
     reports_to_position_id: quickForm.value.reports_to_position_id,
     reports_to_title: reportsTitle,
-    authorized_headcount: Number(quickForm.value.authorized_headcount) || 1,
+    authorized_headcount: Number(quickForm.value.authorized_headcount),
     filled_headcount: 0,
     is_key_position: quickForm.value.is_key_position,
     guarantee_required_amount: quickForm.value.guarantee_required_amount ? Number(quickForm.value.guarantee_required_amount) : null,
@@ -467,13 +472,13 @@ const handleQuickSave = () => {
 
   // Reset
   quickForm.value = {
-    job_title_id: 12,
-    job_level_id: 2,
-    entity_id: 3,
-    organization_unit_id: 1,
-    job_grade_id: 5,
-    reports_to_position_id: 30,
-    authorized_headcount: 1,
+    job_title_id: '',
+    job_level_id: '',
+    entity_id: '',
+    organization_unit_id: '',
+    job_grade_id: '',
+    reports_to_position_id: null,
+    authorized_headcount: '',
     is_key_position: false,
     guarantee_required_amount: ''
   };

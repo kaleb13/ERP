@@ -166,7 +166,7 @@ const form = ref({
     sourceReissueRfq?.procurement_unit_id ??
     sourceConsolidation?.procurement_unit_id ??
     sourcePr?.procurement_unit_id ??
-    'CPU-01',
+    '',
   procurement_category_id:
     existingRfq.value?.procurement_category_id ??
     sourceReissueRfq?.procurement_category_id ??
@@ -183,19 +183,19 @@ const form = ref({
     existingRfq.value?.buyer_employee_id ??
     sourceReissueRfq?.buyer_employee_id ??
     sourcePr?.assigned_buyer_employee_id ??
-    'EMP-88',
+    '',
   currency_id:
     existingRfq.value?.currency_id ??
     sourceReissueRfq?.currency_id ??
     sourceConsolidation?.currency_id ??
     sourcePr?.currency_id ??
     'ETB',
-  payment_term_id: existingRfq.value?.payment_term_id ?? sourceReissueRfq?.payment_term_id ?? 'NET-30',
+  payment_term_id: existingRfq.value?.payment_term_id ?? sourceReissueRfq?.payment_term_id ?? '',
   delivery_location_id:
     existingRfq.value?.delivery_location_id ??
     sourceReissueRfq?.delivery_location_id ??
     sourcePr?.delivery_location_id ??
-    'LOC-40',
+    '',
   demand_consolidation_id: existingRfq.value?.demand_consolidation_id
     ? String(existingRfq.value.demand_consolidation_id)
     : initialConsolidationId,
@@ -208,8 +208,8 @@ const form = ref({
   clarification_deadline_at: existingRfq.value?.clarification_deadline_at
     ? toDateTimeLocal(existingRfq.value.clarification_deadline_at, '17:00')
     : '',
-  validity_days: existingRfq.value?.validity_days ?? sourceReissueRfq?.validity_days ?? 30,
-  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? 0,
+  validity_days: existingRfq.value?.validity_days ?? sourceReissueRfq?.validity_days ?? ('' as unknown as number),
+  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? ('' as unknown as number),
   contact_information: existingRfq.value?.contact_information ?? sourceReissueRfq?.contact_information ?? '',
   allows_partial_bid: existingRfq.value?.allows_partial_bid ?? sourceReissueRfq?.allows_partial_bid ?? false,
   allows_alternative_offer: existingRfq.value?.allows_alternative_offer ?? sourceReissueRfq?.allows_alternative_offer ?? false,
@@ -234,9 +234,9 @@ const tenderForm = ref({
     : '',
   opening_location: existingTender.value?.opening_location ?? sourceReissueTender?.opening_location ?? '',
   bid_bond_required: existingTender.value?.bid_bond_required ?? sourceReissueTender?.bid_bond_required ?? false,
-  bid_bond_percent: existingTender.value?.bid_bond_percent ?? sourceReissueTender?.bid_bond_percent ?? 2,
+  bid_bond_percent: existingTender.value?.bid_bond_percent ?? sourceReissueTender?.bid_bond_percent ?? ('' as unknown as number),
   bid_bond_amount: existingTender.value?.bid_bond_amount ?? sourceReissueTender?.bid_bond_amount ?? 0,
-  bid_bond_validity_days: existingTender.value?.bid_bond_validity_days ?? sourceReissueTender?.bid_bond_validity_days ?? 90,
+  bid_bond_validity_days: existingTender.value?.bid_bond_validity_days ?? sourceReissueTender?.bid_bond_validity_days ?? ('' as unknown as number),
   performance_bond_percent: (existingTender.value?.performance_bond_percent ?? sourceReissueTender?.performance_bond_percent ?? '') as number | '',
   document_fee: (existingTender.value?.document_fee ?? sourceReissueTender?.document_fee ?? '') as number | '',
   eligibility_criteria: existingTender.value?.eligibility_criteria ?? sourceReissueTender?.eligibility_criteria ?? ''
@@ -907,7 +907,8 @@ const clearForm = () => {
   form.value.delivery_terms = '';
   form.value.payment_terms_text = '';
   form.value.notes = '';
-  form.value.minimum_quotations = 0;
+  form.value.minimum_quotations = '' as unknown as number;
+  form.value.validity_days = '' as unknown as number;
   rfqLines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
@@ -918,6 +919,9 @@ const handleSave = (isDraft = false) => {
   const errs: Record<string, string> = {};
   if (!form.value.title.trim()) errs.title = 'Title is required.';
   if (!form.value.procurement_category_id) errs.procurement_category_id = 'Category is required.';
+  if (!isDraft && !form.value.procurement_unit_id) errs.procurement_unit_id = 'Procurement unit is required.';
+  if (!isDraft && !form.value.buyer_employee_id) errs.buyer_employee_id = 'Assigned buyer is required.';
+  if (!isDraft && !Number(form.value.validity_days)) errs.validity_days = 'Quote validity is required.';
   if (!isDraft && String(form.value.minimum_quotations) === '') errs.minimum_quotations = 'Minimum quotations is required.';
   if (!isDraft && !form.value.closing_at) errs.closing_at = 'Submission closing date & time is required.';
   if (form.value.publish_at && form.value.closing_at && form.value.closing_at < form.value.publish_at) {
@@ -964,7 +968,7 @@ const handleSave = (isDraft = false) => {
     issued_at: isDraft ? existingRfq.value?.issued_at ?? null : todayIso(),
     closing_at: form.value.closing_at || todayIso(),
     clarification_deadline_at: form.value.clarification_deadline_at || null,
-    validity_days: Number(form.value.validity_days) || 30,
+    validity_days: Number(form.value.validity_days) || 0,
     estimated_value: totalEstimatedValue.value,
     minimum_quotations: Number(form.value.minimum_quotations) || 0,
     allows_partial_bid: form.value.allows_partial_bid,
@@ -1302,18 +1306,19 @@ const handleSave = (isDraft = false) => {
         <div class="form-grid-3">
           <FormInput v-model="form.publish_at" type="datetime-local" label="Publish Date & Time" />
           <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
-          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" required />
+          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" :error="fieldErrors.validity_days" required />
         </div>
 
         <div class="form-grid-3">
           <FormSelect
             v-model="form.procurement_unit_id"
+            :error="fieldErrors.procurement_unit_id"
             label="Procurement Unit"
             placeholder="Select Unit"
             :options="procurementUnitOptions"
             required
           />
-          <FormSelect v-model="form.buyer_employee_id" label="Assigned Buyer" placeholder="Select Buyer" :options="buyerOptions" required />
+          <FormSelect v-model="form.buyer_employee_id" label="Assigned Buyer" placeholder="Select Buyer" :options="buyerOptions" :error="fieldErrors.buyer_employee_id" required />
           <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Term" :options="paymentTermOptions" />
         </div>
 
@@ -1471,8 +1476,8 @@ const handleSave = (isDraft = false) => {
                 label="Allow Partial Quantity"
                 description="Bidders may offer a lower quantity than requested for split awards."
               />
-              <FormTextarea v-model="row.description" label="Item Description" placeholder="Describe the item or service being sourced..." :rows="3" />
-              <FormTextarea v-model="row.specification" label="Technical Specification" placeholder="Technical standards, compliance, or packaging requirements..." :rows="3" />
+              <FormTextarea v-model="row.description" label="Item Description" :rows="3" />
+              <FormTextarea v-model="row.specification" label="Technical Specification" :rows="3" />
             </div>
           </template>
         </DynamicSubTable>
@@ -1646,7 +1651,7 @@ const handleSave = (isDraft = false) => {
                 <FormCheckbox v-model="row.is_mandatory" label="Mandatory Submission" description="Every bidder must provide this document." />
                 <FormCheckbox v-model="row.is_knockout" label="Knockout Document" description="Missing or non-compliant document marks the offer non-responsive." />
               </div>
-              <FormTextarea v-model="row.description" label="Submission Requirement Description" placeholder="Specify required copies, validity, or notarization rules..." :rows="3" />
+              <FormTextarea v-model="row.description" label="Submission Requirement Description" :rows="3" />
             </div>
           </template>
         </DynamicSubTable>
@@ -1685,7 +1690,7 @@ const handleSave = (isDraft = false) => {
                 <FormInput v-model="row.scheduled_at" type="date" label="Scheduled Publish Date" />
                 <FormInput v-model.number="row.advertisement_cost" type="number" label="Advertisement Cost" :min="0" />
               </div>
-              <FormTextarea v-model="row.announcement_text" label="Published Announcement Text" placeholder="Summary notice text published on this channel..." :rows="4" />
+              <FormTextarea v-model="row.announcement_text" label="Published Announcement Text" :rows="4" />
             </div>
           </template>
         </DynamicSubTable>

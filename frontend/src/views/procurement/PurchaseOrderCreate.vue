@@ -164,11 +164,11 @@ const createDefaultLine = (seq = 1): EditableLineRow => ({
   product_id: '',
   description: '',
   specification: '',
-  ordered_quantity: 1,
-  measurement_unit: 'pcs',
+  ordered_quantity: 0,
+  measurement_unit: '',
   unit_price: 0,
   discount_percent: 0,
-  tax_rate_id: '1',
+  tax_rate_id: '',
   budget_line_code: '',
   required_date: '',
   is_free_of_charge: false,
@@ -177,10 +177,10 @@ const createDefaultLine = (seq = 1): EditableLineRow => ({
 
 const createDefaultSchedule = (seq = 1): EditableScheduleRow => ({
   id: Date.now() + 1000 + seq,
-  line_ref: '1',
+  line_ref: '',
   scheduled_quantity: 0,
   scheduled_date: '',
-  location_id: form.delivery_location_id || '40'
+  location_id: form.delivery_location_id || ''
 });
 
 const orderLines = ref<EditableLineRow[]>([]);
@@ -486,7 +486,7 @@ function clearForm() {
   form.supplier_id = '';
   form.procurement_unit_id = '';
   form.procurement_category_id = '';
-  form.purchase_method_id = '1';
+  form.purchase_method_id = '';
   form.origin = 'local';
   form.order_date = todayIso();
   form.expected_delivery_date = '';
@@ -532,6 +532,11 @@ function validate(): boolean {
   if (validLines.length === 0) {
     activeTab.value = 'lines';
     toast.error('Enter at least one order line with an item description and positive quantity.');
+    return false;
+  }
+  if (validLines.some((l) => !l.measurement_unit)) {
+    activeTab.value = 'lines';
+    toast.error('Select a unit of measure on every order line.');
     return false;
   }
   return true;
@@ -802,15 +807,15 @@ watch(
       form.origin = po.origin;
       form.order_date = po.order_date;
       form.expected_delivery_date = po.expected_delivery_date || '';
-      form.delivery_location_id = po.delivery_location_id ? String(po.delivery_location_id) : '40';
+      form.delivery_location_id = po.delivery_location_id ? String(po.delivery_location_id) : '';
       form.requesting_organization_unit_id = po.requesting_organization_unit_id
         ? String(po.requesting_organization_unit_id)
         : '12';
-      form.buyer_employee_id = po.buyer_employee_id ? String(po.buyer_employee_id) : '88';
+      form.buyer_employee_id = po.buyer_employee_id ? String(po.buyer_employee_id) : '';
       form.currency_code = po.currency_code;
       form.exchange_rate = po.exchange_rate ? String(po.exchange_rate) : '';
       form.incoterm = po.incoterm || '';
-      form.payment_term_id = po.payment_term_id ? String(po.payment_term_id) : '2';
+      form.payment_term_id = po.payment_term_id ? String(po.payment_term_id) : '';
       form.withhold_rule_id = po.withhold_rule_id ? String(po.withhold_rule_id) : '';
       form.advance_percent = po.advance_percent ? String(po.advance_percent) : '';
       form.freight_amount = po.freight_amount ? String(po.freight_amount) : '';
@@ -845,7 +850,7 @@ watch(
               line_ref: '1',
               scheduled_quantity: s.scheduled_quantity,
               scheduled_date: s.scheduled_date,
-              location_id: s.location_id ? String(s.location_id) : '40'
+              location_id: s.location_id ? String(s.location_id) : ''
             }))
           : [];
       isDraftState.value = po.status === 'draft';

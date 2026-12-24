@@ -238,7 +238,7 @@ onUnmounted(() => {
               <span class="profile-upgrade-crown-wrap" aria-hidden="true">
                 <img :src="upgradeCrownUrl" alt="" class="profile-upgrade-crown-img" />
               </span>
-              <span class="profile-upgrade-text">Upgrade to Enterprise</span>
+              <span class="profile-upgrade-text">Upgrade Subscription</span>
               <ChevronRight :size="14" class="profile-upgrade-arrow" />
             </span>
           </button>

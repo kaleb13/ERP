@@ -351,7 +351,7 @@ const handleQuickHandover = async (row: ImportShipmentRecord) => {
     entityType: 'Import Shipment',
     entityName: row.shipment_number,
     message: 'Allocatable import charges will be frozen and transmitted to Accounting for stock valuation posting.',
-    confirmLabel: 'Hand Over'
+    confirmLabel: 'Submit'
   });
   if (!confirmed) return;
   const res = handoverLandedCostToAccounting(row.id);

@@ -72,7 +72,7 @@ const tabs = computed<BaseTabItem<TabId>[]>(() => [
 const form = ref({
   name: '',
   description: '',
-  minimum_quotations: 3,
+  minimum_quotations: '' as unknown as number,
   entity_id: '2',
   requires_committee: false,
   requires_sealed_bid: false,
@@ -87,7 +87,7 @@ const newBandFactory = () => {
   return {
     id: Date.now() + Math.random(),
     minimum_amount: 0,
-    maximum_amount: 50000 as number | null,
+    maximum_amount: '' as unknown as number | null,
     currency_code: 'ETB',
     entity_id: '2',
     is_mandatory: true,
@@ -249,7 +249,7 @@ const clearForm = () => {
   form.value = {
     name: '',
     description: '',
-    minimum_quotations: 3,
+    minimum_quotations: '' as unknown as number,
     entity_id: '2',
     requires_committee: false,
     requires_sealed_bid: false,
@@ -268,7 +268,7 @@ const clearForm = () => {
 const handleSave = () => {
   const errors: typeof fieldErrors.value = {};
   if (!form.value.name.trim()) errors.name = 'Method Name is required.';
-  if (form.value.minimum_quotations === undefined || form.value.minimum_quotations === null || form.value.minimum_quotations < 0) {
+  if (String(form.value.minimum_quotations) === '' || form.value.minimum_quotations === undefined || form.value.minimum_quotations === null || form.value.minimum_quotations < 0) {
     errors.minimum_quotations = 'Minimum quotations must be 0 or greater.';
   }
 

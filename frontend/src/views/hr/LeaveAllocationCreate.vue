@@ -113,9 +113,7 @@ watch(
     clearFieldError('leave_type_id');
     const matching = availablePolicyRules.value;
     if (matching.length > 0 && !matching.some((m) => m.value === Number(form.leave_policy_rule_id))) {
-      form.leave_policy_rule_id = matching[0].value;
-      clearFieldError('leave_policy_rule_id');
-      applyPolicyCalculation();
+      form.leave_policy_rule_id = '';
     }
   }
 );
@@ -161,8 +159,12 @@ const handleClearForm = () => {
 
 const handleSaveDraft = () => {
   showMoreDropdown.value = false;
-  const empId = Number(form.employee_id || staffMembers[0].id);
-  const ltId = Number(form.leave_type_id || 1);
+  if (!form.employee_id || !form.leave_type_id) {
+    toast.warning('Please select an employee and a leave type.');
+    return;
+  }
+  const empId = Number(form.employee_id);
+  const ltId = Number(form.leave_type_id);
   const chosenRule = availablePolicyRules.value.find((r) => r.value === Number(form.leave_policy_rule_id));
   const record = createAllocation({
     employee_id: empId,

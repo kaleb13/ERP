@@ -58,7 +58,7 @@ const statusOptions = [
 const form = ref({
   name: '',
   category: 'non_management',
-  entity_id: 3,
+  entity_id: '' as number | '',
   status: 'acceptForAll',
   icon_id: null as number | null,
   icon_name: null as string | null,
@@ -143,6 +143,10 @@ const handleSave = () => {
     showToast('Please provide a Job Title Name.');
     return;
   }
+  if (!form.value.entity_id) {
+    showToast('Please select an Owning Entity.');
+    return;
+  }
 
   isSaved.value = true;
   showToast(`Job Title "${form.value.name.trim()}" created successfully.`);
@@ -156,7 +160,7 @@ const clearForm = () => {
   form.value = {
     name: '',
     category: 'non_management',
-    entity_id: 3,
+    entity_id: '',
     status: 'acceptForAll',
     icon_id: null,
     icon_name: null,
@@ -299,7 +303,6 @@ onMounted(() => {
           <FormRichText
             v-model="form.description"
             label="Role Purpose & Operational Scope"
-            placeholder="Outline core responsibilities, strategic role purpose, and reporting relationships..."
             :max-length="5000"
           />
         </div>

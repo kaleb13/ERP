@@ -8,7 +8,7 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Filter, MoreVertical, Layers, Send, ShoppingCart, ClipboardList,
-  UserCheck, ChevronDown, ChevronRight, RotateCcw, Copy, ExternalLink, ShieldAlert, Plus
+  ChevronDown, ChevronRight, RotateCcw, Copy, ExternalLink, ShieldAlert, Plus
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -579,14 +579,14 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
 });
 
 // ─── Buyer Assignment (Post-Approval) ────────────────────────────────────────
-const selectedBuyer = ref(requisition.value?.assigned_buyer_employee_id ?? 'EMP-88');
+const selectedBuyer = ref(requisition.value?.assigned_buyer_employee_id ?? '');
 const buyerNote = ref(requisition.value?.assignment_note ?? '');
 
 watch(
   requisition,
   (pr) => {
     if (pr) {
-      selectedBuyer.value = pr.assigned_buyer_employee_id ?? 'EMP-88';
+      selectedBuyer.value = pr.assigned_buyer_employee_id ?? '';
       buyerNote.value = pr.assignment_note ?? '';
     }
   },
@@ -811,8 +811,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           </div>
           <div class="buyer-assign-footer">
             <AppButton variant="secondary-gray" size="md" @click="assignBuyer">
-              <template #icon-left><UserCheck :size="15" /></template>
-              Update Assignment
+              Save
             </AppButton>
           </div>
         </BaseCollapsible>
@@ -1312,7 +1311,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <FormInput
               v-model="exceptionForm.budget_line_id"
               label="Budget Line Ref"
-              placeholder="e.g. BL-6204"
             />
             <FormInput
               v-model.number="exceptionForm.requested_amount"
@@ -1325,7 +1323,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               v-model="exceptionForm.available_amount"
               type="number"
               :label="`Available Budget (${requisition.currency_id})`"
-              placeholder="Leave blank if unplanned"
               :min="0"
             />
             <FormInput
@@ -1339,7 +1336,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <FormTextarea
             v-model="exceptionForm.justification"
             label="Business Justification"
-            placeholder="Explain why this budget overrun or unplanned purchase is necessary..."
             :rows="4"
             required
             :error="exceptionDrawerError"
@@ -1350,7 +1346,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
       <template #footer-left>
         <AppButton variant="secondary-gray" size="md" @click="saveExceptionFromDrawer(false)">
-          Save Draft
+          Save
         </AppButton>
       </template>
 

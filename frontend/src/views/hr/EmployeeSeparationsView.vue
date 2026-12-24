@@ -218,7 +218,7 @@ const quickForm = ref({
   employee_id: '',
   separation_type: 'resignation' as SeparationType,
   notice_date: new Date().toISOString().substring(0, 10),
-  last_working_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+  last_working_date: '',
   is_rehire_eligible: true
 });
 
@@ -247,6 +247,10 @@ const handleSaveQuickCreate = () => {
     showToast('Please select an employee.');
     return;
   }
+  if (!quickForm.value.last_working_date) {
+    showToast('Please select the last working date.');
+    return;
+  }
 
   const selectedEmp = employeeOptions.find(e => e.value === quickForm.value.employee_id);
   const nameParts = selectedEmp?.label.split(' • ') || ['Unknown Employee', 'General'];
@@ -265,7 +269,7 @@ const handleSaveQuickCreate = () => {
     separation_state: 'pending',
     notice_date: quickForm.value.notice_date,
     last_working_date: quickForm.value.last_working_date,
-    reason: 'Initiated via Quick Exit Registration.',
+    reason: '',
     disciplinary_action_id: null,
     is_rehire_eligible: quickForm.value.is_rehire_eligible,
     exit_interview_note: null,

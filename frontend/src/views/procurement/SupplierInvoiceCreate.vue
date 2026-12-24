@@ -89,11 +89,11 @@ function createDefaultLineRow(): Record<string, any> {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
     description: '',
-    invoiced_quantity: 1,
-    measurement_id: '1',
+    invoiced_quantity: 0,
+    measurement_id: '',
     unit_price: 0,
     discount_amount: 0,
-    tax_rate_id: '1',
+    tax_rate_id: '',
     purchase_order_line_id: null,
     goods_receipt_line_id: null,
     service_acceptance_line_id: null,
@@ -116,7 +116,7 @@ function buildInitialForm() {
       supplier_id: String(rec.supplier_id),
       currency_id: String(rec.currency_id),
       exchange_rate: rec.exchange_rate ? String(rec.exchange_rate) : '',
-      payment_term_id: rec.payment_term_id ? String(rec.payment_term_id) : '3',
+      payment_term_id: rec.payment_term_id ? String(rec.payment_term_id) : '',
       withhold_rule_id: rec.withhold_rule_id ? String(rec.withhold_rule_id) : '',
       fiscal_invoice_number: rec.fiscal_invoice_number || '',
       fiscal_machine_number: rec.fiscal_machine_number || '',
@@ -200,7 +200,7 @@ function buildInitialForm() {
     reference_number: generateNextRefNumber(),
     supplier_invoice_number: '',
     supplier_invoice_date: todayStr,
-    due_date: computeDueDateFromTerm(todayStr, base?.payment_term_id || 3),
+    due_date: base?.payment_term_id ? computeDueDateFromTerm(todayStr, base.payment_term_id) : '',
     invoice_type: 'standard' as SupplierInvoiceType,
     channel: 'internal' as SubmissionChannel,
     purchase_order_id: base ? String(base.po.id) : '',
@@ -208,7 +208,7 @@ function buildInitialForm() {
     supplier_id: base ? String(base.po.supplier_id) : '',
     currency_id: base ? String(base.currency_id) : '1',
     exchange_rate: base?.exchange_rate ? String(base.exchange_rate) : '',
-    payment_term_id: base?.payment_term_id ? String(base.payment_term_id) : '3',
+    payment_term_id: base?.payment_term_id ? String(base.payment_term_id) : '',
     withhold_rule_id: base?.withhold_rule_id ? String(base.withhold_rule_id) : '',
     fiscal_invoice_number: '',
     fiscal_machine_number: '',
@@ -431,6 +431,11 @@ function validate(): boolean {
   if (Object.keys(next).length > 0) {
     activeTab.value = 'details';
     toast.error('Please resolve the highlighted errors before saving.');
+    return false;
+  }
+  if (form.value.lines.some((l: Record<string, any>) => !(Number(l.invoiced_quantity) > 0) || !l.measurement_id)) {
+    activeTab.value = 'lines';
+    toast.error('Enter a quantity and unit of measure on every invoice line.');
     return false;
   }
   return true;
@@ -805,7 +810,7 @@ function handleSave() {
                 label="Unit of Measure"
                 :options="measurementOptions"
                 :teleport="true"
-                @update:model-value="(v) => onChange('measurement_id', String(v || '1'))"
+                @update:model-value="(v) => onChange('measurement_id', String(v || ''))"
               />
               <FormInput
                 :model-value="row.unit_price"
@@ -824,7 +829,7 @@ function handleSave() {
                 label="Tax / VAT Rate"
                 :options="taxRateOptions"
                 :teleport="true"
-                @update:model-value="(v) => onChange('tax_rate_id', String(v || '1'))"
+                @update:model-value="(v) => onChange('tax_rate_id', String(v || ''))"
               />
             </div>
           </template>

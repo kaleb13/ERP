@@ -64,7 +64,7 @@ const closeMoreMenu = () => {
 
 // ─── FORM DATA MODEL (Strict 1:1 Schema Mapping) ──────────────────────────
 const formData = ref<{
-  provider_entity_id: number;
+  provider_entity_id: number | null;
   client_party_id: number | null;
   client_entity_id: number | null;
   agreement_type_lookup_value_id: AgreementType;
@@ -78,7 +78,7 @@ const formData = ref<{
   billing_currency_id: number;
   notes: string;
 }>({
-  provider_entity_id: 20,
+  provider_entity_id: null,
   client_party_id: null,
   client_entity_id: null,
   agreement_type_lookup_value_id: 'staffing',
@@ -145,12 +145,12 @@ const currencyOptions = [
 // Helper provider & client names
 const selectedProviderName = computed(() => {
   const p = providerOptions.find(o => o.value === formData.value.provider_entity_id);
-  return p ? p.label.split(' (')[0] : 'Selam Workforce Solutions Ltd.';
+  return p ? p.label.split(' (')[0] : '';
 });
 
 const selectedClientPartyName = computed(() => {
   const c = clientPartyOptions.find(o => o.value === formData.value.client_party_id);
-  return c ? c.label.split(' (')[0] : 'Client Organization';
+  return c ? c.label.split(' (')[0] : '';
 });
 
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
@@ -278,7 +278,7 @@ const handleSaveDraft = () => {
 
 const handleClear = () => {
   formData.value = {
-    provider_entity_id: 20,
+    provider_entity_id: null,
     client_party_id: null,
     client_entity_id: null,
     agreement_type_lookup_value_id: 'staffing',
@@ -506,7 +506,6 @@ const handleClear = () => {
         <!-- Standardized Rich Text Component -->
         <FormRichText
           v-model="formData.notes"
-          placeholder="Detail specific job categories supplied, client operational requirements, and regulatory compliance stipulations..."
           :max-length="5000"
         />
       </div>

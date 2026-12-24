@@ -412,8 +412,8 @@ const justificationForm = ref({
 const openJustifyModal = (exception: PersonalAttendanceException) => {
   activeExceptionForJustification.value = exception;
   justificationForm.value = {
-    requested_in: exception.actual_first_in ? exception.actual_first_in.slice(0, 5) : '08:00',
-    requested_out: exception.actual_last_out ? exception.actual_last_out.slice(0, 5) : '17:00',
+    requested_in: exception.actual_first_in ? exception.actual_first_in.slice(0, 5) : '',
+    requested_out: exception.actual_last_out ? exception.actual_last_out.slice(0, 5) : '',
     employee_note: exception.employee_note || ''
   };
   showJustificationModal.value = true;
@@ -434,8 +434,8 @@ const handleSubmitJustification = () => {
   // Update in-memory record
   const ex = myExceptions.value.find(e => e.id === activeExceptionForJustification.value!.id);
   if (ex) {
-    ex.requested_first_in_at = justificationForm.value.requested_in + ':00';
-    ex.requested_last_out_at = justificationForm.value.requested_out + ':00';
+    ex.requested_first_in_at = justificationForm.value.requested_in ? justificationForm.value.requested_in + ':00' : null;
+    ex.requested_last_out_at = justificationForm.value.requested_out ? justificationForm.value.requested_out + ':00' : null;
     ex.employee_note = justificationForm.value.employee_note;
     // Remains 'open' but with justification attached awaiting supervisor decision
   }

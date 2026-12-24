@@ -818,7 +818,6 @@ const paginatedInstitutions = computed(() => {
           </label>
           <FormInput 
             v-model="quickForm.name" 
-            placeholder=""
           />
         </div>
 
@@ -858,7 +857,6 @@ const paginatedInstitutions = computed(() => {
           <label class="modal-field-label">Official Website Portal (Optional)</label>
           <FormInput 
             v-model="quickForm.website" 
-            placeholder=""
           />
         </div>
 

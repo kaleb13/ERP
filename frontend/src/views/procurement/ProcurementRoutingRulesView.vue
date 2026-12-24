@@ -1107,6 +1107,7 @@ const handleBulkDelete = async () => {
 // ─── Quick Create Modal: Approval Route (<= 5 Required Schema Fields) ───
 const showApprovalQuickModal = ref(false);
 const approvalQuickErrors = ref<{
+  priority?: string;
   document_type_id?: string;
   workflow_id?: string;
   minimum_amount?: string;
@@ -1116,7 +1117,7 @@ const approvalQuickErrors = ref<{
 const approvalQuickForm = ref({
   document_type_id: '',
   workflow_id: '',
-  priority: '1',
+  priority: '',
   minimum_amount: 0,
   maximum_amount: '' as number | '',
   effective_from: new Date().toISOString().split('T')[0]
@@ -1155,7 +1156,7 @@ const openApprovalQuickModal = () => {
   approvalQuickForm.value = {
     document_type_id: '',
     workflow_id: '',
-    priority: '1',
+    priority: '',
     minimum_amount: 0,
     maximum_amount: '',
     effective_from: new Date().toISOString().split('T')[0]
@@ -1199,6 +1200,10 @@ const handleQuickSaveApprovalRoute = () => {
     errors.workflow_id = 'Target Workflow is required.';
     missing.push('Target Workflow');
   }
+  if (!Number(approvalQuickForm.value.priority)) {
+    errors.priority = 'Priority is required.';
+    missing.push('Priority');
+  }
   if (approvalQuickForm.value.minimum_amount < 0) {
     errors.minimum_amount = 'Minimum floor cannot be negative.';
     missing.push('Valid Floor Amount');
@@ -1233,7 +1238,7 @@ const handleQuickSaveApprovalRoute = () => {
     minimum_amount: Number(approvalQuickForm.value.minimum_amount),
     maximum_amount: hasMax ? Number(approvalQuickForm.value.maximum_amount) : null,
     currency_code: 'ETB',
-    priority: Number(approvalQuickForm.value.priority) || 1,
+    priority: Number(approvalQuickForm.value.priority),
     procurement_category_id: null,
     purchase_method_id: null,
     procurement_unit_id: null,
@@ -1254,6 +1259,7 @@ const handleQuickSaveApprovalRoute = () => {
 // ─── Quick Create Modal: Assignment Rule ───
 const showAssignmentQuickModal = ref(false);
 const assignmentQuickErrors = ref<{
+  priority?: string;
   procurement_unit_id?: string;
   minimum_amount?: string;
   maximum_amount?: string;
@@ -1263,7 +1269,7 @@ const assignmentQuickForm = ref({
   procurement_unit_id: '',
   default_buyer_employee_id: '',
   procurement_category_id: '',
-  priority: '1',
+  priority: '',
   minimum_amount: '' as number | '',
   maximum_amount: '' as number | '',
   effective_from: new Date().toISOString().split('T')[0]
@@ -1290,7 +1296,7 @@ const openAssignmentQuickModal = () => {
     procurement_unit_id: '',
     default_buyer_employee_id: '',
     procurement_category_id: '',
-    priority: '1',
+    priority: '',
     minimum_amount: '',
     maximum_amount: '',
     effective_from: new Date().toISOString().split('T')[0]
@@ -1332,6 +1338,10 @@ const handleQuickSaveAssignmentRule = () => {
   if (!assignmentQuickForm.value.procurement_unit_id) {
     errors.procurement_unit_id = 'Assigned Buying Desk is required.';
     missing.push('Assigned Buying Desk');
+  }
+  if (!Number(assignmentQuickForm.value.priority)) {
+    errors.priority = 'Priority is required.';
+    missing.push('Priority');
   }
   const hasMin = assignmentQuickForm.value.minimum_amount !== '' && assignmentQuickForm.value.minimum_amount !== null;
   const hasMax = assignmentQuickForm.value.maximum_amount !== '' && assignmentQuickForm.value.maximum_amount !== null;
@@ -1382,7 +1392,7 @@ const handleQuickSaveAssignmentRule = () => {
     minimum_amount: floor,
     maximum_amount: ceiling,
     currency_code: 'ETB',
-    priority: Number(assignmentQuickForm.value.priority) || 1,
+    priority: Number(assignmentQuickForm.value.priority),
     effective_from: assignmentQuickForm.value.effective_from,
     effective_to: null,
     entity_id: 2,
@@ -1444,7 +1454,7 @@ const openDelegationQuickModal = () => {
     document_type_id: '',
     maximum_amount: '',
     valid_from: `${new Date().toISOString().split('T')[0]}T08:00`,
-    valid_to: `${tomorrow.toISOString().split('T')[0]}T18:00`
+    valid_to: ''
   };
   showDelegationQuickModal.value = true;
 };
@@ -3115,6 +3125,7 @@ const handleQuickSaveDelegation = () => {
           />
           <FormSelect
             v-model="approvalQuickForm.priority"
+            :error="approvalQuickErrors.priority"
             label="Precedence Priority"
             :options="approvalPriorityOptions"
             placeholder="Select Priority"
@@ -3178,6 +3189,7 @@ const handleQuickSaveDelegation = () => {
           />
           <FormSelect
             v-model="assignmentQuickForm.priority"
+            :error="assignmentQuickErrors.priority"
             label="Precedence Priority"
             :options="approvalPriorityOptions"
             placeholder="Select Priority"

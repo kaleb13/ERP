@@ -360,7 +360,7 @@ function openCreateBinding() {
   editingBindingId.value = null;
   bindingModalError.value = '';
   Object.assign(bindingForm, {
-    strategic_objective_id: scopedObjectives.value[0] ? String(scopedObjectives.value[0].id) : '',
+    strategic_objective_id: '',
     measure_id: '',
     weight_percent: '',
     baseline_value: '',
@@ -459,7 +459,7 @@ function openCreateTarget(presetBindingId?: number) {
   revisingTarget.value = null;
   targetModalError.value = '';
   Object.assign(targetForm, {
-    strategic_objective_measure_id: presetBindingId ? String(presetBindingId) : String(scopedBindings.value[0]?.id ?? ''),
+    strategic_objective_measure_id: presetBindingId ? String(presetBindingId) : '',
     target_type: 'incremental',
     period_start: '',
     period_end: '',
@@ -468,7 +468,7 @@ function openCreateTarget(presetBindingId?: number) {
     target_delta_percent: '',
     target_value: '',
     target_value_max: '',
-    source: 'baseline_trend',
+    source: '',
     benchmark_value: '',
     change_reason: ''
   });

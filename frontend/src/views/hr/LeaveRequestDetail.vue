@@ -601,7 +601,6 @@ const handleDownloadPass = () => {
                   ref="remarkTextareaRef"
                   v-model="decisionRemark"
                   label="Remark"
-                  placeholder="Enter your decision reason..."
                   :rows="3"
                 />
               </div>

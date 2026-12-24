@@ -310,15 +310,15 @@ const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const modalError = ref('');
 const form = reactive({
-  entity_id: '20',
+  entity_id: '',
   name: '',
-  target: 'hrms' as IntegrationTarget,
-  direction: 'outbound' as IntegrationDirection,
+  target: '' as IntegrationTarget | '',
+  direction: '' as IntegrationDirection | '',
   endpoint_url: '',
   auth_reference: '',
   mapping_version: '1',
-  retry_limit: '5',
-  retry_backoff_seconds: '60',
+  retry_limit: '',
+  retry_backoff_seconds: '',
   allow_manual_export: true
 });
 
@@ -326,15 +326,15 @@ function openCreate() {
   editingId.value = null;
   modalError.value = '';
   Object.assign(form, {
-    entity_id: '20',
+    entity_id: '',
     name: '',
-    target: 'hrms',
-    direction: 'outbound',
+    target: '',
+    direction: '',
     endpoint_url: '',
     auth_reference: '',
     mapping_version: '1',
-    retry_limit: '5',
-    retry_backoff_seconds: '60',
+    retry_limit: '',
+    retry_backoff_seconds: '',
     allow_manual_export: true
   });
   showModal.value = true;
@@ -364,6 +364,10 @@ function saveModal() {
     modalError.value = 'Entity and endpoint name are required.';
     return;
   }
+  if (!form.target || !form.direction) {
+    modalError.value = 'Target system and direction are required.';
+    return;
+  }
   const existing = editingId.value ? integrationEndpointsStore.value.find((e) => e.id === editingId.value) : null;
   const nextId = existing ? existing.id : nextNumericId(integrationEndpointsStore.value);
   const autoCode =
@@ -375,8 +379,8 @@ function saveModal() {
     code: autoCode,
     name: form.name.trim(),
     entity_id: Number(form.entity_id),
-    target: form.target,
-    direction: form.direction,
+    target: form.target as IntegrationTarget,
+    direction: form.direction as IntegrationDirection,
     endpoint_url: form.endpoint_url.trim(),
     auth_reference: form.auth_reference.trim(),
     mapping_version: Number(form.mapping_version || 1),

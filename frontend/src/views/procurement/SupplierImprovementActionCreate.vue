@@ -46,7 +46,7 @@ const form = ref({
   action_type_lookup_value_id: (existing.value?.action_type_lookup_value_id ?? 'corrective') as ImprovementActionType,
   supplier_id: existing.value?.supplier_id ?? (route.query.supplierId ? String(route.query.supplierId) : ''),
   entity_id: existing.value?.entity_id ?? 'ENT-SA',
-  owner_employee_id: existing.value?.owner_employee_id ?? 'EMP-88',
+  owner_employee_id: existing.value?.owner_employee_id ?? '',
   target_date: existing.value?.target_date ?? '',
   supplier_scorecard_id: existing.value?.supplier_scorecard_id
     ? String(existing.value.supplier_scorecard_id)

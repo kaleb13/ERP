@@ -421,7 +421,6 @@ const handleEmployeeChange = () => {
     newLetterForm.value.basic_salary = emp.salary;
     newLetterForm.value.monthly_allowance = emp.allowance;
     newLetterForm.value.hire_date = emp.hire_date;
-    newLetterForm.value.new_salary = emp.salary;
   }
 };
 
@@ -457,11 +456,11 @@ const liveRenderedBody = computed(() => {
     '{{monthly_allowance}}': Number(newLetterForm.value.monthly_allowance || 0).toLocaleString() + '.00',
     '{{hire_date}}': newLetterForm.value.hire_date || emp.hire_date,
     '{{last_working_date}}': newLetterForm.value.last_working_date || 'Current Active Service',
-    '{{effective_date}}': newLetterForm.value.effective_date || 'Jul 25, 2027',
+    '{{effective_date}}': newLetterForm.value.effective_date || '—',
     '{{current_date}}': new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
     '{{addressed_organization}}': newLetterForm.value.addressed_organization || 'To Whom It May Concern',
-    '{{addressed_attention}}': newLetterForm.value.addressed_attention || 'Consular / Credit Affairs',
-    '{{purpose}}': newLetterForm.value.purpose || 'Official employment verification'
+    '{{addressed_attention}}': newLetterForm.value.addressed_attention,
+    '{{purpose}}': newLetterForm.value.purpose
   };
 
   return renderTemplatePreview(tmpl.body, sampleData);
@@ -472,6 +471,10 @@ const handleSaveBottomDrawer = () => {
   const tmpl = currentSelectedTemplate.value;
   if (!emp.name || !tmpl.name) {
     toast.warning('Please select an employee and a letter template.');
+    return;
+  }
+  if (tmpl.letter_type === 'promotion' && !Number(newLetterForm.value.new_salary)) {
+    toast.warning('Please enter the revised monthly salary.');
     return;
   }
 
@@ -486,7 +489,7 @@ const handleSaveBottomDrawer = () => {
   if (tmpl.letter_type === 'promotion') {
     structuredMergeData.new_position = newLetterForm.value.new_position;
     structuredMergeData.new_department = newLetterForm.value.new_department;
-    structuredMergeData.new_salary = Number(newLetterForm.value.new_salary || newLetterForm.value.basic_salary);
+    structuredMergeData.new_salary = Number(newLetterForm.value.new_salary);
     structuredMergeData.effective_date = newLetterForm.value.effective_date;
   } else if (tmpl.letter_type === 'salary_certificate') {
     structuredMergeData.salary = Number(newLetterForm.value.basic_salary);
@@ -524,7 +527,7 @@ const handleSaveBottomDrawer = () => {
       organization: newLetterForm.value.addressed_organization,
       attention: newLetterForm.value.addressed_attention || undefined
     } : null,
-    purpose: newLetterForm.value.purpose || 'Official employment verification',
+    purpose: newLetterForm.value.purpose,
     requested_by_employee_id: emp.value,
     requested_by_name: emp.name,
     issued_by_employee_id: tmpl.requires_approval ? null : 7,
@@ -1391,7 +1394,6 @@ const confirmRevokeLetter = () => {
       <FormTextarea
         v-model="revokeReasonInput"
         label="Revocation Reason"
-        placeholder="Please enter the reason for revoking this letter..."
         :rows="3"
         required
       />

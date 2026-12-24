@@ -551,7 +551,7 @@ const handleBatchExport = () => {
 const showManualPunchModal = ref(false);
 const manualPunchForm = ref({
   employee_id: '',
-  entity_id: '7',
+  entity_id: '',
   date: currentDateIso.value,
   time: '',
   direction: 'in' as 'in' | 'out',
@@ -569,7 +569,7 @@ const employeeSelectOptions = [
 const handleOpenManualPunch = () => {
   manualPunchForm.value = {
     employee_id: '',
-    entity_id: '7',
+    entity_id: '',
     date: currentDateIso.value,
     time: '',
     direction: 'in',
@@ -580,6 +580,10 @@ const handleOpenManualPunch = () => {
 };
 
 const handleSaveManualPunch = () => {
+  if (!manualPunchForm.value.entity_id) {
+    toast.warning('Please select a location.');
+    return;
+  }
   if (!manualPunchForm.value.employee_id || !manualPunchForm.value.time) {
     toast.warning('Please select an employee and a punch time.');
     return;
@@ -669,8 +673,8 @@ const exceptionResolutionForm = ref({
 const openRegularizeModal = (ex: AttendanceExceptionRecord) => {
   inspectingException.value = ex;
   exceptionResolutionForm.value = {
-    requested_in: ex.requested_in || '08:30',
-    requested_out: ex.requested_out || '17:30',
+    requested_in: ex.requested_in || '',
+    requested_out: ex.requested_out || '',
     reviewer_note: ''
   };
 };

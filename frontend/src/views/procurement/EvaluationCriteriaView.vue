@@ -151,7 +151,7 @@ const quickForm = ref({
   name: '',
   criterion_type_lookup_value_id: '' as EvaluationCriterionType | '',
   scoring_method_lookup_value_id: '' as EvaluationScoringMethod | '',
-  weight_percent: 0,
+  weight_percent: '' as number | '',
   maximum_score: 100
 });
 const quickErrors = ref<Record<string, string>>({});
@@ -161,7 +161,7 @@ const openQuickCreate = () => {
     name: '',
     criterion_type_lookup_value_id: '',
     scoring_method_lookup_value_id: '',
-    weight_percent: 0,
+    weight_percent: '' as number | '',
     maximum_score: 100
   };
   quickErrors.value = {};
@@ -184,6 +184,7 @@ const handleQuickSave = () => {
   if (!quickForm.value.name.trim()) errs.name = 'Criterion name is required.';
   if (!quickForm.value.criterion_type_lookup_value_id) errs.type = 'Criterion type is required.';
   if (!quickForm.value.scoring_method_lookup_value_id) errs.method = 'Scoring method is required.';
+  if (String(quickForm.value.weight_percent) === '') errs.weight_percent = 'Suggested weight is required.';
   quickErrors.value = errs;
   if (Object.keys(errs).length > 0) return;
 
@@ -468,7 +469,7 @@ const bulkDelete = async () => {
           />
         </div>
         <div class="modal-grid-2">
-          <FormInput v-model.number="quickForm.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" required />
+          <FormInput v-model.number="quickForm.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" :error="quickErrors.weight_percent" required />
           <FormInput v-model.number="quickForm.maximum_score" type="number" label="Maximum Score" :min="1" required />
         </div>
       </div>

@@ -490,7 +490,6 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
                 <FormRichText
                   v-model="templateForm.body"
                   label="Letter Body"
-                  placeholder="Enter formal letter template body (supports merge tokens like {{employee_name}}, {{position}}, etc.)..."
                   required
                   :max-length="5000"
                 />

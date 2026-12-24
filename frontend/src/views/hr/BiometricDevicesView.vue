@@ -401,7 +401,7 @@ const showRegisterDeviceModal = ref(false);
 const deviceForm = ref({
   code: '',
   name: '',
-  entity_id: '7',
+  entity_id: '',
   device_type: 'biometric_fingerprint' as AttendanceDeviceRecord['device_type'],
   serial_number: '',
   ip_address: ''
@@ -430,8 +430,8 @@ const handleSaveDevice = () => {
     entity_name: entity ? entity.label : 'Bole Commercial Branch',
     device_type: deviceForm.value.device_type,
     device_type_label: deviceTypeOptions.find(t => t.value === deviceForm.value.device_type)?.label || 'Biometric Scanner',
-    serial_number: deviceForm.value.serial_number || 'ZK-GEN-01',
-    ip_address: deviceForm.value.ip_address || '192.168.1.100',
+    serial_number: deviceForm.value.serial_number,
+    ip_address: deviceForm.value.ip_address,
     last_seen_at: 'Just now (Registered)',
     is_online: true,
     enrolled_users_count: 0,

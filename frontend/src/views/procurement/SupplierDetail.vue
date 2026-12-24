@@ -429,7 +429,7 @@ const riskForm = reactive({
   review_due_at: '',
   source_purchase_order_id: '',
   document_attachment_id: '',
-  reviewed_by: 'Marta Tadesse'
+  reviewed_by: ''
 });
 
 const openRiskModal = () => {
@@ -442,7 +442,7 @@ const openRiskModal = () => {
   riskForm.review_due_at = '';
   riskForm.source_purchase_order_id = '';
   riskForm.document_attachment_id = '';
-  riskForm.reviewed_by = 'Marta Tadesse';
+  riskForm.reviewed_by = '';
   showRiskModal.value = true;
 };
 
@@ -494,8 +494,8 @@ const handleAddRiskEvent = () => {
     risk_type: riskForm.risk_type as SupplierRiskEventItem['risk_type'],
     risk_level: riskForm.risk_level as SupplierRiskEventItem['risk_level'],
     description: riskForm.description.trim(),
-    evidence_note: riskForm.evidence_note.trim() || 'Logged in Supplier Hub',
-    mitigation: riskForm.mitigation.trim() || 'Under procurement review',
+    evidence_note: riskForm.evidence_note.trim(),
+    mitigation: riskForm.mitigation.trim(),
     raised_at: today,
     review_due_at: riskForm.review_due_at || null,
     closed_at: null,
@@ -519,7 +519,7 @@ const handleAddRiskEvent = () => {
 const showRiskReviewModal = ref(false);
 const reviewingRiskEvent = ref<SupplierRiskEventItem | null>(null);
 const riskReviewForm = reactive({
-  reviewed_by: 'Marta Tadesse',
+  reviewed_by: '',
   status: 'under_review' as 'open' | 'under_review' | 'mitigated' | 'accepted' | 'closed',
   mitigation: '',
   update_profile: false,
@@ -543,7 +543,7 @@ const riskLevelSelectOptions = [
 
 const openRiskReviewModal = (ev: SupplierRiskEventItem) => {
   reviewingRiskEvent.value = ev;
-  riskReviewForm.reviewed_by = ev.reviewed_by || 'Marta Tadesse';
+  riskReviewForm.reviewed_by = ev.reviewed_by || '';
   riskReviewForm.status = ev.status === 'open' ? 'under_review' : ev.status;
   riskReviewForm.mitigation = ev.mitigation || '';
   riskReviewForm.update_profile = false;
@@ -556,8 +556,12 @@ const handleSaveRiskReview = () => {
   const ev = reviewingRiskEvent.value;
   const s = supplier.value;
   if (!ev || !s) return;
+  if (!riskReviewForm.reviewed_by.trim()) {
+    toast.error('Reviewed By is required.');
+    return;
+  }
   const today = new Date().toISOString().split('T')[0];
-  ev.reviewed_by = riskReviewForm.reviewed_by.trim() || 'Marta Tadesse';
+  ev.reviewed_by = riskReviewForm.reviewed_by.trim();
   ev.status = riskReviewForm.status;
   ev.supplier_risk_event_status_lookup_value_id = riskReviewForm.status;
   ev.mitigation = riskReviewForm.mitigation.trim() || ev.mitigation;
@@ -970,14 +974,14 @@ const createPriceListItemRow = (existingCount: number): SupplierPriceListItemRow
   id: Date.now() + Math.floor(Math.random() * 1000),
   product_id: null,
   product_name: '',
-  supplier_item_code: `SKU-${String(existingCount + 1).padStart(2, '0')}`,
+  supplier_item_code: '',
   supplier_item_name: '',
   description: '',
-  minimum_quantity: 1,
+  minimum_quantity: 0,
   maximum_quantity: null,
   unit_price: 0,
-  measurement_id: 'unit',
-  lead_time_days: 2,
+  measurement_id: '',
+  lead_time_days: 0,
   pack_size: null,
   minimum_billable_quantity: null,
   supplier_price_list_id: supplier.value?.price_lists[0]?.id,
@@ -2282,7 +2286,6 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
           <FormTextarea
             v-model="riskReviewForm.mitigation"
             label="Decision & Mitigation Notes"
-            placeholder="Record corrective action verification, residual risk rationale, or closure notes..."
             :rows="3"
           />
 

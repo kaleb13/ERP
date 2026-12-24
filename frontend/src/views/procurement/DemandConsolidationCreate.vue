@@ -60,7 +60,7 @@ const form = ref({
   name: existingWorksheet.value?.name ?? '',
   basis_lookup_value_id: (existingWorksheet.value?.basis_lookup_value_id ?? 'by_product') as ConsolidationBasis,
   entity_id: existingWorksheet.value?.entity_id ?? 'ENT-SA',
-  procurement_unit_id: existingWorksheet.value?.procurement_unit_id ?? 'BBD-02',
+  procurement_unit_id: existingWorksheet.value?.procurement_unit_id ?? '',
   procurement_category_id: existingWorksheet.value?.procurement_category_id ?? '',
   currency_id: existingWorksheet.value?.currency_id ?? 'ETB',
   window_from: existingWorksheet.value?.window_from ?? todayIso(),
@@ -341,6 +341,7 @@ const validate = (isDraft: boolean) => {
   const errs: Record<string, string> = {};
   if (!form.value.name.trim()) errs.name = 'Worksheet name is required.';
   if (!isDraft) {
+    if (!form.value.procurement_unit_id) errs.procurement_unit_id = 'Procurement unit is required.';
     if (!form.value.window_from) errs.window_from = 'Window start date is required.';
     if (!form.value.window_to) errs.window_to = 'Window end date is required.';
     else if (form.value.window_from && form.value.window_to < form.value.window_from) {
@@ -525,6 +526,7 @@ const handleSave = (isDraft = false) => {
         <div class="form-grid-3">
           <FormSelect
             v-model="form.procurement_unit_id"
+            :error="fieldErrors.procurement_unit_id"
             label="Procurement Unit"
             placeholder="Select Unit"
             :options="procurementUnitOptions"

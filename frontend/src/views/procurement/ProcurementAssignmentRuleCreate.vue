@@ -48,6 +48,7 @@ const isSaved = ref(false);
 const isHydrating = ref(false);
 
 const fieldErrors = ref<{
+  priority?: string;
   procurement_unit_id?: string;
   minimum_amount?: string;
   maximum_amount?: string;
@@ -57,7 +58,7 @@ const fieldErrors = ref<{
 const form = ref({
   procurement_unit_id: '',
   default_buyer_employee_id: '',
-  priority: '1',
+  priority: '',
   procurement_category_id: '',
   origin_lookup_value_id: '' as SourcingOrigin | '',
   requesting_entity_id: '',
@@ -154,7 +155,7 @@ const clearForm = () => {
   form.value = {
     procurement_unit_id: '',
     default_buyer_employee_id: '',
-    priority: '1',
+    priority: '',
     procurement_category_id: '',
     origin_lookup_value_id: '',
     requesting_entity_id: '',
@@ -194,6 +195,11 @@ const handleSave = () => {
   if (!form.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
     missingLabels.push('Effective From Date');
+  }
+
+  if (!Number(form.value.priority)) {
+    errors.priority = 'Priority is required.';
+    missingLabels.push('Priority');
   }
 
   fieldErrors.value = errors;
@@ -337,6 +343,7 @@ const handleSave = () => {
       <div class="form-grid-3">
         <FormSelect
           v-model="form.priority"
+          :error="fieldErrors.priority"
           label="Precedence Priority"
           :options="priorityOptions"
           placeholder="Select Priority"

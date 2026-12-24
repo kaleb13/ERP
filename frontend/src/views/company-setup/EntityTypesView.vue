@@ -283,7 +283,7 @@ const saveModal = () => {
       key,
       parent_id: modalForm.value.parent_id ? Number(modalForm.value.parent_id) : null,
       icon: modalForm.value.icon,
-      description: modalForm.value.description || 'Custom enterprise entity level.',
+      description: modalForm.value.description,
       state: 'active'
     });
     toast.success(`Entity type "${modalForm.value.name.trim()}" created.`);
@@ -634,7 +634,6 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
           <FormInput
             v-model="modalForm.name"
             label="Name"
-            placeholder="e.g. Regional Division"
             :error="formErrors.name"
             required
           />
@@ -650,7 +649,6 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
           <FormInput
             v-model="modalForm.code"
             label="Code"
-            placeholder="e.g. DIV"
           />
           <FormSelect
             v-model="modalForm.icon"

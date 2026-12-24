@@ -72,6 +72,7 @@ const isDetailNotesOpen = ref(false);
 const showQuickModal = ref(false);
 const editingRuleId = ref<number | null>(null);
 const quickFieldErrors = ref<{
+  priority?: string;
   procurement_unit_id?: string;
   minimum_amount?: string;
   maximum_amount?: string;
@@ -85,7 +86,7 @@ const quickForm = ref({
   origin_lookup_value_id: '' as SourcingOrigin | '',
   minimum_amount: '' as number | '',
   maximum_amount: '' as number | '',
-  priority: 1,
+  priority: '' as unknown as number,
   effective_from: new Date().toISOString().split('T')[0],
   requesting_entity_id: '',
   notes: ''
@@ -315,7 +316,7 @@ const openCreateModal = () => {
     origin_lookup_value_id: '',
     minimum_amount: '',
     maximum_amount: '',
-    priority: 1,
+    priority: '' as unknown as number,
     effective_from: new Date().toISOString().split('T')[0],
     requesting_entity_id: '',
     notes: ''
@@ -363,6 +364,11 @@ const handleSaveQuick = () => {
   if (hasMax && hasMin && Number(quickForm.value.maximum_amount) < Number(quickForm.value.minimum_amount)) {
     errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
     missingLabels.push('Ceiling > Floor');
+  }
+
+if (!Number(quickForm.value.priority)) {
+    errors.priority = 'Priority is required.';
+    missingLabels.push('Priority');
   }
 
   quickFieldErrors.value = errors;
@@ -1165,6 +1171,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
           <FormSelect
             v-model.number="quickForm.priority"
+            :error="quickFieldErrors.priority"
             label="Precedence Priority"
             :options="priorityOptions"
             placeholder="Select Priority"

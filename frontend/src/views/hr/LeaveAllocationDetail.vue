@@ -233,15 +233,16 @@ const handlePrintSlip = () => {
 // ─── Rescheduling Modal ───
 const isRescheduleModalOpen = ref(false);
 const rescheduleForm = ref({
-  new_period_start: '2026-09-01',
-  new_period_end: '2027-08-31',
-  reason: 'Operational deferral approved by branch leadership due to peak audit.'
+  new_period_start: '',
+  new_period_end: '',
+  reason: ''
 });
 
 const openRescheduleModal = () => {
   if (!allocation.value) return;
   rescheduleForm.value.new_period_start = allocation.value.period_start;
   rescheduleForm.value.new_period_end = allocation.value.period_end;
+  rescheduleForm.value.reason = '';
   isRescheduleModalOpen.value = true;
 };
 
@@ -607,7 +608,6 @@ const formatDate = (val?: string | null) => {
                   ref="remarkTextareaRef"
                   v-model="approverRemarks"
                   label="Remark"
-                  placeholder="Enter your decision reason..."
                   :rows="3"
                 />
               </div>
@@ -682,7 +682,7 @@ const formatDate = (val?: string | null) => {
                 @click="handleMarkConsumed"
               >
                 <template #icon-left><Clock :size="14" /></template>
-                Close &amp; Mark Consumed
+                Submit
               </AppButton>
 
               <AppButton
@@ -916,7 +916,6 @@ const formatDate = (val?: string | null) => {
             <label class="form-label required">Business Justification / Reason</label>
             <FormInput
               v-model="rescheduleForm.reason"
-              placeholder="Document operational necessity for deferring statutory rest period"
             />
           </div>
         </div>

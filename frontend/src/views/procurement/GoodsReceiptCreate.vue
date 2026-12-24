@@ -106,7 +106,7 @@ const form = reactive({
   purchase_order_id: '',
   location_id: '',
   received_at: nowDateTimeLocal(),
-  received_by: '91',
+  received_by: '',
   supplier_delivery_note: '',
   supplier_delivery_date: '',
   import_shipment_id: '',
@@ -291,7 +291,7 @@ const buildLinesFromPO = (poId: number) => {
       unit_price: Number(pl.unit_price || 0),
       rejection_reason_lookup_value_id: '',
       rejection_reason: '',
-      quarantine_location_id: po.requires_inspection ? '45' : '',
+      quarantine_location_id: '',
       delivery_schedule_id: '',
       delivery_notice_line_id: null,
       location_id: po.delivery_location_id ? String(po.delivery_location_id) : form.location_id,
@@ -375,7 +375,7 @@ const hydrateFromDeliveryNotice = (noticeIdStr: string, silent = false) => {
           unit_price: Number(poLine?.unit_price || 0),
           rejection_reason_lookup_value_id: '',
           rejection_reason: '',
-          quarantine_location_id: po?.requires_inspection ? '45' : '',
+          quarantine_location_id: '',
           delivery_schedule_id: l.delivery_schedule_id ? String(l.delivery_schedule_id) : '',
           delivery_notice_line_id: l.id,
           location_id: String(notice.location_id),
@@ -406,7 +406,7 @@ const clearDeliveryNoticeSelection = () => {
     form.waybill_number = '';
     form.vehicle_plate = '';
     form.driver_name = '';
-    form.received_by = '91';
+    form.received_by = '';
     form.notes = '';
     if (form.purchase_order_id) {
       hydrateFromPO(form.purchase_order_id);
@@ -430,7 +430,7 @@ if (existingReceipt.value) {
   form.purchase_order_id = String(r.purchase_order_id);
   form.location_id = String(r.location_id);
   form.received_at = r.received_at ? toDateTimeLocalInput(r.received_at) : nowDateTimeLocal();
-  form.received_by = r.received_by ? String(r.received_by) : '91';
+  form.received_by = r.received_by ? String(r.received_by) : '';
   form.supplier_delivery_note = r.supplier_delivery_note || '';
   form.supplier_delivery_date = r.supplier_delivery_date ? r.supplier_delivery_date.slice(0, 10) : '';
   form.import_shipment_id = r.import_shipment_id ? String(r.import_shipment_id) : '';
@@ -654,7 +654,7 @@ const handleClearForm = () => {
   form.purchase_order_id = '';
   form.location_id = '';
   form.received_at = nowDateTimeLocal();
-  form.received_by = '91';
+  form.received_by = '';
   form.supplier_delivery_note = '';
   form.supplier_delivery_date = '';
   form.import_shipment_id = '';
@@ -676,6 +676,7 @@ const validateForm = (targetStatus: 'draft' | 'received'): boolean => {
   if (!form.purchase_order_id) fieldErrors.value.purchase_order_id = 'Select a purchase order.';
   if (!form.location_id) fieldErrors.value.location_id = 'Select a receiving store.';
   if (!form.received_at) fieldErrors.value.received_at = 'Received date & time is required.';
+  if (targetStatus !== 'draft' && !form.received_by) fieldErrors.value.received_by = 'Receiving officer is required.';
 
   if (
     targetStatus !== 'draft' &&
@@ -712,6 +713,11 @@ const validateForm = (targetStatus: 'draft' | 'received'): boolean => {
     if (acc + quar + rej > rec) {
       activeTab.value = 'lines';
       toast.error(`Line #${i + 1}: accepted + quarantined + rejected cannot exceed received (${rec}).`);
+      return false;
+    }
+    if (targetStatus !== 'draft' && quar > 0 && !l.quarantine_location_id) {
+      activeTab.value = 'lines';
+      toast.error(`Line #${i + 1}: expand the row and choose a Quarantine Location.`);
       return false;
     }
     if (rej > 0 && !l.rejection_reason_lookup_value_id) {
@@ -1097,6 +1103,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             v-model="form.received_by"
             label="Receiving Officer"
             :options="receivingStaffOptions"
+            :error="fieldErrors.received_by"
             :disabled="isLockedReceipt"
           />
           <FormInput

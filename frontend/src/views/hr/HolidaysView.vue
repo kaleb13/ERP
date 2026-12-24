@@ -187,7 +187,7 @@ const quickForm = ref({
 
 const handleOpenQuickCreate = () => {
   quickForm.value = {
-    code: `HOL-${Math.floor(100 + Math.random() * 900)}`,
+    code: '',
     name_en: '',
     name_am: '',
     holiday_type: 'public',
@@ -213,7 +213,7 @@ const handleExpandFullForm = () => {
 
 const handleSaveQuick = () => {
   if (!quickForm.value.name_en || !quickForm.value.code || !quickForm.value.date) {
-    toast.warning('Please enter a holiday name and date.');
+    toast.warning('Please enter a holiday name, code and date.');
     return;
   }
   isQuickSubmitting.value = true;

@@ -142,13 +142,13 @@ const createDefaultLine = (idx: number): EditableAgreementLine => ({
   id: Date.now() + idx,
   product_id: '',
   description: '',
-  measurement_id: '4',
+  measurement_id: '',
   agreed_unit_price: '',
   committed_quantity: '',
   minimum_quantity: '',
   maximum_quantity: '',
-  lead_time_days: 3,
-  tax_rate_id: '1'
+  lead_time_days: '',
+  tax_rate_id: ''
 });
 
 const lines = ref<EditableAgreementLine[]>([]);
@@ -213,7 +213,7 @@ function applyAwardRecommendation(awardId: string) {
   }
   if (aw.lines && aw.lines.length > 0) {
     lines.value = aw.lines.map((al, i) => {
-      const mId = String(al.measurement_id ?? getMeasurementByCode(al.measurement_unit)?.id ?? 4);
+      const mId = String(al.measurement_id ?? getMeasurementByCode(al.measurement_unit)?.id ?? '');
       const matchedTax = taxRateCatalogue.find((t) => t.percent === al.tax_rate_percent);
       return {
         id: Date.now() + i,
@@ -224,8 +224,8 @@ function applyAwardRecommendation(awardId: string) {
         committed_quantity: al.ordered_quantity,
         minimum_quantity: '',
         maximum_quantity: al.ordered_quantity,
-        lead_time_days: 3,
-        tax_rate_id: String(matchedTax?.id ?? 1)
+        lead_time_days: '',
+        tax_rate_id: String(matchedTax?.id ?? '')
       };
     });
   }
@@ -356,6 +356,11 @@ function validate(): boolean {
   if (validLines.length === 0) {
     activeTab.value = 'lines';
     toast.error('Add at least one price book line with a description and agreed unit price.');
+    return false;
+  }
+  if (validLines.some((l) => !l.measurement_id)) {
+    activeTab.value = 'lines';
+    toast.error('Select a unit of measure on every price book line.');
     return false;
   }
 
@@ -606,7 +611,7 @@ watch(
             minimum_quantity: l.minimum_quantity ?? '',
             maximum_quantity: l.maximum_quantity ?? '',
             lead_time_days: l.lead_time_days ?? '',
-            tax_rate_id: l.tax_rate_id ? String(l.tax_rate_id) : '1'
+            tax_rate_id: l.tax_rate_id ? String(l.tax_rate_id) : ''
           }))
         : [];
     isDraftState.value = fa.status === 'draft';

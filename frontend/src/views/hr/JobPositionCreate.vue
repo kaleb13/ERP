@@ -172,11 +172,11 @@ const languageCatalogOptions = [
 const form = ref({
   job_title_id: '' as number | '',
   job_level_id: '' as number | '',
-  entity_id: 3,
+  entity_id: '' as number | '',
   organization_unit_id: '' as number | '',
   job_grade_id: '' as number | '',
   reports_to_position_id: null as number | null,
-  authorized_headcount: 1,
+  authorized_headcount: '' as number | '',
   is_key_position: false,
   guarantee_required_amount: '',
   description: ''
@@ -227,61 +227,11 @@ const toggleReqSelection = (id: number) => {
 
 // ─── Handler when requirement_type changes ───
 const onReqTypeChange = (row: PositionRequirementRow) => {
-  if (row.requirement_type === 'skill') {
-    row.required_lookup_value_id = 101;
-    row.field_of_study_id = null;
-    row.description = 'IFRS Reporting & Financial Analysis';
-    row.min_value = 3;
-    row.max_value = '';
-  } else if (row.requirement_type === 'certification') {
-    row.required_lookup_value_id = 201;
-    row.field_of_study_id = null;
-    row.description = 'ACCA / CPA Certified Professional';
-    row.min_value = '';
-    row.max_value = '';
-  } else if (row.requirement_type === 'driving_license') {
-    row.required_lookup_value_id = 212;
-    row.field_of_study_id = null;
-    row.description = 'Valid Driving License Category B';
-    row.min_value = '';
-    row.max_value = '';
-  } else if (row.requirement_type === 'language') {
-    row.required_lookup_value_id = 301;
-    row.field_of_study_id = null;
-    row.description = 'Amharic fluent & business English communication';
-    row.min_value = '';
-    row.max_value = '';
-  } else if (row.requirement_type === 'qualification') {
-    row.required_lookup_value_id = null;
-    row.field_of_study_id = 3;
-    row.description = 'BSc Degree in Accounting / Finance or related discipline';
-    row.min_value = '';
-    row.max_value = '';
-  } else if (row.requirement_type === 'experience_years') {
-    row.required_lookup_value_id = null;
-    row.field_of_study_id = null;
-    row.description = 'Minimum relevant industry experience';
-    row.min_value = 3;
-    row.max_value = '';
-  } else if (row.requirement_type === 'age_min') {
-    row.required_lookup_value_id = null;
-    row.field_of_study_id = null;
-    row.description = 'Statutory minimum age requirement';
-    row.min_value = 18;
-    row.max_value = '';
-  } else if (row.requirement_type === 'age_max') {
-    row.required_lookup_value_id = null;
-    row.field_of_study_id = null;
-    row.description = 'Operational maximum age limit';
-    row.min_value = '';
-    row.max_value = 60;
-  } else if (row.requirement_type === 'physical_ability') {
-    row.required_lookup_value_id = null;
-    row.field_of_study_id = null;
-    row.description = 'Occupational fitness & health clearance';
-    row.min_value = '';
-    row.max_value = '';
-  }
+  row.required_lookup_value_id = null;
+  row.field_of_study_id = null;
+  row.description = '';
+  row.min_value = '';
+  row.max_value = '';
 };
 
 const syncCatalogueDescription = (row: PositionRequirementRow) => {
@@ -307,12 +257,12 @@ const addRequirementRow = () => {
     id: newId,
     requirement_type: 'qualification',
     required_lookup_value_id: null,
-    field_of_study_id: 3,
-    description: 'BSc Accounting / Finance or related field',
+    field_of_study_id: null,
+    description: '',
     min_value: '',
     max_value: '',
     is_mandatory: true,
-    weight: 20
+    weight: ''
   });
   showToast('New requirement row added.');
 };
@@ -397,10 +347,10 @@ const insertReqRowAbove = () => {
   const newRow: PositionRequirementRow = {
     id: Date.now(),
     requirement_type: 'skill',
-    required_lookup_value_id: 1,
-    min_value: 3.0,
+    required_lookup_value_id: null,
+    min_value: '',
     is_mandatory: true,
-    weight: 10.0,
+    weight: '',
     description: '',
     field_of_study_id: null
   };
@@ -415,10 +365,10 @@ const insertReqRowBelow = () => {
   const newRow: PositionRequirementRow = {
     id: Date.now(),
     requirement_type: 'skill',
-    required_lookup_value_id: 1,
-    min_value: 3.0,
+    required_lookup_value_id: null,
+    min_value: '',
     is_mandatory: true,
-    weight: 10.0,
+    weight: '',
     description: '',
     field_of_study_id: null
   };
@@ -446,6 +396,12 @@ const handleSave = () => {
     return;
   }
 
+  if (!form.value.entity_id || !Number(form.value.authorized_headcount)) {
+    showToast('Please select an Owning Entity and enter the Authorized Headcount.');
+    activeTab.value = 'position';
+    return;
+  }
+
   const selectedTitle = jobTitleOptions.find(t => t.value === form.value.job_title_id);
   const selectedLevel = jobLevelOptions.find(l => l.value === form.value.job_level_id);
   const titleName = selectedTitle ? selectedTitle.label.split(' (')[0] : 'Position Seat';
@@ -463,11 +419,11 @@ const clearForm = () => {
   form.value = {
     job_title_id: '',
     job_level_id: '',
-    entity_id: 3,
+    entity_id: '',
     organization_unit_id: '',
     job_grade_id: '',
     reports_to_position_id: null,
-    authorized_headcount: 1,
+    authorized_headcount: '',
     is_key_position: false,
     guarantee_required_amount: '',
     description: ''
@@ -594,7 +550,6 @@ onMounted(() => {
             label="Authorized Headcount"
             v-model="form.authorized_headcount"
             type="number"
-            placeholder="1"
             required
           />
         </div>
@@ -614,7 +569,6 @@ onMounted(() => {
             label="Guarantee Required Amount (ETB)"
             v-model="form.guarantee_required_amount"
             type="number"
-            placeholder="0"
           />
         </div>
 

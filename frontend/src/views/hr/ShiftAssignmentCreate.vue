@@ -195,7 +195,7 @@ const patternSelectOptions = [
 // ─── Form State (HR_Schema_final-v4.sql lines 1402–1415) ───
 const form = ref({
   employee_id: '',
-  entity_id: '7',
+  entity_id: '',
   date: new Date().toISOString().slice(0, 10),
   shift_id: '',
   shift_pattern_id: '',
@@ -238,7 +238,7 @@ const selectedShift = computed<ShiftDefinition>(() => {
 const handleClearForm = () => {
   form.value = {
     employee_id: '',
-    entity_id: '7',
+    entity_id: '',
     date: new Date().toISOString().slice(0, 10),
     shift_id: '',
     shift_pattern_id: '',
@@ -264,7 +264,7 @@ const handleSavePlanned = () => {
 };
 
 const handleSavePublished = () => {
-  if (!form.value.employee_id || !form.value.date || !form.value.shift_id) {
+  if (!form.value.entity_id || !form.value.employee_id || !form.value.date || !form.value.shift_id) {
     showToast('Please fill all required fields.');
     return;
   }
@@ -437,11 +437,11 @@ const handleSavePublished = () => {
               </div>
               <div class="item-text-box">
                 <span class="item-label">Scheduled Window</span>
-                <span class="item-val">{{ selectedShift.name }}</span>
-                <span class="item-sub" v-if="selectedShift.id !== null">
+                <span class="item-val">{{ form.shift_id ? selectedShift.name : '—' }}</span>
+                <span class="item-sub" v-if="form.shift_id && selectedShift.id !== null">
                   {{ selectedShift.start_time }} – {{ selectedShift.end_time }} ({{ selectedShift.hours.toFixed(2) }} hrs)
                 </span>
-                <span class="item-sub" v-else>No daily working hours (Rest Day)</span>
+                <span class="item-sub" v-else-if="form.shift_id">No daily working hours (Rest Day)</span>
               </div>
             </div>
 

@@ -155,7 +155,6 @@ const managerOptions: SelectOption[] = [
 ];
 
 // ─── Form State ───
-// Pre-selecting Almaz Kebede (ID 124) by default to match Image 1
 const form = ref({
   employee_id: '' as number | '',
   movement_type: '',
@@ -164,7 +163,7 @@ const form = ref({
   to_entity_id: '',
   to_position_id: '',
   to_seniority_level: '',
-  to_salary: 0,
+  to_salary: '' as number | '',
   to_shift_pattern_id: '',
   require_guarantee_refresh: false,
   sync_direct_manager: true,
@@ -178,19 +177,15 @@ const selectedEmployee = computed<EmployeeProfileItem | null>(() => {
   return employees.find(e => e.id === Number(form.value.employee_id)) || null;
 });
 
-// When employee changes, update proposed terms with realistic defaults
-watch(() => form.value.employee_id, (newId) => {
-  if (!newId) return;
-  const emp = employees.find(e => e.id === Number(newId));
-  if (emp) {
-    form.value.to_salary = Math.round(emp.salary * 1.4685); // +46.9% like in Image 1
-  }
+// A different employee needs a newly entered salary
+watch(() => form.value.employee_id, () => {
+  form.value.to_salary = '';
 });
 
 // Compensation Delta Computation (Matching Image 1: Current 7,150 -> Proposed 10,500 = +3,350 (+46.9%))
 const currentSalary = computed(() => selectedEmployee.value?.salary || 0);
 const proposedSalary = computed(() => Number(form.value.to_salary) || 0);
-const deltaAmount = computed(() => proposedSalary.value - currentSalary.value);
+const deltaAmount = computed(() => (form.value.to_salary === '' ? 0 : proposedSalary.value - currentSalary.value));
 const deltaPercent = computed(() => {
   if (!currentSalary.value) return 0;
   return Number(((deltaAmount.value / currentSalary.value) * 100).toFixed(1));
@@ -219,7 +214,7 @@ const handleClearForm = () => {
     to_entity_id: '',
     to_position_id: '',
     to_seniority_level: '',
-    to_salary: 0,
+    to_salary: '',
     to_shift_pattern_id: '',
     require_guarantee_refresh: false,
     sync_direct_manager: false,
@@ -494,7 +489,6 @@ const closeMenus = () => {
       <div v-if="isDescriptionOpen" class="accordion-content-body" style="padding: 16px 20px 20px 20px;">
         <FormRichText 
           v-model="form.description" 
-          placeholder="Document the reason, business justification, or relevant terms for this movement..."
           :max-length="5000"
         />
       </div>

@@ -52,13 +52,13 @@ const showToast = (msg: string) => {
 // ─── FORM DATA MODEL (Strict 1:1 Schema Mapping - Intake Facts Only) ─────
 const formData = ref<{
   employee_id: number;
-  entity_id: number;
+  entity_id: number | '';
   category_lookup_value_id: HRServiceRequestCategory;
   subject: string;
   description: string;
 }>({
   employee_id: 22,
-  entity_id: 1,
+  entity_id: '',
   category_lookup_value_id: 'letter',
   subject: '',
   description: ''
@@ -168,7 +168,7 @@ onMounted(() => {
 const handleClearForm = () => {
   formData.value = {
     employee_id: 22,
-    entity_id: 1,
+    entity_id: '',
     category_lookup_value_id: 'letter',
     subject: '',
     description: ''
@@ -183,6 +183,10 @@ const handleSubmitRequest = () => {
     showToast('Please enter a request subject.');
     return;
   }
+  if (!formData.value.entity_id) {
+    showToast('Please select an owning entity.');
+    return;
+  }
 
   const emp = employeeOptions.find(e => e.value === formData.value.employee_id);
   const empName = emp ? emp.label.split(' (')[0] : 'Employee';
@@ -193,7 +197,7 @@ const handleSubmitRequest = () => {
       employee_id: formData.value.employee_id,
       employee_name: empName,
       employee_code: empCode,
-      entity_id: formData.value.entity_id,
+      entity_id: Number(formData.value.entity_id),
       entity_name: formData.value.entity_id === 3 ? 'Haleta Addis Ababa Branch' : 'Haleta Corporate Headquarters',
       category_lookup_value_id: formData.value.category_lookup_value_id,
       subject: formData.value.subject.trim(),
@@ -209,7 +213,7 @@ const handleSubmitRequest = () => {
       department: 'Corporate Department',
       position: 'Staff Member',
       tenant_id: 1,
-      entity_id: formData.value.entity_id,
+      entity_id: Number(formData.value.entity_id),
       entity_name: formData.value.entity_id === 3 ? 'Haleta Addis Ababa Branch' : 'Haleta Corporate Headquarters',
       category_lookup_value_id: formData.value.category_lookup_value_id,
       subject: formData.value.subject.trim(),
@@ -315,7 +319,6 @@ const handleSubmitRequest = () => {
         <FormRichText
           v-model="formData.description"
           label="Detailed Description & Operational Background"
-          placeholder="Provide detailed description and operational background for this HR request..."
           :max-length="5000"
         />
       </div>

@@ -93,7 +93,7 @@ const createLineRow = (count = 0): SupplierPriceListItemRow => ({
   id: Date.now() + Math.floor(Math.random() * 10000),
   product_id: null,
   product_name: '',
-  supplier_item_code: `SKU-${String(count + 1).padStart(2, '0')}`,
+  supplier_item_code: '',
   supplier_item_name: '',
   description: '',
   minimum_quantity: 0,

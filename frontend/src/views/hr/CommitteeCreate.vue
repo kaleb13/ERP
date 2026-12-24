@@ -83,7 +83,7 @@ const employeeOptions = computed(() =>
 const form = ref({
   name: '',
   code: '',
-  entity_id: 3,
+  entity_id: '' as number | '',
   start_date: new Date().toISOString().split('T')[0],
   end_date: '',
   description: ''
@@ -92,7 +92,7 @@ const form = ref({
 // ─── Line Items: CommitteeMember [LINE] (Rule 11: Dynamic Sub-Table Standard) ───
 export interface CommitteeMemberDraft {
   id: number;
-  employee_id: number;
+  employee_id: number | '';
   role: CommitteeRole;
   start_date: string;
   end_date: string;
@@ -105,12 +105,10 @@ const selectedMemberIds = ref<number[]>([]);
 
 // ─── Inline Child Row Operations (Rule 11) ───
 const handleAddMemberRow = () => {
-  const existingEmpIds = members.value.map(m => m.employee_id);
-  const nextEmp = availableEmployees.find(e => !existingEmpIds.includes(e.id)) || availableEmployees[0];
   members.value.push({
     id: Date.now(),
-    employee_id: nextEmp.id,
-    role: members.value.length === 0 ? 'chair' : 'member',
+    employee_id: '',
+    role: 'member',
     start_date: form.value.start_date || new Date().toISOString().split('T')[0],
     end_date: form.value.end_date || '',
     notes: ''
@@ -165,11 +163,9 @@ const isFirstRow = computed(() => activeRowIndex.value <= 0);
 const isLastRow = computed(() => activeRowIndex.value >= members.value.length - 1);
 
 const createBlankMemberRow = (): CommitteeMemberDraft => {
-  const existingEmpIds = members.value.map(m => m.employee_id);
-  const nextEmp = availableEmployees.find(e => !existingEmpIds.includes(e.id)) || availableEmployees[0];
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    employee_id: nextEmp.id,
+    employee_id: '',
     role: 'member',
     start_date: form.value.start_date || new Date().toISOString().split('T')[0],
     end_date: form.value.end_date || ''
@@ -252,7 +248,7 @@ const handleClearForm = () => {
   form.value = {
     name: '',
     code: '',
-    entity_id: 3,
+    entity_id: '',
     start_date: new Date().toISOString().split('T')[0],
     end_date: '',
     description: ''
@@ -272,6 +268,17 @@ const handleSaveCommittee = () => {
   if (!form.value.start_date) {
     showToast('Please specify the Constituted Date.');
     activeTab.value = 'details';
+    return;
+  }
+
+  if (!form.value.entity_id) {
+    showToast('Please select an Owning Entity.');
+    activeTab.value = 'details';
+    return;
+  }
+  if (members.value.some(m => !m.employee_id)) {
+    showToast('Please select an employee for every member row.');
+    activeTab.value = 'members';
     return;
   }
 

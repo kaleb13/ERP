@@ -114,7 +114,7 @@ interface TargetDraftRow {
   bucket: TargetBucket;
   bucket_start: string;
   bucket_end: string;
-  target_value: number;
+  target_value: number | '';
 }
 
 const assignmentRows = ref<AssignmentDraftRow[]>([]);
@@ -338,12 +338,11 @@ const assignmentColumns = computed<DynamicTableColumn[]>(() => [
 ]);
 
 function createDefaultAssignmentRow(): AssignmentDraftRow {
-  const firstEmp = employeeOptions.value[0]?.value || '204';
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
     role: 'responsible',
     holder_type: 'employee',
-    holder_id: form.responsible_employee_id || firstEmp,
+    holder_id: form.responsible_employee_id || '',
     note: ''
   };
 }
@@ -393,9 +392,9 @@ function createDefaultTargetRow(): TargetDraftRow {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
     bucket: 'quarter',
-    bucket_start: form.start_date || '2026-07-08',
-    bucket_end: form.due_date || '2026-10-10',
-    target_value: Number(form.target_value || 50)
+    bucket_start: form.start_date || '',
+    bucket_end: form.due_date || '',
+    target_value: form.target_value !== '' ? Number(form.target_value) : ''
   };
 }
 
@@ -632,6 +631,12 @@ function validate(): boolean {
 
   if (Object.keys(errors).length > 0) {
     activeTab.value = 'details';
+    return false;
+  }
+
+  if (targetRows.value.some((t) => !t.bucket_start || !t.bucket_end || String(t.target_value) === '')) {
+    activeTab.value = 'targets';
+    toast.warning('Enter the start date, end date, and target for every bucket row.');
     return false;
   }
 

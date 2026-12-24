@@ -99,7 +99,7 @@ const createDefaultForm = () => ({
   claim_type: 'quality' as SupplierClaimType,
   supplier_id: '',
   currency_id: '1',
-  response_due_at: addDaysIso(todayIso(), 7),
+  response_due_at: '',
   escalation_level: '0',
   purchase_order_id: '',
   goods_receipt_id: '',
@@ -127,8 +127,8 @@ const makeDefaultLine = (num = 1): ClaimLineDraft => ({
   description: '',
   product_id: '',
   claimed_quantity: null,
-  measurement_id: '1',
-  measurement_unit: 'PCS',
+  measurement_id: '',
+  measurement_unit: '',
   claimed_amount: 0
 });
 
@@ -345,6 +345,11 @@ const validateForm = (isDraftOnly: boolean): boolean => {
   if (!isDraftOnly && validLines.length === 0) {
     activeTab.value = 'lines';
     toast.error('Add at least one claim line with a description and positive amount.');
+    return false;
+  }
+  if (!isDraftOnly && validLines.some((l) => Number(l.claimed_quantity || 0) > 0 && !l.measurement_id)) {
+    activeTab.value = 'lines';
+    toast.error('Select a unit of measure on every claim line with a quantity.');
     return false;
   }
   return true;

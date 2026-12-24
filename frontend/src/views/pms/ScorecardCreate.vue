@@ -131,7 +131,7 @@ const form = reactive({
 interface PerspectiveDraftRow {
   id: number;
   perspective_id: string;
-  weight_percent: number;
+  weight_percent: number | '';
 }
 
 interface ObjectiveDraftRow {
@@ -139,7 +139,7 @@ interface ObjectiveDraftRow {
   perspective_id: string;
   code: string;
   name: string;
-  weight_percent: number;
+  weight_percent: number | '';
   origin: ScorecardObjectiveOrigin;
   rollup_method: RollupMethod;
   assigned_by_employee_id: string;
@@ -154,13 +154,13 @@ interface MeasureDraftRow {
   objective_code: string;
   measure_id: string;
   name: string;
-  unit: MeasureUnitType;
-  polarity: MeasurePolarity;
-  scoring_method: MeasureScoringMethod;
-  frequency: MeasureFrequency;
-  weight_percent: number;
-  baseline_value: number;
-  target_value: number;
+  unit: MeasureUnitType | '';
+  polarity: MeasurePolarity | '';
+  scoring_method: MeasureScoringMethod | '';
+  frequency: MeasureFrequency | '';
+  weight_percent: number | '';
+  baseline_value: number | '';
+  target_value: number | '';
   rollup_relation: MeasureRollupRelation;
   requires_evidence: boolean;
   is_bonus: boolean;
@@ -188,23 +188,21 @@ const availablePerspectives = computed(() =>
 );
 
 const createDefaultPerspectiveRow = (): PerspectiveDraftRow => {
-  const first = availablePerspectives.value[0];
   return {
     id: Date.now() + Math.random(),
-    perspective_id: first ? String(first.id) : '1',
-    weight_percent: first ? first.default_weight_percent : 25
+    perspective_id: '',
+    weight_percent: ''
   };
 };
 
 const createDefaultObjectiveRow = (): ObjectiveDraftRow => {
-  const firstPersp = availablePerspectives.value[0];
   const nextNum = objectiveRows.value.length + 1;
   return {
     id: Date.now() + Math.random(),
-    perspective_id: firstPersp ? String(firstPersp.id) : '',
+    perspective_id: '',
     code: `OBJ-${nextNum}`,
     name: '',
-    weight_percent: 25,
+    weight_percent: '',
     origin: 'planned',
     rollup_method: 'average',
     assigned_by_employee_id: '',
@@ -216,19 +214,18 @@ const createDefaultObjectiveRow = (): ObjectiveDraftRow => {
 };
 
 const createDefaultMeasureRow = (): MeasureDraftRow => {
-  const firstObj = objectiveRows.value[0];
   return {
     id: Date.now() + Math.random(),
-    objective_code: firstObj?.code || '',
+    objective_code: '',
     measure_id: '',
     name: '',
-    unit: 'percent',
-    polarity: 'higher_is_better',
-    scoring_method: 'capped_linear',
-    frequency: 'monthly',
-    weight_percent: 25,
-    baseline_value: 0,
-    target_value: 100,
+    unit: '',
+    polarity: '',
+    scoring_method: '',
+    frequency: '',
+    weight_percent: '',
+    baseline_value: '',
+    target_value: '',
     rollup_relation: 'cascaded',
     requires_evidence: true,
     is_bonus: false,
@@ -247,14 +244,13 @@ const createDefaultChildObjectiveRow = (
   parentCode: string,
   existingRows: ObjectiveDraftRow[] = []
 ): ObjectiveDraftRow => {
-  const firstPersp = availablePerspectives.value[0];
   const nextNum = existingRows.length + 1;
   return {
     id: Date.now() + Math.random(),
-    perspective_id: firstPersp ? String(firstPersp.id) : '',
+    perspective_id: '',
     code: parentCode ? `${parentCode}.${nextNum}` : `SUB-${nextNum}`,
     name: '',
-    weight_percent: existingRows.length === 0 ? 100 : 0,
+    weight_percent: '',
     origin: 'planned',
     rollup_method: 'average',
     assigned_by_employee_id: '',
@@ -1096,8 +1092,19 @@ function validateHeader(asDraft: boolean): boolean {
     return false;
   }
 
+  if (measureRows.value.some((m) => m.name.trim() && (!m.unit || !m.polarity || !m.scoring_method || !m.frequency))) {
+    activeTab.value = 'measures';
+    toast.error('Choose a unit, polarity, scoring method, and frequency for every measure.');
+    return false;
+  }
+
   // Rule 7: Drafts may have incomplete weights; Submit enforces 100.00% balance
   if (!asDraft) {
+    if (usesPerspectives.value && perspectiveRows.value.some((p) => !p.perspective_id)) {
+      activeTab.value = 'perspectives';
+      toast.error('Choose a perspective for every row.');
+      return false;
+    }
     if (usesPerspectives.value && Math.abs(totalPerspectiveWeight.value - 100) > 0.01) {
       activeTab.value = 'perspectives';
       toast.error(`Perspective weights must total 100% before submitting (currently ${totalPerspectiveWeight.value}%).`);
@@ -1135,6 +1142,11 @@ function validateHeader(asDraft: boolean): boolean {
     if (nonEmptyMeasures.length === 0) {
       activeTab.value = 'measures';
       toast.error('Add at least one measure before submitting.');
+      return false;
+    }
+    if (nonEmptyMeasures.some((m) => String(m.target_value) === '')) {
+      activeTab.value = 'measures';
+      toast.error('Enter a target for every measure.');
       return false;
     }
     if (Math.abs(totalMeasureWeight.value - 100) > 0.01) {
@@ -1301,7 +1313,7 @@ function persistScorecard(asDraft: boolean) {
   );
   const perspRecordIdByRefId = new Map<string, number>();
   if (usesPerspectives.value) {
-    perspectiveRows.value.forEach((p, idx) => {
+    perspectiveRows.value.filter((p) => p.perspective_id).forEach((p, idx) => {
       const prev = previousPersps.find((x) => x.id === p.id);
       const recId = keepIds && prev ? prev.id : nextPerspId++;
       perspRecordIdByRefId.set(p.perspective_id, recId);
@@ -1428,10 +1440,10 @@ function persistScorecard(asDraft: boolean) {
         measure_id: m.measure_id ? Number(m.measure_id) : null,
         name: m.name.trim() || `Draft Indicator ${idx + 1}`,
         description: prev?.description ?? '',
-        unit: m.unit,
-        polarity: m.polarity,
-        scoring_method: m.scoring_method,
-        frequency: m.frequency,
+        unit: m.unit as MeasureUnitType,
+        polarity: m.polarity as MeasurePolarity,
+        scoring_method: m.scoring_method as MeasureScoringMethod,
+        frequency: m.frequency as MeasureFrequency,
         parent_scorecard_measure_id: prev?.parent_scorecard_measure_id ?? null,
         weight_percent: Number(m.weight_percent) || 0,
         baseline_value:

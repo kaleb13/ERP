@@ -237,7 +237,7 @@ const handleToggleColumn = (key: string) => {
 // ─── Quick Create Modal State (< 5 Required Fields Flow: Rule 4) ───
 const quickForm = ref({
   name: '',
-  entity_id: 1,
+  entity_id: '' as number | '',
   status: 'acceptForAll' as GovernanceStatus,
   description: ''
 });
@@ -256,6 +256,11 @@ const showToast = (message: string) => {
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.name.trim()) {
     toast.warning('Please provide a Level Name.');
+    return;
+  }
+
+  if (!quickForm.value.entity_id) {
+    toast.warning('Please select an Owning Entity.');
     return;
   }
 
@@ -278,9 +283,9 @@ const handleSaveQuickCreate = () => {
     uuid: `lvl-uuid-${newId}`,
     code: derivedCode,
     name: quickForm.value.name.trim(),
-    description: quickForm.value.description.trim() || 'Standard enterprise career progression level.',
+    description: quickForm.value.description.trim(),
     tenant_id: 1,
-    entity_id: quickForm.value.entity_id,
+    entity_id: Number(quickForm.value.entity_id),
     entity_name: selectedEntity ? selectedEntity.label : 'QMT Business Group',
     status: quickForm.value.status,
     status_label: statusMap[quickForm.value.status],
@@ -292,7 +297,7 @@ const handleSaveQuickCreate = () => {
   // Reset form
   quickForm.value = {
     name: '',
-    entity_id: 1,
+    entity_id: '',
     status: 'acceptForAll',
     description: ''
   };

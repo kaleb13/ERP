@@ -278,7 +278,7 @@ interface RuleDraftRow {
   days_per_year: number | '';
   pay_percent: number;
   extra_days_per_service_year: number;
-  max_days: number;
+  max_days: number | '';
   min_service_months: number;
   max_carry_forward_days: number;
   carry_forward_expiry_months: number;
@@ -310,7 +310,7 @@ function createDefaultRule(): RuleDraftRow {
     days_per_year: '',
     pay_percent: 100,
     extra_days_per_service_year: 0,
-    max_days: 30,
+    max_days: '',
     min_service_months: 0,
     max_carry_forward_days: 0,
     carry_forward_expiry_months: 0,

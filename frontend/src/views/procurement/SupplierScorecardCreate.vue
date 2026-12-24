@@ -98,7 +98,7 @@ const linkGroupOptions = computed(() =>
 );
 
 const openLinkKpiModal = () => {
-  selectedLinkGroupId.value = linkGroupOptions.value[0]?.value ?? '';
+  selectedLinkGroupId.value = '';
   showLinkKpiModal.value = true;
 };
 
@@ -205,7 +205,7 @@ const isBelowFloor = (row: ScorecardLineDraft): boolean => {
 const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] => {
   if (!groupId) return [];
   return getKpiGroupLines(groupId).map((l, idx) => {
-    const initialMeasured = l.source_lookup_value_id === 'manual' ? '' : String(l.target_value ?? 85);
+    const initialMeasured = l.source_lookup_value_id === 'manual' ? '' : String(l.target_value ?? '');
     const derived =
       initialMeasured !== '' && !Number.isNaN(Number(initialMeasured))
         ? computeKpiScoreFromMeasured(Number(initialMeasured), l.target_value, l.floor_value)
@@ -215,8 +215,8 @@ const buildLinesFromGroup = (groupId: number): ScorecardLineDraft[] => {
       supplier_kpi_group_line_id: String(l.id),
       target_display: formatTargetDisplay(l.id),
       measured_value: initialMeasured,
-      score: derived ?? 80,
-      evaluator_employee_id: l.source_lookup_value_id === 'manual' ? 'EMP-91' : '',
+      score: derived ?? 0,
+      evaluator_employee_id: '',
       comment: ''
     };
   });
@@ -498,6 +498,11 @@ const persistScorecard = (targetStatus: ScorecardStatus) => {
   if (lineRows.value.length === 0 || lineRows.value.some((r) => !r.supplier_kpi_group_line_id)) {
     activeTab.value = 'lines';
     toast.error('Select a valid KPI criterion from the supplier’s assigned KPI group on every line.');
+    return;
+  }
+  if (targetStatus !== 'draft' && lineRows.value.some((r) => isManualLine(r) && (!r.evaluator_employee_id || !Number(r.score)))) {
+    activeTab.value = 'lines';
+    toast.error('Enter a score and select an evaluator on every manual KPI line.');
     return;
   }
   if (targetStatus !== 'draft' && totalCriteriaWeight.value !== 100) {

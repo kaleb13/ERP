@@ -383,7 +383,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
     if (['arrived', 'receiving', 'partially_received'].includes(n.status)) {
       items.push({
         key: 'mark-received',
-        label: 'Mark Fully Received',
+        label: 'Submit',
         icon: Check,
         onClick: handleMarkReceived
       });

@@ -66,7 +66,7 @@ const form = ref({
   source_kind: initialSourceKind,
   purchase_requisition_id: existing.value?.purchase_requisition_id
     ? String(existing.value.purchase_requisition_id)
-    : String(route.query.prId || '4145'),
+    : String(route.query.prId || ''),
   rfq_id: existing.value?.rfq_id
     ? String(existing.value.rfq_id)
     : String(route.query.rfqId || ''),
@@ -74,12 +74,12 @@ const form = ref({
   entity_id: existing.value?.entity_id ?? 'ENT-SA',
   requested_amount:
     existing.value?.requested_amount ??
-    (route.query.requested ? Number(route.query.requested) : 145000),
+    (route.query.requested ? Number(route.query.requested) : ('' as unknown as number)),
   available_amount:
     existing.value?.available_amount ??
-    (route.query.available ? Number(route.query.available) : 120000),
+    (route.query.available ? Number(route.query.available) : ('' as unknown as number)),
   currency_id: existing.value?.currency_id ?? 'ETB',
-  budget_line_id: existing.value?.budget_line_id ?? 'BL-6204',
+  budget_line_id: existing.value?.budget_line_id ?? '',
   supplier_id: existing.value?.supplier_id ?? '',
   expires_at: existing.value?.expires_at ?? '',
   justification: existing.value?.justification ?? ''
@@ -176,8 +176,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
 const clearForm = () => {
   form.value.justification = '';
-  form.value.requested_amount = 0;
-  form.value.available_amount = 0;
+  form.value.requested_amount = '' as unknown as number;
+  form.value.available_amount = '' as unknown as number;
   form.value.expires_at = '';
   fieldErrors.value = {};
   isSaved.value = false;
@@ -222,7 +222,7 @@ const handleSave = (isDraft = false) => {
   const timestamp = `${now.toISOString().split('T')[0]} ${now.toTimeString().slice(0, 5)}`;
   const reqProfile = getEmployeeProfile(pr?.requester_employee_id ?? rfq?.buyer_employee_id ?? 'EMP-104');
   const resolvedDocNo =
-    pr?.requisition_number ?? rfq?.rfq_number ?? (form.value.source_document_number.trim() || 'PO-2026-0501');
+    pr?.requisition_number ?? rfq?.rfq_number ?? form.value.source_document_number.trim();
   const resolvedDocTitle = pr?.title ?? rfq?.title ?? 'Linked Procurement Document';
 
   if (isEditMode.value && existing.value) {

@@ -234,14 +234,12 @@ const handleSave = () => {
           <FormInput
             v-model="form.name"
             label="Pattern Name"
-            placeholder="e.g. Retail 6-Day Rota (6 Work, 1 Off)"
             required
           />
 
           <FormInput
             v-model="form.code"
             label="Pattern Code"
-            placeholder="e.g. ROTA-RETAIL-6D"
             required
           />
 
@@ -274,7 +272,6 @@ const handleSave = () => {
         <FormRichText
           v-model="form.description"
           label="Pattern Description & Operational Rules"
-          placeholder="Provide context regarding rotation policies, shift handovers, and statutory rest rules..."
           min-height="180px"
         />
       </div>

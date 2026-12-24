@@ -557,7 +557,7 @@ const isRowDrawerOpen = computed({
 const showBatchModal = ref(false);
 const batchModalError = ref('');
 const batchForm = reactive({
-  entity_id: '20',
+  entity_id: '',
   name: '',
   legacy_import_mapping_id: '',
   performance_period_id: '',
@@ -572,9 +572,9 @@ const batchForm = reactive({
 function openCreateBatch() {
   batchModalError.value = '';
   Object.assign(batchForm, {
-    entity_id: '20',
+    entity_id: '',
     name: '',
-    legacy_import_mapping_id: String(importMappingsStore.value[0]?.id ?? ''),
+    legacy_import_mapping_id: '',
     performance_period_id: '',
     source_period_label: '',
     source_file_name: '',
@@ -640,13 +640,13 @@ const showMappingModal = ref(false);
 const editingMappingId = ref<number | null>(null);
 const mappingModalError = ref('');
 const mappingForm = reactive({
-  entity_id: '20',
+  entity_id: '',
   name: '',
-  record_type: 'scorecard' as LegacyRecordType,
+  record_type: '' as LegacyRecordType | '',
   performance_form_template_id: '',
   sheet_name: '',
-  header_row: '1',
-  first_data_row: '2',
+  header_row: '',
+  first_data_row: '',
   column_map: '',
   value_map: '',
   validation_rules: '',
@@ -658,13 +658,13 @@ function openCreateMapping() {
   editingMappingId.value = null;
   mappingModalError.value = '';
   Object.assign(mappingForm, {
-    entity_id: '20',
+    entity_id: '',
     name: '',
-    record_type: 'scorecard',
+    record_type: '',
     performance_form_template_id: '',
     sheet_name: '',
-    header_row: '1',
-    first_data_row: '2',
+    header_row: '',
+    first_data_row: '',
     column_map: '',
     value_map: '',
     validation_rules: '',
@@ -700,6 +700,10 @@ function saveMappingModal() {
     mappingModalError.value = 'Mapping name and worksheet name are required.';
     return;
   }
+  if (!mappingForm.record_type) {
+    mappingModalError.value = 'Record type is required.';
+    return;
+  }
   const existing = editingMappingId.value ? importMappingsStore.value.find((m) => m.id === editingMappingId.value) : null;
   const nextId = existing ? existing.id : nextNumericId(importMappingsStore.value);
   const autoCode =
@@ -710,7 +714,7 @@ function saveMappingModal() {
     id: nextId,
     code: autoCode,
     name: mappingForm.name.trim(),
-    record_type: mappingForm.record_type,
+    record_type: mappingForm.record_type as LegacyRecordType,
     performance_form_template_id: mappingForm.performance_form_template_id ? Number(mappingForm.performance_form_template_id) : null,
     header_row: mappingForm.header_row !== '' ? Number(mappingForm.header_row) : null,
     first_data_row: mappingForm.first_data_row !== '' ? Number(mappingForm.first_data_row) : null,

@@ -30,7 +30,7 @@ const tabs: BaseTabItem<TabKey>[] = [
 // ─── Document State ───
 const isSaved = ref(false);
 const showAdjustmentModal = ref(false);
-const adjustmentPercent = ref(0);
+const adjustmentPercent = ref<number | ''>('');
 
 // Step Modal State
 const showStepModal = ref(false);
@@ -44,9 +44,9 @@ const activeStepData = ref<{
 
 // ─── SalaryMatrix Header (Schema lines 1044–1064: ZERO phantom fields) ───
 const form = ref({
-  entity_id: 'Haleta Addis Ababa',
+  entity_id: '',
   currency_code: 'ETB',
-  number_of_steps: 3,
+  number_of_steps: '' as number | '',
   effective_from: new Date().toISOString().slice(0, 10),
   effective_to: '',
   is_default: false
@@ -83,8 +83,8 @@ const makeDefaultSteps = (count: number, base: number, ceiling: number): StepCel
     steps.push({
       step_number: i,
       amount: Math.round(base + (i - 1) * inc),
-      increment_years: i === 1 ? null : 2,
-      description: i === 1 ? 'Entry Baseline' : ''
+      increment_years: null,
+      description: ''
     });
   }
   return steps;
@@ -105,7 +105,7 @@ watch(() => form.value.number_of_steps, (newVal) => {
         row.steps.push({
           step_number: i,
           amount: Math.round(lastAmt + (i - row.steps.length) * gap),
-          increment_years: 2,
+          increment_years: null,
           description: ''
         });
       }
@@ -130,10 +130,10 @@ const handleAddGradeRow = () => {
     name: '',
     level: nextLevel,
     description: '',
-    base_salary: 0,
-    ceiling_salary: 0,
+    base_salary: '' as unknown as number,
+    ceiling_salary: '' as unknown as number,
     is_collapsed: false,
-    steps: makeDefaultSteps(count, 0, 0)
+    steps: makeDefaultSteps(count, 0, 0).map(step => ({ ...step, amount: '' as unknown as number }))
   });
   showToast('New pay grade card added.');
 };
@@ -155,6 +155,10 @@ const autoDistributeRow = (row: GradeCard) => {
 };
 
 const handleApplyAdjustment = () => {
+  if (!Number(adjustmentPercent.value)) {
+    showToast('Please enter an adjustment percentage.');
+    return;
+  }
   const pct = (Number(adjustmentPercent.value) || 0) / 100;
   gradeRows.value.forEach(row => {
     row.base_salary = Math.round(row.base_salary * (1 + pct));
@@ -193,9 +197,9 @@ const saveStepModal = () => {
 
 const clearForm = () => {
   form.value = {
-    entity_id: 'Haleta Addis Ababa',
+    entity_id: '',
     currency_code: 'ETB',
-    number_of_steps: 3,
+    number_of_steps: '',
     effective_from: new Date().toISOString().slice(0, 10),
     effective_to: '',
     is_default: false
@@ -206,6 +210,10 @@ const clearForm = () => {
 };
 
 const handleSave = () => {
+  if (!form.value.entity_id || !Number(form.value.number_of_steps)) {
+    showToast('Please select an owning entity and enter the number of steps.');
+    return;
+  }
   if (gradeRows.value.length === 0) {
     showToast('Please add at least one job grade card.');
     return;
@@ -513,7 +521,6 @@ const breadcrumbItems = [
           v-model="adjustmentPercent"
           label="Adjustment Percentage (%)"
           type="number"
-          placeholder="0"
         />
       </div>
 

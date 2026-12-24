@@ -244,7 +244,7 @@ onUnmounted(() => {
               :loading="statusTransitionModalState.isSubmitting"
               @click="applySelectedTransition()"
             >
-              Apply
+              Save
             </BaseButton>
           </div>
         </div>

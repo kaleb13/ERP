@@ -64,7 +64,7 @@ const fieldErrors = ref<{
 const form = ref({
   committee_id: '',
   purpose: '' as ProcurementCommitteePurpose | '',
-  quorum: 3,
+  quorum: '' as unknown as number,
   minimum_amount: '' as number | '',
   maximum_amount: '' as number | '',
   procurement_category_id: '',
@@ -178,7 +178,7 @@ const clearForm = () => {
   form.value = {
     committee_id: '',
     purpose: '',
-    quorum: 3,
+    quorum: '' as unknown as number,
     minimum_amount: '',
     maximum_amount: '',
     procurement_category_id: '',

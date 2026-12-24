@@ -272,8 +272,8 @@ const modalError = ref('');
 const form = reactive({
   entity_id: '',
   performance_period_id: '',
-  check_type: 'score_inflation' as IntegrityCheckType,
-  severity: 'medium' as IntegritySeverity,
+  check_type: '' as IntegrityCheckType | '',
+  severity: '' as IntegritySeverity | '',
   organization_unit_id: '',
   employee_id: '',
   scorecard_code: '',
@@ -285,10 +285,10 @@ const form = reactive({
 function openCreate() {
   modalError.value = '';
   Object.assign(form, {
-    entity_id: '20',
-    performance_period_id: String(performancePeriodsStore.value[0]?.id ?? 1),
-    check_type: 'score_inflation',
-    severity: 'medium',
+    entity_id: '',
+    performance_period_id: '',
+    check_type: '',
+    severity: '',
     organization_unit_id: '',
     employee_id: '',
     scorecard_code: '',
@@ -305,6 +305,10 @@ function saveModal() {
     modalError.value = 'Entity and performance period are required.';
     return;
   }
+  if (!form.check_type || !form.severity) {
+    modalError.value = 'Check type and severity are required.';
+    return;
+  }
   if (!form.organization_unit_id && !form.employee_id && !form.scorecard_code.trim()) {
     modalError.value = 'Specify at least one subject: unit, employee, or scorecard code.';
     return;
@@ -319,9 +323,9 @@ function saveModal() {
     code: `PIC-2018EC-${String(nextId).padStart(4, '0')}`,
     entity_id: Number(form.entity_id),
     performance_period_id: Number(form.performance_period_id),
-    check_type: form.check_type,
+    check_type: form.check_type as IntegrityCheckType,
     check_state: 'open',
-    severity: form.severity,
+    severity: form.severity as IntegritySeverity,
     organization_unit_id: form.organization_unit_id ? Number(form.organization_unit_id) : null,
     employee_id: form.employee_id ? Number(form.employee_id) : null,
     scorecard_code: form.scorecard_code.trim(),

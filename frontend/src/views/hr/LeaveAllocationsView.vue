@@ -223,7 +223,7 @@ const handleSubmitQuickCreate = () => {
     period_end: createForm.value.period_end || createForm.value.period_start,
     allocated_days: Number(createForm.value.allocated_days),
     carried_forward_days: Number(createForm.value.carried_forward_days || 0),
-    notes: 'Manual annual quota grant from quick create modal.',
+    notes: '',
     isDraft: false
   });
 

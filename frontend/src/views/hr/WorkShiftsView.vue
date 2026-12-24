@@ -238,7 +238,7 @@ const isQuickSubmitting = ref(false);
 
 const handleOpenQuickCreate = () => {
   quickForm.value = {
-    code: `SH-${Math.floor(100 + Math.random() * 900)}`,
+    code: '',
     name: '',
     category: 'fixed',
     start_time: '',
@@ -264,13 +264,16 @@ const handleExpandFullForm = () => {
 };
 
 const handleSaveQuickShift = () => {
-  if (!quickForm.value.name) return;
+  if (!quickForm.value.name || !quickForm.value.code || !quickForm.value.start_time || !quickForm.value.end_time) {
+    toast.warning('Please enter the shift name, code, start time and end time.');
+    return;
+  }
   isQuickSubmitting.value = true;
   setTimeout(() => {
     shifts.value.unshift({
       id: Date.now(),
       uuid: `sh-uuid-${Date.now()}`,
-      code: quickForm.value.code || 'SH-NEW',
+      code: quickForm.value.code,
       name: { en: quickForm.value.name },
       entity_id: 3,
       entity_name: 'Haleta Addis Ababa HQ',
@@ -279,7 +282,7 @@ const handleSaveQuickShift = () => {
       start_time: quickForm.value.start_time,
       end_time: quickForm.value.end_time,
       is_overnight: quickForm.value.is_overnight,
-      break_minutes: Number(quickForm.value.break_minutes) || 60,
+      break_minutes: Number(quickForm.value.break_minutes) || 0,
       grace_in_minutes: 15,
       grace_out_minutes: 10,
       night_hours_from: null,

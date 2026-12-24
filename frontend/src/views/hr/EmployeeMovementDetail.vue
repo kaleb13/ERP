@@ -733,7 +733,6 @@ const handleEffectMovement = () => {
                   ref="remarkTextareaRef"
                   v-model="approverRemarks"
                   label="Remark"
-                  :placeholder="resolution === 'reject' ? 'State operational workload or policy ceiling justification for rejection...' : 'Enter endorsement notes or rationale...'"
                   :rows="3"
                 />
               </div>

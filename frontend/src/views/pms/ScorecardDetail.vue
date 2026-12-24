@@ -614,7 +614,7 @@ function submitDecision() {
     if (pendingStep) {
       pendingStep.approval_state = 'approved';
       pendingStep.approved_at = stamp;
-      pendingStep.remarks = remark.value.trim() || 'Verified adequate to role and approved.';
+      pendingStep.remarks = remark.value.trim();
     }
 
     scorecard.value.logs.unshift({

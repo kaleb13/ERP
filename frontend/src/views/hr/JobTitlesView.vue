@@ -187,7 +187,7 @@ const entityOptions = [
 const quickForm = ref({
   name: '',
   category: 'non_management' as PositionCategory,
-  entity_id: 3,
+  entity_id: '' as number | '',
   status: 'acceptForAll' as GovernanceStatus,
   description: ''
 });
@@ -280,6 +280,11 @@ const handleQuickSave = () => {
   }
 
   const newId = Date.now();
+  if (!quickForm.value.entity_id) {
+    toast.warning('Please select an Owning Entity.');
+    return;
+  }
+
   const nameParts = quickForm.value.name.trim().split(' ');
   const codeSuffix = nameParts.length > 1 
     ? `${nameParts[0].substring(0, 2)}-${nameParts[1].substring(0, 3)}`.toUpperCase()
@@ -307,7 +312,7 @@ const handleQuickSave = () => {
     name: quickForm.value.name.trim(),
     description: quickForm.value.description,
     tenant_id: 1,
-    entity_id: quickForm.value.entity_id,
+    entity_id: Number(quickForm.value.entity_id),
     entity_name: selectedEntity ? selectedEntity.label : 'Haleta Addis Ababa HQ',
     category: quickForm.value.category,
     category_label: categoryMap[quickForm.value.category],
@@ -324,7 +329,7 @@ const handleQuickSave = () => {
   // Reset
   quickForm.value.name = '';
   quickForm.value.description = '';
-  quickForm.value.entity_id = 3;
+  quickForm.value.entity_id = '';
 };
 
 // Expand to dedicated creation page (Rule 4 standard)

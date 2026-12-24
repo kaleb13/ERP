@@ -217,10 +217,9 @@ const handleApprovalSubmit = () => {
 // ─── Operational Modals ─────────────────────────────────────────────────────
 function openExtendModal() {
   if (!guarantee.value) return;
-  const nextEnd = addDaysIso(guarantee.value.valid_to, 90);
   extendForm.value = {
-    new_valid_to: nextEnd,
-    new_claim_deadline: guarantee.value.claim_deadline ? addDaysIso(nextEnd, 15) : ''
+    new_valid_to: '',
+    new_claim_deadline: ''
   };
   showExtendModal.value = true;
 }

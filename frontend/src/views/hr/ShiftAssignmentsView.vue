@@ -583,7 +583,7 @@ const paginatedAssignments = computed(() => {
           @click="handleBatchPublish"
         >
           <CheckCircle2 :size="13" />
-          <span>Publish Selected</span>
+          <span>Submit</span>
         </button>
         <button
           type="button"

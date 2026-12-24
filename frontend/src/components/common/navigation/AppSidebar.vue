@@ -1375,7 +1375,7 @@ onUnmounted(() => {
 }
 
 .sidebar-panel :deep(.qmt-nav-item--light.qmt-nav-item--active-neutral.is-active) {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  background-color: var(--alias-color-background-primary, #fafafa);
   border-color: var(--alias-color-border-subtle, #e5e5e5);
 }
 

@@ -343,7 +343,7 @@ const openSlotEditor = (staff: StaffMember, dateIso: string, dayName: string) =>
     employee: staff,
     date: dateIso,
     dayName,
-    shift_id: existing ? (existing.shift_id === null ? 'rest' : String(existing.shift_id)) : '2',
+    shift_id: existing ? (existing.shift_id === null ? 'rest' : String(existing.shift_id)) : '',
     state: existing ? (existing.state === 'published' ? 'published' : 'planned') : 'planned',
     notes: existing?.notes || ''
   };
@@ -354,6 +354,10 @@ const handleSaveSlot = () => {
   if (!activeEditingSlot.value) return;
 
   const { employee, date, shift_id, state, notes } = activeEditingSlot.value;
+  if (!shift_id) {
+    toast.warning('Please select a shift.');
+    return;
+  }
   const targetShiftId = shift_id === 'rest' ? null : Number(shift_id);
 
   const existingIdx = rosterSlots.value.findIndex(s => s.employee_id === employee.id && s.date === date);
@@ -449,7 +453,7 @@ const handlePublishRoster = () => {
           size="md"
           @click="handlePublishRoster"
         >
-          Publish Roster
+          Submit
         </AppButton>
       </div>
     </div>

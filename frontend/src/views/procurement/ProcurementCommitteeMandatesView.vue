@@ -283,7 +283,7 @@ const quickFieldErrors = ref<{
 const quickForm = ref({
   committee_id: '',
   purpose: '' as ProcurementCommitteePurpose | '',
-  quorum: 3,
+  quorum: '' as unknown as number,
   effective_from: new Date().toISOString().split('T')[0]
 });
 
@@ -303,7 +303,7 @@ const openQuickCreateModal = () => {
   quickForm.value = {
     committee_id: '',
     purpose: '',
-    quorum: 3,
+    quorum: '' as unknown as number,
     effective_from: new Date().toISOString().split('T')[0]
   };
   showQuickModal.value = true;

@@ -1117,8 +1117,8 @@ const handleSaveQuickEmployee = () => {
     hire_date: new Date().toISOString().split('T')[0],
     employment_type: 'permanent',
     employment_status: 'probation',
-    job_title: 'Junior Auditor',
-    department_name: 'Finance & Accounts',
+    job_title: '',
+    department_name: '',
     phone: '',
     work_email: '',
     tin: ''

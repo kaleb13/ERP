@@ -255,10 +255,10 @@ const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const modalError = ref('');
 const form = reactive({
-  entity_id: '20',
+  entity_id: '',
   performance_period_id: '',
   performance_directive_id: '',
-  case_type: 'late_planning' as ComplianceCaseType,
+  case_type: '' as ComplianceCaseType | '',
   organization_unit_id: '',
   employee_id: '',
   subject_ref_type: '' as ComplianceSubjectRefType | '',
@@ -274,10 +274,10 @@ function openCreate() {
   editingId.value = null;
   modalError.value = '';
   Object.assign(form, {
-    entity_id: '20',
-    performance_period_id: String(performancePeriodsStore.value[0]?.id ?? ''),
-    performance_directive_id: String(directivesStore[0]?.id ?? ''),
-    case_type: 'late_planning',
+    entity_id: '',
+    performance_period_id: '',
+    performance_directive_id: '',
+    case_type: '',
     organization_unit_id: '',
     employee_id: '',
     subject_ref_type: '',
@@ -318,6 +318,10 @@ function saveModal() {
     modalError.value = 'Entity is required.';
     return;
   }
+  if (!form.case_type) {
+    modalError.value = 'Case type is required.';
+    return;
+  }
   if (!form.organization_unit_id && !form.employee_id) {
     modalError.value = 'Specify either the answerable unit or official.';
     return;
@@ -334,7 +338,7 @@ function saveModal() {
     entity_id: Number(form.entity_id),
     performance_period_id: form.performance_period_id ? Number(form.performance_period_id) : null,
     performance_directive_id: form.performance_directive_id ? Number(form.performance_directive_id) : null,
-    case_type: form.case_type,
+    case_type: form.case_type as ComplianceCaseType,
     case_state: existing?.case_state ?? 'reported',
     organization_unit_id: form.organization_unit_id ? Number(form.organization_unit_id) : null,
     employee_id: form.employee_id ? Number(form.employee_id) : null,

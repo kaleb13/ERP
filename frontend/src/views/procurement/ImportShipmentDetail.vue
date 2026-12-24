@@ -230,7 +230,7 @@ const handlePrimaryLifecycleAction = async () => {
       entityType: 'Import Shipment',
       entityName: shipment.value.shipment_number,
       message: 'Allocatable import charges will be frozen and posted to Accounting for inventory valuation.',
-      confirmLabel: 'Hand Over'
+      confirmLabel: 'Submit'
     });
     if (!confirmed) return;
     const res = handoverLandedCostToAccounting(shipment.value.id);
@@ -253,7 +253,7 @@ const handleHandoverShortcut = async () => {
     entityType: 'Import Shipment',
     entityName: shipment.value.shipment_number,
     message: 'Allocatable import charges will be frozen and handed over to Accounting.',
-    confirmLabel: 'Hand Over'
+    confirmLabel: 'Submit'
   });
   if (!confirmed) return;
   const res = handoverLandedCostToAccounting(shipment.value.id);
@@ -564,7 +564,7 @@ const lcForm = ref({
   newLatestShipmentDate: '',
   newExpectedArrivalAt: '',
   newAmount: '',
-  bankCharge: '0',
+  bankCharge: '',
   reason: '',
   status: 'requested' as LcAmendmentStatus
 });
@@ -578,7 +578,7 @@ function openLcAmendmentModal() {
     newLatestShipmentDate: '',
     newExpectedArrivalAt: '',
     newAmount: '',
-    bankCharge: '0',
+    bankCharge: '',
     reason: '',
     status: 'requested'
   };

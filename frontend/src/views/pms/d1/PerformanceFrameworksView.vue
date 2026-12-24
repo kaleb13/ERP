@@ -310,10 +310,10 @@ const openCloneModal = (source: PerformanceFrameworkRecord) => {
   cloneErrors.value = {};
   cloneForm.value = {
     entity_id: '',
-    code: `${source.code}_COPY`,
-    name: `${source.name} Copy`,
+    code: '',
+    name: '',
     effective_from: new Date().toISOString().split('T')[0],
-    change_reason: `Cloned from ${source.code} v${source.version}`
+    change_reason: ''
   };
   showCloneModal.value = true;
 };

@@ -96,7 +96,7 @@ const form = ref({
   title: '',
   action_type_lookup_value_id: 'corrective' as ImprovementActionType,
   owner_employee_id: '',
-  target_date: plusDaysIso(30),
+  target_date: '',
   supplier_scorecard_id: '',
   supplier_claim_id: '',
   finding: '',
@@ -114,7 +114,7 @@ watch(
       title: '',
       action_type_lookup_value_id: props.defaultType || 'corrective',
       owner_employee_id: '',
-      target_date: plusDaysIso(30),
+      target_date: '',
       supplier_scorecard_id: props.scorecardId ? String(props.scorecardId) : '',
       supplier_claim_id: '',
       finding: props.defaultFinding || '',
@@ -263,7 +263,6 @@ const handleSubmit = () => {
         <FormInput
           v-model="form.title"
           label="Action Title"
-          placeholder="e.g. Cold-chain temperature log compliance"
           required
           :error="errors.title"
           @update:model-value="errors.title = ''"
@@ -310,7 +309,6 @@ const handleSubmit = () => {
         <FormTextarea
           v-model="form.finding"
           label="Finding"
-          placeholder="Describe the missed KPI target, recurring variance, or non-conformance..."
           :rows="3"
           required
           :error="errors.finding"
@@ -320,7 +318,6 @@ const handleSubmit = () => {
         <FormTextarea
           v-model="form.required_action"
           label="Required Supplier Remediation"
-          placeholder="Specify concrete corrective steps and evidence required to close this action..."
           :rows="3"
           required
           :error="errors.required_action"

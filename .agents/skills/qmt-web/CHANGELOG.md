@@ -1,30 +1,30 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
-## 1.17.0 — 2026-12-24
+## 1.11.6 — 2026-12-24
 - Four-card metric rows use four different icon colours.
 
-## 1.16.0 — 2026-12-24
+## 1.11.5 — 2026-12-24
 - Save as Draft appears only when the record has a draft status in the schema.
 
-## 1.15.0 — 2026-12-24
+## 1.11.4 — 2026-12-24
 - Main list pages: alerts sit above the standard table. Inner create and detail pages are unchanged.
 
-## 1.14.0 — 2026-12-24
+## 1.11.3 — 2026-12-24
 - All card views share one hover and selected style (`list-card`).
 
-## 1.13.0 — 2026-12-24
+## 1.11.2 — 2026-12-24
 - Layout switches such as tree/list use the same icon-only primary tabs as table/card views.
 
-## 1.12.1 — 2026-12-24
+## 1.11.1 — 2026-12-24
 - **View switch** is the primary tab component showing icons only; no new controls.
 
-## 1.12.0 — 2026-12-24
+## 1.11.0 — 2026-12-24
 - **Table + card views**: one toolbar for both views with the primary view tabs; only the body changes.
 
-## 1.11.0 — 2026-12-24
+## 1.10.3 — 2026-12-24
 - **Minimum-requirement tab badge**: A minimum-requirement tab is the exception: while unmet it shows progress in a `warning` badge, from `0 of 3`; once met it returns to the normal count.
 
-## 1.11.0 — 2026-12-24
+## 1.10.2 — 2026-12-24
 - **Checkbox & radio size**: `md` is the default with Figma text sizes (`16/24` title, `14/20` description); `sm` (`14/20`, `12/18`) only in tables.
 
 ## 1.10.1 — 2026-12-24

@@ -147,7 +147,7 @@ const coverageSegments = computed(() =>
 );
 
 // ─── Inline `%` Tester ───────────────────────────────────────────────────────
-const samplePercent = ref<string | number>(88);
+const samplePercent = ref<string | number>('');
 
 const sampleEvaluation = computed(() => {
   const raw = String(samplePercent.value ?? '').trim();

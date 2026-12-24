@@ -28,6 +28,7 @@ import {
   type AwardBasis,
   type AwardStatus,
   getRfqById,
+  getAwardedQtyByRfqLine,
   getRfqLines,
   getRfqQuotations,
   getRfqEvaluations,
@@ -69,7 +70,7 @@ const form = ref({
   award_basis_lookup_value_id: (existing.value?.award_basis_lookup_value_id ?? 'lowest_evaluated') as AwardBasis,
   entity_id: existing.value?.entity_id ?? 'ENT-SA',
   currency_id: existing.value?.currency_id ?? 'ETB',
-  committee_id: existing.value?.committee_id ?? 'COM-33',
+  committee_id: existing.value?.committee_id ?? '',
   negotiated_at: existing.value?.negotiated_at ?? '',
   negotiation_note: existing.value?.negotiation_note ?? '',
   justification: existing.value?.justification ?? ''
@@ -203,7 +204,7 @@ const awardEstimateExcess = computed(() => {
 // Schema check: SUM(awarded_quantity) per rfq_line_id <= RfqLine.quantity
 const quantityCapViolations = computed(() => {
   if (!selectedRfqNum.value) return [];
-  const totalsByRfqLine = new Map<number, number>();
+  const totalsByRfqLine = getAwardedQtyByRfqLine(selectedRfqNum.value, editId.value);
   for (const r of lineRows.value) {
     const ql = supplierQuotationLinesStore.value.find((x) => x.id === Number(r.supplier_quotation_line_id));
     if (ql) {
@@ -241,7 +242,7 @@ const getRowAwardQtyError = (row: Record<string, any>): string | undefined => {
   const totalForLine = lineRows.value.reduce((sum, r) => {
     const rQl = supplierQuotationLinesStore.value.find((x) => x.id === Number(r.supplier_quotation_line_id));
     return rQl && rQl.rfq_line_id === ql.rfq_line_id ? sum + Number(r.awarded_quantity || 0) : sum;
-  }, 0);
+  }, getAwardedQtyByRfqLine(selectedRfqNum.value, editId.value).get(rfqLine.id) || 0);
   if (totalForLine > rfqLine.quantity) {
     return `Exceeds RFQ qty (${rfqLine.quantity})`;
   }
@@ -276,7 +277,7 @@ const createDefaultLine = (): AwardLineDraft => ({
   id: Date.now() + Math.floor(Math.random() * 1000),
   supplier_quotation_line_id: '',
   _lastQlId: '',
-  awarded_quantity: 1,
+  awarded_quantity: 0,
   awarded_unit_price: 0,
   awarded_amount_display: formatMoney(0, form.value.currency_id)
 });
@@ -367,6 +368,12 @@ const persistAward = (targetStatus: AwardStatus) => {
   if (lineRows.value.length === 0 || lineRows.value.some((r) => !r.supplier_quotation_line_id)) {
     activeTab.value = 'lines';
     toast.error('Select at least one winning quotation line before saving.');
+    return;
+  }
+
+  if (lineRows.value.some((r) => !(Number(r.awarded_quantity) > 0))) {
+    activeTab.value = 'lines';
+    toast.error('Enter an awarded quantity greater than zero on every line.');
     return;
   }
 

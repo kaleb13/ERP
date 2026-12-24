@@ -49,7 +49,7 @@ const formData = ref({
   employee_id: '',
   separation_type: 'resignation' as SeparationType,
   notice_date: new Date().toISOString().substring(0, 10),
-  last_working_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+  last_working_date: '',
   reason: '',
   disciplinary_action_id: null as number | null,
   disciplinary_reference: '',
@@ -91,7 +91,7 @@ const handleClearForm = () => {
     employee_id: '',
     separation_type: 'resignation',
     notice_date: new Date().toISOString().substring(0, 10),
-    last_working_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10),
+    last_working_date: '',
     reason: '',
     disciplinary_action_id: null,
     disciplinary_reference: '',
@@ -116,6 +116,10 @@ const handleSave = () => {
     showToast('Please select an employee.');
     return;
   }
+  if (!formData.value.last_working_date) {
+    showToast('Please select the last working date.');
+    return;
+  }
   saveRecord('pending');
 };
 
@@ -137,7 +141,7 @@ const saveRecord = (status: SeparationStatus) => {
     separation_state: status,
     notice_date: formData.value.notice_date,
     last_working_date: formData.value.last_working_date,
-    reason: formData.value.reason || 'Standard notice submitted.',
+    reason: formData.value.reason,
     disciplinary_action_id: formData.value.disciplinary_action_id,
     disciplinary_reference: formData.value.disciplinary_reference || null,
     is_rehire_eligible: formData.value.is_rehire_eligible,
@@ -284,7 +288,6 @@ const saveRecord = (status: SeparationStatus) => {
 
         <FormRichText
           v-model="formData.reason"
-          placeholder="Enter resignation notice or formal separation reason..."
           :max-length="5000"
         />
       </div>
@@ -309,7 +312,6 @@ const saveRecord = (status: SeparationStatus) => {
 
         <FormRichText
           v-model="formData.exit_interview_note"
-          placeholder="Document employee exit interview responses and retention insights..."
           :max-length="5000"
         />
       </div>

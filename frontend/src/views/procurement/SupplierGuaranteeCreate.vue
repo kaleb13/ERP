@@ -75,8 +75,8 @@ const createEmptyForm = () => ({
   guarantee_amount: 0,
   issued_at: todayIso(),
   valid_from: todayIso(),
-  valid_to: addDaysIso(todayIso(), 365),
-  claim_deadline: addDaysIso(todayIso(), 395),
+  valid_to: '',
+  claim_deadline: '',
   warranty_start_at: '',
   warranty_end_at: '',
   release_condition: ''
@@ -120,8 +120,8 @@ const createDefaultForm = () => {
     guarantee_amount: 0,
     issued_at: todayIso(),
     valid_from: todayIso(),
-    valid_to: addDaysIso(todayIso(), 365),
-    claim_deadline: addDaysIso(todayIso(), 395),
+    valid_to: '',
+    claim_deadline: '',
     warranty_start_at: '',
     warranty_end_at: '',
     release_condition: ''

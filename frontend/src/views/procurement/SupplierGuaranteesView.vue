@@ -290,10 +290,9 @@ const forfeitForm = ref({ amount: 0, reason: '' });
 
 const openExtendModal = (g: SupplierGuaranteeRecord) => {
   modalTarget.value = g;
-  const nextEnd = addDaysIso(g.valid_to, 90);
   extendForm.value = {
-    new_valid_to: nextEnd,
-    new_claim_deadline: g.claim_deadline ? addDaysIso(nextEnd, 15) : ''
+    new_valid_to: '',
+    new_claim_deadline: ''
   };
   showExtendModal.value = true;
 };

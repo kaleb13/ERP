@@ -54,7 +54,6 @@ const toDateTimeLocal = (value: string, fallbackTime = '08:00'): string => {
 };
 
 const defaultStartDateTime = () => `${new Date().toISOString().split('T')[0]}T08:00`;
-const defaultEndDateTime = () => `${new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]}T18:00`;
 
 const fieldErrors = ref<{
   delegator_user_id?: string;
@@ -71,7 +70,7 @@ const form = ref({
   type_lookup_value_id: 'planned_leave' as DelegationType,
   document_type_id: '',
   valid_from: defaultStartDateTime(),
-  valid_to: defaultEndDateTime(),
+  valid_to: '',
   maximum_amount: '' as number | '',
   delegation_status_lookup_value_id: 'pending_approval' as DelegationStatus,
   document_number: '',
@@ -179,7 +178,7 @@ const clearForm = () => {
     type_lookup_value_id: 'planned_leave',
     document_type_id: '',
     valid_from: defaultStartDateTime(),
-    valid_to: defaultEndDateTime(),
+    valid_to: '',
     maximum_amount: '',
     delegation_status_lookup_value_id: 'pending_approval',
     document_number: '',

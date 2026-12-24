@@ -481,7 +481,6 @@ onUnmounted(() => {
                     min="0.5"
                     :max="currentItem.available_balance_before"
                     step="0.5"
-                    placeholder="Enter approved days"
                   />
                 </div>
                 <div class="modify-calc-feedback">
@@ -496,7 +495,6 @@ onUnmounted(() => {
                   ref="remarkTextareaRef"
                   v-model="decisionRemarks"
                   label="Remark"
-                  :placeholder="resolution === 'reject' ? 'State operational workload or policy ceiling justification for rejection...' : 'Enter your decision reason or sign-off notes...'"
                   :rows="3"
                 />
               </div>

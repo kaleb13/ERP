@@ -211,7 +211,7 @@ const createDefaultForm = () => {
       sample_size:
         rec.sample_size !== null && rec.sample_size !== undefined ? String(rec.sample_size) : '',
       sample_basis: rec.sample_basis || '',
-      inspected_by_id: empByName ? String(empByName.id) : '91',
+      inspected_by_id: empByName ? String(empByName.id) : '',
       inspector_name: rec.inspector_name || '',
       certificate_reference: rec.certificate_reference || '',
       overall_result: rec.overall_result as InspectionResult | '',
@@ -237,9 +237,9 @@ const createDefaultForm = () => {
     committee_id: '',
     inspection_type: defaultType,
     inspected_at: nowDateTimeLocal(),
-    sample_size: defaultType === 'sampling' ? '50' : '',
-    sample_basis: defaultType === 'sampling' ? 'AQL 2.5 Normal Inspection' : '',
-    inspected_by_id: '91',
+    sample_size: '',
+    sample_basis: '',
+    inspected_by_id: '',
     inspector_name: '',
     certificate_reference: '',
     overall_result: (src ? 'passed' : '') as InspectionResult | '',
@@ -504,7 +504,7 @@ const buildChecklistRowsForLines = (
         measurement_unit: unitSym,
         finding: '',
         result: 'passed',
-        inspected_by_id: form.value.inspected_by_id || '91',
+        inspected_by_id: form.value.inspected_by_id,
         _synced_item_id: String(item.id),
         _last_measured_value: ''
       };
@@ -636,7 +636,7 @@ const makeNewReadingRow = (): ReadingDraft => {
     measurement_unit: unitSym,
     finding: '',
     result: 'passed',
-    inspected_by_id: form.value.inspected_by_id || '91',
+    inspected_by_id: form.value.inspected_by_id,
     _synced_item_id: firstItem ? String(firstItem.id) : '',
     _last_measured_value: ''
   };
@@ -680,7 +680,7 @@ const createInitialChecklistRows = (): ReadingDraft[] => {
           measurement_unit: r.measurement_unit || '',
           finding: r.finding || '',
           result: r.result,
-          inspected_by_id: checkedEmp ? String(checkedEmp.id) : form.value.inspected_by_id || '91',
+          inspected_by_id: checkedEmp ? String(checkedEmp.id) : form.value.inspected_by_id,
           _synced_item_id: r.inspection_checklist_item_id
             ? String(r.inspection_checklist_item_id)
             : '',
@@ -849,9 +849,7 @@ watch(
   () => form.value.inspection_type,
   (nextType) => {
     if (isHydrating.value) return;
-    if (nextType === 'sampling') {
-      if (!form.value.sample_basis) form.value.sample_basis = 'AQL 2.5 Normal Inspection';
-    } else {
+    if (nextType !== 'sampling') {
       form.value.sample_size = '';
       form.value.sample_basis = '';
     }
@@ -908,10 +906,6 @@ const handleSourceGrnChange = (val: string | number | (string | number)[] | null
         form.value.checklist_name = matched.name;
         if (matched.inspection_type) {
           form.value.inspection_type = matched.inspection_type;
-          if (matched.inspection_type === 'sampling') {
-            if (!form.value.sample_size) form.value.sample_size = '50';
-            if (!form.value.sample_basis) form.value.sample_basis = 'AQL 2.5 Normal Inspection';
-          }
         }
         checklistRows.value = buildChecklistRowsForLines(String(matched.id), newLines);
       } else {
@@ -1279,6 +1273,10 @@ const validateForm = (isDraft: boolean): boolean => {
   }
   if (!form.value.overall_result) {
     fieldErrors.value.overall_result = 'Overall inspection verdict is required.';
+  }
+
+  if (!isDraft && !form.value.inspected_by_id) {
+    fieldErrors.value.inspected_by_id = 'Inspector is required.';
   }
 
   if (!isDraft && isSamplingType.value) {

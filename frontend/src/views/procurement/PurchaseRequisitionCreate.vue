@@ -83,7 +83,7 @@ const createEmptyForm = () => ({
   origin_lookup_value_id: (existingRecord.value?.origin_lookup_value_id ?? 'local') as ProcurementOrigin,
   entity_id: existingRecord.value?.entity_id ?? 'ENT-SA',
   organization_unit_id: existingRecord.value?.organization_unit_id ?? '',
-  requester_employee_id: existingRecord.value?.requester_employee_id ?? 'EMP-104',
+  requester_employee_id: existingRecord.value?.requester_employee_id ?? '',
   fiscal_year_id: existingRecord.value?.fiscal_year_id ?? 'FY-2026',
   required_date: existingRecord.value?.required_date ?? '',
   procurement_category_id: existingRecord.value?.procurement_category_id ?? '',
@@ -458,7 +458,7 @@ const clearForm = () => {
     origin_lookup_value_id: 'local',
     entity_id: 'ENT-SA',
     organization_unit_id: '',
-    requester_employee_id: 'EMP-104',
+    requester_employee_id: '',
     fiscal_year_id: 'FY-2026',
     required_date: '',
     procurement_category_id: '',
@@ -483,6 +483,7 @@ const validate = (isDraft: boolean) => {
     if (!form.value.procurement_category_id) errs.procurement_category_id = 'Procurement category is required.';
     if (!form.value.required_date) errs.required_date = 'Required date is required.';
     if (!form.value.entity_id) errs.entity_id = 'Entity is required.';
+    if (!form.value.requester_employee_id) errs.requester_employee_id = 'Requester is required.';
     if (!form.value.fiscal_year_id) errs.fiscal_year_id = 'Fiscal year is required.';
     if (!form.value.currency_id) errs.currency_id = 'Currency is required.';
   }
@@ -801,6 +802,7 @@ const handleSave = (isDraft = false) => {
             label="Requester"
             placeholder="Select Employee"
             :options="employeeOptions"
+            :error="fieldErrors.requester_employee_id"
           />
           <FormSelect
             v-model="form.procurement_unit_id"

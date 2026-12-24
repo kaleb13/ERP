@@ -499,8 +499,7 @@ const openSignModal = (sig: ProcurementContractSignatoryRecord) => {
   signingTarget.value = sig;
   signForm.value = {
     signature_method: sig.signature_method || 'wet_ink',
-    signature_reference:
-      sig.signature_reference || `SIG-${new Date().getFullYear()}-${contract.value?.id || 0}-${sig.signing_order}`
+    signature_reference: sig.signature_reference || ''
   };
   showSignModal.value = true;
 };
@@ -509,7 +508,11 @@ const handleSaveSignature = () => {
   const sig = signingTarget.value;
   if (!sig) return;
   sig.signature_method = signForm.value.signature_method;
-  sig.signature_reference = signForm.value.signature_reference.trim() || `SIG-${Date.now()}`;
+  if (!signForm.value.signature_reference.trim()) {
+    toast.error('Signature reference is required.');
+    return;
+  }
+  sig.signature_reference = signForm.value.signature_reference.trim();
   sig.signed_at = new Date().toISOString();
   showSignModal.value = false;
   toast.success(`Recorded signature for ${sig.signer_name}.`);

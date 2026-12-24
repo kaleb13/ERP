@@ -143,7 +143,7 @@ const showQuickCreate = ref(false);
 const quickForm = ref({
   name: '',
   code: '',
-  cycle_days: '7'
+  cycle_days: ''
 });
 
 const handleSaveQuick = () => {
@@ -151,19 +151,11 @@ const handleSaveQuick = () => {
     showToast('Please enter a pattern name');
     return;
   }
-  const cycle = Number(quickForm.value.cycle_days) || 7;
-  const newDays: ShiftPatternDayItem[] = Array.from({ length: cycle }, (_, i) => {
-    const idx = i + 1;
-    const isRest = idx > 5;
-    return {
-      id: Date.now() + i,
-      day_index: idx,
-      shift_name: isRest ? undefined : 'Office Day',
-      start_time: isRest ? undefined : '08:30',
-      end_time: isRest ? undefined : '17:30',
-      is_rest: isRest
-    };
-  });
+  if (!quickForm.value.cycle_days) {
+    showToast('Please select the cycle length');
+    return;
+  }
+  const cycle = Number(quickForm.value.cycle_days);
 
   const newPat: ShiftPatternRecord = {
     id: Date.now(),
@@ -171,11 +163,11 @@ const handleSaveQuick = () => {
     name: quickForm.value.name,
     badge: 'Global',
     badge_type: 'global',
-    shift_days_label: `${cycle - 2} Day of Shift`,
+    shift_days_label: '0 Day of Shift',
     cycle_days: cycle,
     work_calendar_name: 'Office Calendar (40h/wk)',
     entity_name: 'QMT Head Quarter',
-    days: newDays
+    days: []
   };
 
   patterns.value.unshift(newPat);
@@ -360,13 +352,11 @@ const handleSaveQuick = () => {
         <FormInput
           label="Pattern Name"
           v-model="quickForm.name"
-          placeholder="e.g. Retail Weekend Coverage"
           required
         />
         <FormInput
           label="Pattern Code"
           v-model="quickForm.code"
-          placeholder="e.g. PAT-RETAIL-WK"
         />
         <FormSelect
           label="Cycle Length (Days)"

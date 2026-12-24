@@ -466,7 +466,7 @@ const showToast = (message: string) => {
 const quickForm = ref({
   name: '',
   code: '',
-  entity_id: 3,
+  entity_id: '' as number | '',
   start_date: new Date().toISOString().split('T')[0],
   end_date: '' as string,
   description: ''
@@ -477,7 +477,7 @@ const openCreateModal = () => {
   quickForm.value = {
     name: '',
     code: '',
-    entity_id: 3,
+    entity_id: '',
     start_date: new Date().toISOString().split('T')[0],
     end_date: '',
     description: ''
@@ -509,6 +509,11 @@ const handleSaveQuickCreate = () => {
     return;
   }
 
+  if (!quickForm.value.entity_id) {
+    toast.warning('Please select an Owning Entity.');
+    return;
+  }
+
   const entityObj = entityOptions.find(e => e.value === quickForm.value.entity_id);
 
   // Derive human-readable code automatically if omitted (e.g. CMT-SAFETY)
@@ -524,7 +529,7 @@ const handleSaveQuickCreate = () => {
     if (target) {
       target.name = quickForm.value.name.trim();
       target.code = finalCode;
-      target.entity_id = quickForm.value.entity_id;
+      target.entity_id = Number(quickForm.value.entity_id);
       target.entity_name = entityObj ? entityObj.label : 'Haleta Addis Ababa HQ';
       target.start_date = quickForm.value.start_date;
       target.end_date = quickForm.value.end_date ? quickForm.value.end_date : null;
@@ -541,7 +546,7 @@ const handleSaveQuickCreate = () => {
       name: quickForm.value.name.trim(),
       description: quickForm.value.description.trim() || null,
       tenant_id: 1,
-      entity_id: quickForm.value.entity_id,
+      entity_id: Number(quickForm.value.entity_id),
       entity_name: entityObj ? entityObj.label : 'Haleta Addis Ababa HQ',
       start_date: quickForm.value.start_date,
       end_date: quickForm.value.end_date ? quickForm.value.end_date : null,
@@ -1116,7 +1121,7 @@ const paginatedCommittees = computed(() => {
           </div>
           <button type="button" class="btn-add-member" @click="openAddMemberModal">
             <UserPlus :size="13" />
-            <span>Appoint Member</span>
+            <span>Add Member</span>
           </button>
         </div>
 
@@ -1137,7 +1142,7 @@ const paginatedCommittees = computed(() => {
               <!-- Empty Members State -->
               <tr v-if="activeCommitteeForMembers.members.length === 0">
                 <td colspan="6" class="child-empty-state">
-                  No members appointed yet. Click "Appoint Member" to add members to this panel.
+                  No members appointed yet. Click "Add Member" to add members to this panel.
                 </td>
               </tr>
 

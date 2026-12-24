@@ -128,7 +128,7 @@ const createDefaultForm = () => ({
   defect_liability_days: 0,
   auto_renew: false,
   renewal_notice_days: 0,
-  termination_notice_days: 30
+  termination_notice_days: 0
 });
 
 const form = ref(createDefaultForm());
@@ -815,11 +815,11 @@ const resetUpstreamInheritedFields = () => {
   form.value.contract_type = 'supply';
   form.value.supplier_id = '';
   form.value.supplier_contact_party_id = '';
-  form.value.procurement_unit_id = '2';
-  form.value.procurement_category_id = '20';
+  form.value.procurement_unit_id = '';
+  form.value.procurement_category_id = '';
   form.value.currency_id = '1';
-  form.value.payment_term_id = '3';
-  form.value.contract_owner_employee_id = '102';
+  form.value.payment_term_id = '';
+  form.value.contract_owner_employee_id = '';
   form.value.effective_from = todayIso();
   form.value.contract_value = 0;
   hadPricedLines = false;
@@ -892,7 +892,7 @@ const handleParentContractChange = (val: string | number | (string | number)[]) 
   form.value.procurement_unit_id = String(parent.procurement_unit_id);
   form.value.procurement_category_id = String(parent.procurement_category_id);
   form.value.currency_id = String(parent.currency_id);
-  form.value.payment_term_id = parent.payment_term_id ? String(parent.payment_term_id) : '3';
+  form.value.payment_term_id = parent.payment_term_id ? String(parent.payment_term_id) : '';
   form.value.contract_owner_employee_id = String(parent.contract_owner_employee_id);
   form.value.effective_from = addDaysIso(parent.effective_to, 1) || todayIso();
   form.value.contract_value = parent.contract_value;
@@ -1158,7 +1158,7 @@ const hydrateFromExisting = () => {
     defect_liability_days: Number(c.defect_liability_days || 0),
     auto_renew: Boolean(c.auto_renew),
     renewal_notice_days: Number(c.renewal_notice_days || 0),
-    termination_notice_days: Number(c.termination_notice_days || 30)
+    termination_notice_days: Number(c.termination_notice_days || 0)
   };
 
   lines.value =
@@ -1796,7 +1796,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           />
 
           <FormInput
-            :model-value="form.termination_notice_days"
+            :model-value="form.termination_notice_days || ''"
             type="number"
             :min="0"
             label="Termination Notice (Days)"

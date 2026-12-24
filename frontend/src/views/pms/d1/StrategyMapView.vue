@@ -674,10 +674,10 @@ function openCreateObjective(presetPerspId?: number) {
   objModalError.value = '';
   Object.assign(objForm, {
     name: '',
-    strategic_plan_perspective_id: presetPerspId ? String(presetPerspId) : String(planPerspectives.value[0]?.id ?? ''),
+    strategic_plan_perspective_id: presetPerspId ? String(presetPerspId) : '',
     scope: 'corporate',
     objective_kind: 'outcome',
-    result_level: 'outcome',
+    result_level: '',
     category: '',
     weight_percent: '',
     cascade_type: 'shared',
@@ -781,7 +781,7 @@ const linkModalError = ref('');
 const linkForm = reactive({
   cause_objective_id: '',
   effect_objective_id: '',
-  strength: 'strong' as ObjectiveLinkStrength,
+  strength: '' as ObjectiveLinkStrength | '',
   lag_months: '',
   hypothesis: '',
   validation: 'untested' as LinkValidation,
@@ -794,7 +794,7 @@ function openCreateLink(presetCauseId?: number) {
   Object.assign(linkForm, {
     cause_objective_id: presetCauseId ? String(presetCauseId) : '',
     effect_objective_id: '',
-    strength: 'strong',
+    strength: '',
     lag_months: '',
     hypothesis: '',
     validation: 'untested',
@@ -809,7 +809,7 @@ function openEditLink(row: StrategicObjectiveLinkRecord) {
   Object.assign(linkForm, {
     cause_objective_id: String(row.cause_objective_id),
     effect_objective_id: String(row.effect_objective_id),
-    strength: row.strength || 'moderate',
+    strength: row.strength || '',
     lag_months: row.lag_months !== null ? String(row.lag_months) : '',
     hypothesis: row.hypothesis || '',
     validation: row.validation || 'untested',
@@ -880,7 +880,7 @@ function saveLink() {
     strategic_plan_id: planIdNum.value,
     cause_objective_id: causeId,
     effect_objective_id: effectId,
-    strength: linkForm.strength,
+    strength: linkForm.strength || null,
     lag_months: linkForm.lag_months !== '' ? Number(linkForm.lag_months) : null,
     hypothesis: linkForm.hypothesis.trim(),
     validation: linkForm.validation,
@@ -994,7 +994,7 @@ const assessModalError = ref('');
 const assessForm = reactive({
   strategic_objective_id: '',
   strategic_plan_assessment_id: '',
-  contribution: 'high' as AssessmentImpact,
+  contribution: '' as AssessmentImpact | '',
   note: ''
 });
 
@@ -1003,7 +1003,7 @@ function openCreateAssessLink(presetObjId?: number) {
   Object.assign(assessForm, {
     strategic_objective_id: presetObjId ? String(presetObjId) : '',
     strategic_plan_assessment_id: '',
-    contribution: 'high',
+    contribution: '',
     note: ''
   });
   showAssessModal.value = true;
@@ -1025,7 +1025,7 @@ function saveAssessLink() {
     id: nextNumericId(objectiveAssessmentsStore.value),
     strategic_objective_id: objId,
     strategic_plan_assessment_id: assessId,
-    contribution: assessForm.contribution,
+    contribution: assessForm.contribution || null,
     note: assessForm.note.trim(),
     state: 'active'
   });

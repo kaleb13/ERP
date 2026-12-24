@@ -52,27 +52,14 @@ const deviceTypeOptions = [
 const form = ref({
   code: '',
   name: '',
-  entity_id: '7',
+  entity_id: '',
   device_type: 'biometric_fingerprint',
   serial_number: '',
   ip_address: '',
   // geo_fence jsonb: { lat, lng, radius_m }
-  geo_lat: 8.9950,
-  geo_lng: 38.7885,
-  geo_radius: 150
-});
-
-// Auto-generate suggested code when entity or device type changes
-watch([() => form.value.entity_id, () => form.value.device_type], () => {
-  const branchPrefixMap: Record<string, string> = {
-    '3': 'HQ',
-    '7': 'BOLE',
-    '9': 'HAW',
-    '12': 'PZA'
-  };
-  const typePrefix = form.value.device_type === 'mobile_gps' ? 'MOB' : 'DEV';
-  const branchPrefix = branchPrefixMap[form.value.entity_id] || 'GEN';
-  form.value.code = `${typePrefix}-${branchPrefix}-02`;
+  geo_lat: '' as number | '',
+  geo_lng: '' as number | '',
+  geo_radius: '' as number | ''
 });
 
 const isMobileGps = computed(() => form.value.device_type === 'mobile_gps');
@@ -115,25 +102,34 @@ const handleClearForm = () => {
   form.value = {
     code: '',
     name: '',
-    entity_id: '7',
+    entity_id: '',
     device_type: 'biometric_fingerprint',
     serial_number: '',
     ip_address: '',
-    geo_lat: 8.9950,
-    geo_lng: 38.7885,
-    geo_radius: 150
+    geo_lat: '',
+    geo_lng: '',
+    geo_radius: ''
   };
   showToast('Form cleared.');
 };
 
 // ─── Save Device (Rule 4 Standard) ───
 const executeSave = () => {
+  if (!form.value.entity_id) {
+    toast.warning('Please select an assigned location.');
+    return;
+  }
   if (!form.value.code) {
     toast.warning('Please enter a device code.');
     return;
   }
   if (!form.value.name) {
     toast.warning('Please enter a terminal name.');
+    return;
+  }
+
+  if (isMobileGps.value && (form.value.geo_lat === '' || form.value.geo_lng === '' || !form.value.geo_radius)) {
+    toast.warning('Please enter the latitude, longitude and allowed distance.');
     return;
   }
 
@@ -303,7 +299,7 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
             />
 
             <div>
-              <label class="form-custom-label">Allowed Distance: {{ form.geo_radius }} meters</label>
+              <label class="form-custom-label">Allowed Distance: {{ form.geo_radius || '—' }} meters</label>
               <div class="radius-chips-row">
                 <button
                   v-for="r in radiusOptions"
@@ -323,8 +319,9 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
           <div class="map-visualizer-container">
             <div class="map-radar-viewport">
               <iframe
+                v-if="form.geo_lat !== '' && form.geo_lng !== ''"
                 class="osm-map-frame"
-                :src="`https://www.openstreetmap.org/export/embed.html?bbox=${form.geo_lng - 0.008}%2C${form.geo_lat - 0.005}%2C${form.geo_lng + 0.008}%2C${form.geo_lat + 0.005}&layer=mapnik&marker=${form.geo_lat}%2C${form.geo_lng}`"
+                :src="`https://www.openstreetmap.org/export/embed.html?bbox=${Number(form.geo_lng) - 0.008}%2C${Number(form.geo_lat) - 0.005}%2C${Number(form.geo_lng) + 0.008}%2C${Number(form.geo_lat) + 0.005}&layer=mapnik&marker=${form.geo_lat}%2C${form.geo_lng}`"
                 loading="lazy"
                 title="Geofence Map"
               ></iframe>
@@ -334,14 +331,14 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
                   <MapPin :size="20" class="pin-svg" />
                 </div>
                 <div class="radar-distance-tag">
-                  {{ form.geo_radius }}m Allowed Distance
+                  {{ form.geo_radius || '—' }}m Allowed Distance
                 </div>
               </div>
             </div>
 
             <div class="map-footer-caption">
               <span class="caption-dot"></span>
-              <span>Employees within <strong>{{ form.geo_radius }} meters</strong> of this location can clock in using the mobile app.</span>
+              <span>Employees within <strong>{{ form.geo_radius || '—' }} meters</strong> of this location can clock in using the mobile app.</span>
             </div>
           </div>
         </div>

@@ -463,7 +463,7 @@ const isEditingStructure = ref(false);
 const structureForm = ref({
   id: 0,
   name: '',
-  entity_id: '1',
+  entity_id: '',
   effective_from: new Date().toISOString().split('T')[0],
   effective_to: '',
   structure_state: 'active' as OrgStructureState
@@ -474,7 +474,7 @@ const handleOpenCreateStructure = () => {
   structureForm.value = {
     id: 0,
     name: '',
-    entity_id: '1',
+    entity_id: '',
     effective_from: new Date().toISOString().split('T')[0],
     effective_to: '',
     structure_state: 'active'
@@ -496,7 +496,10 @@ const handleEditStructure = (item: OrgStructureRecord) => {
 };
 
 const handleSaveStructure = () => {
-  if (!structureForm.value.name.trim()) return;
+  if (!structureForm.value.name.trim() || !structureForm.value.entity_id) {
+    toast.warning('Please enter a structure name and select an entity.');
+    return;
+  }
 
   const entityNameLookup: Record<string, string> = {
     '1': 'QMT Bole Branch',
@@ -586,7 +589,7 @@ const showCopyModal = ref(false);
 const sourceStructureToCopy = ref<OrgStructureRecord | null>(null);
 const copyForm = ref({
   name: '',
-  entity_id: '1',
+  entity_id: '',
   effective_from: new Date().toISOString().split('T')[0],
   clone_hierarchy: true,
   structure_state: 'draft' as OrgStructureState
@@ -595,7 +598,7 @@ const copyForm = ref({
 const handleOpenCopyStructure = (item: OrgStructureRecord) => {
   sourceStructureToCopy.value = item;
   copyForm.value = {
-    name: `${item.name} - Copy`,
+    name: '',
     entity_id: String(item.entity_id),
     effective_from: new Date().toISOString().split('T')[0],
     clone_hierarchy: true,
@@ -617,7 +620,11 @@ const cloneTreeNode = (node: StructureTreeNode, parentPath: string = ''): Struct
 };
 
 const handleSaveCopyStructure = () => {
-  if (!sourceStructureToCopy.value || !copyForm.value.name.trim()) return;
+  if (!sourceStructureToCopy.value) return;
+  if (!copyForm.value.name.trim()) {
+    toast.warning('Please enter a name for the new structure.');
+    return;
+  }
 
   const entityNameLookup: Record<string, string> = {
     '1': 'QMT Bole Branch',
@@ -710,7 +717,7 @@ const editingNodeRef = ref<StructureTreeNode | null>(null);
 const unitForm = ref({
   name: '',
   type: 'Department',
-  head_employee_id: '1',
+  head_employee_id: '',
   parent_id: '',
   order: 1,
   is_visible: true
@@ -746,7 +753,7 @@ const handleAddDivisionToNode = (node: StructureTreeNode) => {
   unitForm.value = {
     name: '',
     type: 'Department',
-    head_employee_id: '1',
+    head_employee_id: '',
     parent_id: String(node.id),
     order: (node.children?.length ?? 0) + 1,
     is_visible: true

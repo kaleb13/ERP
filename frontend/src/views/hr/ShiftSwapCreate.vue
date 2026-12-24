@@ -82,10 +82,9 @@ const availableCounterpartShifts = computed(() => {
   return allShifts.filter(s => s.employee_id === form.value.counterpart_id);
 });
 
-// When requester changes, auto-select first available shift and reset counterpart if same
+// When requester changes, reset the shift and reset counterpart if same
 const onRequesterChange = () => {
-  const reqShifts = availableRequesterShifts.value;
-  form.value.requester_shift_id = reqShifts.length > 0 ? reqShifts[0].id : '';
+  form.value.requester_shift_id = '';
   if (form.value.counterpart_id === form.value.requester_id) {
     form.value.counterpart_id = '';
     form.value.counterpart_shift_id = '';
@@ -94,8 +93,7 @@ const onRequesterChange = () => {
 
 // When counterpart changes, reset counterpart shift
 const onCounterpartChange = () => {
-  const cShifts = availableCounterpartShifts.value;
-  form.value.counterpart_shift_id = cShifts.length > 0 ? cShifts[0].id : '';
+  form.value.counterpart_shift_id = '';
 };
 
 const requesterOptions = computed(() =>
@@ -270,7 +268,6 @@ const handleRequest = () => {
         <div class="editor-section-body">
           <FormRichText
             v-model="form.reason"
-            placeholder="Document the specific justification, agreed reciprocal arrangement, or operational coverage rationale..."
             minHeight="180px"
           />
         </div>

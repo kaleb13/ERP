@@ -234,7 +234,7 @@ const openResolveModal = (ex: MatchExceptionRecord) => {
     exceptionId: ex.id,
     waiveInstead: false,
     resolution: 'accept_variance',
-    purchaseOrderAmendmentId: poAmendmentOptions.value[0]?.value || '',
+    purchaseOrderAmendmentId: '',
     resolutionNote: ex.resolution_note || ''
   };
   resolveModalOpen.value = true;

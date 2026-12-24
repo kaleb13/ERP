@@ -1436,8 +1436,8 @@ export const createDefaultOpeningAttendance = (bidOpeningId: number) => {
   const stamp = `${now.toISOString().split('T')[0]} ${now.toTimeString().slice(0, 5)}`;
   const baseId = Date.now();
   const roster: Array<{ emp: string; name: string; role: CommitteeAttendeeRole; preSigned: boolean }> = [
-    { emp: 'EMP-90', name: 'Amanuel Tesfaye', role: 'chair', preSigned: true },
-    { emp: 'EMP-88', name: 'Hanna Girma', role: 'secretary', preSigned: true },
+    { emp: 'EMP-90', name: 'Amanuel Tesfaye', role: 'chair', preSigned: false },
+    { emp: 'EMP-88', name: 'Hanna Girma', role: 'secretary', preSigned: false },
     { emp: 'EMP-97', name: 'Tigist Hailu', role: 'auditor', preSigned: false },
     { emp: 'EMP-92', name: 'Yonas Alemu', role: 'member', preSigned: false },
     { emp: 'EMP-94', name: 'Dawit Mekonnen', role: 'member', preSigned: false }
@@ -1931,6 +1931,20 @@ export const getAwardLines = (awardId: number) =>
 
 export const getAwardsForRfq = (rfqId: number) =>
   awardRecommendationsStore.value.filter((a) => a.rfq_id === rfqId);
+
+/** Quantity already recommended per RFQ line by other awards that are still alive. */
+export const getAwardedQtyByRfqLine = (rfqId: number, excludeAwardId?: number | null) => {
+  const totals = new Map<number, number>();
+  for (const award of getAwardsForRfq(rfqId)) {
+    if (award.id === excludeAwardId) continue;
+    if (['rejected', 'cancelled'].includes(award.award_status_lookup_value_id as string)) continue;
+    for (const al of getAwardLines(award.id)) {
+      const ql = supplierQuotationLinesStore.value.find((x) => x.id === al.supplier_quotation_line_id);
+      if (ql) totals.set(ql.rfq_line_id, (totals.get(ql.rfq_line_id) || 0) + Number(al.awarded_quantity || 0));
+    }
+  }
+  return totals;
+};
 
 export const getSupplierForRfqSupplier = (rfqSupplierId: number) => {
   const rs = rfqSuppliersStore.value.find((s) => s.id === rfqSupplierId);

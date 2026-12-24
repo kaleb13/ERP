@@ -71,6 +71,7 @@ import {
   createDefaultOpeningAttendance,
   getQuotationLines,
   getRfqById,
+  getAwardedQtyByRfqLine,
   isPastClosing,
   getRfqTenderDetail,
   getRfqLines,
@@ -224,7 +225,7 @@ const openExceptionDrawer = () => {
   exceptionForm.value = {
     exception_type_lookup_value_id: 'below_minimum_quotations',
     requested_amount: rfq.value.estimated_value,
-    available_amount: String(rfq.value.estimated_value),
+    available_amount: '',
     budget_line_id: '',
     expires_at: '',
     justification: rfq.value.below_minimum_reason.trim()
@@ -351,7 +352,8 @@ const liveStageId = computed<StageId>(() => {
   if (s === 'draft' || s === 'approved') return 'setup';
   if (s === 'issued' || s === 'open') return 'bidding';
   if (s === 'closed') return 'opening';
-  if (s === 'under_evaluation') return 'evaluation';
+  // A recommendation awaiting approval sits on the Award step while the RFQ is still under evaluation
+  if (s === 'under_evaluation') return linkedAwards.value.length > 0 ? 'award' : 'evaluation';
   return 'award';
 });
 
@@ -853,7 +855,7 @@ const finaliseEvaluationLockHint = computed(() => {
     .slice(0, 2)
     .map((q) => getSupplierForRfqSupplier(q.rfq_supplier_id))
     .join(', ');
-  return `Click a bidder row to score remaining criteria for ${names}${missing.length > 2 ? ` +${missing.length - 2} more` : ''} before finalising ${stageLabel} Evaluation`;
+  return `Click a bidder row to score remaining criteria for ${names}${missing.length > 2 ? ` +${missing.length - 2} more` : ''} before submitting the ${stageLabel} Evaluation`;
 });
 
 const canCreateAwardNow = computed(() => {
@@ -868,16 +870,16 @@ const canCreateAwardNow = computed(() => {
 const createAwardLockHint = computed(() => {
   if (canCreateAwardNow.value) return '';
   if (stage4Phase.value === 'technical_scoring') {
-    return 'Finalise Technical Evaluation, open Financial Envelopes, and complete Financial Evaluation first';
+    return 'Submit the Technical Evaluation, open Financial Envelopes, and complete Financial Evaluation first';
   }
   if (stage4Phase.value === 'financial_opening') {
-    return 'Open Financial Envelopes and finalise Financial Evaluation before creating an Award';
+    return 'Open Financial Envelopes and submit the Financial Evaluation before creating an Award';
   }
   if (stage4Phase.value === 'financial_scoring') {
-    return 'Finalise & Rank Financial Evaluation before creating an Award Recommendation';
+    return 'Submit the Financial Evaluation before creating an Award Recommendation';
   }
   if (stage4Phase.value === 'combined_scoring') {
-    return 'Finalise & Rank Evaluation before creating an Award Recommendation';
+    return 'Submit the Evaluation before creating an Award Recommendation';
   }
   if (belowMinimumQuotes.value && !hasApprovedException.value && !rfq.value?.below_minimum_reason.trim()) {
     return 'Obtain an approved Policy Exception for below-minimum quotations before creating an Award';
@@ -1304,14 +1306,11 @@ const goCreateAward = () => {
     );
     return;
   }
-  const winner = selectedWinnerQuotation.value;
   awardJustificationError.value = '';
   isAwardNegotiationOpen.value = false;
   awardDrawerForm.value = {
     award_basis_lookup_value_id: 'best_value',
-    justification: winner
-      ? `${getSupplierForRfqSupplier(winner.rfq_supplier_id)} achieved Rank #${winner.rank ?? 1} (${winner.total_score !== null ? `${winner.total_score.toFixed(1)} pts` : 'top evaluated'}) with total offer ${formatMoney(winner.grand_total, winner.currency_id)}.`
-      : '',
+    justification: '',
     negotiation_note: ''
   };
   inspectedStage.value = 'award';
@@ -1326,6 +1325,23 @@ const confirmAwardFromDrawer = () => {
   }
   awardJustificationError.value = '';
   const winner = selectedWinnerQuotation.value;
+  const winnerLines = getQuotationLines(winner.id);
+  if (winnerLines.length === 0) {
+    toast.error('This quotation has no lines to award.');
+    return;
+  }
+  const taken = getAwardedQtyByRfqLine(rfq.value.id);
+  for (const rfqLine of getRfqLines(rfq.value.id)) {
+    const total = winnerLines
+      .filter((ql) => ql.rfq_line_id === rfqLine.id)
+      .reduce((sum, ql) => sum + Number(ql.quoted_quantity || 0), taken.get(rfqLine.id) || 0);
+    if (total > rfqLine.quantity) {
+      toast.error(
+        `Line #${rfqLine.line_number}: ${total} exceeds the requested ${rfqLine.quantity}. Use Open Full Form to set the awarded quantities.`
+      );
+      return;
+    }
+  }
   const newAwardId = Math.max(0, ...awardRecommendationsStore.value.map((a) => a.id)) + 1;
   const awardNo = generateAwardNumber();
   const stamp = todayIso();
@@ -1350,25 +1366,21 @@ const confirmAwardFromDrawer = () => {
     state: 'active'
   });
 
-  const qLines = getQuotationLines(winner.id);
   let nextLineId = Math.max(0, ...awardRecommendationLinesStore.value.map((l) => l.id)) + 1;
-  if (qLines.length > 0) {
-    qLines.forEach((ql) => {
-      awardRecommendationLinesStore.value.push({
-        id: nextLineId++,
-        uuid: `awdl-${nextLineId}`,
-        award_recommendation_id: newAwardId,
-        supplier_quotation_line_id: ql.id,
-        awarded_quantity: ql.quoted_quantity,
-        awarded_unit_price: ql.unit_price,
-        awarded_amount: ql.line_total,
-        converted_quantity: 0,
-        state: 'active'
-      });
+  winnerLines.forEach((ql) => {
+    awardRecommendationLinesStore.value.push({
+      id: nextLineId++,
+      uuid: `awdl-${nextLineId}`,
+      award_recommendation_id: newAwardId,
+      supplier_quotation_line_id: ql.id,
+      awarded_quantity: ql.quoted_quantity,
+      awarded_unit_price: ql.unit_price,
+      awarded_amount: ql.quoted_quantity * ql.unit_price,
+      converted_quantity: 0,
+      state: 'active'
     });
-  }
+  });
 
-  rfq.value.rfq_status_lookup_value_id = 'awarded';
   showAwardDrawer.value = false;
   inspectedStage.value = 'award';
   toast.success(`Award Recommendation ${awardNo} created for ${getSupplierForRfqSupplier(winner.rfq_supplier_id)}.`);
@@ -1769,8 +1781,7 @@ const startInlinePaperUpload = (reqDocId: number) => {
   inlineDocAction.value = null;
   inlinePaperUploadDocId.value = reqDocId;
   inlinePaperFileError.value = '';
-  const sCode = inspectedSupplier.value?.supplier_id.replace('SUP-', '') || 'SUP';
-  inlinePaperFileRef.value = `ATT-${sCode}-DOC-${reqDocId}.pdf`;
+  inlinePaperFileRef.value = '';
 };
 
 const submitInlinePaperUpload = (reqDocId: number) => {
@@ -2277,7 +2288,7 @@ const openBidModal = () => {
   bidSupplierError.value = '';
   lateReasonError.value = '';
   bidForm.value = {
-    rfq_supplier_id: suppliers.value[0] ? String(suppliers.value[0].id) : '',
+    rfq_supplier_id: '',
     envelope_type_lookup_value_id: tenderDetail.value?.is_two_envelope ? 'technical' : 'single',
     envelope_seal_reference: '',
     currency_id: rfq.value?.currency_id ?? 'ETB',
@@ -2431,7 +2442,7 @@ const openingCorrectionError = ref('');
 const openingTwoEnvError = ref('');
 const openingForm = ref({
   envelope_type_lookup_value_id: 'technical' as BidEnvelopeType,
-  committee_id: 'COM-31',
+  committee_id: '',
   opening_location: '',
   minutes: '',
   correction_of_id: null as number | null,
@@ -2450,21 +2461,11 @@ const openBidOpeningModal = (overrideEnvelope?: BidEnvelopeType) => {
   openingTwoEnvError.value = '';
   const targetEnv: BidEnvelopeType =
     overrideEnvelope ?? stage3TargetEnvelope.value;
-  const matchingCount = submissions.value.filter(
-    (b) =>
-      b.envelope_type_lookup_value_id === targetEnv &&
-      b.bid_submission_status_lookup_value_id === 'received'
-  ).length;
   openingForm.value = {
     envelope_type_lookup_value_id: targetEnv,
     committee_id: mandatedOpeningCommitteeId.value,
-    opening_location: tenderDetail.value?.opening_location ?? 'Sheraton Addis — Procurement Boardroom B',
-    minutes:
-      targetEnv === 'technical'
-        ? `Committee verified intact seals on ${matchingCount} technical envelope(s). Financial envelopes remain sealed pending Technical Evaluation.`
-        : targetEnv === 'financial'
-          ? `Committee opened ${matchingCount} financial envelope(s) for technically qualified bidders and read out prices aloud.`
-          : `Committee verified intact seals on ${matchingCount} single-envelope bid(s) and recorded read-out totals.`,
+    opening_location: tenderDetail.value?.opening_location ?? '',
+    minutes: '',
     correction_of_id: null,
     correction_of_number: '',
     correction_reason: ''
@@ -2535,7 +2536,7 @@ const saveBidOpening = () => {
     envelope_type_lookup_value_id: openingForm.value.envelope_type_lookup_value_id,
     opened_at: nowStamp(),
     opening_location: openingForm.value.opening_location.trim(),
-    minutes: openingForm.value.minutes.trim() || 'Committee verified seal integrity and logged all on-time bids.',
+    minutes: openingForm.value.minutes.trim(),
     finalised_at: null,
     correction_of_id: correctingId,
     correction_reason: openingForm.value.correction_reason.trim(),
@@ -2598,6 +2599,11 @@ const finaliseOpening = (op: (typeof openings.value)[number]) => {
     toast.warning(
       `Committee quorum required: ${mandatedOpeningQuorum.value} signed members needed (currently ${getOpeningSignedCount(op.id)}).`
     );
+    return;
+  }
+  if (!op.minutes.trim()) {
+    openOpeningDrawer(op.id);
+    toast.error('Record the opening minutes before finalising.');
     return;
   }
   op.finalised_at = nowStamp();
@@ -2868,7 +2874,7 @@ const getOpeningActions = (op: (typeof openings.value)[number]): DropdownMenuIte
   if (!op.finalised_at) {
     items.push({
       key: 'finalise',
-      label: 'Finalise Opening',
+      label: 'Submit',
       icon: Lock,
       onClick: () => handleQuickFinaliseOpening(op)
     });
@@ -2948,7 +2954,7 @@ const showEvalModal = ref(false);
 const evalStageError = ref('');
 const evalForm = ref({
   stage_lookup_value_id: 'combined' as EvaluationStage,
-  committee_id: 'COM-32',
+  committee_id: '',
   methodology_note: ''
 });
 
@@ -3132,6 +3138,28 @@ const draftScoreMap = ref<
   Record<number, { raw_score: number | null; is_pass: boolean; remark: string; touched: boolean }>
 >({});
 
+// Stands in for the signed-in evaluator until authentication exists
+const selectedEvaluator = ref('');
+const buyerName = computed(() => (rfq.value ? getBuyerLabel(rfq.value.buyer_employee_id) : ''));
+const evaluatorName = computed(() => selectedEvaluator.value || buyerName.value);
+const evaluatorOptions = computed(() => {
+  const names = new Set<string>([buyerName.value]);
+  openings.value.forEach((o) =>
+    getOpeningAttendances(o.id)
+      .filter((a) => a.is_present && !a.supplier_id)
+      .forEach((a) => names.add(a.attendee_name))
+  );
+  allRfqEvaluationScores.value.forEach((s) => names.add(s.scored_by));
+  names.delete('System Formula');
+  names.delete('');
+  return [...names].map((name) => ({ value: name, label: name }));
+});
+
+const changeEvaluator = (name: string | number) => {
+  selectedEvaluator.value = String(name);
+  if (inspectedScoreQuotationId.value !== null) openScoreDrawer(inspectedScoreQuotationId.value);
+};
+
 const openScoreDrawer = (quotationId: number) => {
   inspectedSupplierId.value = null;
   inspectedEnvelopeId.value = null;
@@ -3148,12 +3176,16 @@ const openScoreDrawer = (quotationId: number) => {
           (s) =>
             s.quotation_evaluation_id === draftEv.id &&
             s.supplier_quotation_id === quotationId &&
-            s.rfq_evaluation_criterion_id === rc.id
+            s.rfq_evaluation_criterion_id === rc.id &&
+            s.scored_by === evaluatorName.value
         )
       : null;
+    // While a stage is open, each evaluator sees only their own scores; locked stages show the panel average
     const stored = inDraft
       ? { avg: Number(inDraft.raw_score), isPass: inDraft.is_pass !== false, remark: inDraft.remark || '' }
-      : getStoredCriterionScoreSummary(quotationId, rc.id);
+      : draftEv && isCriterionInEvalStage(rc, draftEv.stage_lookup_value_id)
+        ? null
+        : getStoredCriterionScoreSummary(quotationId, rc.id);
     map[rc.id] = {
       raw_score: stored ? stored.avg : null,
       is_pass: stored ? stored.isPass : true,
@@ -3290,7 +3322,8 @@ const saveBidderScores = (advanceToNext = false) => {
       (s) =>
         s.quotation_evaluation_id === ev.id &&
         s.supplier_quotation_id === q.id &&
-        s.rfq_evaluation_criterion_id === rc.id
+        s.rfq_evaluation_criterion_id === rc.id &&
+        s.scored_by === evaluatorName.value
     );
     if (existing) {
       existing.raw_score = raw;
@@ -3306,7 +3339,7 @@ const saveBidderScores = (advanceToNext = false) => {
         raw_score: raw,
         is_pass: isPass,
         remark: entry.remark.trim(),
-        scored_by: rfq.value ? getBuyerLabel(rfq.value.buyer_employee_id) : 'Yonas Alemu',
+        scored_by: evaluatorName.value,
         state: 'active'
       });
     }
@@ -3415,7 +3448,7 @@ const getEvalReportActions = (ev: (typeof evaluations.value)[number]): DropdownM
     });
     items.push({
       key: 'finalise',
-      label: ev.stage_lookup_value_id === 'technical' ? 'Finalise Technical Eval' : 'Finalise & Rank',
+      label: 'Submit',
       icon: CheckCircle2,
       disabled: !canFinaliseActiveEvaluation.value,
       onClick: () => finaliseEvaluation(ev)
@@ -3624,7 +3657,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="handleQuickFinaliseOpening(stage3DraftOpening)"
               >
                 <template #icon-left><Lock :size="16" /></template>
-                {{ tenderDetail.is_two_envelope ? 'Finalise Technical Opening' : 'Finalise Draft Opening' }}
+                Submit
               </AppButton>
               <AppButton
                 v-else-if="tenderDetail?.is_sealed && stage3SealedCount > 0"
@@ -3683,7 +3716,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 @click="handleQuickFinaliseOpening(draftFinancialOpening)"
               >
                 <template #icon-left><Lock :size="16" /></template>
-                Finalise Financial Opening
+                Submit
               </AppButton>
               <AppButton
                 v-else-if="stage4Phase === 'financial_opening'"
@@ -3710,7 +3743,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   @click="finaliseEvaluation(activeDraftEvaluation)"
                 >
                   <template #icon-left><CheckCircle2 :size="16" /></template>
-                  {{ activeDraftEvaluation.stage_lookup_value_id === 'technical' ? 'Finalise Technical Eval' : 'Finalise & Rank' }}
+                  Submit
                 </AppButton>
               </BaseTooltip>
 
@@ -4320,7 +4353,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                             @click="publishClarification(c)"
                           >
                             <template #icon-left><Globe :size="13" /></template>
-                            Share with All Bidders
+                            Submit
                           </AppButton>
                         </div>
                       </div>
@@ -5559,7 +5592,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <FormTextarea
           v-model="answerForm.answer"
           label="Buyer Response"
-          placeholder="Write the official response that will be broadcast to every invited bidder..."
           :rows="4"
           required
           :error="answerModalError"
@@ -5576,7 +5608,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </div>
       <template #footer-left>
         <AppButton variant="secondary-gray" size="md" @click="submitBuyerAnswer(false)">
-          Save Draft
+          Save
         </AppButton>
       </template>
     </QuickCreateModal>
@@ -5605,7 +5637,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <FormTextarea
           v-model="addendumForm.answer"
           label="Addendum Notice"
-          placeholder="Describe the revised specification, schedule change, or commercial term update..."
           :rows="4"
           required
           :error="addendumModalError"
@@ -5627,7 +5658,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </div>
       <template #footer-left>
         <AppButton variant="secondary-gray" size="md" @click="submitFormalAddendum(false)">
-          Save Draft
+          Save
         </AppButton>
       </template>
     </QuickCreateModal>
@@ -5681,7 +5712,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <FormInput
           v-model="bidForm.envelope_seal_reference"
           label="Physical Seal / Tag Reference"
-          placeholder="e.g. WAX-SEAL-091 or BOX-A-04"
         />
         <FormInput v-model="bidForm.read_out_discount" label="Envelope Discount Note" />
         <FormTextarea
@@ -5902,7 +5932,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
         <FormTextarea
           v-model="returnEvalReason"
           label="Reason for Returning Evaluation"
-          placeholder="Explain why scores are being revised (e.g. committee reassessment, clarified specification)..."
           :rows="3"
           required
           :error="returnEvalError"
@@ -6002,7 +6031,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   Line #{{ ql.line_number }} · Qty {{ ql.quoted_quantity }} {{ getUnitLabel(ql.measurement_id || '') }}
                 </span>
               </div>
-              <span class="award-line-amt"><MoneyValue :value="formatMoney(ql.line_total, selectedWinnerQuotation.currency_id)" /></span>
+              <span class="award-line-amt"><MoneyValue :value="formatMoney(ql.quoted_quantity * ql.unit_price, selectedWinnerQuotation.currency_id)" /></span>
             </div>
           </div>
 
@@ -6017,7 +6046,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <FormTextarea
               v-model="awardDrawerForm.justification"
               label="Award Justification"
-              placeholder="Summarize why this supplier achieved the winning rank..."
               :rows="4"
               required
               :error="awardJustificationError"
@@ -6033,7 +6061,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             >
               <FormTextarea
                 v-model="awardDrawerForm.negotiation_note"
-                placeholder="Record any final commercial concessions or warranty commitments..."
                 :rows="3"
               />
             </BaseCollapsible>
@@ -6153,7 +6180,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   v-model="inlineDeclineReason"
                   :rows="2"
                   :error="inlineDeclineError"
-                  placeholder="Record why this supplier declined to participate..."
                   @update:model-value="inlineDeclineError = ''"
                 />
                 <div class="drawer-inline-form-actions">
@@ -6340,13 +6366,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       v-model="inlineDocAction.remark"
                       :rows="2"
                       :error="inlineDocActionError"
-                      :placeholder="
-                        inlineDocAction.mode === 'non_compliant'
-                          ? doc.is_knockout
-                            ? 'Enter rejection reason (will disqualify bidder on knockout failure)...'
-                            : 'Enter rejection reason...'
-                          : 'Explain what the supplier needs to fix or re-upload...'
-                      "
                       @update:model-value="inlineDocActionError = ''"
                     />
                     <div class="drawer-inline-form-actions">
@@ -6620,14 +6639,12 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       v-model="readOutEditForm.amount"
                       type="number"
                       :label="`Read-Out Amount (${inspectedEnvelope.currency_id || rfq?.currency_id || 'ETB'})`"
-                      placeholder="0.00"
                       :error="readOutAmountError"
                       @update:model-value="readOutAmountError = ''"
                     />
                     <FormInput
                       v-model="readOutEditForm.discount"
                       label="Unconditional Discount"
-                      placeholder="e.g. 2% prompt payment or None"
                     />
                   </div>
                   <div class="drawer-inline-form-actions">
@@ -6678,11 +6695,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       v-model="envelopeInlineAction.reason"
                       :rows="2"
                       :error="envelopeActionError"
-                      :placeholder="
-                        envelopeInlineAction.mode === 'reject_late'
-                          ? 'Enter reason for rejecting late envelope unopened...'
-                          : 'Enter bidder withdrawal reason...'
-                      "
                       @update:model-value="envelopeActionError = ''"
                     />
                     <div class="drawer-inline-form-actions">
@@ -6924,7 +6936,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                   v-if="!inspectedOpening.finalised_at"
                   v-model="inspectedOpening.minutes"
                   :rows="4"
-                  placeholder="Record what was read aloud, seal checks, and attendance observations..."
                 />
                 <p v-else class="drawer-minutes-body">{{ inspectedOpening.minutes }}</p>
 
@@ -7115,6 +7126,14 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
       </template>
 
       <template v-if="inspectedScoreQuotation">
+            <FormSelect
+              v-if="hasEditableCriteriaInDrawer"
+              :model-value="evaluatorName"
+              label="Evaluator"
+              placeholder="Select Evaluator"
+              :options="evaluatorOptions"
+              @update:model-value="changeEvaluator"
+            />
             <!-- Inline Validation Error & Critical Blockers -->
             <BaseAlert
               v-if="scoreDrawerError"
@@ -7444,7 +7463,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                     <FormInput
                       v-model="draftScoreMap[rc.id].remark"
                       label="Evaluator Note (Optional)"
-                      placeholder="Explain your score justification for this criterion..."
                     />
                   </template>
 
@@ -7558,7 +7576,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <FormInput
               v-model="exceptionForm.budget_line_id"
               label="Budget Line Ref"
-              placeholder="e.g. BL-5101"
             />
             <FormInput
               v-model.number="exceptionForm.requested_amount"
@@ -7571,7 +7588,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
               v-model="exceptionForm.available_amount"
               type="number"
               :label="`Available Amount (${rfq.currency_id})`"
-              placeholder="Optional"
               :min="0"
             />
             <FormInput
@@ -7585,7 +7601,6 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
           <FormTextarea
             v-model="exceptionForm.justification"
             label="Justification"
-            placeholder="Explain why sourcing should proceed with fewer than the required minimum quotations..."
             :rows="4"
             required
             :error="exceptionDrawerError"
@@ -7596,7 +7611,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
       <template #footer-left>
         <AppButton variant="secondary-gray" size="md" @click="saveExceptionFromDrawer(false)">
-          Save Draft
+          Save
         </AppButton>
       </template>
 

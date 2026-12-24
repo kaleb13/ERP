@@ -668,7 +668,7 @@ const quoteForm = ref({
   supplier_reference: '',
   currency_id: 'ETB',
   incoterm_lookup_value_id: 'ddp' as Incoterm,
-  lead_time_days: 14,
+  lead_time_days: '' as unknown as number,
   freight_amount: 0,
   other_charges: 0,
   is_alternative_offer: false,
@@ -766,11 +766,11 @@ const seedQuoteLines = () => {
     unit_price: 0,
     discount_percent: 0,
     tax_rate_id: '',
-    lead_time_days: String(quoteForm.value.lead_time_days || 14),
+    lead_time_days: String(quoteForm.value.lead_time_days || ''),
     is_alternative: false,
     deviation_note: '',
     brand_offered_id: '',
-    country_of_origin_id: 'ET',
+    country_of_origin_id: '',
     product_id: l.product_id,
     measurement_id: l.measurement_id,
     line_total_display: formatMoney(0, cur),
@@ -788,15 +788,15 @@ const createQuoteLineRow = (): PortalQuoteLineDraft => {
     rfq_line_id: nextLine ? String(nextLine.id) : '',
     supplier_item_code: '',
     description: nextLine ? (isVariant ? `${nextLine.description} (Alternative)` : nextLine.description) : '',
-    quoted_quantity: nextLine?.quantity ?? 1,
+    quoted_quantity: nextLine?.quantity ?? 0,
     unit_price: 0,
     discount_percent: 0,
     tax_rate_id: '',
-    lead_time_days: String(quoteForm.value.lead_time_days || 14),
+    lead_time_days: String(quoteForm.value.lead_time_days || ''),
     is_alternative: isVariant,
     deviation_note: '',
     brand_offered_id: '',
-    country_of_origin_id: 'ET',
+    country_of_origin_id: '',
     product_id: nextLine?.product_id ?? null,
     measurement_id: nextLine?.measurement_id ?? 'pcs',
     line_total_display: formatMoney(0, cur),
@@ -970,6 +970,11 @@ const submitDirectQuotation = () => {
     }
   }
 
+  if (!(Number(quoteForm.value.lead_time_days) > 0)) {
+    quoteValidationError.value = 'Enter the delivery lead time in days.';
+    return;
+  }
+
   const rs = ensureSupplierRecord();
   if (!rs) return;
   const qNo = generateQuotationNumber();
@@ -996,7 +1001,7 @@ const submitDirectQuotation = () => {
     other_charges: Number(quoteForm.value.other_charges || 0),
     grand_total: directQuoteTotal.value,
     evaluated_total: directQuoteTotal.value,
-    lead_time_days: Number(quoteForm.value.lead_time_days) || 14,
+    lead_time_days: Number(quoteForm.value.lead_time_days),
     delivery_terms: quoteForm.value.delivery_terms.trim() || 'Standard DDP delivery.',
     payment_terms_text: rfq.value.payment_terms_text || 'Net 30 Days.',
     warranty_terms: quoteForm.value.warranty_terms.trim() || 'Standard manufacturer warranty.',
@@ -1042,7 +1047,7 @@ const submitDirectQuotation = () => {
       discount_amount: discAmt,
       tax_amount: taxAmt,
       line_total: computeQuoteLineTotal(row),
-      lead_time_days: row.lead_time_days ? Number(row.lead_time_days) : Number(quoteForm.value.lead_time_days) || 14,
+      lead_time_days: row.lead_time_days ? Number(row.lead_time_days) : Number(quoteForm.value.lead_time_days),
       is_alternative: allowsAlternativeOffer.value && Boolean(row.is_alternative),
       meets_specification: null,
       deviation_note: row.deviation_note.trim(),
@@ -1050,7 +1055,7 @@ const submitDirectQuotation = () => {
       measurement_id: row.measurement_id || src?.measurement_id || 'pcs',
       tax_rate_id: row.tax_rate_id || null,
       brand_offered_id: row.brand_offered_id || null,
-      country_of_origin_id: row.country_of_origin_id || 'ET',
+      country_of_origin_id: row.country_of_origin_id,
       state: 'active'
     });
   });
@@ -1988,7 +1993,6 @@ const submitDirectQuotation = () => {
         <FormInput
           v-model="envelopeForm.read_out_discount"
           label="Unconditional Discount Note (Optional)"
-          placeholder="e.g. 2% discount for early settlement"
         />
       </div>
     </QuickCreateModal>
@@ -2006,7 +2010,6 @@ const submitDirectQuotation = () => {
         <FormTextarea
           v-model="declineReason"
           label="Reason for Declining"
-          placeholder="Share why your company will not submit a bid for this round..."
           :rows="3"
           required
         />
@@ -2026,7 +2029,6 @@ const submitDirectQuotation = () => {
         <FormTextarea
           v-model="withdrawReason"
           label="Withdrawal Reason"
-          placeholder="State why you are withdrawing this sealed envelope before closing..."
           :rows="3"
           required
         />

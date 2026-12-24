@@ -129,8 +129,8 @@ function defaultForm() {
 const form = reactive(defaultForm());
 
 const makeBudgetRow = () => ({
-  fiscal_year_start: '2026-07-08',
-  budget_nature: 'capital',
+  fiscal_year_start: '',
+  budget_nature: '',
   requested_amount: '',
   approved_amount: '',
   spent_amount: '',
@@ -142,7 +142,7 @@ const makeBudgetRow = () => ({
 const makeObjectiveRow = () => ({
   strategic_objective_id: '',
   measure_id: '',
-  impact_rating_scale_point_id: '6',
+  impact_rating_scale_point_id: '',
   budget_share_percent: '',
   impact_note: '',
   state: 'active'
@@ -160,12 +160,12 @@ const makeMilestoneRow = (order = 1) => ({
 });
 
 const makeRequirementRow = (order = 1) => ({
-  requirement_type: 'equipment',
+  requirement_type: '',
   name: '',
   needed_by: '',
   is_secured: false,
   quantity: '',
-  unit: 'number',
+  unit: '',
   amount: '',
   currency: form.currency || 'ETB',
   employee_id: '',
@@ -449,6 +449,10 @@ function validate(asProposed: boolean): boolean {
   }
   if (totalRequestedBudget.value > 0 && !form.currency) {
     fieldErrors.currency = 'Currency is required when a budget exists.';
+  }
+  if (requirementRows.value.some((r) => String(r.name || '').trim() && !r.requirement_type)) {
+    toast.error('Choose a type for every requirement.');
+    return false;
   }
   if (Object.keys(fieldErrors).length > 0) {
     activeTab.value = 'details';

@@ -74,7 +74,7 @@ const form = ref({
     (typeof route.query.abbreviation === 'string' ? route.query.abbreviation : ''),
   pos_type:
     existingEntity.value?.pos_type ??
-    ((typeof route.query.pos_type === 'string' ? route.query.pos_type : 'retail') as
+    ((typeof route.query.pos_type === 'string' ? route.query.pos_type : '') as
       | 'retail'
       | 'hospitality'
       | 'mixed'
@@ -84,12 +84,12 @@ const form = ref({
     (typeof route.query.is_group === 'string' ? route.query.is_group === '1' : true),
   legal_name: existingEntity.value?.legal_name ?? '',
   trade_name: existingEntity.value?.trade_name ?? '',
-  legal_entity_type_id: existingEntity.value?.legal_entity_type_id ?? 'plc',
+  legal_entity_type_id: existingEntity.value?.legal_entity_type_id ?? '',
   date_established: existingEntity.value?.date_established ?? '',
   tin: existingEntity.value?.tin ?? '',
   vat_reg_number: existingEntity.value?.vat_reg_number ?? '',
   vat_reg_date: existingEntity.value?.vat_reg_date ?? '',
-  tax_center: existingEntity.value?.tax_center ?? 'Bole Woreda',
+  tax_center: existingEntity.value?.tax_center ?? '',
   email: existingEntity.value?.email ?? '',
   phone: existingEntity.value?.phone ?? '',
   house_number: existingEntity.value?.house_number ?? '',
@@ -97,8 +97,8 @@ const form = ref({
   logo_url: existingEntity.value?.logo_url ?? '',
   costing_rule: existingEntity.value?.costing_rule ?? ('wac' as 'wac' | 'fifo'),
   base_currency_id: existingEntity.value?.base_currency_id ?? 'ETB',
-  sectors: existingEntity.value?.sectors ? [...existingEntity.value.sectors] : ['Retail & Distribution'],
-  primary_sector: existingEntity.value?.primary_sector ?? 'Retail & Distribution',
+  sectors: existingEntity.value?.sectors ? [...existingEntity.value.sectors] : [],
+  primary_sector: existingEntity.value?.primary_sector ?? '',
   latitude: existingEntity.value?.latitude ?? '',
   longitude: existingEntity.value?.longitude ?? ''
 });
@@ -192,19 +192,19 @@ const toggleSector = (sector: string, checked: boolean) => {
 const clearForm = () => {
   form.value = {
     name: '',
-    parent_id: parentOptions.value[0]?.value ?? '',
+    parent_id: '',
     code: '',
     abbreviation: '',
-    pos_type: 'retail',
+    pos_type: '',
     is_group: entityLevel.value !== 'branch_shop',
     legal_name: '',
     trade_name: '',
-    legal_entity_type_id: 'plc',
+    legal_entity_type_id: '',
     date_established: '',
     tin: '',
     vat_reg_number: '',
     vat_reg_date: '',
-    tax_center: 'Bole Woreda',
+    tax_center: '',
     email: '',
     phone: '',
     house_number: '',
@@ -402,7 +402,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <FormInput
             v-model="form.name"
             label="Name"
-            placeholder="e.g. Qelem Meda"
             :error="fieldErrors.name"
             required
           />
@@ -410,12 +409,10 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             v-if="!levelMeta.parentLevel"
             v-model="form.code"
             label="Code"
-            placeholder="e.g. QMT-BG-001"
           />
           <FormInput
             v-model="form.abbreviation"
             label="Abbreviation"
-            placeholder="e.g. QMT"
           />
         </div>
 
@@ -426,7 +423,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             v-if="levelMeta.parentLevel"
             v-model="form.code"
             label="Code"
-            placeholder="e.g. QMT-ORG-001"
           />
           <FormSelect
             v-model="form.pos_type"
@@ -455,12 +451,10 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             <FormInput
               v-model="form.legal_name"
               label="Official Legal Name"
-              placeholder="e.g. QELEM MEDA PLC"
             />
             <FormInput
               v-model="form.trade_name"
               label="Trade Name"
-              placeholder="e.g. Qelem Meda"
             />
             <FormSelect
               v-model="form.legal_entity_type_id"
@@ -472,8 +466,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
           <div class="form-grid-3">
             <FormInput v-model="form.date_established" type="date" label="Establishment Date" />
-            <FormInput v-model="form.tin" label="TIN Number" placeholder="e.g. 00112548651" />
-            <FormInput v-model="form.vat_reg_number" label="VAT Reg Number" placeholder="e.g. VAT-000-000" />
+            <FormInput v-model="form.tin" label="TIN Number" />
+            <FormInput v-model="form.vat_reg_number" label="VAT Reg Number" />
           </div>
 
           <div class="form-grid-3">
@@ -497,11 +491,11 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <div class="detail-split-layout">
           <div class="detail-fields-col">
             <div class="form-grid-2">
-              <FormInput v-model="form.email" label="Contact Email" placeholder="office@company.com" />
-              <FormInput v-model="form.phone" label="Contact Phone" placeholder="+251 911 000 000" />
+              <FormInput v-model="form.email" label="Contact Email" />
+              <FormInput v-model="form.phone" label="Contact Phone" />
             </div>
 
-            <FormInput v-model="form.house_number" label="House Number" placeholder="e.g. 523" />
+            <FormInput v-model="form.house_number" label="House Number" />
 
             <FormCheckbox
               v-model="form.is_primary"
@@ -571,8 +565,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <div class="card-row-divider" />
 
         <div class="form-grid-2">
-          <FormInput v-model="form.latitude" label="Latitude" placeholder="e.g. 9.0154848351" />
-          <FormInput v-model="form.longitude" label="Longitude" placeholder="e.g. 38.2215" />
+          <FormInput v-model="form.latitude" label="Latitude" />
+          <FormInput v-model="form.longitude" label="Longitude" />
         </div>
       </div>
     </div>

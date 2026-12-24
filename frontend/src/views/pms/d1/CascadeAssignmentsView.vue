@@ -407,10 +407,8 @@ watch(
 function openCreate() {
   editingId.value = null;
   modalError.value = '';
-  const firstObj = scopedObjectives.value[0];
-  const firstPlan = firstObj ? strategicPlansStore.value.find((p) => p.id === firstObj.strategic_plan_id) : null;
   Object.assign(form, {
-    strategic_objective_id: firstObj ? String(firstObj.id) : '',
+    strategic_objective_id: '',
     target_type: 'unit',
     organization_unit_id: '',
     scorecard_level_id: '',
@@ -418,8 +416,8 @@ function openCreate() {
     staff_category: '',
     role: 'lead',
     allocation_percent: '',
-    significance: 'significant',
-    effective_from: firstPlan?.period_start || new Date().toISOString().slice(0, 10),
+    significance: '',
+    effective_from: new Date().toISOString().slice(0, 10),
     effective_to: '',
     note: ''
   });

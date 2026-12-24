@@ -146,7 +146,7 @@ const handleSaveDraft = () => {
   showMoreDropdown.value = false;
   const newRecord = createEncashment({
     employee_id: Number(form.value.employee_id || CURRENT_USER_STAFF_ID),
-    requested_days: Number(form.value.requested_days) || 1,
+    requested_days: Number(form.value.requested_days) || 0,
     reason: form.value.reason,
     isDraft: true
   });

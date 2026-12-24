@@ -66,6 +66,7 @@ const isDetailNotesOpen = ref(false);
 const showQuickModal = ref(false);
 const editingRouteId = ref<number | null>(null);
 const quickFieldErrors = ref<{
+  priority?: string;
   document_type_id?: string;
   workflow_id?: string;
   minimum_amount?: string;
@@ -77,7 +78,7 @@ const quickForm = ref({
   workflow_id: '',
   minimum_amount: 0,
   maximum_amount: '' as number | '',
-  priority: 1,
+  priority: '' as unknown as number,
   entity_id: '2',
   effective_from: new Date().toISOString().split('T')[0],
   notes: ''
@@ -300,7 +301,7 @@ const openCreateModal = () => {
     workflow_id: '',
     minimum_amount: 0,
     maximum_amount: '',
-    priority: 1,
+    priority: '' as unknown as number,
     entity_id: '2',
     effective_from: new Date().toISOString().split('T')[0],
     notes: ''
@@ -345,6 +346,11 @@ const handleSaveQuick = () => {
   if (hasMax && Number(quickForm.value.maximum_amount) < quickForm.value.minimum_amount) {
     errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
     missingLabels.push('Ceiling > Floor');
+  }
+
+if (!Number(quickForm.value.priority)) {
+    errors.priority = 'Priority is required.';
+    missingLabels.push('Priority');
   }
 
   quickFieldErrors.value = errors;
@@ -1055,6 +1061,7 @@ const getPriorityBadgeColor = (p: number): BadgeColor => {
 
           <FormSelect
             v-model.number="quickForm.priority"
+            :error="quickFieldErrors.priority"
             label="Precedence Priority"
             :options="priorityOptions"
             placeholder="Select Priority"

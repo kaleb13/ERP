@@ -184,7 +184,7 @@ const insertTable = () => {
 
 const urlModalOpen = ref(false);
 const urlModalMode = ref<'link' | 'image'>('link');
-const urlModalValue = ref('https://');
+const urlModalValue = ref('');
 let savedSelectionRange: Range | null = null;
 
 const saveCurrentSelection = () => {
@@ -209,14 +209,14 @@ const restoreSavedSelection = () => {
 const insertLink = () => {
   saveCurrentSelection();
   urlModalMode.value = 'link';
-  urlModalValue.value = 'https://';
+  urlModalValue.value = '';
   urlModalOpen.value = true;
 };
 
 const insertImage = () => {
   saveCurrentSelection();
   urlModalMode.value = 'image';
-  urlModalValue.value = 'https://';
+  urlModalValue.value = '';
   urlModalOpen.value = true;
 };
 
@@ -687,7 +687,7 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
     <QuickCreateModal
       :show="urlModalOpen"
       :title="urlModalMode === 'link' ? 'Insert Link URL' : 'Insert Image URL'"
-      :submit-label="urlModalMode === 'link' ? 'Insert Link' : 'Insert Image'"
+      submit-label="Save"
       :show-expand-button="false"
       width="sm"
       @close="urlModalOpen = false"
@@ -697,7 +697,6 @@ const mobileMoreMenuItems = computed<DropdownMenuItem[]>(() => [
         v-model="urlModalValue"
         :label="urlModalMode === 'link' ? 'Link URL' : 'Image URL'"
         type="url"
-        placeholder="https://haleta.com"
         required
       />
     </QuickCreateModal>

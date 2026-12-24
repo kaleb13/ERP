@@ -200,13 +200,13 @@ const showQuickCreate = ref(false);
 
 const quickForm = ref<{
   employee_id: number;
-  entity_id: number;
+  entity_id: number | '';
   category: HRServiceRequestCategory;
   subject: string;
   description: string;
 }>({
   employee_id: 22,
-  entity_id: 1,
+  entity_id: '',
   category: 'letter',
   subject: '',
   description: ''
@@ -238,7 +238,7 @@ const entityOptions = [
 const handleOpenQuickCreate = () => {
   quickForm.value = {
     employee_id: 22,
-    entity_id: 1,
+    entity_id: '',
     category: 'letter',
     subject: '',
     description: ''
@@ -249,6 +249,10 @@ const handleOpenQuickCreate = () => {
 const handleSaveQuickCreate = () => {
   if (!quickForm.value.subject.trim()) {
     toast.warning('Please enter a request subject.');
+    return;
+  }
+  if (!quickForm.value.entity_id) {
+    toast.warning('Please select an owning entity.');
     return;
   }
 
@@ -263,7 +267,7 @@ const handleSaveQuickCreate = () => {
     department: 'Corporate Department',
     position: 'Staff Member',
     tenant_id: 1,
-    entity_id: quickForm.value.entity_id,
+    entity_id: Number(quickForm.value.entity_id),
     entity_name: quickForm.value.entity_id === 3 ? 'Haleta Addis Ababa Branch' : 'Haleta Corporate Headquarters',
     category_lookup_value_id: quickForm.value.category,
     subject: quickForm.value.subject.trim(),
@@ -332,12 +336,12 @@ const formatDate = (dateStr: string | null | undefined) => {
 const selectedRequest = ref<HRServiceRequestRecord | null>(null);
 const showDetailModal = ref(false);
 const detailResolutionNote = ref('');
-const detailAssigneeId = ref<number>(14);
+const detailAssigneeId = ref<number | ''>('');
 
 const openDetailModal = (item: HRServiceRequestRecord) => {
   selectedRequest.value = item;
   detailResolutionNote.value = item.resolution_note || '';
-  detailAssigneeId.value = item.assigned_to_employee_id || 14;
+  detailAssigneeId.value = item.assigned_to_employee_id || '';
   showDetailModal.value = true;
 };
 
@@ -349,8 +353,11 @@ const closeDetailModal = () => {
 const handleAssignInModal = () => {
   if (!selectedRequest.value) return;
   const handler = employeeOptions.find(e => e.value === detailAssigneeId.value);
-  const handlerName = handler ? handler.label.split(' (')[0] : 'Solomon Bekele Worku';
-  assignServiceRequest(selectedRequest.value.id, detailAssigneeId.value, handlerName);
+  if (!handler) {
+    toast.warning('Please select a handler.');
+    return;
+  }
+  assignServiceRequest(selectedRequest.value.id, handler.value, handler.label.split(' (')[0]);
 };
 
 const handleResolveInModal = () => {
@@ -684,7 +691,7 @@ const paginatedRequests = computed(() => {
                 class="btn-reassign"
                 @click="handleAssignInModal"
               >
-                Assign Handler
+                Save
               </button>
             </div>
           </div>
@@ -727,7 +734,7 @@ const paginatedRequests = computed(() => {
               @click="handleResolveInModal"
             >
               <template #icon-left><Check :size="14" /></template>
-              <span>Mark as Resolved</span>
+              <span>Submit</span>
             </AppButton>
             <AppButton
               v-if="selectedRequest.request_state_lookup_value_id === 'resolved'"
@@ -736,7 +743,7 @@ const paginatedRequests = computed(() => {
               @click="handleCloseInModal"
             >
               <template #icon-left><CheckCircle2 :size="14" /></template>
-              <span>Close Ticket</span>
+              <span>Submit</span>
             </AppButton>
           </div>
         </div>

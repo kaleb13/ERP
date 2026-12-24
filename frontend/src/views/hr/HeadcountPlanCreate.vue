@@ -56,13 +56,13 @@ const form = ref(
     ? { ...reviewSample }
     : {
         ...reviewSample,
-        entity_id: 0,
-        organization_unit_id: 0,
+        entity_id: '' as number | '',
+        organization_unit_id: '' as number | '',
         fiscal_year: '',
         period_start: '',
         period_end: '',
-        approved_headcount: 0,
-        annual_budget_amount: 0,
+        approved_headcount: '' as number | '',
+        annual_budget_amount: '' as number | '',
         notes: ''
       }
 );
@@ -118,13 +118,13 @@ const showToast = (msg: string) => {
 // Actions
 const handleClearForm = () => {
   form.value = {
-    entity_id: 0,
-    organization_unit_id: 0,
+    entity_id: '',
+    organization_unit_id: '',
     fiscal_year: '',
     period_start: '',
     period_end: '',
-    approved_headcount: 0,
-    annual_budget_amount: 0,
+    approved_headcount: '',
+    annual_budget_amount: '',
     currency_id: 'ETB',
     budget_state: 'draft',
     notes: ''
@@ -134,6 +134,10 @@ const handleClearForm = () => {
 };
 
 const handleSave = () => {
+  if (!form.value.entity_id || !form.value.organization_unit_id || !form.value.fiscal_year || !form.value.period_start || !form.value.period_end || !Number(form.value.approved_headcount) || !Number(form.value.annual_budget_amount)) {
+    toast.warning('Please complete all required budget fields.');
+    return;
+  }
   isSaved.value = true;
   form.value.budget_state = 'draft';
   showToast('Headcount budget proposal saved.');
@@ -364,7 +368,6 @@ onMounted(() => {
         <FormRichText
           v-model="form.notes"
           label="Capacity Justification"
-          placeholder="Provide strategic justification for this headcount allocation request..."
           :max-length="5000"
         />
       </div>

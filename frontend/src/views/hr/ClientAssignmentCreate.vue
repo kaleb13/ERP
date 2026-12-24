@@ -203,14 +203,14 @@ const stateOptions = [
 // ─── PAIRED TARGET SELECTION: TYPE (LEFT) & DESTINATION (RIGHT) ───────────
 const handleTargetTypeChange = (row: EditableAllocationLine) => {
   if (row.target_type === 'entity') {
-    row.target_entity_id = clientBranchOptions[0]?.value || 7;
-    row.target_entity_name = clientBranchOptions[0]?.label || 'Bole Branch (Entity #7)';
+    row.target_entity_id = null;
+    row.target_entity_name = null;
     row.organization_unit_id = null;
     row.organization_unit_name = null;
     row.client_assignment_id = null;
   } else if (row.target_type === 'org_unit') {
-    row.organization_unit_id = clientOrgUnitOptions[0]?.value || 14;
-    row.organization_unit_name = clientOrgUnitOptions[0]?.label || 'Store Frontline Operations';
+    row.organization_unit_id = null;
+    row.organization_unit_name = null;
     row.target_entity_id = null;
     row.target_entity_name = null;
     row.client_assignment_id = null;
@@ -220,7 +220,7 @@ const handleTargetTypeChange = (row: EditableAllocationLine) => {
     row.target_entity_name = null;
     row.organization_unit_id = null;
     row.organization_unit_name = null;
-    row.client_assignment_id = editId.value || 46;
+    row.client_assignment_id = editId.value || null;
   }
 };
 
@@ -287,20 +287,18 @@ const addCostAllocationRow = () => {
       ? Math.max(...costAllocations.value.map(a => a.id)) + 1
       : 1;
   const nextOrder = costAllocations.value.length + 1;
-  const currentTotal = totalPercent.value;
-  const remainingPercent = Math.max(0, parseFloat((100.0 - currentTotal).toFixed(4)));
 
   costAllocations.value.push({
     id: nextId,
     target_type: 'entity',
-    target_entity_id: 7,
-    target_entity_name: 'Bole Branch (Entity #7)',
+    target_entity_id: null,
+    target_entity_name: null,
     organization_unit_id: null,
     organization_unit_name: null,
     client_assignment_id: null,
     split_type: allocationBasis.value,
-    percent: allocationBasis.value === 'percent' ? remainingPercent : null,
-    amount: allocationBasis.value === 'amount' ? 0 : null,
+    percent: null,
+    amount: null,
     order: nextOrder,
     state: 'active',
     notes: ''
@@ -497,6 +495,17 @@ const handleSave = async (stateOverride?: ClientAssignmentState) => {
   }
   if (!formData.value.start_date) {
     toast.warning('Please specify the placement start date.');
+    return;
+  }
+
+  const incompleteRow = costAllocations.value.some(row =>
+    (row.target_type === 'entity' && !row.target_entity_id) ||
+    (row.target_type === 'org_unit' && !row.organization_unit_id) ||
+    !Number(row.split_type === 'amount' ? row.amount : row.percent)
+  );
+  if (incompleteRow) {
+    toast.warning('Please complete the target and share of every cost allocation row.');
+    activeTab.value = 'allocations';
     return;
   }
 
@@ -866,7 +875,6 @@ const handleClear = () => {
         <!-- Standardized Rich Text Component -->
         <FormRichText
           v-model="formData.notes"
-          placeholder="Record specific operational directives, project codes, or statutory compliance remarks..."
           :max-length="5000"
         />
       </div>

@@ -1122,7 +1122,7 @@ const stage1HeaderBadgeLabel = computed(() => {
             <template #button>
               <AppButton variant="secondary-gray" size="md" @click="resubmitReturnedRegistration">
                 <template #icon-left><RotateCcw :size="14" /></template>
-                Resubmit
+                Submit
               </AppButton>
             </template>
           </BaseAlert>
@@ -1138,7 +1138,7 @@ const stage1HeaderBadgeLabel = computed(() => {
             <template #button>
               <AppButton variant="secondary-gray" size="md" @click="resubmitReturnedQualification">
                 <template #icon-left><RotateCcw :size="14" /></template>
-                Resubmit
+                Submit
               </AppButton>
             </template>
           </BaseAlert>
@@ -1568,7 +1568,6 @@ const stage1HeaderBadgeLabel = computed(() => {
                 <FormInput
                   v-model="qualDraft.qualification_review_note"
                   label="Review Notes"
-                  placeholder="Compliance & capacity findings"
                 />
                 <div class="detail-field readonly-inline-field">
                   <span class="detail-label">Application Type</span>

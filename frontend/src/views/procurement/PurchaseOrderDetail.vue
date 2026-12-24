@@ -116,7 +116,7 @@ const scheduleForm = ref({
   line_id: '',
   scheduled_quantity: '',
   scheduled_date: '',
-  location_id: '40',
+  location_id: '',
   revised_date: '',
   revision_reason: ''
 });
@@ -1046,10 +1046,10 @@ const selectedScheduleLineRemaining = computed(() => {
 function openScheduleModal() {
   if (!order.value) return;
   scheduleForm.value = {
-    line_id: order.value.lines[0] ? String(order.value.lines[0].id) : '',
+    line_id: '',
     scheduled_quantity: '',
     scheduled_date: '',
-    location_id: String(order.value.delivery_location_id || '40'),
+    location_id: String(order.value.delivery_location_id || ''),
     revised_date: '',
     revision_reason: ''
   };
@@ -1059,6 +1059,10 @@ function openScheduleModal() {
 function handleSaveSchedule() {
   const po = order.value;
   if (!po) return;
+  if (!scheduleForm.value.line_id) {
+    toast.error('Select the order line to schedule.');
+    return;
+  }
   const qty = Number(scheduleForm.value.scheduled_quantity || 0);
   if (qty <= 0 || !scheduleForm.value.scheduled_date) {
     toast.error('Enter a valid quantity and scheduled delivery date.');
@@ -1128,7 +1132,7 @@ function openEventModal() {
     purchase_order_line_id: '',
     delivery_schedule_id: '',
     comment: '',
-    line_id: order.value.lines[0] ? String(order.value.lines[0].id) : '',
+    line_id: '',
     proposed_quantity: '',
     proposed_unit_price: '',
     proposed_delivery_date: '',

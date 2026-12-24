@@ -144,10 +144,10 @@ const createManualLine = (): DnLineDraft => ({
   po_line_id: Date.now() + Math.floor(Math.random() * 1000),
   description: '',
   remaining_qty: null,
-  announced_qty: 1,
+  announced_qty: 0,
   batch_number: '',
   expiry_date: '',
-  uom: 'pcs'
+  uom: ''
 });
 
 const onPoChange = (val: string | number | null) => {

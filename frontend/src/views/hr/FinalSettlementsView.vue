@@ -821,7 +821,7 @@ const paginatedSettlements = computed(() => {
               @click="handleMarkPaidFromSheet"
             >
               <DollarSign :size="14" />
-              <span>Execute Payout & Mark Paid</span>
+              <span>Submit</span>
             </button>
 
             <div v-if="selectedSettlement.settlement_state === 'paid'" class="paid-audit-stamp">

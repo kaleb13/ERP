@@ -90,8 +90,8 @@ const openCreateExceptionModal = () => {
   if (!day.value) return;
   exceptionForm.value = {
     exception_type: 'late_arrival',
-    requested_in: day.value.scheduled_start || day.value.first_in_at || '',
-    requested_out: day.value.last_out_at || day.value.scheduled_end || '',
+    requested_in: '',
+    requested_out: '',
     employee_note: ''
   };
   exceptionErrors.value = {};
@@ -140,8 +140,8 @@ const reviewForm = ref({
 const openReviewModal = (ex: AttendanceExceptionRecord) => {
   reviewingException.value = ex;
   reviewForm.value = {
-    requested_in: ex.requested_in || day.value?.scheduled_start || '08:30',
-    requested_out: ex.requested_out || day.value?.scheduled_end || '17:30',
+    requested_in: ex.requested_in || '',
+    requested_out: ex.requested_out || '',
     reviewer_note: ''
   };
 };
