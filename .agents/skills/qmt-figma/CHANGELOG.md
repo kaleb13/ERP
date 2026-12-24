@@ -1,5 +1,9 @@
 # QMT Figma Skill Changelog (`/qmt-figma`)
 
+## [1.4.0] - 2026-12-24
+
+- Popups, drawers and action dialogs also open empty.
+
 ## 1.3.6 — 2026-12-24
 - Four-card metric rows use four different icon colours.
 

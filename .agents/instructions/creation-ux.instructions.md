@@ -251,3 +251,7 @@ When the user clicks **"Expand Full Form"** from `<QuickCreateModal />` (or navi
 ## Save as Draft
 
 **Save as Draft:** a create or detail page shows the 3-dot `Save as Draft` item only when that record's status list in the module schema includes `draft`. No `draft` status, no item (and no 3-dot menu if it would be empty).
+
+## Empty by default (forms, popups, drawers, action dialogs)
+
+**Create forms, popups, drawers and action dialogs open empty**: never invent text, notes, locations, amounts, people or a first-in-list pick, and never pre-sign attendance. Only today's date, the locked entity, currency, genuine system defaults and values from a record the user opened or picked may be filled. Applies to open handlers, reset and `Clear Form` too. A required field that starts empty is validated on save with an inline or toast error.

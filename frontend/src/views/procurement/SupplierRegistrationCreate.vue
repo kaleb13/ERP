@@ -1715,22 +1715,14 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 />
               </div>
 
-              <div class="form-grid-2">
-                <FormSelect
-                  v-model="row.gender"
-                  label="Gender"
-                  :options="coreUserGenderOptions"
-                  placeholder="Select Gender"
-                  :clearable="true"
-                  :disabled="Boolean(row.portal_user_id)"
-                />
-                <FormInput
-                  v-model="row.birth_date"
-                  type="date"
-                  label="Birth Date"
-                  :disabled="Boolean(row.portal_user_id)"
-                />
-              </div>
+              <FormSelect
+                v-model="row.gender"
+                label="Gender"
+                :options="coreUserGenderOptions"
+                placeholder="Select Gender"
+                :clearable="true"
+                :disabled="Boolean(row.portal_user_id)"
+              />
 
               <div class="form-grid-2">
                 <FormInput

@@ -36,6 +36,8 @@ import {
   scorecardObjectivesStore,
   scorecardMeasuresStore,
   scorecardApprovalsStore,
+  scorecardMeasureTargetsStore,
+  scorecardMeasureStandardsStore,
   pmsMeasuresDictionary,
   pmsOrgUnitsCatalog,
   pmsEmployeesCatalog,
@@ -73,8 +75,11 @@ import {
   type MeasurePolarity,
   type MeasureScoringMethod,
   type MeasureFrequency,
-  type MeasureRollupRelation
+  type MeasureRollupRelation,
+  type TargetBucket
 } from './scorecardData';
+import { frameworksStore } from './d1/pmsFrameworkData';
+import { ratingScalesStore, getActiveScalePoints } from './ratingScaleData';
 import { getSchemeComponentsOrdered, getComponentTypeLabel } from './evaluationSchemeData';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -161,10 +166,32 @@ interface MeasureDraftRow {
   weight_percent: number | '';
   baseline_value: number | '';
   target_value: number | '';
+  threshold_value: number | '';
+  stretch_value: number | '';
   rollup_relation: MeasureRollupRelation;
   requires_evidence: boolean;
   is_bonus: boolean;
   remark: string;
+}
+
+/** ScorecardMeasureTarget and ScorecardMeasureStandard rows point at a measure row by its draft id. */
+interface TargetDraftRow {
+  id: number;
+  measure_row_id: string;
+  bucket: TargetBucket | '';
+  bucket_start: string;
+  bucket_end: string;
+  target_value: number | '';
+  is_cumulative: boolean;
+}
+
+interface StandardDraftRow {
+  id: number;
+  measure_row_id: string;
+  rating_scale_point_id: string;
+  min_value: number | '';
+  max_value: number | '';
+  standard_text: string;
 }
 
 const selectedPeriod = computed(
@@ -226,6 +253,8 @@ const createDefaultMeasureRow = (): MeasureDraftRow => {
     weight_percent: '',
     baseline_value: '',
     target_value: '',
+    threshold_value: '',
+    stretch_value: '',
     rollup_relation: 'cascaded',
     requires_evidence: true,
     is_bonus: false,
@@ -265,6 +294,38 @@ const perspectiveRows = ref<PerspectiveDraftRow[]>([]);
 const objectiveRows = ref<ObjectiveDraftRow[]>([]);
 const childSections = ref<ChildObjectiveSection[]>([]);
 const measureRows = ref<MeasureDraftRow[]>([]);
+const targetRows = ref<TargetDraftRow[]>([]);
+const standardRows = ref<StandardDraftRow[]>([]);
+
+const createDefaultTargetRow = (): TargetDraftRow => ({
+  id: Date.now() + Math.random(),
+  measure_row_id: '',
+  bucket: '',
+  bucket_start: '',
+  bucket_end: '',
+  target_value: '',
+  is_cumulative: false
+});
+
+const createDefaultStandardRow = (): StandardDraftRow => ({
+  id: Date.now() + Math.random(),
+  measure_row_id: '',
+  rating_scale_point_id: '',
+  min_value: '',
+  max_value: '',
+  standard_text: ''
+});
+
+// Targets and standards go with their measure when it is removed
+watch(
+  () => measureRows.value.map((m) => String(m.id)).join('|'),
+  () => {
+    const ids = new Set(measureRows.value.map((m) => String(m.id)));
+    const kept = (r: { measure_row_id: string }) => !r.measure_row_id || ids.has(r.measure_row_id);
+    if (!targetRows.value.every(kept)) targetRows.value = targetRows.value.filter(kept);
+    if (!standardRows.value.every(kept)) standardRows.value = standardRows.value.filter(kept);
+  }
+);
 
 const parentObjectiveOptions = computed(() =>
   objectiveRows.value
@@ -379,7 +440,9 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     perspectiveRows: perspectiveRows.value,
     objectiveRows: objectiveRows.value,
     childSections: cloneChildSections(),
-    measureRows: measureRows.value
+    measureRows: measureRows.value,
+    targetRows: targetRows.value,
+    standardRows: standardRows.value
   }),
   restoreState: (snap) => {
     Object.assign(form, snap.form);
@@ -387,6 +450,8 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
     objectiveRows.value = snap.objectiveRows;
     childSections.value = snap.childSections;
     measureRows.value = snap.measureRows;
+    targetRows.value = snap.targetRows;
+    standardRows.value = snap.standardRows;
   },
   onAfterUndo: () => {
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
@@ -702,6 +767,209 @@ const measureColumns = computed<DynamicTableColumn[]>(() => [
   }
 ]);
 
+// ─── Time-phased Targets & Rating Standards ──────────────────────────────────
+
+/** Ordered finest first, so a bucket's position can be compared with the reading frequency. */
+const bucketOptions: Array<{ value: TargetBucket; label: string }> = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'quarter', label: 'Quarter' },
+  { value: 'half_year', label: 'Half-Year' },
+  { value: 'year', label: 'Annual' }
+];
+
+const frequencyBucket: Record<MeasureFrequency, TargetBucket> = {
+  weekly: 'week',
+  monthly: 'month',
+  quarterly: 'quarter',
+  half_yearly: 'half_year',
+  yearly: 'year'
+};
+
+const bucketRank = (bucket: TargetBucket) => bucketOptions.findIndex((b) => b.value === bucket);
+
+const findMeasureRow = (rowId: string) => measureRows.value.find((m) => String(m.id) === rowId);
+
+const namedMeasureOptions = computed(() =>
+  measureRows.value
+    .filter((m) => m.name.trim())
+    .map((m) => ({ value: String(m.id), label: m.name.trim() }))
+);
+
+function bucketOptionsFor(row: Record<string, any>) {
+  const frequency = findMeasureRow(row.measure_row_id)?.frequency;
+  if (!frequency) return bucketOptions;
+  const finest = bucketRank(frequencyBucket[frequency]);
+  return bucketOptions.filter((b) => bucketRank(b.value) >= finest);
+}
+
+const usesStandards = computed(() =>
+  Boolean(frameworksStore.find((f) => f.id === pinnedFramework.value.id)?.uses_measure_standards)
+);
+
+const isBandedMeasure = (rowId: string) =>
+  usesStandards.value && findMeasureRow(rowId)?.scoring_method === 'banded_level';
+
+const bandedMeasureOptions = computed(() =>
+  namedMeasureOptions.value.filter((o) => isBandedMeasure(o.value))
+);
+
+const achievementPoints = computed(() =>
+  ratingScalesStore.value
+    .filter((s) => s.use_lookup_value_id === 'achievement_level' && s.state === 'active')
+    .flatMap((s) => getActiveScalePoints(s.id))
+);
+
+const levelPointOptions = computed(() =>
+  achievementPoints.value.map((p) => ({ value: String(p.id), label: p.name }))
+);
+
+function getBucketError(row: Record<string, any>): string | undefined {
+  if (!row.bucket) return undefined;
+  if (!bucketOptionsFor(row).some((b) => b.value === row.bucket)) {
+    return 'Finer than the reading frequency';
+  }
+  const repeated = targetRows.value.some(
+    (t) =>
+      t.id !== row.id &&
+      t.measure_row_id === row.measure_row_id &&
+      t.bucket === row.bucket &&
+      t.bucket_start === row.bucket_start
+  );
+  return repeated && row.bucket_start ? 'This window is already listed' : undefined;
+}
+
+function getStartError(row: Record<string, any>): string | undefined {
+  const start = selectedPeriod.value?.period_start;
+  return row.bucket_start && start && row.bucket_start < start ? 'Before the period starts' : undefined;
+}
+
+function getEndError(row: Record<string, any>): string | undefined {
+  if (!row.bucket_end) return undefined;
+  if (row.bucket_start && row.bucket_end < row.bucket_start) return 'Before the start date';
+  const end = selectedPeriod.value?.period_end;
+  return end && row.bucket_end > end ? 'After the period ends' : undefined;
+}
+
+function getStandardMeasureError(row: Record<string, any>): string | undefined {
+  if (!row.measure_row_id || isBandedMeasure(row.measure_row_id)) return undefined;
+  return 'Standards apply to Banded measures only';
+}
+
+function getLevelError(row: Record<string, any>): string | undefined {
+  if (!row.rating_scale_point_id) return undefined;
+  return standardRows.value.some(
+    (s) =>
+      s.id !== row.id &&
+      s.measure_row_id === row.measure_row_id &&
+      s.rating_scale_point_id === row.rating_scale_point_id
+  )
+    ? 'This level is already listed'
+    : undefined;
+}
+
+const hasValue = (v: number | '' | null) => v !== '' && v !== null;
+
+function getRangeError(row: Record<string, any>): string | undefined {
+  const bounded = hasValue(row.min_value) || hasValue(row.max_value);
+  if (!bounded) return undefined;
+  const low = hasValue(row.min_value) ? Number(row.min_value) : -Infinity;
+  const high = hasValue(row.max_value) ? Number(row.max_value) : Infinity;
+  if (low > high) return 'Below the minimum';
+  const overlaps = standardRows.value.some(
+    (s) =>
+      s.id !== row.id &&
+      s.measure_row_id === row.measure_row_id &&
+      (hasValue(s.min_value) || hasValue(s.max_value)) &&
+      low <= (hasValue(s.max_value) ? Number(s.max_value) : Infinity) &&
+      high >= (hasValue(s.min_value) ? Number(s.min_value) : -Infinity)
+  );
+  return overlaps ? 'Overlaps another level' : undefined;
+}
+
+const targetColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'measure_row_id',
+    label: 'Measure',
+    minWidth: '230px',
+    type: 'select',
+    options: namedMeasureOptions.value,
+    placeholder: 'Select Measure'
+  },
+  {
+    key: 'bucket',
+    label: 'Bucket',
+    minWidth: '150px',
+    type: 'select',
+    options: bucketOptions,
+    rowOptions: bucketOptionsFor,
+    placeholder: 'Select Bucket',
+    error: getBucketError
+  },
+  { key: 'bucket_start', label: 'Start', minWidth: '160px', type: 'date', error: getStartError },
+  { key: 'bucket_end', label: 'End', minWidth: '160px', type: 'date', error: getEndError },
+  { key: 'target_value', label: 'Target', minWidth: '130px', type: 'number', step: 0.5 }
+]);
+
+const standardColumns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'measure_row_id',
+    label: 'Measure',
+    minWidth: '230px',
+    type: 'select',
+    options: bandedMeasureOptions.value,
+    placeholder: 'Select Measure',
+    error: getStandardMeasureError
+  },
+  {
+    key: 'rating_scale_point_id',
+    label: 'Level',
+    minWidth: '140px',
+    type: 'select',
+    options: levelPointOptions.value,
+    placeholder: 'Select Level',
+    error: getLevelError
+  },
+  { key: 'min_value', label: 'Min', minWidth: '110px', type: 'number', step: 0.5 },
+  { key: 'max_value', label: 'Max', minWidth: '110px', type: 'number', step: 0.5, error: getRangeError },
+  { key: 'standard_text', label: 'Criteria', minWidth: '240px', type: 'text' }
+]);
+
+function findTargetProblem(): string | null {
+  for (const t of targetRows.value) {
+    if (!t.measure_row_id || !t.bucket || !t.bucket_start || !t.bucket_end || !hasValue(t.target_value)) {
+      return 'Complete the measure, bucket, dates, and target on every target row.';
+    }
+    const error = getBucketError(t) || getStartError(t) || getEndError(t);
+    if (error) return `Target row: ${error.toLowerCase()}.`;
+  }
+  return null;
+}
+
+function findStandardProblem(): string | null {
+  for (const s of standardRows.value) {
+    const hasCriteria = hasValue(s.min_value) || hasValue(s.max_value) || s.standard_text.trim();
+    if (!s.measure_row_id || !s.rating_scale_point_id || !hasCriteria) {
+      return 'Every standard needs a measure, a level, and a range or criteria.';
+    }
+    const error = getStandardMeasureError(s) || getLevelError(s) || getRangeError(s);
+    if (error) return `Standard row: ${error.toLowerCase()}.`;
+  }
+  return null;
+}
+
+/** Threshold, target and stretch must run in the direction the polarity says is better. */
+function isOutOfOrder(m: MeasureDraftRow): boolean {
+  if (m.polarity === 'within_range' || !hasValue(m.target_value)) return false;
+  const sign = m.polarity === 'lower_is_better' ? -1 : 1;
+  const target = Number(m.target_value) * sign;
+  return (
+    (hasValue(m.threshold_value) && Number(m.threshold_value) * sign > target) ||
+    (hasValue(m.stretch_value) && Number(m.stretch_value) * sign < target)
+  );
+}
+
 // ─── Weight Totals (Rule 7: Live Balance Meter; Submit Requires 100%) ────────
 
 const totalPerspectiveWeight = computed(() =>
@@ -743,6 +1011,8 @@ function seedDefaultNewRows() {
   perspectiveRows.value = [];
   objectiveRows.value = [];
   measureRows.value = [];
+  targetRows.value = [];
+  standardRows.value = [];
 }
 
 function onEntityChanged() {
@@ -901,12 +1171,40 @@ function hydrateForm() {
             weight_percent: m.weight_percent,
             baseline_value: m.baseline_value ?? 0,
             target_value: m.target_value ?? 0,
+            threshold_value: m.threshold_value ?? '',
+            stretch_value: m.stretch_value ?? '',
             rollup_relation: m.rollup_relation,
             requires_evidence: m.requires_evidence,
             is_bonus: m.is_bonus,
             remark: m.remark || ''
           }))
         : [];
+
+    const measureIds = new Set(meas.map((m) => m.id));
+    targetRows.value = scorecardMeasureTargetsStore.value
+      .filter((t) => measureIds.has(t.scorecard_measure_id))
+      .map((t) => ({
+        id: t.id,
+        measure_row_id: String(t.scorecard_measure_id),
+        bucket: t.bucket,
+        bucket_start: t.bucket_start,
+        bucket_end: t.bucket_end,
+        target_value: t.target_value,
+        is_cumulative: t.is_cumulative
+      }));
+    standardRows.value = scorecardMeasureStandardsStore.value
+      .filter((r) => measureIds.has(r.scorecard_measure_id))
+      .sort((a, b) => a.order - b.order)
+      .map((r) => ({
+        id: r.id,
+        measure_row_id: String(r.scorecard_measure_id),
+        rating_scale_point_id: String(
+          achievementPoints.value.find((p) => p.value === r.level_points)?.id ?? ''
+        ),
+        min_value: r.min_value ?? '',
+        max_value: r.max_value ?? '',
+        standard_text: r.standard_text ?? ''
+      }));
 
     if (isReviseMode.value) {
       isDraft.value = false;
@@ -969,7 +1267,7 @@ function guardSource() {
 watch([editId, reviseId], guardSource, { immediate: true });
 
 watch(
-  [form, perspectiveRows, objectiveRows, childSections, measureRows],
+  [form, perspectiveRows, objectiveRows, childSections, measureRows, targetRows, standardRows],
   () => {
     if (!isHydrating.value) {
       isSaved.value = false;
@@ -1098,6 +1396,13 @@ function validateHeader(asDraft: boolean): boolean {
     return false;
   }
 
+  const rowProblem = findTargetProblem() || findStandardProblem();
+  if (rowProblem) {
+    activeTab.value = 'measures';
+    toast.error(rowProblem);
+    return false;
+  }
+
   // Rule 7: Drafts may have incomplete weights; Submit enforces 100.00% balance
   if (!asDraft) {
     if (usesPerspectives.value && perspectiveRows.value.some((p) => !p.perspective_id)) {
@@ -1147,6 +1452,12 @@ function validateHeader(asDraft: boolean): boolean {
     if (nonEmptyMeasures.some((m) => String(m.target_value) === '')) {
       activeTab.value = 'measures';
       toast.error('Enter a target for every measure.');
+      return false;
+    }
+    const disordered = nonEmptyMeasures.find(isOutOfOrder);
+    if (disordered) {
+      activeTab.value = 'measures';
+      toast.error(`Check threshold, target, and stretch on ${disordered.name.trim()}.`);
       return false;
     }
     if (Math.abs(totalMeasureWeight.value - 100) > 0.01) {
@@ -1428,12 +1739,14 @@ function persistScorecard(asDraft: boolean) {
   });
 
   const fallbackObjId = Array.from(objIdByCode.values())[0] || nextObjId;
+  const recIdByRowId = new Map<string, number>();
   measureRows.value
     .filter((m) => m.name.trim() || asDraft)
     .forEach((m, idx) => {
       const prev = previousMeas.find((x) => x.id === m.id);
       const recId = keepIds && prev ? prev.id : nextMeasId++;
       if (prev) measureIdMap.set(prev.id, recId);
+      recIdByRowId.set(String(m.id), recId);
       scorecardMeasuresStore.value.push({
         id: recId,
         scorecard_objective_id: objIdByCode.get(m.objective_code) ?? fallbackObjId,
@@ -1455,8 +1768,8 @@ function persistScorecard(asDraft: boolean) {
               ? 'at_most'
               : 'at_least',
         target_value: Number(m.target_value) || 0,
-        threshold_value: prev?.threshold_value ?? null,
-        stretch_value: prev?.stretch_value ?? null,
+        threshold_value: hasValue(m.threshold_value) ? Number(m.threshold_value) : null,
+        stretch_value: hasValue(m.stretch_value) ? Number(m.stretch_value) : null,
         target_text: prev?.target_text ?? null,
         rollup_relation: m.rollup_relation,
         excluded_from_rollup:
@@ -1477,6 +1790,49 @@ function persistScorecard(asDraft: boolean) {
   } else {
     carryOverScorecardChildren(objectiveIdMap, measureIdMap);
   }
+
+  // The form is the source of truth for targets and standards of the rows it saved
+  const savedMeasureIds = new Set(recIdByRowId.values());
+  const otherTargets = scorecardMeasureTargetsStore.value.filter(
+    (t) => !savedMeasureIds.has(t.scorecard_measure_id)
+  );
+  let nextTargetId = nextIdAfter(scorecardMeasureTargetsStore.value);
+  scorecardMeasureTargetsStore.value = [
+    ...otherTargets,
+    ...targetRows.value
+      .filter((t) => recIdByRowId.has(t.measure_row_id))
+      .map((t) => ({
+        id: nextTargetId++,
+        scorecard_measure_id: recIdByRowId.get(t.measure_row_id) as number,
+        bucket: t.bucket as TargetBucket,
+        bucket_start: t.bucket_start,
+        bucket_end: t.bucket_end,
+        target_value: Number(t.target_value),
+        is_cumulative: t.is_cumulative
+      }))
+  ];
+  const otherStandards = scorecardMeasureStandardsStore.value.filter(
+    (r) => !savedMeasureIds.has(r.scorecard_measure_id)
+  );
+  let nextStandardId = nextIdAfter(scorecardMeasureStandardsStore.value);
+  scorecardMeasureStandardsStore.value = [
+    ...otherStandards,
+    ...standardRows.value
+      .filter((s) => recIdByRowId.has(s.measure_row_id))
+      .map((s) => {
+        const point = achievementPoints.value.find((p) => String(p.id) === s.rating_scale_point_id);
+        return {
+          id: nextStandardId++,
+          scorecard_measure_id: recIdByRowId.get(s.measure_row_id) as number,
+          level_label: point?.name ?? '',
+          level_points: point?.value ?? 0,
+          min_value: hasValue(s.min_value) ? Number(s.min_value) : null,
+          max_value: hasValue(s.max_value) ? Number(s.max_value) : null,
+          standard_text: s.standard_text.trim() || null,
+          order: point?.order ?? 1
+        };
+      })
+  ];
 
   // Seed pending workflow approval step when submitted
   if (!asDraft) {
@@ -2189,8 +2545,9 @@ function persistScorecard(asDraft: boolean) {
       </BaseModal>
     </div>
 
-    <!-- TAB 4: MEASURES & TARGETS (ScorecardMeasure DynamicSubTable) -->
-    <section v-else class="subtable-card">
+    <!-- TAB 4: MEASURES & TARGETS (ScorecardMeasure, its Targets and Standards) -->
+    <div v-else class="form-stack">
+    <section class="subtable-card">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Measures</h3>
@@ -2284,6 +2641,8 @@ function persistScorecard(asDraft: boolean) {
               />
               <FormInput v-model="row.baseline_value" type="number" label="Baseline" />
               <FormInput v-model="row.target_value" type="number" label="Target" required />
+              <FormInput v-model="row.threshold_value" type="number" label="Threshold" />
+              <FormInput v-model="row.stretch_value" type="number" label="Stretch" />
               <FormInput v-model="row.weight_percent" type="number" label="Weight (%)" required />
             </div>
 
@@ -2309,6 +2668,78 @@ function persistScorecard(asDraft: boolean) {
         </template>
       </DynamicSubTable>
     </section>
+
+    <section class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Targets</h3>
+          <p class="subtable-subtitle">
+            Split a measure's target by quarter, month, or another window inside the period.
+          </p>
+        </div>
+      </div>
+
+      <DynamicSubTable
+        v-model="targetRows"
+        :columns="targetColumns"
+        entityName="Target"
+        entityNamePlural="Targets"
+        :canAddRow="namedMeasureOptions.length > 0"
+        :newRowFactory="createDefaultTargetRow"
+      >
+        <template #expand-modal="{ row, getRowOptions }">
+          <div class="modal-form-stack">
+            <div class="modal-grid-2">
+              <FormSelect
+                v-model="row.measure_row_id"
+                label="Measure"
+                placeholder="Select Measure"
+                :options="namedMeasureOptions"
+                :teleport="true"
+                required
+              />
+              <FormSelect
+                v-model="row.bucket"
+                label="Bucket"
+                placeholder="Select Bucket"
+                :options="getRowOptions('bucket')"
+                :teleport="true"
+                required
+              />
+              <FormInput v-model="row.bucket_start" type="date" label="Start" required />
+              <FormInput v-model="row.bucket_end" type="date" label="End" required />
+              <FormInput v-model="row.target_value" type="number" label="Target" required />
+            </div>
+            <FormCheckbox
+              v-model="row.is_cumulative"
+              label="Cumulative"
+              description="The target is a running total up to the end of this window."
+            />
+          </div>
+        </template>
+      </DynamicSubTable>
+    </section>
+
+    <section v-if="bandedMeasureOptions.length > 0 || standardRows.length > 0" class="subtable-card">
+      <div class="subtable-header-row">
+        <div class="subtable-heading">
+          <h3 class="subtable-title">Standards</h3>
+          <p class="subtable-subtitle">
+            Set the value range or criteria that earns each level of a Banded measure.
+          </p>
+        </div>
+      </div>
+
+      <DynamicSubTable
+        v-model="standardRows"
+        :columns="standardColumns"
+        entityName="Standard"
+        entityNamePlural="Standards"
+        :canAddRow="bandedMeasureOptions.length > 0"
+        :newRowFactory="createDefaultStandardRow"
+      />
+    </section>
+    </div>
   </div>
 </template>
 

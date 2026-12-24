@@ -154,7 +154,10 @@ const totalObjectiveWeight = computed(() =>
 
 const totalMeasureWeight = computed(() =>
   Number(
-    measures.value.reduce((sum, m) => sum + Number(m.weight_percent || 0), 0).toFixed(2)
+    measures.value
+      .filter((m) => !m.is_bonus)
+      .reduce((sum, m) => sum + Number(m.weight_percent || 0), 0)
+      .toFixed(2)
   )
 );
 
@@ -363,6 +366,17 @@ async function submitDraftScorecard() {
     );
     return;
   }
+  const unbalancedParent = objectives.value.find((parent) => {
+    const children = objectives.value.filter((o) => o.parent_id === parent.id);
+    const sum = children.reduce((total, o) => total + Number(o.weight_percent || 0), 0);
+    return children.length > 0 && Math.abs(sum - 100) > 0.01;
+  });
+  if (unbalancedParent) {
+    toast.warning(
+      `Child objectives under ${unbalancedParent.code} must total 100% before submission.`
+    );
+    return;
+  }
 
   if (!(await confirmStep('Submit for approval?', 'The plan goes to the supervisor for approval and can no longer be edited unless it is returned.'))) {
     return;
@@ -405,6 +419,10 @@ async function submitDraftScorecard() {
 
 async function markScorecardAgreed() {
   if (!scorecard.value) return;
+  if (!isAgreementSigned.value) {
+    toast.warning('Both parties must sign the performance agreement first.');
+    return;
+  }
   if (!(await confirmStep('Record the agreement?', 'This marks the approved plan as agreed by both parties. The next step locks it.'))) {
     return;
   }
@@ -880,6 +898,9 @@ const linkedAgreement = computed(() =>
   scorecard.value ? getLatestAgreementForScorecard(scorecard.value.id) : null
 );
 
+/** Signed by the subject and counter-signed by the supervisor. */
+const isAgreementSigned = computed(() => linkedAgreement.value?.agreement_state === 'signed');
+
 const showAgreementDrawer = ref(false);
 const agreementDrawerForm = reactive({
   subject_employee_id: '',
@@ -1126,7 +1147,12 @@ const filteredActivityLogs = computed(() => {
         </AppButton>
 
         <AppButton
-          v-else-if="isActiveRecord && scorecard.scorecard_state === 'approved' && level.requires_agreement"
+          v-else-if="
+            isActiveRecord &&
+            scorecard.scorecard_state === 'approved' &&
+            level.requires_agreement &&
+            isAgreementSigned
+          "
           variant="primary"
           size="md"
           @click="markScorecardAgreed"
@@ -1280,7 +1306,9 @@ const filteredActivityLogs = computed(() => {
             "
             :description="
               linkedAgreement
-                ? `Agreement ${linkedAgreement.code} is linked to this approved scorecard.`
+                ? isAgreementSigned
+                  ? `Agreement ${linkedAgreement.code} is signed by both parties.`
+                  : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
                 : 'Issue a bilateral performance agreement so the committing subject and supervisor can counter-sign before locking execution.'
             "
           >

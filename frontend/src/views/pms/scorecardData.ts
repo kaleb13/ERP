@@ -1213,8 +1213,9 @@ export function getScorecardMeasures(scorecardId: number) {
   return scorecardMeasuresStore.value.filter((m) => objIds.has(m.scorecard_objective_id));
 }
 
+/** Top-level objectives only: child weights are shares of their parent and total 100 on their own. */
 export function getScorecardTotalWeight(scorecardId: number): number {
-  const objs = getScorecardObjectives(scorecardId);
+  const objs = getScorecardObjectives(scorecardId).filter((o) => o.parent_id === null);
   return Number(objs.reduce((sum, o) => sum + Number(o.weight_percent || 0), 0).toFixed(2));
 }
 
