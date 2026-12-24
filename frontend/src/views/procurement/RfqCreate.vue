@@ -209,7 +209,7 @@ const form = ref({
     ? toDateTimeLocal(existingRfq.value.clarification_deadline_at, '17:00')
     : '',
   validity_days: existingRfq.value?.validity_days ?? sourceReissueRfq?.validity_days ?? 30,
-  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? ('' as number | ''),
+  minimum_quotations: existingRfq.value?.minimum_quotations ?? sourceReissueRfq?.minimum_quotations ?? 0,
   contact_information: existingRfq.value?.contact_information ?? sourceReissueRfq?.contact_information ?? '',
   allows_partial_bid: existingRfq.value?.allows_partial_bid ?? sourceReissueRfq?.allows_partial_bid ?? false,
   allows_alternative_offer: existingRfq.value?.allows_alternative_offer ?? sourceReissueRfq?.allows_alternative_offer ?? false,
@@ -877,7 +877,16 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 const formTabs = computed<BaseTabItem<typeof activeTab.value>[]>(() => [
   { id: 'details', label: 'Tender Details', icon: FileText },
   { id: 'lines', label: 'RFQ Lines', icon: ListChecks, count: rfqLines.value.length },
-  { id: 'suppliers', label: 'RFQ Suppliers', icon: Users, count: rfqSuppliers.value.length },
+  {
+    id: 'suppliers',
+    label: 'RFQ Suppliers',
+    icon: Users,
+    // Shows progress toward the minimum (e.g. "2 of 3") until it is met
+    count: belowMinimumInvited.value
+      ? `${uniqueInvitedSupplierIds.value.length} of ${form.value.minimum_quotations}`
+      : rfqSuppliers.value.length,
+    countColor: belowMinimumInvited.value ? ('warning' as const) : undefined
+  },
   { id: 'rubric', label: 'Evaluation Criteria', icon: Scale, count: rfqCriteria.value.length },
   { id: 'docs', label: 'Required Documents', icon: FileCheck2, count: rfqDocs.value.length },
   { id: 'publications', label: 'Publications', icon: Megaphone, count: rfqPublications.value.length }
@@ -898,6 +907,7 @@ const clearForm = () => {
   form.value.delivery_terms = '';
   form.value.payment_terms_text = '';
   form.value.notes = '';
+  form.value.minimum_quotations = 0;
   rfqLines.value = [];
   fieldErrors.value = {};
   isSaved.value = false;
@@ -908,7 +918,7 @@ const handleSave = (isDraft = false) => {
   const errs: Record<string, string> = {};
   if (!form.value.title.trim()) errs.title = 'Title is required.';
   if (!form.value.procurement_category_id) errs.procurement_category_id = 'Category is required.';
-  if (!isDraft && !form.value.minimum_quotations) errs.minimum_quotations = 'Minimum quotations is required.';
+  if (!isDraft && String(form.value.minimum_quotations) === '') errs.minimum_quotations = 'Minimum quotations is required.';
   if (!isDraft && !form.value.closing_at) errs.closing_at = 'Submission closing date & time is required.';
   if (form.value.publish_at && form.value.closing_at && form.value.closing_at < form.value.publish_at) {
     errs.closing_at = 'Closing timestamp must be after the publish timestamp.';
@@ -1236,7 +1246,7 @@ const handleSave = (isDraft = false) => {
             required
           />
           <FormInput v-model="form.closing_at" type="datetime-local" label="Submission Closing Date & Time" :error="fieldErrors.closing_at" required />
-          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="1" :error="fieldErrors.minimum_quotations" required />
+          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="0" :error="fieldErrors.minimum_quotations" required />
         </div>
 
         <!-- 1:1 RfqTenderDetail fields, shown only for Open / Restricted Tenders -->

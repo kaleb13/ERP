@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Clock, Plus, Filter, MoreVertical, Edit2, Trash2, Copy, Moon, LayoutGrid, List
+  Clock, Plus, Filter, MoreVertical, Edit2, Trash2, Copy, Moon
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -344,6 +344,8 @@ const paginatedShifts = computed(() => {
 
     <!-- Unified Table Card Layout -->
     <AppDataTable
+      v-model:view="viewMode"
+      viewStorageKey="view:work-shifts"
       title="Work Shifts"
       subtitle="Define labour time windows, shift rotations, break deductions, and statutory night-work intervals."
       :columns="tableColumns"
@@ -355,37 +357,11 @@ const paginatedShifts = computed(() => {
       v-model:perPage="perPage"
       :showPagination="true"
     >
-      <!-- Custom Toolbar Actions -->
-      <template #actions>
-        <div class="toolbar-actions">
-          <!-- View Switcher -->
-          <div class="view-mode-toggle">
-            <button 
-              type="button" 
-              class="btn-toggle-view" 
-              :class="{ active: viewMode === 'table' }"
-              @click="viewMode = 'table'"
-              title="Dense Table View"
-            >
-              <List :size="16" />
-            </button>
-            <button 
-              type="button" 
-              class="btn-toggle-view" 
-              :class="{ active: viewMode === 'cards' }"
-              @click="viewMode = 'cards'"
-              title="24-Hour Dial Cards View"
-            >
-              <LayoutGrid :size="16" />
-            </button>
-          </div>
-
-          <!-- Primary Create Action (Well-rounded rectangle, NOT pill) -->
-          <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
-  <template #icon-left><Plus :size="15" /></template>
-  Create Shift
-</AppButton>
-        </div>
+      <template #header-extra>
+        <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
+          <template #icon-left><Plus :size="15" /></template>
+          Create Shift
+        </AppButton>
       </template>
 
       <!-- Category Filter Tabs inside Table Card -->
@@ -400,7 +376,7 @@ const paginatedShifts = computed(() => {
       </template>
 
       <!-- TABLE VIEW -->
-      <template v-if="viewMode === 'table'" #default>
+      <template #default>
         <div class="erp-table-responsive">
           <table class="erp-table">
             <thead>
@@ -538,15 +514,24 @@ const paginatedShifts = computed(() => {
       </template>
 
       <!-- CARDS VIEW WITH 24-HOUR CIRCULAR DIALS -->
-      <template v-else #default>
+      <template #cards>
         <div class="shifts-cards-grid">
           <div 
             v-for="shift in paginatedShifts" 
             :key="shift.id"
-            class="shift-card-item"
+            class="shift-card-item list-card"
+            :class="{ 'is-selected': selectedRowIds.includes(shift.id) }"
           >
             <!-- Card Header -->
             <div class="shift-card-header">
+            <div class="card-select" @click.stop>
+              <FormCheckbox
+                size="sm"
+                :model-value="selectedRowIds.includes(shift.id)"
+                :aria-label="`Select ${shift.name.en}`"
+                @update:model-value="() => handleToggleRow(shift.id)"
+              />
+            </div>
               <div class="shift-card-title-group">
                 <h4 class="shift-card-title">{{ shift.name.en }}</h4>
                 <p class="shift-card-code">{{ shift.code }} · {{ shift.entity_name }}</p>
@@ -710,38 +695,6 @@ const paginatedShifts = computed(() => {
 }
 
 /* Toolbar Actions */
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.view-mode-toggle {
-  display: flex;
-  background: var(--alias-color-background-hover, #f5f5f5);
-  padding: 2px;
-  border-radius: 8px;
-}
-
-.btn-toggle-view {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  color: var(--alias-color-text-tertiary, #737373);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-toggle-view.active {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-}
 
 .btn-create-shift {
   display: inline-flex;
@@ -957,19 +910,10 @@ const paginatedShifts = computed(() => {
 }
 
 .shift-card-item {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.shift-card-item:hover {
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
 .shift-card-header {
@@ -1124,4 +1068,9 @@ const paginatedShifts = computed(() => {
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
+
+.card-select {
+  flex-shrink: 0;
+}
+
 </style>

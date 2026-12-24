@@ -1051,7 +1051,7 @@ onUnmounted(() => {
 
 <style scoped>
 .app-sidebar {
-  width: 316px;
+  width: 305px;
   height: 100%;
   max-height: 100vh;
   max-height: 100dvh;
@@ -1475,13 +1475,15 @@ onUnmounted(() => {
   color: var(--alias-color-icon-error, #e7000b) !important;
 }
 
-/* SUBMENU SYSTEM (Minimized to match sidebar dropdown proportions) */
+/* SUBMENU SYSTEM */
 .brand-submenu-menu {
   position: absolute;
   top: 0;
   left: calc(100% + 8px);
-  width: 212px;
-  max-height: 380px;
+  min-width: 272px;
+  width: max-content;
+  max-width: 320px;
+  max-height: 440px;
   overflow-y: auto;
   overflow-x: hidden;
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
@@ -1508,9 +1510,9 @@ onUnmounted(() => {
 .submenu-module-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  min-height: 32px;
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 38px;
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -1527,8 +1529,8 @@ onUnmounted(() => {
 }
 
 .submenu-module-tile {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1549,13 +1551,11 @@ onUnmounted(() => {
 }
 
 .submenu-module-name {
-  font-size: var(--qmt-font-size-sm, 13px);
+  font-size: var(--qmt-font-size-md, 14px);
   font-weight: 500;
-  line-height: var(--qmt-line-height-sm, 18px);
+  line-height: var(--qmt-line-height-md, 20px);
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .submenu-module-card.is-active .submenu-module-name {

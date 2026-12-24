@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  LayoutGrid, List, Star, MoreVertical, Eye,
+    Star, MoreVertical, Eye,
   Ban, RotateCcw, Search, AlertCircle,
   ArrowRight, FileText, ShieldAlert
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
-import ParkedDraftBanner from '../../components/common/ui/ParkedDraftBanner.vue';
 import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
-import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
@@ -44,10 +41,6 @@ const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Hub' }];
 // ─── View Mode (Card View Default + Table View Tab — LeavePoliciesView Pattern)
 type ViewMode = 'cards' | 'table';
 const viewMode = ref<ViewMode>('cards');
-const viewTabs: BaseTabItem<ViewMode>[] = [
-  { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'Table View', icon: List }
-];
 
 // ─── Search, Filter & Sort State ─────────────────────────────────────────────
 const searchQuery = ref('');
@@ -95,6 +88,25 @@ const activeFilterCount = computed(() => {
   if (filterStatus.value) c += 1;
   if (filterRisk.value) c += 1;
   return c;
+});
+
+const activeFilterChips = computed(() => {
+  const chips: { key: string; label: string }[] = [];
+  const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+  if (filterOrigin.value) chips.push({ key: 'origin', label: `Origin: ${cap(filterOrigin.value)}` });
+  if (filterStatus.value) chips.push({ key: 'status', label: `Status: ${cap(filterStatus.value)}` });
+  if (filterRisk.value) chips.push({ key: 'risk', label: `Risk: ${cap(filterRisk.value)}` });
+  return chips;
+});
+
+const removeFilter = (key: string) => {
+  if (key === 'origin') filterOrigin.value = '';
+  if (key === 'status') filterStatus.value = '';
+  if (key === 'risk') filterRisk.value = '';
+};
+
+watch([searchQuery, filterOrigin, filterStatus, filterRisk], () => {
+  currentPage.value = 1;
 });
 
 const resetFilters = () => {
@@ -316,120 +328,15 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   <div class="suppliers-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- Top Header Card (Monitoring View: Title + Card/Table Tabs, no Register CTA) -->
-    <div class="suppliers-top-card">
-      <div class="header-main-row">
-        <div class="header-text-block">
-          <h1 class="page-title">Supplier Hub</h1>
-          <p class="page-subtitle">
-            Monitor active suppliers, risk flags, scorecard ratings, compliance expiries, and agreed price lists.
-          </p>
-        </div>
-      </div>
-
-      <div class="header-tabs-row">
-        <BaseTabs v-model="viewMode" :tabs="viewTabs" type="rounded" size="sm" />
-
-        <div v-if="viewMode === 'cards'" class="cards-search-box">
-          <FormInput
-            v-model="searchQuery"
-            type="text"
-            :icon="Search"
-            placeholder="Search supplier..."
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 1: SUPPLIER CARDS VIEW (DEFAULT — Figma 10734:32445) -->
-    <div v-if="viewMode === 'cards'" class="cards-view-wrapper">
-      <ParkedDraftBanner />
-      <div v-if="filteredSuppliers.length > 0" class="supplier-cards-grid">
-        <div
-          v-for="supplier in filteredSuppliers"
-          :key="supplier.id"
-          class="supplier-card"
-          @click="goToDetail(supplier)"
-        >
-          <!-- Top Section (16px bottom padding + 1px #E5E5E5 subtle divider) -->
-          <div class="card-top-section">
-            <div class="card-identity">
-              <BaseAvatar
-                :src="supplier.logo_url"
-                :name="supplier.legal_name"
-                size="md"
-                status="company"
-                :placeholder="!supplier.logo_url"
-                :bordered="true"
-              />
-              <div class="card-identity-text">
-                <h3 class="card-supplier-name">{{ supplier.legal_name }}</h3>
-                <span class="card-supplier-sub">
-                  {{ supplier.code }} • {{ supplier.origin === 'local' ? 'Local' : 'Foreign' }} • {{ supplier.business_type }}
-                </span>
-              </div>
-            </div>
-
-            <div class="card-top-right">
-              <!-- Read-Only Half-Star Rating Stack (Derived strictly from SupplierScorecard & RatingBand) -->
-              <div class="card-rating-stack">
-                <StarRating
-                  :model-value="getStarRatingValue(supplier)"
-                  :size="17"
-                  :interactive="false"
-                  :allow-half="true"
-                  :aria-label="getSupplierRatingInfo(supplier) ? `${getSupplierRatingInfo(supplier)!.overall_score} out of 100 (${getSupplierRatingInfo(supplier)!.gradeLabel})` : 'Not rated yet'"
-                />
-                <div v-if="getSupplierRatingInfo(supplier)" class="rating-meta-line">
-                  <span class="rating-score">{{ Math.round(getSupplierRatingInfo(supplier)!.overall_score) }}</span>
-                  <span class="rating-denom"> / 100 • {{ getSupplierRatingInfo(supplier)!.gradeLabel }}</span>
-                </div>
-                <span v-else class="rating-unrated">Not rated yet</span>
-              </div>
-
-              <!-- 3-Dot Schema Action Menu (stops card navigation) -->
-              <div class="card-actions-wrap" @click.stop>
-                <BaseDropdownMenu :items="getRowActionItems(supplier)" minWidth="210px">
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-card-dots"
-                      title="Supplier Actions"
-                      aria-label="Supplier Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom Description Section (Regular Tertiary text + Inline Sliding Arrow) -->
-          <p class="card-summary-desc">
-            Supplies {{ formatCategoriesSummary(supplier) }}, qualified until
-            {{ formatDisplayDate(supplier.qualification.qualified_to) }} with
-            {{
-              supplier.qualification.maximum_order_value !== null
-                ? `${formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id)} order cap`
-                : 'no order cap'
-            }}.
-            {{ supplier.price_lists.length }} active price {{ supplier.price_lists.length === 1 ? 'list' : 'lists' }}.<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
-          </p>
-        </div>
-      </div>
-
-      <div v-else class="cards-empty-state">
-        <AlertCircle :size="32" class="empty-icon" />
-        <p class="empty-title">No suppliers found</p>
-        <p class="empty-desc">Adjust your search or register a new supplier to get started.</p>
-      </div>
-    </div>
-
-    <!-- VIEW 2: TABLE VIEW -->
+    <!-- One list: title, search, filter and sort stay put; only the body changes with the view -->
     <AppDataTable
-      v-else
+      v-model:view="viewMode"
+      viewStorageKey="view:suppliers"
+      title="Supplier Hub"
+      subtitle="Monitor active suppliers, risk flags, scorecard ratings, compliance expiries, and agreed price lists."
+      :activeFilters="activeFilterChips"
+      @removeFilter="removeFilter"
+      :showPagination="true"
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search supplier..."
       :showSearch="true"
@@ -448,6 +355,99 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
       @toggleColumn="handleToggleColumn"
       @resetFilter="resetFilters"
     >
+      <template #cards>
+        <div v-if="paginatedSuppliers.length > 0" class="supplier-cards-grid">
+          <div
+            v-for="supplier in paginatedSuppliers"
+            :key="supplier.id"
+            class="supplier-card list-card"
+            :class="{ 'is-selected': selectedIds.includes(supplier.id) }"
+            @click="goToDetail(supplier)"
+          >
+            <!-- Top Section (16px bottom padding + 1px #E5E5E5 subtle divider) -->
+            <div class="card-top-section">
+              <div class="card-identity">
+                <div class="card-select" @click.stop>
+                  <FormCheckbox
+                    size="sm"
+                    :model-value="selectedIds.includes(supplier.id)"
+                    :aria-label="`Select ${supplier.legal_name}`"
+                    @update:model-value="(v) => toggleSelectRow(supplier.id, Boolean(v))"
+                  />
+                </div>
+                <BaseAvatar
+                  :src="supplier.logo_url"
+                  :name="supplier.legal_name"
+                  size="md"
+                  status="company"
+                  :placeholder="!supplier.logo_url"
+                  :bordered="true"
+                />
+                <div class="card-identity-text">
+                  <h3 class="card-supplier-name">{{ supplier.legal_name }}</h3>
+                  <span class="card-supplier-sub">
+                    {{ supplier.code }} • {{ supplier.origin === 'local' ? 'Local' : 'Foreign' }} • {{ supplier.business_type }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-top-right">
+                <!-- Read-Only Half-Star Rating Stack (Derived strictly from SupplierScorecard & RatingBand) -->
+                <div class="card-rating-stack">
+                  <StarRating
+                    :model-value="getStarRatingValue(supplier)"
+                    :size="17"
+                    :interactive="false"
+                    :allow-half="true"
+                    :aria-label="getSupplierRatingInfo(supplier) ? `${getSupplierRatingInfo(supplier)!.overall_score} out of 100 (${getSupplierRatingInfo(supplier)!.gradeLabel})` : 'Not rated yet'"
+                  />
+                  <div v-if="getSupplierRatingInfo(supplier)" class="rating-meta-line">
+                    <span class="rating-score">{{ Math.round(getSupplierRatingInfo(supplier)!.overall_score) }}</span>
+                    <span class="rating-denom"> / 100 • {{ getSupplierRatingInfo(supplier)!.gradeLabel }}</span>
+                  </div>
+                  <span v-else class="rating-unrated">Not rated yet</span>
+                </div>
+
+                <!-- 3-Dot Schema Action Menu (stops card navigation) -->
+                <div class="card-actions-wrap" @click.stop>
+                  <BaseDropdownMenu :items="getRowActionItems(supplier)" minWidth="210px">
+                    <template #trigger="{ toggle }">
+                      <button
+                        type="button"
+                        class="btn-card-dots"
+                        title="Supplier Actions"
+                        aria-label="Supplier Actions"
+                        @click.stop="toggle"
+                      >
+                        <MoreVertical :size="18" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Description Section (Regular Tertiary text + Inline Sliding Arrow) -->
+            <p class="card-summary-desc">
+              Supplies {{ formatCategoriesSummary(supplier) }}, qualified until
+              {{ formatDisplayDate(supplier.qualification.qualified_to) }} with
+              {{
+                supplier.qualification.maximum_order_value !== null
+                  ? `${formatCurrency(supplier.qualification.maximum_order_value, supplier.qualification.currency_id)} order cap`
+                  : 'no order cap'
+              }}.
+              {{ supplier.price_lists.length }} active price {{ supplier.price_lists.length === 1 ? 'list' : 'lists' }}.<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
+            </p>
+          </div>
+        </div>
+
+        <div v-else class="cards-empty-state">
+          <AlertCircle :size="32" class="empty-icon" />
+          <p class="empty-title">No suppliers found</p>
+          <p class="empty-desc">Adjust your search or register a new supplier to get started.</p>
+        </div>
+      </template>
+
       <template #filter-panel>
         <div class="filter-panel-grid">
           <FormSelect
@@ -628,7 +628,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
     </AppDataTable>
 
     <TableFloatingBar
-      :show="viewMode === 'table' && selectedIds.length > 0"
+      :show="selectedIds.length > 0"
       :selectedCount="selectedIds.length"
       :totalCount="filteredSuppliers.length"
       :showChangeStatus="false"
@@ -649,56 +649,6 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.suppliers-top-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-main-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.header-text-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--qmt-font-size-xl, 18px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.page-subtitle {
-  margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.header-tabs-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.cards-search-box {
-  position: relative;
-  width: 340px;
-  max-width: 100%;
 }
 
 .search-icon {
@@ -737,21 +687,11 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
 }
 
 .supplier-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 14px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.supplier-card:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 4px 12px rgba(10, 13, 18, 0.05);
 }
 
 .supplier-card:hover .desc-inline-arrow {
@@ -1098,5 +1038,10 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
     grid-template-columns: 1fr;
   }
 }
+
+.card-select {
+  flex-shrink: 0;
+}
+
 </style>
 

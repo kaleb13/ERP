@@ -5,16 +5,13 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter } from 'vue-router';
 import {
   Plus, MoreVertical, Eye, Edit3,
-  Trash2, ShieldCheck, AlertCircle,
-  LayoutGrid, Table
+  Trash2, ShieldCheck, AlertCircle
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type SortOption } from '../../components/common/tables/AppDataTable.vue';
-import ParkedDraftBanner from '../../components/common/ui/ParkedDraftBanner.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import { useToast } from '../../composables/useToast';
@@ -45,10 +42,6 @@ const activeActionMenuId = ref<number | null>(null);
 type ViewMode = 'cards' | 'table';
 const viewMode = ref<ViewMode>('cards');
 
-const viewTabs: BaseTabItem<ViewMode>[] = [
-  { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'Table View', icon: Table }
-];
 
 const stateFilterOptions: SelectOption[] = [
   { value: 'active', label: 'Active' },
@@ -90,6 +83,12 @@ const handleToggleColumn = (colKey: string | { key: string; visible: boolean }) 
 };
 
 // ─── Filtering & Sorting ───
+const activeFilterChips = computed(() =>
+  filterState.value
+    ? [{ key: 'state', label: `State: ${stateFilterOptions.find(o => o.value === filterState.value)?.label}` }]
+    : []
+);
+
 const filteredPolicies = computed(() => {
   const list = policies.value.filter(p => {
     if (searchQuery.value) {
@@ -208,227 +207,220 @@ const paginatedPolicies = computed(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ─── TOP HEADER CARD (Figma Node 7009:113278) ─── -->
-    <div class="policies-top-card">
-      <div class="header-main-row">
-        <div class="header-text-block">
-          <h1 class="page-title">Leave Policy Rulebooks</h1>
-          <p class="page-subtitle">
-            Organizational rule catalogs binding leave types to statutory accrual formulas, work calendars, and carry-forward ceilings.
-          </p>
-        </div>
-        <AppButton variant="primary" @click="goToCreate">
+    <!-- One list: title, search, filter, sort and Create stay put; only the body changes with the view -->
+    <AppDataTable
+      v-model:view="viewMode"
+      viewStorageKey="view:leave-policies"
+      title="Leave Policy Rulebooks"
+      subtitle="Organizational rule catalogs binding leave types to statutory accrual formulas, work calendars, and carry-forward ceilings."
+      :activeFilters="activeFilterChips"
+      @removeFilter="filterState = ''"
+      :columns="tableColumns"
+      :data="filteredPolicies"
+      v-model:searchQuery="searchQuery"
+      searchPlaceholder="Search policy..."
+      :showFilter="true"
+      :filterCount="activeFilterCount"
+      :showSort="true"
+      :sortOptions="sortOptions"
+      v-model:currentSort="currentSort"
+      v-model:sortOrder="sortOrder"
+      @resetFilter="resetFilters"
+      @toggleColumn="handleToggleColumn"
+      :totalEntries="filteredPolicies.length"
+      v-model:currentPage="currentPage"
+      v-model:perPage="perPage"
+      :showPagination="true"
+    >
+      <template #header-extra>
+        <AppButton variant="primary" size="md" @click="goToCreate">
           <template #icon-left><Plus :size="16" /></template>
           Create Leave Policy
         </AppButton>
-      </div>
+      </template>
 
-      <!-- Standalone Tabs Row (AGENTS.md: Primary Tab Rounded Group) -->
-      <div class="header-tabs-row">
-        <BaseTabs
-          v-model="viewMode"
-          :tabs="viewTabs"
-          type="rounded"
-        />
-      </div>
-    </div>
+      <template #cards>
+        <div class="policy-cards-grid">
+          <div 
+            v-for="item in paginatedPolicies" 
+            :key="item.id"
+            class="minimal-policy-card list-card"
+            :class="{ 'is-selected': selectedIds.includes(item.id) }"
+            @click="goToDetail(item.id)"
+          >
+            <!-- Card Header: Title + Code + BaseBadge (Figma Node 7009:113293) -->
+            <div class="card-header-line">
+              <div class="card-select" @click.stop>
+                <FormCheckbox
+                  size="sm"
+                  :model-value="selectedIds.includes(item.id)"
+                  :aria-label="`Select ${item.name}`"
+                  @update:model-value="() => toggleSelectRow(item.id)"
+                />
+              </div>
+              <div class="card-identity-block">
+                <h3 class="card-policy-name">{{ item.name }}</h3>
+                <span class="card-policy-code">{{ item.code }}</span>
+              </div>
+              <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
+                {{ item.state === 'active' ? 'Active' : 'Inactive' }}
+              </BaseBadge>
+            </div>
 
-    <!-- ─── VIEW 1: MINIMALIST CARDS VIEW (Figma Node 7009:113269 Default) ─── -->
-    <div v-if="viewMode === 'cards'" class="cards-view-wrapper">
-      <ParkedDraftBanner />
-      <div class="policy-cards-grid">
-        <div 
-          v-for="item in filteredPolicies" 
-          :key="item.id"
-          class="minimal-policy-card"
-          @click="goToDetail(item.id)"
-        >
-          <!-- Card Header: Title + Code + BaseBadge (Figma Node 7009:113293) -->
-          <div class="card-header-line">
-            <div class="card-identity-block">
-              <h3 class="card-policy-name">{{ item.name }}</h3>
-              <span class="card-policy-code">{{ item.code }}</span>
-            </div>
-            <BaseBadge :color="item.state === 'active' ? 'success' : 'gray'">
-              {{ item.state === 'active' ? 'Active' : 'Inactive' }}
-            </BaseBadge>
-          </div>
-
-          <!-- 2x2 Key-Value Metadata Grid (Figma Node 7009:113299) -->
-          <div class="card-meta-grid">
-            <div class="meta-col">
-              <span class="meta-label">Owning Entity</span>
-              <span class="meta-val">{{ item.entity_name }}</span>
-            </div>
-            <div class="meta-col">
-              <span class="meta-label">Working Calendar</span>
-              <span class="meta-val">{{ item.work_calendar_name }}</span>
-            </div>
-            <div class="meta-col">
-              <span class="meta-label">Effective Period</span>
-              <span class="meta-val">
-                {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
-              </span>
-            </div>
-            <div class="meta-col">
-              <span class="meta-label">Policy Rules</span>
-              <span class="meta-val">{{ item.rules_count || item.rules?.length || 0 }} Rules</span>
+            <!-- 2x2 Key-Value Metadata Grid (Figma Node 7009:113299) -->
+            <div class="card-meta-grid">
+              <div class="meta-col">
+                <span class="meta-label">Owning Entity</span>
+                <span class="meta-val">{{ item.entity_name }}</span>
+              </div>
+              <div class="meta-col">
+                <span class="meta-label">Working Calendar</span>
+                <span class="meta-val">{{ item.work_calendar_name }}</span>
+              </div>
+              <div class="meta-col">
+                <span class="meta-label">Effective Period</span>
+                <span class="meta-val">
+                  {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
+                </span>
+              </div>
+              <div class="meta-col">
+                <span class="meta-label">Policy Rules</span>
+                <span class="meta-val">{{ item.rules_count || item.rules?.length || 0 }} Rules</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Empty State in Cards View -->
-      <div v-if="filteredPolicies.length === 0" class="cards-empty-state">
-        <AlertCircle :size="32" class="empty-icon" />
-        <p class="empty-title">No Leave Policies Found</p>
-        <p class="empty-desc">Create your first organizational leave policy rulebook to configure statutory accrual formulas.</p>
-        <AppButton variant="primary" size="md" @click="goToCreate">
-          <template #icon-left><Plus :size="15" /></template>
-          Create Leave Policy
-        </AppButton>
-      </div>
-    </div>
+        <!-- Empty State in Cards View -->
+        <div v-if="filteredPolicies.length === 0" class="cards-empty-state">
+          <AlertCircle :size="32" class="empty-icon" />
+          <p class="empty-title">No Leave Policies Found</p>
+          <p class="empty-desc">Create your first organizational leave policy rulebook to configure statutory accrual formulas.</p>
+          <AppButton variant="primary" size="md" @click="goToCreate">
+            <template #icon-left><Plus :size="15" /></template>
+            Create Leave Policy
+          </AppButton>
+        </div>
+      </template>
 
-    <!-- ─── VIEW 2: DENSE DIRECTORY TABLE VIEW (Figma Node 7009:113150) ─── -->
-    <div v-else class="table-view-wrapper">
-      <AppDataTable
-        :columns="tableColumns"
-        :data="filteredPolicies"
-        v-model:searchQuery="searchQuery"
-        searchPlaceholder="Search policy..."
-        :showFilter="true"
-        :filterCount="activeFilterCount"
-        :showSort="true"
-        :sortOptions="sortOptions"
-        v-model:currentSort="currentSort"
-        v-model:sortOrder="sortOrder"
-        @resetFilter="resetFilters"
-        @toggleColumn="handleToggleColumn"
-        :totalEntries="filteredPolicies.length"
-        v-model:currentPage="currentPage"
-        v-model:perPage="perPage"
-        :showPagination="true"
-      >
-        <template #filter-panel>
-          <FormSelect
-            v-model="filterState"
-            label="State"
-            placeholder="All States"
-            :options="stateFilterOptions"
-            :clearable="true"
-          />
-        </template>
+      <template #filter-panel>
+        <FormSelect
+          v-model="filterState"
+          label="State"
+          placeholder="All States"
+          :options="stateFilterOptions"
+          :clearable="true"
+        />
+      </template>
 
-        <template #default>
-          <div class="table-responsive">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-checkbox" width="40">
-                    <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select all policies" />
-                  </th>
-                  <th class="th-row-num">#</th>
-                  <th 
-                    v-for="col in tableColumns.filter(c => c.visible !== false)" 
-                    :key="col.key"
-                    :class="{ 'th-actions': col.key === 'actions' }"
-                    :style="{ width: col.width, textAlign: col.align || 'left' }"
-                  >
-                    {{ col.label }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr 
-                  v-for="(item, _rowIdx) in paginatedPolicies" 
-                  :key="item.id"
-                  class="erp-row clickable-row"
-                  :class="{ 'row-selected': selectedIds.includes(item.id) }"
-                  @click="goToDetail(item.id)"
+      <template #default>
+        <div class="table-responsive">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-checkbox" width="40">
+                  <FormCheckbox size="sm" :model-value="isAllSelected" @update:model-value="toggleSelectAll" aria-label="Select all policies" />
+                </th>
+                <th class="th-row-num">#</th>
+                <th 
+                  v-for="col in tableColumns.filter(c => c.visible !== false)" 
+                  :key="col.key"
+                  :class="{ 'th-actions': col.key === 'actions' }"
+                  :style="{ width: col.width, textAlign: col.align || 'left' }"
                 >
-                  <!-- Checkbox -->
-                  <td class="td-checkbox" @click.stop>
-                    <FormCheckbox size="sm" :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select policy row" />
-                  </td>
-                  <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+                  {{ col.label }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr 
+                v-for="(item, _rowIdx) in paginatedPolicies" 
+                :key="item.id"
+                class="erp-row clickable-row"
+                :class="{ 'row-selected': selectedIds.includes(item.id) }"
+                @click="goToDetail(item.id)"
+              >
+                <!-- Checkbox -->
+                <td class="td-checkbox" @click.stop>
+                  <FormCheckbox size="sm" :model-value="selectedIds.includes(item.id)" @update:model-value="toggleSelectRow(item.id)" aria-label="Select policy row" />
+                </td>
+                <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
 
-                  <!-- Name & Code -->
-                  <td v-if="tableColumns.find(c => c.key === 'name')?.visible !== false">
-                    <div class="name-column-wrap">
-                      <span class="table-name-primary">{{ item.name }}</span>
-                      <span class="table-code-subtext">{{ item.code }}</span>
-                    </div>
-                  </td>
+                <!-- Name & Code -->
+                <td v-if="tableColumns.find(c => c.key === 'name')?.visible !== false">
+                  <div class="name-column-wrap">
+                    <span class="table-name-primary">{{ item.name }}</span>
+                    <span class="table-code-subtext">{{ item.code }}</span>
+                  </div>
+                </td>
 
-                  <!-- Owning Entity / Branch -->
-                  <td v-if="tableColumns.find(c => c.key === 'entity_name')?.visible !== false">
-                    <span class="table-text-tertiary">{{ item.entity_name }}</span>
-                  </td>
+                <!-- Owning Entity / Branch -->
+                <td v-if="tableColumns.find(c => c.key === 'entity_name')?.visible !== false">
+                  <span class="table-text-tertiary">{{ item.entity_name }}</span>
+                </td>
 
-                  <!-- Work Calendar -->
-                  <td v-if="tableColumns.find(c => c.key === 'work_calendar_name')?.visible !== false">
-                    <span class="table-text-tertiary">{{ item.work_calendar_name }}</span>
-                  </td>
+                <!-- Work Calendar -->
+                <td v-if="tableColumns.find(c => c.key === 'work_calendar_name')?.visible !== false">
+                  <span class="table-text-tertiary">{{ item.work_calendar_name }}</span>
+                </td>
 
-                  <!-- Effective Period -->
-                  <td v-if="tableColumns.find(c => c.key === 'effective_period')?.visible !== false">
-                    <span class="table-text-tertiary">
-                      {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
-                    </span>
-                  </td>
+                <!-- Effective Period -->
+                <td v-if="tableColumns.find(c => c.key === 'effective_period')?.visible !== false">
+                  <span class="table-text-tertiary">
+                    {{ formatDisplayDate(item.effective_from) }} ➔ {{ item.effective_to ? formatDisplayDate(item.effective_to) : 'Current' }}
+                  </span>
+                </td>
 
-                  <!-- Rules Count -->
-                  <td v-if="tableColumns.find(c => c.key === 'rules_count')?.visible !== false">
-                    <span class="table-text-tertiary font-medium">{{ item.rules_count }} Rules Defined</span>
-                  </td>
+                <!-- Rules Count -->
+                <td v-if="tableColumns.find(c => c.key === 'rules_count')?.visible !== false">
+                  <span class="table-text-tertiary font-medium">{{ item.rules_count }} Rules Defined</span>
+                </td>
 
-                  <!-- State (Standard BaseBadge) -->
-                  <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false" @click.stop>
-                    <BaseBadge
-                      clickable
-                      :color="item.state === 'active' ? 'success' : 'gray'"
-                      @click="openPolicyStatePicker(item, $event)"
-                    >
-                      {{ item.state === 'active' ? 'Active' : 'Inactive' }}
-                    </BaseBadge>
-                  </td>
-
-                  <!-- Actions Menu (3-dot kebab MoreVertical) -->
-                  <td 
-                    v-if="tableColumns.find(c => c.key === 'actions')?.visible !== false" 
-                    class="td-actions"
-                    @click.stop
+                <!-- State (Standard BaseBadge) -->
+                <td v-if="tableColumns.find(c => c.key === 'state')?.visible !== false" @click.stop>
+                  <BaseBadge
+                    clickable
+                    :color="item.state === 'active' ? 'success' : 'gray'"
+                    @click="openPolicyStatePicker(item, $event)"
                   >
-                    <BaseDropdownMenu
-                  :items="[
-                    { key: 'act-0', label: 'View Policy Blueprint', icon: Eye, onClick: () => { goToDetail(item.id); } },
-                    { key: 'act-1', label: 'Edit Policy', icon: Edit3, onClick: () => { goToEdit(item.id); } },
-                    { key: 'act-2', label: `Mark as ${item.state === 'active' ? 'Inactive' : 'Active'}`, icon: ShieldCheck, onClick: () => { handleToggleState(item); } },
-                    { key: 'act-3', label: 'Delete Policy', icon: Trash2, destructive: true, onClick: () => { handleDeletePolicy(item.id); } }
-                  ]"
-                  align="right"
-                  minWidth="176px"
+                    {{ item.state === 'active' ? 'Active' : 'Inactive' }}
+                  </BaseBadge>
+                </td>
+
+                <!-- Actions Menu (3-dot kebab MoreVertical) -->
+                <td 
+                  v-if="tableColumns.find(c => c.key === 'actions')?.visible !== false" 
+                  class="td-actions"
+                  @click.stop
                 >
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      aria-label="Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="16" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </template>
-      </AppDataTable>
-    </div>
+                  <BaseDropdownMenu
+                :items="[
+                  { key: 'act-0', label: 'View Policy Blueprint', icon: Eye, onClick: () => { goToDetail(item.id); } },
+                  { key: 'act-1', label: 'Edit Policy', icon: Edit3, onClick: () => { goToEdit(item.id); } },
+                  { key: 'act-2', label: `Mark as ${item.state === 'active' ? 'Inactive' : 'Active'}`, icon: ShieldCheck, onClick: () => { handleToggleState(item); } },
+                  { key: 'act-3', label: 'Delete Policy', icon: Trash2, destructive: true, onClick: () => { handleDeletePolicy(item.id); } }
+                ]"
+                align="right"
+                minWidth="176px"
+              >
+                <template #trigger="{ toggle }">
+                  <button
+                    type="button"
+                    class="btn-action-dots"
+                    aria-label="Actions"
+                    @click.stop="toggle"
+                  >
+                    <MoreVertical :size="16" />
+                  </button>
+                </template>
+              </BaseDropdownMenu>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </AppDataTable>
 
     <!-- Table Floating Action Bar for Batch Selection -->
     <TableFloatingBar
@@ -459,60 +451,8 @@ const paginatedPolicies = computed(() => {
 }
 
 /* ─── TOP HEADER CARD (Figma Node 7009:113278) ─── */
-.policies-top-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-main-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 20px;
-}
-
-.header-text-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.page-title {
-  font-size: var(--qmt-font-size-xl, 18px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040); /* Secondary is darkest standard color */
-  line-height: 30px;
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373); /* Tertiary */
-  line-height: 20px;
-  margin: 0;
-}
-
-.header-tabs-row {
-  display: flex;
-  align-items: center;
-}
 
 /* ─── CARDS VIEW WRAPPER & GRID (Figma Node 7009:113269) ─── */
-.cards-view-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.cards-view-wrapper :deep(.parked-draft-stack) {
-  margin-bottom: 0;
-}
 
 .policy-cards-grid {
   display: grid;
@@ -528,20 +468,11 @@ const paginatedPolicies = computed(() => {
 
 /* Minimalist Policy Card (Figma Node 7009:113288) */
 .minimal-policy-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.minimal-policy-card:hover {
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
 .card-header-line {
@@ -637,10 +568,6 @@ const paginatedPolicies = computed(() => {
 }
 
 /* ─── TABLE VIEW STYLING ─── */
-.table-view-wrapper {
-  display: flex;
-  flex-direction: column;
-}
 
 .table-responsive {
   width: 100%;
@@ -833,5 +760,17 @@ const paginatedPolicies = computed(() => {
 
 .btn-floating-action.btn-danger:hover {
   background-color: var(--alias-color-background-error-subtle, #ffe2e2);
+}
+
+.card-select {
+  flex-shrink: 0;
+}
+
+.card-header-line {
+  gap: 12px;
+}
+
+.card-identity-block {
+  flex: 1;
 }
 </style>

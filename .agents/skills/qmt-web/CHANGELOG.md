@@ -1,5 +1,20 @@
 # QMT Web Skill Changelog (`/qmt-web`)
 
+## 1.14.0 — 2026-12-24
+- All card views share one hover and selected style (`list-card`).
+
+## 1.13.0 — 2026-12-24
+- Layout switches such as tree/list use the same icon-only primary tabs as table/card views.
+
+## 1.12.1 — 2026-12-24
+- **View switch** is the primary tab component showing icons only; no new controls.
+
+## 1.12.0 — 2026-12-24
+- **Table + card views**: one toolbar for both views with the primary view tabs; only the body changes.
+
+## 1.11.0 — 2026-12-24
+- **Minimum-requirement tab badge**: A minimum-requirement tab is the exception: while unmet it shows progress in a `warning` badge, from `0 of 3`; once met it returns to the normal count.
+
 ## 1.11.0 — 2026-12-24
 - **Checkbox & radio size**: `md` is the default with Figma text sizes (`16/24` title, `14/20` description); `sm` (`14/20`, `12/18`) only in tables.
 

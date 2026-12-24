@@ -23,6 +23,9 @@ import BaseTable, {
 export type { ColumnDef, SortOption, TableCellDensity, TableHeaderColor };
 
 interface Props {
+  view?: 'table' | 'cards';
+  viewStorageKey?: string;
+  activeFilters?: { key: string; label: string }[];
   title?: string;
   subtitle?: string;
   searchPlaceholder?: string;
@@ -48,6 +51,9 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  view: undefined,
+  viewStorageKey: undefined,
+  activeFilters: () => [],
   title: undefined,
   subtitle: undefined,
   searchPlaceholder: 'Search...',
@@ -73,6 +79,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits<{
+  (e: 'update:view', val: 'table' | 'cards'): void;
+  (e: 'removeFilter', key: string): void;
   (e: 'update:searchQuery', val: string): void;
   (e: 'update:currentPage', val: number): void;
   (e: 'update:perPage', val: number): void;
@@ -86,6 +94,11 @@ const emit = defineEmits<{
 
 <template>
   <BaseTable
+    :view="props.view"
+    :viewStorageKey="props.viewStorageKey"
+    :activeFilters="props.activeFilters"
+    @update:view="(v) => emit('update:view', v)"
+    @removeFilter="(k) => emit('removeFilter', k)"
     :title="props.title"
     :subtitle="props.subtitle"
     :searchPlaceholder="props.searchPlaceholder"
@@ -131,6 +144,7 @@ const emit = defineEmits<{
     </template>
     <template v-if="$slots.alert" #alert><slot name="alert" /></template>
     <template v-if="$slots['pre-table']" #pre-table><slot name="pre-table" /></template>
+    <template v-if="$slots.cards" #cards><slot name="cards" /></template>
     <slot name="customTable" />
     <slot />
   </BaseTable>

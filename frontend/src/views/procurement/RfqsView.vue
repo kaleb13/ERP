@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  Megaphone, Clock, CheckCircle2, Award, Plus, MoreVertical, Eye, Edit2, FilePlus2, Copy, Check, X,
-  LayoutGrid, List, Search
+  Megaphone, Clock, CheckCircle2, Award, Plus, MoreVertical, Eye, Edit2, FilePlus2, Copy, Check, X
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
-import ParkedDraftBanner from '../../components/common/ui/ParkedDraftBanner.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
-import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormToggle from '../../components/common/forms/FormToggle.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
@@ -52,13 +48,8 @@ const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete()
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'RFQs & Tenders' }];
 
-// ─── View Mode Switcher (Card View Default | Table View) ─────────────────────
-type ViewMode = 'cards' | 'table';
-const viewMode = ref<ViewMode>('cards');
-const viewTabs: BaseTabItem<ViewMode>[] = [
-  { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'Table View', icon: List }
-];
+// ─── View (same records, drawn as cards or as a table) ──────────────────────
+const viewMode = ref<'table' | 'cards'>('cards');
 
 // ─── Table State ─────────────────────────────────────────────────────────────
 const searchQuery = ref('');
@@ -138,6 +129,32 @@ const kpiEstimateCompact = computed(() => {
 const activeFilterCount = computed(() =>
   [filterMethod.value, filterStatus.value, filterUnit.value, filterCategory.value, filterState.value].filter(Boolean).length
 );
+
+const activeFilterChips = computed(() => {
+  const chips: { key: string; label: string }[] = [];
+  const add = (key: string, name: string, value: string, options: { value: unknown; label: string }[]) => {
+    if (value) chips.push({ key, label: `${name}: ${options.find((o) => o.value === value)?.label ?? value}` });
+  };
+  add('method', 'Method', filterMethod.value, purchaseMethodOptions);
+  add('status', 'Status', filterStatus.value, rfqStatusOptions);
+  add('unit', 'Unit', filterUnit.value, procurementUnitOptions);
+  add('category', 'Category', filterCategory.value, categoryOptions);
+  add('state', 'State', filterState.value, [
+    { value: 'active', label: 'Active' },
+    { value: 'inactive', label: 'Inactive' }
+  ]);
+  return chips;
+});
+
+const removeFilter = (key: string) => {
+  const refs = { method: filterMethod, status: filterStatus, unit: filterUnit, category: filterCategory, state: filterState };
+  refs[key as keyof typeof refs].value = '';
+};
+
+// A narrower result set always starts again from page 1
+watch([searchQuery, filterMethod, filterStatus, filterUnit, filterCategory, filterState], () => {
+  currentPage.value = 1;
+});
 
 const resetFilters = () => {
   filterMethod.value = '';
@@ -388,174 +405,67 @@ const bulkDelete = async () => {
   <div class="sourcing-directory-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- Unified Top Header Card (Supplier Hub Pattern: Title + Description + Metric Cards + Tabs / Search / Create) -->
-    <div class="rfqs-top-card">
-      <div class="header-text-block">
-        <h1 class="page-title">RFQs &amp; Tenders</h1>
-        <p class="page-subtitle">
-          Track sourcing events from setup and bidding through evaluation and award.
-        </p>
-      </div>
-
-      <!-- 4 Operational KPI Metric Cards inside Unified Top Section -->
-      <div class="metrics-grid">
-        <MetricCard
-          label="Total Events"
-          :value="kpiTotal"
-          :show-change="true"
-          :change="`${kpiActiveCount} active`"
-          direction="None"
-          sentiment="Positive"
-          :comparison="kpiEstimateCompact"
-          :icon="Megaphone"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Open"
-          :value="kpiOpenIssued"
-          :show-change="true"
-          :change="`${kpiPctOpen}%`"
-          direction="None"
-          sentiment="Warning"
-          change-style="Text"
-          comparison="accepting bids"
-          :icon="Clock"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Evaluation"
-          :value="kpiUnderEvaluation"
-          :show-change="true"
-          :change="`${kpiPctEvaluation}%`"
-          direction="None"
-          sentiment="Warning"
-          change-style="Text"
-          comparison="scoring & review"
-          :icon="CheckCircle2"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Awarded"
-          :value="kpiAwarded"
-          :show-change="true"
-          :change="`${kpiPctAwarded}%`"
-          direction="Up"
-          sentiment="Positive"
-          change-style="Text"
-          comparison="award completion"
-          :icon="Award"
-          :show-menu="false"
-        />
-      </div>
-
-      <!-- Bottom Row of Top Section: View Tabs (Left) + Search & Create CTA (Right) -->
-      <div class="header-controls-row">
-        <BaseTabs v-model="viewMode" :tabs="viewTabs" type="rounded" size="sm" />
-
-        <div class="header-controls-right">
-          <div class="header-search-box">
-            <FormInput
-              v-model="searchQuery"
-              type="text"
-              :icon="Search"
-              placeholder="Search tender..."
-            />
-          </div>
-          <AppButton variant="primary" size="md" data-tour="rfqs-create-btn" @click="router.push('/procurement/rfqs/create')">
-            <template #icon-left><Plus :size="18" /></template>
-            Create RFQ / Tender
-          </AppButton>
-        </div>
-      </div>
+    <!-- Operational KPI metrics -->
+    <div class="metrics-grid">
+      <MetricCard
+        label="Total Events"
+        :value="kpiTotal"
+        :show-change="true"
+        :change="`${kpiActiveCount} active`"
+        direction="None"
+        sentiment="Positive"
+        :comparison="kpiEstimateCompact"
+        :icon="Megaphone"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Open"
+        :value="kpiOpenIssued"
+        :show-change="true"
+        :change="`${kpiPctOpen}%`"
+        direction="None"
+        sentiment="Warning"
+        change-style="Text"
+        comparison="accepting bids"
+        :icon="Clock"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Evaluation"
+        :value="kpiUnderEvaluation"
+        :show-change="true"
+        :change="`${kpiPctEvaluation}%`"
+        direction="None"
+        sentiment="Warning"
+        change-style="Text"
+        comparison="scoring & review"
+        :icon="CheckCircle2"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Awarded"
+        :value="kpiAwarded"
+        :show-change="true"
+        :change="`${kpiPctAwarded}%`"
+        direction="Up"
+        sentiment="Positive"
+        change-style="Text"
+        comparison="award completion"
+        :icon="Award"
+        :show-menu="false"
+      />
     </div>
 
-    <!-- VIEW 1: CARD VIEW (DEFAULT — Progress Bar & Single Status Badge, No Card Stepper) -->
-    <div v-if="viewMode === 'cards'" class="rfq-cards-section">
-      <ParkedDraftBanner />
-      <div v-if="filteredItems.length === 0" class="cards-empty-state">
-        <p class="empty-title">No sourcing events match the active search</p>
-        <p class="empty-sub">Adjust your search or create a new RFQ / Tender to start sourcing.</p>
-      </div>
-
-      <div v-else class="rfq-cards-grid">
-        <div
-          v-for="row in filteredItems"
-          :key="row.id"
-          class="rfq-card"
-          @click="router.push(`/procurement/rfqs/${row.id}`)"
-        >
-          <!-- Card Header: Title + Status Badge on Left, 3-Dot Action Menu alone on Right -->
-          <div class="rfq-card-header">
-            <div class="rfq-card-title-block">
-              <div class="rfq-card-title-row">
-                <h3 class="rfq-card-title">{{ row.title }}</h3>
-                <BaseBadge :color="getRfqStatusColor(row.rfq_status_lookup_value_id)" size="sm">
-                  {{ getRfqStatusLabel(row.rfq_status_lookup_value_id) }}
-                </BaseBadge>
-              </div>
-              <span class="rfq-card-sub">
-                {{ row.rfq_number }} · {{ getMethodLabel(row.purchase_method_id) }}
-              </span>
-            </div>
-
-            <div class="rfq-card-header-right" @click.stop>
-              <BaseDropdownMenu :items="getRowActions(row)" minWidth="210px">
-                <template #trigger="{ toggle }">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    title="Actions"
-                    @click.stop="toggle"
-                  >
-                    <MoreVertical :size="16" />
-                  </button>
-                </template>
-              </BaseDropdownMenu>
-            </div>
-          </div>
-
-          <!-- Essential Fields Only (3 clean columns, no supplier list) -->
-          <div class="rfq-card-info-grid">
-            <div class="rfq-info-field">
-              <span class="rfq-info-label">Closing Date</span>
-              <span class="rfq-info-value">{{ formatDisplayDate(row.closing_at) }}</span>
-            </div>
-            <div class="rfq-info-field">
-              <span class="rfq-info-label">Category</span>
-              <span class="rfq-info-value">{{ getCategoryLabel(row.procurement_category_id) }}</span>
-            </div>
-            <div class="rfq-info-field">
-              <span class="rfq-info-label">Estimate</span>
-              <span class="rfq-info-value">{{ formatMoney(row.estimated_value, row.currency_id) }}</span>
-            </div>
-          </div>
-
-          <!-- Single-Color Rounded Progress Bar (Primary Brand Blue Only) -->
-          <div class="rfq-card-progress">
-            <div class="progress-single-line">
-              <span class="progress-stage-text">
-                {{ getCardProgress(row).stageLabel }}
-              </span>
-              <span class="progress-response-text">
-                {{ getCardProgress(row).pct }}%
-              </span>
-            </div>
-
-            <div class="response-progress-track">
-              <div
-                class="response-progress-fill fill-brand"
-                :style="{ width: `${getCardProgress(row).pct}%` }"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 2: TABLE VIEW (Filters, Sort, Columns & Fullscreen live here; Search & Create live in Top Card) -->
+    <!-- One list: title, search, filter, sort and Create stay put; only the body changes with the view -->
     <AppDataTable
-      v-else
-      :showSearch="false"
+      v-model:view="viewMode"
+      viewStorageKey="view:rfqs"
+      title="RFQs &amp; Tenders"
+      subtitle="Track sourcing events from setup and bidding through evaluation and award."
+      searchPlaceholder="Search"
+      v-model:searchQuery="searchQuery"
+      :activeFilters="activeFilterChips"
+      @removeFilter="removeFilter"
       :showFilter="true"
       :filterCount="activeFilterCount"
       :showSort="true"
@@ -572,6 +482,104 @@ const bulkDelete = async () => {
       v-model:perPage="perPage"
       :showPagination="true"
     >
+
+      <template #header-extra>
+        <AppButton variant="primary" size="md" data-tour="rfqs-create-btn" @click="router.push('/procurement/rfqs/create')">
+          <template #icon-left><Plus :size="18" /></template>
+          Create RFQ / Tender
+        </AppButton>
+      </template>
+
+      <template #cards>
+        <div v-if="paginatedItems.length === 0" class="cards-empty-state">
+          <p class="empty-title">No sourcing events match your search or filters</p>
+          <p class="empty-sub">Adjust your search or filters, or create a new RFQ / Tender.</p>
+        </div>
+
+        <div v-else class="rfq-cards-grid">
+          <div
+            v-for="row in paginatedItems"
+            :key="row.id"
+            class="rfq-card list-card"
+            :class="{ 'is-selected': selectedIds.includes(row.id) }"
+            @click="router.push(`/procurement/rfqs/${row.id}`)"
+          >
+            <!-- Card Header: Title + Status Badge on Left, 3-Dot Action Menu alone on Right -->
+            <div class="rfq-card-header">
+              <div class="rfq-card-select" @click.stop>
+                <FormCheckbox
+                  :model-value="selectedIds.includes(row.id)"
+                  size="sm"
+                  :aria-label="`Select ${row.rfq_number}`"
+                  @update:model-value="() => toggleSelectRow(row.id)"
+                />
+              </div>
+
+              <div class="rfq-card-title-block">
+                <div class="rfq-card-title-row">
+                  <h3 class="rfq-card-title">{{ row.title }}</h3>
+                  <BaseBadge :color="getRfqStatusColor(row.rfq_status_lookup_value_id)" size="sm">
+                    {{ getRfqStatusLabel(row.rfq_status_lookup_value_id) }}
+                  </BaseBadge>
+                </div>
+                <span class="rfq-card-sub">
+                  {{ row.rfq_number }} · {{ getMethodLabel(row.purchase_method_id) }}
+                </span>
+              </div>
+
+              <div class="rfq-card-header-right" @click.stop>
+                <BaseDropdownMenu :items="getRowActions(row)" minWidth="210px">
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      title="Actions"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
+              </div>
+            </div>
+
+            <!-- Essential Fields Only (3 clean columns, no supplier list) -->
+            <div class="rfq-card-info-grid">
+              <div class="rfq-info-field">
+                <span class="rfq-info-label">Closing Date</span>
+                <span class="rfq-info-value">{{ formatDisplayDate(row.closing_at) }}</span>
+              </div>
+              <div class="rfq-info-field">
+                <span class="rfq-info-label">Category</span>
+                <span class="rfq-info-value">{{ getCategoryLabel(row.procurement_category_id) }}</span>
+              </div>
+              <div class="rfq-info-field">
+                <span class="rfq-info-label">Estimate</span>
+                <span class="rfq-info-value">{{ formatMoney(row.estimated_value, row.currency_id) }}</span>
+              </div>
+            </div>
+
+            <!-- Single-Color Rounded Progress Bar (Primary Brand Blue Only) -->
+            <div class="rfq-card-progress">
+              <div class="progress-single-line">
+                <span class="progress-stage-text">
+                  {{ getCardProgress(row).stageLabel }}
+                </span>
+                <span class="progress-response-text">
+                  {{ getCardProgress(row).pct }}%
+                </span>
+              </div>
+
+              <div class="response-progress-track">
+                <div
+                  class="response-progress-fill fill-brand"
+                  :style="{ width: `${getCardProgress(row).pct}%` }"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
 
       <template #filter-panel>
         <div class="filter-panel-grid">
@@ -768,7 +776,7 @@ const bulkDelete = async () => {
     </AppDataTable>
 
     <TableFloatingBar
-      :show="viewMode === 'table' && selectedIds.length > 0"
+      :show="selectedIds.length > 0"
       :selectedCount="selectedIds.length"
       :totalCount="filteredItems.length"
       :showChangeStatus="false"
@@ -790,92 +798,10 @@ const bulkDelete = async () => {
   gap: 20px;
 }
 
-/* ── Unified Top Header Card (Supplier Hub Pattern) ──────────────────────── */
-.rfqs-top-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-text-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--qmt-font-size-xl, 18px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  line-height: 1.3;
-}
-
-.page-subtitle {
-  margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 1.45;
-}
-
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-}
-
-.header-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.header-controls-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.header-search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 280px;
-  max-width: 100%;
-}
-
-.header-search-box .search-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--alias-color-text-tertiary, #737373);
-  pointer-events: none;
-}
-
-.header-search-input {
-  width: 100%;
-  height: 40px;
-  padding: 0 12px 0 36px;
-  border-radius: 8px;
-  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
-  background-color: var(--alias-color-background-primary, #fafafa);
-  color: var(--alias-color-text-secondary, #404040);
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-
-.header-search-input:focus {
-  border-color: var(--qmt-input-border-focus, #83bff6);
-  box-shadow: 0 0 0 var(--qmt-focus-ring-width, 4px) var(--qmt-color-focus-ring-brand, #e1eefd),
-    0 1px 2px 0 var(--qmt-color-shadow-faint, rgba(10, 13, 18, 0.05));
 }
 
 /* ── Card View (Progress Bar + Single Status Badge) ──────────────────────── */
@@ -886,20 +812,11 @@ const bulkDelete = async () => {
 }
 
 .rfq-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 14px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-.rfq-card:hover {
-  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
-  box-shadow: 0 4px 14px rgba(10, 13, 18, 0.06);
 }
 
 .rfq-card-header {
@@ -909,6 +826,10 @@ const bulkDelete = async () => {
   gap: 12px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.rfq-card-select {
+  flex-shrink: 0;
 }
 
 .rfq-card-title-block {

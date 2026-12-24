@@ -9,11 +9,11 @@
   Internal buyer estimates and unpublished drafts are strictly hidden.
 -->
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  LayoutGrid,
-  List,
+  
+  
   MoreVertical,
   Search,
   AlertCircle,
@@ -32,13 +32,10 @@ import {
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
-import ParkedDraftBanner from '../../components/common/ui/ParkedDraftBanner.vue';
 import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
-import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
@@ -73,10 +70,6 @@ const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Portal' }];
 
 type ViewMode = 'cards' | 'table';
 const viewMode = ref<ViewMode>('cards');
-const viewTabs: BaseTabItem<ViewMode>[] = [
-  { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'Table View', icon: List }
-];
 
 type AttentionFilter = 'all' | 'attention' | 'verified' | 'in_verification';
 const searchQuery = ref('');
@@ -136,6 +129,26 @@ const activeFilterCount = computed(() => {
   if (attentionFilter.value !== 'all') count += 1;
   if (filterOrigin.value) count += 1;
   return count;
+});
+
+const activeFilterChips = computed(() => {
+  const chips: { key: string; label: string }[] = [];
+  const pick = (options: { value: string; label: string }[], v: string) =>
+    options.find((o) => o.value === v)?.label ?? v;
+  if (attentionFilter.value !== 'all') {
+    chips.push({ key: 'attention', label: pick(attentionFilterOptions, attentionFilter.value) });
+  }
+  if (filterOrigin.value) chips.push({ key: 'origin', label: pick(originFilterOptions, filterOrigin.value) });
+  return chips;
+});
+
+const removeFilter = (key: string) => {
+  if (key === 'attention') attentionFilter.value = 'all';
+  if (key === 'origin') filterOrigin.value = '';
+};
+
+watch([searchQuery, attentionFilter, filterOrigin], () => {
+  currentPage.value = 1;
 });
 
 const resetFilters = () => {
@@ -502,130 +515,15 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
   <div class="portal-directory-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- Top Header Card (Mirrors Supplier Hub — Figma 10734:32445) -->
-    <div class="portal-top-card">
-      <div class="header-main-row">
-        <div class="header-text-block">
-          <h1 class="page-title">Supplier Portal</h1>
-          <p class="page-subtitle">
-            Select a managed supplier account to track quotation progress, orders, deliveries, returns, invoices, price lists, verification, and published performance.
-          </p>
-        </div>
-      </div>
-
-      <div class="header-tabs-row">
-        <BaseTabs v-model="viewMode" :tabs="viewTabs" type="rounded" size="sm" />
-
-        <div v-if="viewMode === 'cards'" class="cards-controls-row">
-          <div class="cards-search-box">
-            <FormInput
-              v-model="searchQuery"
-              type="text"
-              :icon="Search"
-              placeholder="Search supplier..."
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 1: SUPPLIER PORTAL CARDS VIEW (DEFAULT — Figma 10734:32445 2-Column Grid) -->
-    <div v-if="viewMode === 'cards'" class="cards-view-wrapper">
-      <ParkedDraftBanner />
-      <div v-if="filteredSummaries.length > 0" class="supplier-cards-grid">
-        <div
-          v-for="item in filteredSummaries"
-          :key="item.supplier.id"
-          class="supplier-card"
-          @click="openSupplierPortal(item)"
-        >
-          <!-- Top Section (16px bottom padding + 1px subtle border divider) -->
-          <div class="card-top-section">
-            <div class="card-identity">
-              <BaseAvatar
-                :src="item.supplier.logo_url"
-                :name="item.supplier.legal_name"
-                size="md"
-                status="company"
-                :placeholder="!item.supplier.logo_url"
-                :bordered="true"
-              />
-              <div class="card-identity-text">
-                <div class="card-name-row">
-                  <h3 class="card-supplier-name">{{ item.supplier.legal_name }}</h3>
-                  <BaseBadge
-                    :color="item.verificationBadge.color"
-                    size="sm"
-                    type="pill-color"
-                  >
-                    {{ item.verificationBadge.label }}
-                  </BaseBadge>
-                </div>
-                <span class="card-supplier-sub">
-                  {{ item.supplier.code }} · {{ item.supplier.origin === 'local' ? 'Local' : 'Foreign' }} · {{ item.supplier.business_type }}
-                </span>
-              </div>
-            </div>
-
-            <div class="card-top-right">
-              <div class="card-actions-wrap" @click.stop>
-                <BaseDropdownMenu :items="getCardActionItems(item)" minWidth="220px">
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-card-dots"
-                      title="Portal Actions"
-                      aria-label="Portal Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </div>
-            </div>
-          </div>
-
-          <!-- Middle Prose Summary + Sliding Arrow -->
-          <p class="card-summary-desc">
-            {{ item.summaryText }}<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
-          </p>
-
-          <!-- Slim Footer Row (Unread alert status on left; compact counts on right) -->
-          <div class="card-footer-row">
-            <span
-              :class="[
-                'signal-primary',
-                item.unreadAlerts > 0 ? 'signal-primary--alert' : 'signal-primary--calm'
-              ]"
-            >
-              <Bell v-if="item.unreadAlerts > 0" :size="12" class="signal-bell-icon" aria-hidden="true" />
-              {{
-                item.unreadAlerts > 0
-                  ? `${item.unreadAlerts} unread ${item.unreadAlerts === 1 ? 'alert' : 'alerts'}`
-                  : 'Up to date'
-              }}
-            </span>
-
-            <span class="card-footer-meta">
-              {{ item.openRfqs }} {{ item.openRfqs === 1 ? 'RFQ' : 'RFQs' }} ·
-              {{ item.activePos }} {{ item.activePos === 1 ? 'PO' : 'POs' }} ·
-              {{ item.supplier.price_lists.length }} {{ item.supplier.price_lists.length === 1 ? 'price list' : 'price lists' }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div v-else class="cards-empty-state">
-        <AlertCircle :size="32" class="empty-icon" />
-        <p class="empty-title">No supplier portal accounts match</p>
-        <p class="empty-desc">Try clearing your search to see all suppliers.</p>
-      </div>
-    </div>
-
-    <!-- VIEW 2: TABLE VIEW -->
+    <!-- One list: title, search, filter and sort stay put; only the body changes with the view -->
     <AppDataTable
-      v-else
+      v-model:view="viewMode"
+      viewStorageKey="view:supplier-portal"
+      title="Supplier Portal"
+      subtitle="Select a managed supplier account to track quotation progress, orders, deliveries, returns, invoices, price lists, verification, and published performance."
+      :activeFilters="activeFilterChips"
+      @removeFilter="removeFilter"
+      :showPagination="true"
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search supplier..."
       :showSearch="true"
@@ -644,6 +542,107 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
       @toggleColumn="handleToggleColumn"
       @resetFilter="resetFilters"
     >
+      <template #cards>
+        <div v-if="paginatedSummaries.length > 0" class="supplier-cards-grid">
+          <div
+            v-for="item in paginatedSummaries"
+            :key="item.supplier.id"
+            class="supplier-card list-card"
+            :class="{ 'is-selected': selectedIds.includes(item.supplier.id) }"
+            @click="openSupplierPortal(item)"
+          >
+            <!-- Top Section (16px bottom padding + 1px subtle border divider) -->
+            <div class="card-top-section">
+              <div class="card-identity">
+                <div class="card-select" @click.stop>
+                  <FormCheckbox
+                    size="sm"
+                    :model-value="selectedIds.includes(item.supplier.id)"
+                    :aria-label="`Select ${item.supplier.legal_name}`"
+                    @update:model-value="(v) => toggleSelectRow(item.supplier.id, Boolean(v))"
+                  />
+                </div>
+                <BaseAvatar
+                  :src="item.supplier.logo_url"
+                  :name="item.supplier.legal_name"
+                  size="md"
+                  status="company"
+                  :placeholder="!item.supplier.logo_url"
+                  :bordered="true"
+                />
+                <div class="card-identity-text">
+                  <div class="card-name-row">
+                    <h3 class="card-supplier-name">{{ item.supplier.legal_name }}</h3>
+                    <BaseBadge
+                      :color="item.verificationBadge.color"
+                      size="sm"
+                      type="pill-color"
+                    >
+                      {{ item.verificationBadge.label }}
+                    </BaseBadge>
+                  </div>
+                  <span class="card-supplier-sub">
+                    {{ item.supplier.code }} · {{ item.supplier.origin === 'local' ? 'Local' : 'Foreign' }} · {{ item.supplier.business_type }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-top-right">
+                <div class="card-actions-wrap" @click.stop>
+                  <BaseDropdownMenu :items="getCardActionItems(item)" minWidth="220px">
+                    <template #trigger="{ toggle }">
+                      <button
+                        type="button"
+                        class="btn-card-dots"
+                        title="Portal Actions"
+                        aria-label="Portal Actions"
+                        @click.stop="toggle"
+                      >
+                        <MoreVertical :size="18" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle Prose Summary + Sliding Arrow -->
+            <p class="card-summary-desc">
+              {{ item.summaryText }}<ArrowRight :size="14" class="desc-inline-arrow" aria-hidden="true" />
+            </p>
+
+            <!-- Slim Footer Row (Unread alert status on left; compact counts on right) -->
+            <div class="card-footer-row">
+              <span
+                :class="[
+                  'signal-primary',
+                  item.unreadAlerts > 0 ? 'signal-primary--alert' : 'signal-primary--calm'
+                ]"
+              >
+                <Bell v-if="item.unreadAlerts > 0" :size="12" class="signal-bell-icon" aria-hidden="true" />
+                {{
+                  item.unreadAlerts > 0
+                    ? `${item.unreadAlerts} unread ${item.unreadAlerts === 1 ? 'alert' : 'alerts'}`
+                    : 'Up to date'
+                }}
+              </span>
+
+              <span class="card-footer-meta">
+                {{ item.openRfqs }} {{ item.openRfqs === 1 ? 'RFQ' : 'RFQs' }} ·
+                {{ item.activePos }} {{ item.activePos === 1 ? 'PO' : 'POs' }} ·
+                {{ item.supplier.price_lists.length }} {{ item.supplier.price_lists.length === 1 ? 'price list' : 'price lists' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="cards-empty-state">
+          <AlertCircle :size="32" class="empty-icon" />
+          <p class="empty-title">No supplier portal accounts match</p>
+          <p class="empty-desc">Try clearing your search to see all suppliers.</p>
+        </div>
+      </template>
+
       <template #filter-panel>
         <div class="filter-panel-grid">
           <FormSelect
@@ -858,7 +857,7 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
     </AppDataTable>
 
     <TableFloatingBar
-      :show="viewMode === 'table' && selectedIds.length > 0"
+      :show="selectedIds.length > 0"
       :selectedCount="selectedIds.length"
       :totalCount="filteredSummaries.length"
       :showChangeStatus="false"
@@ -885,63 +884,6 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
   display: inline-flex;
   align-items: center;
   gap: 10px;
-}
-
-.portal-top-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-main-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.header-text-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: var(--qmt-font-size-xl, 18px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.page-subtitle {
-  margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.header-tabs-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.cards-controls-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.cards-search-box {
-  position: relative;
-  width: 280px;
-  max-width: 100%;
 }
 
 .search-icon {
@@ -980,21 +922,11 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
 }
 
 .supplier-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 14px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.supplier-card:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 4px 12px rgba(10, 13, 18, 0.05);
 }
 
 .supplier-card:hover .desc-inline-arrow {
@@ -1318,4 +1250,9 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
     grid-template-columns: 1fr;
   }
 }
+
+.card-select {
+  flex-shrink: 0;
+}
+
 </style>

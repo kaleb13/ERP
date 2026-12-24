@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  Plus, Filter, MoreVertical, Edit2, Trash2, Calendar, LayoutGrid, List
+  Plus, Filter, MoreVertical, Edit2, Trash2, Calendar
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -288,6 +288,8 @@ const paginatedHolidays = computed(() => {
 
     <!-- Unified Table Card Layout -->
     <AppDataTable
+      v-model:view="viewMode"
+      viewStorageKey="view:holidays"
       title="Holidays"
       subtitle="Manage national statutory holidays, religious feasts, and regional/company observances that dictate calendar day types and payroll overtime multipliers."
       v-model:searchQuery="searchQuery"
@@ -300,39 +302,11 @@ const paginatedHolidays = computed(() => {
       v-model:perPage="perPage"
       :showPagination="true"
     >
-      <!-- Toolbar Actions -->
-      <template #actions>
-        <div class="toolbar-actions">
-          <div class="view-mode-toggle">
-            <button 
-              type="button" 
-              class="btn-toggle-view" 
-              :class="{ active: viewMode === 'table' }"
-              @click="viewMode = 'table'"
-              title="Dense Table View"
-            >
-              <List :size="16" />
-            </button>
-            <button 
-              type="button" 
-              class="btn-toggle-view" 
-              :class="{ active: viewMode === 'cards' }"
-              @click="viewMode = 'cards'"
-              title="Calendar Date Cards View"
-            >
-              <LayoutGrid :size="16" />
-            </button>
-          </div>
-
-          <AppButton 
-            variant="primary" 
-            size="md"
-            @click="handleOpenQuickCreate"
-          >
-            <template #icon-left><Plus :size="15" /></template>
-            Create Holiday
-          </AppButton>
-        </div>
+      <template #header-extra>
+        <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
+          <template #icon-left><Plus :size="15" /></template>
+          Create Holiday
+        </AppButton>
       </template>
 
       <!-- Category Filter Tabs inside Table Card (AGENTS.md Single Tab Rule) -->
@@ -347,7 +321,7 @@ const paginatedHolidays = computed(() => {
       </template>
 
       <!-- TABLE VIEW -->
-      <template v-if="viewMode === 'table'" #default>
+      <template #default>
         <div class="erp-table-responsive">
           <table class="erp-table">
             <thead>
@@ -466,13 +440,23 @@ const paginatedHolidays = computed(() => {
       </template>
 
       <!-- CARDS VIEW WITH DATE-SQUARE CARDS -->
-      <template v-else #default>
+      <template #cards>
         <div class="holidays-cards-grid">
           <div 
             v-for="hol in paginatedHolidays" 
             :key="hol.id"
-            class="holiday-card-item"
+            class="holiday-card-item list-card"
+            :class="{ 'is-selected': selectedRowIds.includes(hol.id) }"
           >
+            <div class="card-select" @click.stop>
+              <FormCheckbox
+                size="sm"
+                :model-value="selectedRowIds.includes(hol.id)"
+                :aria-label="`Select ${hol.name.en}`"
+                @update:model-value="() => handleToggleRow(hol.id)"
+              />
+            </div>
+
             <!-- Date Square Block -->
             <div class="date-square-block">
               <span class="date-month">{{ new Date(hol.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' }) }}</span>
@@ -573,39 +557,6 @@ const paginatedHolidays = computed(() => {
 .breadcrumb-container {
   display: flex;
   align-items: center;
-}
-
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.view-mode-toggle {
-  display: flex;
-  background: var(--alias-color-background-hover, #f5f5f5);
-  padding: 2px;
-  border-radius: 8px;
-}
-
-.btn-toggle-view {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  color: var(--alias-color-text-tertiary, #737373);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-toggle-view.active {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
 .btn-create-holiday {
@@ -798,19 +749,10 @@ const paginatedHolidays = computed(() => {
 }
 
 .holiday-card-item {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
   padding: 1.25rem;
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  transition: all 0.2s ease;
-}
-
-.holiday-card-item:hover {
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
 .date-square-block {
@@ -919,4 +861,9 @@ const paginatedHolidays = computed(() => {
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
+
+.card-select {
+  flex-shrink: 0;
+}
+
 </style>

@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
 import {
-  ArrowLeftRight, Check, X, Clock, Plus, Info, LayoutGrid, Hand, List, MoreVertical
+  ArrowLeftRight, Check, X, Clock, Plus, Info, Hand, MoreVertical
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
-import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import AppDataTable from '../../components/common/tables/AppDataTable.vue';
-import ParkedDraftBanner from '../../components/common/ui/ParkedDraftBanner.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import { type ColumnDef } from '../../components/common/tables/BaseTable.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
@@ -30,10 +28,6 @@ const breadcrumbItems = [
 export type ViewMode = 'cards' | 'table';
 const viewMode = ref<ViewMode>('cards');
 
-const swapTabs = computed<BaseTabItem<ViewMode>[]>(() => [
-  { id: 'cards', label: 'Card View', icon: LayoutGrid },
-  { id: 'table', label: 'List View', icon: List }
-]);
 
 // ─── Types (HR_Schema_final-v4.sql lines 1425–1450) ───
 export type SwapState = 'requested' | 'accepted' | 'approved' | 'rejected' | 'cancelled';
@@ -363,6 +357,16 @@ const tableCurrentPage = ref(1);
 const tablePerPage = ref(10);
 const tableStatusFilter = ref('all');
 
+const activeFilterChips = computed(() =>
+  tableStatusFilter.value === 'all'
+    ? []
+    : [{ key: 'status', label: `Status: ${getSwapStatusLabel(tableStatusFilter.value as SwapState)}` }]
+);
+
+watch([tableSearchQuery, tableStatusFilter], () => {
+  tableCurrentPage.value = 1;
+});
+
 const filteredTableSwaps = computed(() => {
   return swaps.value.filter(s => {
     const matchesSearch = !tableSearchQuery.value ||
@@ -387,485 +391,337 @@ const paginatedTableSwaps = computed(() => {
       <AppBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <!-- ─── UNIFIED TOP SECTION CARD (Figma Node 6328:117889 "personal details") ─── -->
-    <div class="swaps-top-card">
-      <!-- Row 1: Header Row with Title, Subtitle, and + Create Shift Swaps Button -->
-      <div class="swaps-header-row">
-        <div class="header-text-block">
-          <h2 class="page-title">Shift Swaps</h2>
-          <p class="page-subtitle">
-            Supervisor View: Authorize peer-to-peer shift swaps, claim coverage, and audit roster adjustments.
-          </p>
-        </div>
+    <!-- Metric cards (Figma Node 6328:117898) -->
+    <div class="metrics-row">
+      <MetricCard
+        label="Total Requests"
+        :value="stats.total"
+        subtext="Current scheduling cycle"
+        :show-change="false"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Pending Approval"
+        :value="stats.pendingApproval"
+        subtext="Awaiting supervisor authorization"
+        :show-change="false"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Open Giveaways"
+        :value="stats.openGiveaways"
+        subtext="Available for peer cover claim"
+        :show-change="false"
+        :show-menu="false"
+      />
+      <MetricCard
+        label="Approved This Month"
+        :value="stats.approved"
+        subtext="Roster assignment updated"
+        :show-change="false"
+        :show-menu="false"
+      />
+    </div>
 
-        <AppButton 
-          variant="primary" 
-          @click="router.push('/hr/shift-swaps/create')"
-        >
-          <template #icon-left><Plus :size="16" /></template>
+    <!-- One list: title, search, filter and Create stay put; only the body changes with the view -->
+    <AppDataTable
+      v-model:view="viewMode"
+      viewStorageKey="view:shift-swaps"
+      title="Shift Swaps"
+      subtitle="Supervisor View: Authorize peer-to-peer shift swaps, claim coverage, and audit roster adjustments."
+      :activeFilters="activeFilterChips"
+      @removeFilter="tableStatusFilter = 'all'"
+      @resetFilter="tableStatusFilter = 'all'"
+      v-model:searchQuery="tableSearchQuery"
+      searchPlaceholder="Search shift swaps..."
+      :columns="tableColumns"
+      :totalEntries="filteredTableSwaps.length"
+      v-model:currentPage="tableCurrentPage"
+      v-model:perPage="tablePerPage"
+      :showPagination="true"
+      :showFilter="true"
+      :filterCount="tableStatusFilter !== 'all' ? 1 : 0"
+      :showSort="false"
+      :showColumns="true"
+      :showFullscreen="true"
+      @toggleColumn="handleToggleColumn"
+    >
+      <template #header-extra>
+        <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
+          <template #icon-left><Plus :size="15" /></template>
           Create Shift Swaps
         </AppButton>
-      </div>
+      </template>
 
-      <!-- Row 2: 4 Metric Cards in a single row (Figma Node 6328:117898) -->
-      <div class="metrics-row">
-        <MetricCard
-          label="Total Requests"
-          :value="stats.total"
-          subtext="Current scheduling cycle"
-          :show-change="false"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Pending Approval"
-          :value="stats.pendingApproval"
-          subtext="Awaiting supervisor authorization"
-          :show-change="false"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Open Giveaways"
-          :value="stats.openGiveaways"
-          subtext="Available for peer cover claim"
-          :show-change="false"
-          :show-menu="false"
-        />
-        <MetricCard
-          label="Approved This Month"
-          :value="stats.approved"
-          subtext="Roster assignment updated"
-          :show-change="false"
-          :show-menu="false"
-        />
-      </div>
-
-      <!-- Row 3: Primary Tab Group (Figma Node 5603:2799 / BaseTabs Capsule) -->
-      <div class="swaps-primary-tabs-row">
-        <BaseTabs
-          v-model="viewMode"
-          :tabs="swapTabs"
-          type="rounded"
-          size="sm"
-          class="swaps-primary-tabs"
-        />
-      </div>
-    </div>
-
-    <!-- ─── 1. CARD VIEW (Figma Node 6328:117880 Stack of 3 Cards) ─── -->
-    <div v-if="viewMode === 'cards'" class="swaps-cards-stack">
-      <ParkedDraftBanner />
-      <!-- ─── CARD 1: SWP-2026-003 with Light Blue Prompt Banner (Figma Node 6328:117928) ─── -->
-      <div class="swap-card">
-        <!-- Top bar: Code, Date & Status Badge -->
-        <div class="swap-card-header">
-          <div class="swap-header-left">
-            <span class="swap-card-code">{{ swaps[0].code }}</span>
-            <span class="swap-card-date">Submitted on Jul 22, 2026</span>
-          </div>
-
-          <div class="badge-awaiting-consent">
-            <Clock :size="12" />
-            <span>Awaiting Peer Consent</span>
-          </div>
+      <template #cards>
+        <div v-if="paginatedTableSwaps.length === 0" class="cards-empty-state">
+          <p class="empty-title">No shift swaps match your search or filters</p>
         </div>
 
-        <!-- Blue Prompt Banner (Figma Node 6328:117934 & 6328:117935) -->
-        <div v-if="swaps[0].show_consent_banner && swaps[0].swap_state === 'requested'" class="banner-wrapper">
-          <div class="banner-prompt-box">
-            <div class="banner-top">
-              <Info :size="20" class="banner-info-icon" />
-              <div class="banner-text-col">
-                <h4 class="banner-title">Shift Swaps Requst</h4>
-                <p class="banner-desc">
-                  {{ swaps[0].requester_name }} the {{ swaps[0].requester_role }} would like to swap shift with you {{ swaps[0].counterpart_name }} the {{ swaps[0].counterpart_role }} So If you think this swap is appropriate and you would like to accept the offer you can click accept the offer if not you can reject the swap request.
-                </p>
+        <div v-else class="swaps-cards-stack">
+          <div v-for="swap in paginatedTableSwaps" :key="swap.id" class="swap-card list-card">
+            <!-- Top bar: Code, Date & Status Badge -->
+            <div class="swap-card-header">
+              <div class="swap-header-left">
+                <span class="swap-card-code">{{ swap.code }}</span>
+                <span class="swap-card-date">Submitted on {{ new Date(swap.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }}</span>
+              </div>
+
+              <BaseBadge :color="getSwapStatusColor(swap.swap_state)">
+                {{ getSwapStatusLabel(swap.swap_state) }}
+              </BaseBadge>
+            </div>
+
+            <!-- Blue Prompt Banner (Figma Node 6328:117934 & 6328:117935) -->
+            <div v-if="swap.show_consent_banner && swap.swap_state === 'requested'" class="banner-wrapper">
+              <div class="banner-prompt-box">
+                <div class="banner-top">
+                  <Info :size="20" class="banner-info-icon" />
+                  <div class="banner-text-col">
+                    <h4 class="banner-title">Shift Swaps Requst</h4>
+                    <p class="banner-desc">
+                      {{ swap.requester_name }} the {{ swap.requester_role }} would like to swap shift with you {{ swap.counterpart_name }} the {{ swap.counterpart_role }} So If you think this swap is appropriate and you would like to accept the offer you can click accept the offer if not you can reject the swap request.
+                    </p>
+                  </div>
+                </div>
+                <div class="banner-actions">
+                  <button 
+                    type="button" 
+                    class="btn-banner-accept"
+                    @click="handleBannerAccept(swap)"
+                  >
+                    <Check :size="16" />
+                    <span>Accept the Swap</span>
+                  </button>
+                  <button 
+                    type="button" 
+                    class="btn-banner-reject"
+                    @click="handleBannerReject(swap)"
+                  >
+                    <X :size="16" />
+                    <span>Reject the Swap</span>
+                  </button>
+                </div>
               </div>
             </div>
-            <div class="banner-actions">
+
+            <!-- Exchange Parties Grid (Figma Node 6328:117951) -->
+            <div class="exchange-row">
+              <!-- Requester Party Card -->
+              <div class="party-card">
+                <div class="party-top">
+                  <div class="party-avatar-circle">
+                    <span>{{ swap.requester_avatar }}</span>
+                  </div>
+                  <div class="party-meta">
+                    <span class="party-title">{{ swap.requester_name }}</span>
+                    <span class="party-subtitle">{{ swap.requester_role }}</span>
+                  </div>
+                </div>
+                <div class="party-divider">
+                  <span class="party-shift-label">Offering Shift</span>
+                  <span class="party-shift-val">{{ swap.requester_shift_name }} : {{ swap.requester_date }} ({{ swap.requester_shift_time }})</span>
+                </div>
+              </div>
+
+              <!-- Circular Exchange Button -->
+              <div class="exchange-btn-circle" title="Shift Exchange">
+                <ArrowLeftRight :size="18" />
+              </div>
+
+              <!-- Counterpart Party Card (Open Giveaway) -->
+              <div v-if="swap.is_open_giveaway" class="party-card">
+                <div class="open-giveaway-top-row">
+                  <div class="party-top">
+                    <div class="party-avatar-circle open">
+                      <span>?</span>
+                    </div>
+                    <div class="party-meta">
+                      <span class="party-title">Open Giveaway</span>
+                      <span class="party-subtitle">Any qualified department peer may claim</span>
+                    </div>
+                  </div>
+
+                  <!-- Blue Claim Button on top right (Figma Node 6328:118052) -->
+                  <button 
+                    type="button" 
+                    class="btn-card-claim"
+                    @click="handleClaim(swap)"
+                  >
+                    <Hand :size="15" />
+                    <span>Claim</span>
+                  </button>
+                </div>
+
+                <div class="party-divider">
+                  <span class="party-shift-label">One Way Shift Cover</span>
+                  <span class="party-shift-val">No Reciprocal Slot Required</span>
+                </div>
+              </div>
+
+              <!-- Counterpart Party Card -->
+              <div v-else class="party-card">
+                <div class="party-top">
+                  <div class="party-avatar-circle">
+                    <span>{{ swap.counterpart_avatar }}</span>
+                  </div>
+                  <div class="party-meta">
+                    <span class="party-title">{{ swap.counterpart_name }}</span>
+                    <span class="party-subtitle">{{ swap.counterpart_role }}</span>
+                  </div>
+                </div>
+                <div class="party-divider">
+                  <span class="party-shift-label">Receiving in Exchange</span>
+                  <span class="party-shift-val">{{ swap.counterpart_shift_name }} : {{ swap.counterpart_date }} ({{ swap.counterpart_shift_time }})</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reason for Swap Container (Figma Node 6328:117977) -->
+            <div class="reason-container">
+              <span class="reason-label">Reason for swap</span>
+              <div class="reason-input-box">
+                <span>"{{ swap.reason }}"</span>
+              </div>
+              <span v-if="swap.swap_state === 'requested' || swap.swap_state === 'accepted'" class="reason-status-hint">
+                Awaiting Counterparty Acceptance Before Supervisory Authorization.
+              </span>
+            </div>
+
+            <!-- Action Buttons: Reject & Approve Swap at bottom-right (Figma Node 6328:118019) -->
+            <div v-if="swap.swap_state === 'accepted'" class="card-footer-actions">
               <button 
                 type="button" 
-                class="btn-banner-accept"
-                @click="handleBannerAccept(swaps[0])"
-              >
-                <Check :size="16" />
-                <span>Accept the Swap</span>
-              </button>
-              <button 
-                type="button" 
-                class="btn-banner-reject"
-                @click="handleBannerReject(swaps[0])"
+                class="btn-action-reject"
+                @click="handleReject(swap)"
               >
                 <X :size="16" />
-                <span>Reject the Swap</span>
+                <span>Reject</span>
               </button>
-            </div>
-          </div>
-        </div>
 
-        <!-- Exchange Parties Grid (Figma Node 6328:117951) -->
-        <div class="exchange-row">
-          <!-- Requester Party Card -->
-          <div class="party-card">
-            <div class="party-top">
-              <div class="party-avatar-circle">
-                <span>{{ swaps[0].requester_avatar }}</span>
-              </div>
-              <div class="party-meta">
-                <span class="party-title">{{ swaps[0].requester_name }}</span>
-                <span class="party-subtitle">{{ swaps[0].requester_role }}</span>
-              </div>
-            </div>
-            <div class="party-divider">
-              <span class="party-shift-label">Offering Shift</span>
-              <span class="party-shift-val">{{ swaps[0].requester_shift_name }} : {{ swaps[0].requester_date }} ({{ swaps[0].requester_shift_time }})</span>
-            </div>
-          </div>
-
-          <!-- Circular Exchange Button -->
-          <div class="exchange-btn-circle" title="Shift Exchange">
-            <ArrowLeftRight :size="18" />
-          </div>
-
-          <!-- Counterpart Party Card -->
-          <div class="party-card">
-            <div class="party-top">
-              <div class="party-avatar-circle">
-                <span>{{ swaps[0].counterpart_avatar }}</span>
-              </div>
-              <div class="party-meta">
-                <span class="party-title">{{ swaps[0].counterpart_name }}</span>
-                <span class="party-subtitle">{{ swaps[0].counterpart_role }}</span>
-              </div>
-            </div>
-            <div class="party-divider">
-              <span class="party-shift-label">Receiving in Exchange</span>
-              <span class="party-shift-val">{{ swaps[0].counterpart_shift_name }} : {{ swaps[0].counterpart_date }} ({{ swaps[0].counterpart_shift_time }})</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Reason for Swap Container (Figma Node 6328:117977) -->
-        <div class="reason-container">
-          <span class="reason-label">Reason for Swap</span>
-          <div class="reason-input-box">
-            <span>"{{ swaps[0].reason }}"</span>
-          </div>
-          <span class="reason-status-hint">
-            Awaiting Counterparty Acceptance Before Supervisory Authorization.
-          </span>
-        </div>
-      </div>
-
-      <!-- ─── CARD 2: SWP-2026-003 with Counterpart Accepted & Approve/Reject (Figma Node 6328:117982) ─── -->
-      <div class="swap-card">
-        <!-- Top bar: Code, Date & Status Badge -->
-        <div class="swap-card-header">
-          <div class="swap-header-left">
-            <span class="swap-card-code">{{ swaps[1].code }}</span>
-            <span class="swap-card-date">Submitted on Jul 22, 2026</span>
-          </div>
-
-          <div class="badge-counterpart-accepted">
-            <Clock :size="12" />
-            <span>Counterpart Accepted</span>
-          </div>
-        </div>
-
-        <!-- Exchange Parties Grid (Figma Node 6328:117988) -->
-        <div class="exchange-row">
-          <!-- Requester Party Card -->
-          <div class="party-card">
-            <div class="party-top">
-              <div class="party-avatar-circle">
-                <span>{{ swaps[1].requester_avatar }}</span>
-              </div>
-              <div class="party-meta">
-                <span class="party-title">{{ swaps[1].requester_name }}</span>
-                <span class="party-subtitle">{{ swaps[1].requester_role }}</span>
-              </div>
-            </div>
-            <div class="party-divider">
-              <span class="party-shift-label">Offering Shift</span>
-              <span class="party-shift-val">{{ swaps[1].requester_shift_name }} : {{ swaps[1].requester_date }} ({{ swaps[1].requester_shift_time }})</span>
-            </div>
-          </div>
-
-          <!-- Circular Exchange Button -->
-          <div class="exchange-btn-circle" title="Shift Exchange">
-            <ArrowLeftRight :size="18" />
-          </div>
-
-          <!-- Counterpart Party Card -->
-          <div class="party-card">
-            <div class="party-top">
-              <div class="party-avatar-circle">
-                <span>{{ swaps[1].counterpart_avatar }}</span>
-              </div>
-              <div class="party-meta">
-                <span class="party-title">{{ swaps[1].counterpart_name }}</span>
-                <span class="party-subtitle">{{ swaps[1].counterpart_role }}</span>
-              </div>
-            </div>
-            <div class="party-divider">
-              <span class="party-shift-label">Receiving in Exchange</span>
-              <span class="party-shift-val">{{ swaps[1].counterpart_shift_name }} : {{ swaps[1].counterpart_date }} ({{ swaps[1].counterpart_shift_time }})</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Reason for Swap Container (Figma Node 6328:118014) -->
-        <div class="reason-container">
-          <span class="reason-label">Reason for swap</span>
-          <div class="reason-input-box">
-            <span>"{{ swaps[1].reason }}"</span>
-          </div>
-          <span class="reason-status-hint">
-            Awaiting Counterparty Acceptance Before Supervisory Authorization.
-          </span>
-        </div>
-
-        <!-- Action Buttons: Reject & Approve Swap at bottom-right (Figma Node 6328:118019) -->
-        <div v-if="swaps[1].swap_state === 'accepted'" class="card-footer-actions">
-          <button 
-            type="button" 
-            class="btn-action-reject"
-            @click="handleReject(swaps[1])"
-          >
-            <X :size="16" />
-            <span>Reject</span>
-          </button>
-
-          <button 
-            type="button" 
-            class="btn-action-approve"
-            @click="handleApprove(swaps[1])"
-          >
-            <Check :size="16" />
-            <span>Approve</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ─── CARD 3: SWP-2026-003 Open Giveaway with Claim Button (Figma Node 6328:118022) ─── -->
-      <div class="swap-card">
-        <!-- Top bar: Code, Date & Status Badge -->
-        <div class="swap-card-header">
-          <div class="swap-header-left">
-            <span class="swap-card-code">{{ swaps[2].code }}</span>
-            <span class="swap-card-date">Submitted on Jul 22, 2026</span>
-          </div>
-
-          <div class="badge-awaiting-consent">
-            <Clock :size="12" />
-            <span>Awaiting Peer Consent</span>
-          </div>
-        </div>
-
-        <!-- Exchange Parties Grid (Figma Node 6328:118028) -->
-        <div class="exchange-row">
-          <!-- Requester Party Card -->
-          <div class="party-card">
-            <div class="party-top">
-              <div class="party-avatar-circle">
-                <span>{{ swaps[2].requester_avatar }}</span>
-              </div>
-              <div class="party-meta">
-                <span class="party-title">{{ swaps[2].requester_name }}</span>
-                <span class="party-subtitle">{{ swaps[2].requester_role }}</span>
-              </div>
-            </div>
-            <div class="party-divider">
-              <span class="party-shift-label">Offering Shift</span>
-              <span class="party-shift-val">{{ swaps[2].requester_shift_name }} : {{ swaps[2].requester_date }} ({{ swaps[2].requester_shift_time }})</span>
-            </div>
-          </div>
-
-          <!-- Circular Exchange Button -->
-          <div class="exchange-btn-circle" title="Shift Exchange">
-            <ArrowLeftRight :size="18" />
-          </div>
-
-          <!-- Counterpart Party Card (Open Giveaway) -->
-          <div class="party-card">
-            <div class="open-giveaway-top-row">
-              <div class="party-top">
-                <div class="party-avatar-circle open">
-                  <span>?</span>
-                </div>
-                <div class="party-meta">
-                  <span class="party-title">Open Giveaway</span>
-                  <span class="party-subtitle">Any qualified department peer may claim</span>
-                </div>
-              </div>
-
-              <!-- Blue Claim Button on top right (Figma Node 6328:118052) -->
               <button 
                 type="button" 
-                class="btn-card-claim"
-                @click="handleClaim(swaps[2])"
+                class="btn-action-approve"
+                @click="handleApprove(swap)"
               >
-                <Hand :size="15" />
-                <span>Claim</span>
+                <Check :size="16" />
+                <span>Approve</span>
               </button>
             </div>
-
-            <div class="party-divider">
-              <span class="party-shift-label">One Way Shift Cover</span>
-              <span class="party-shift-val">No Reciprocal Slot Required</span>
-            </div>
           </div>
         </div>
+      </template>
 
-        <!-- Reason for Swap Container (Figma Node 6328:118057) -->
-        <div class="reason-container">
-          <span class="reason-label">Reason for swap</span>
-          <div class="reason-input-box">
-            <span>"{{ swaps[2].reason }}"</span>
-          </div>
-          <span class="reason-status-hint">
-            Awaiting Counterparty Acceptance Before Supervisory Authorization.
-          </span>
+      <template #filter-panel>
+        <div class="swaps-filter-panel-row">
+          <FormSelect
+            v-model="tableStatusFilter"
+            label="Filter by Status:"
+            :options="[
+              { value: 'all', label: 'All States' },
+              { value: 'requested', label: 'Awaiting Peer Consent' },
+              { value: 'accepted', label: 'Counterpart Accepted' },
+              { value: 'approved', label: 'Approved' },
+              { value: 'rejected', label: 'Rejected' }
+            ]"
+            placeholder="Select Status"
+            clearable
+            clear-value="all"
+          />
         </div>
-      </div>
-    </div>
+      </template>
 
-    <!-- ─── 2. TABLE VIEW (Authorized AppDataTable Standard with BasePagination) ─── -->
-    <div v-else-if="viewMode === 'table'" class="swaps-table-view-card">
-      <AppDataTable
-        title="Shift Swaps Directory"
-        subtitle="Tabular directory of shift swap requests, consent status, and supervisory approvals."
-        v-model:searchQuery="tableSearchQuery"
-        searchPlaceholder="Search shift swaps..."
-        :columns="tableColumns"
-        :totalEntries="filteredTableSwaps.length"
-        v-model:currentPage="tableCurrentPage"
-        v-model:perPage="tablePerPage"
-        :showPagination="true"
-        :showFilter="true"
-        :filterCount="tableStatusFilter !== 'all' ? 1 : 0"
-        :showSort="false"
-        :showColumns="true"
-        :showFullscreen="true"
-        @toggleColumn="handleToggleColumn"
-      >
-        <template #actions>
-          <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
-            <template #icon-left><Plus :size="15" /></template>
-            Create Shift Swaps
-          </AppButton>
-        </template>
-
-        <template #filter-panel>
-          <div class="swaps-filter-panel-row">
-            <FormSelect
-              v-model="tableStatusFilter"
-              label="Filter by Status:"
-              :options="[
-                { value: 'all', label: 'All States' },
-                { value: 'requested', label: 'Awaiting Peer Consent' },
-                { value: 'accepted', label: 'Counterpart Accepted' },
-                { value: 'approved', label: 'Approved' },
-                { value: 'rejected', label: 'Rejected' }
-              ]"
-              placeholder="Select Status"
-              clearable
-              clear-value="all"
-            />
-          </div>
-        </template>
-
-        <template #default>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-row-num">#</th>
-                <th v-if="isColVisible('code')">Swap Code</th>
-                <th v-if="isColVisible('requester')">Requesting Employee &amp; Shift</th>
-                <th v-if="isColVisible('type')">Type</th>
-                <th v-if="isColVisible('counterpart')">Counterpart Colleague &amp; Shift</th>
-                <th v-if="isColVisible('status')">Status</th>
-                <th v-if="isColVisible('submitted')">Submitted</th>
-                <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(swap, rowIdx) in paginatedTableSwaps" :key="swap.id">
-                <td class="td-row-num tabular-nums">{{ ((tableCurrentPage - 1) * tablePerPage) + rowIdx + 1 }}</td>
-                <td v-if="isColVisible('code')" class="code-cell">
-                  <span class="swap-code-link font-semibold">{{ swap.code }}</span>
-                </td>
-                <td v-if="isColVisible('requester')">
-                  <div class="table-user-cell">
-                    <div class="table-avatar">{{ swap.requester_avatar }}</div>
-                    <div class="table-user-info">
-                      <span class="user-name">{{ swap.requester_name }}</span>
-                      <span class="user-sub">{{ swap.requester_shift_name }} ({{ swap.requester_date }})</span>
-                    </div>
+      <template #default>
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-row-num">#</th>
+              <th v-if="isColVisible('code')">Swap Code</th>
+              <th v-if="isColVisible('requester')">Requesting Employee &amp; Shift</th>
+              <th v-if="isColVisible('type')">Type</th>
+              <th v-if="isColVisible('counterpart')">Counterpart Colleague &amp; Shift</th>
+              <th v-if="isColVisible('status')">Status</th>
+              <th v-if="isColVisible('submitted')">Submitted</th>
+              <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(swap, rowIdx) in paginatedTableSwaps" :key="swap.id">
+              <td class="td-row-num tabular-nums">{{ ((tableCurrentPage - 1) * tablePerPage) + rowIdx + 1 }}</td>
+              <td v-if="isColVisible('code')" class="code-cell">
+                <span class="swap-code-link font-semibold">{{ swap.code }}</span>
+              </td>
+              <td v-if="isColVisible('requester')">
+                <div class="table-user-cell">
+                  <div class="table-avatar">{{ swap.requester_avatar }}</div>
+                  <div class="table-user-info">
+                    <span class="user-name">{{ swap.requester_name }}</span>
+                    <span class="user-sub">{{ swap.requester_shift_name }} ({{ swap.requester_date }})</span>
                   </div>
-                </td>
-                <td v-if="isColVisible('type')">
-                  <BaseBadge :color="swap.is_open_giveaway ? 'blue' : 'purple'" size="sm">
-                    {{ swap.is_open_giveaway ? 'Open Giveaway' : 'Peer Exchange' }}
-                  </BaseBadge>
-                </td>
-                <td v-if="isColVisible('counterpart')">
-                  <div v-if="swap.is_open_giveaway" class="table-user-cell open">
-                    <div class="table-avatar open">?</div>
-                    <div class="table-user-info">
-                      <span class="user-name open-title">Open Giveaway</span>
-                      <span class="user-sub">Any qualified peer may claim</span>
-                    </div>
+                </div>
+              </td>
+              <td v-if="isColVisible('type')">
+                <BaseBadge :color="swap.is_open_giveaway ? 'blue' : 'purple'" size="sm">
+                  {{ swap.is_open_giveaway ? 'Open Giveaway' : 'Peer Exchange' }}
+                </BaseBadge>
+              </td>
+              <td v-if="isColVisible('counterpart')">
+                <div v-if="swap.is_open_giveaway" class="table-user-cell open">
+                  <div class="table-avatar open">?</div>
+                  <div class="table-user-info">
+                    <span class="user-name open-title">Open Giveaway</span>
+                    <span class="user-sub">Any qualified peer may claim</span>
                   </div>
-                  <div v-else class="table-user-cell">
-                    <div class="table-avatar counterpart">{{ swap.counterpart_avatar }}</div>
-                    <div class="table-user-info">
-                      <span class="user-name">{{ swap.counterpart_name }}</span>
-                      <span class="user-sub">{{ swap.counterpart_shift_name }} ({{ swap.counterpart_date }})</span>
-                    </div>
+                </div>
+                <div v-else class="table-user-cell">
+                  <div class="table-avatar counterpart">{{ swap.counterpart_avatar }}</div>
+                  <div class="table-user-info">
+                    <span class="user-name">{{ swap.counterpart_name }}</span>
+                    <span class="user-sub">{{ swap.counterpart_shift_name }} ({{ swap.counterpart_date }})</span>
                   </div>
-                </td>
-                <td v-if="isColVisible('status')">
-                  <BaseBadge
-                    clickable
-                    :color="getSwapStatusColor(swap.swap_state)"
-                    title="Click to change shift swap status"
-                    @click="handleOpenSwapStatusTransition(swap)"
-                  >
-                    {{ getSwapStatusLabel(swap.swap_state) }}
-                  </BaseBadge>
-                </td>
-                <td v-if="isColVisible('submitted')" class="date-cell">
-                  {{ new Date(swap.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }}
-                </td>
-                <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-                  <BaseDropdownMenu
-                  :items="[
-                    ...((swap.swap_state === 'accepted') ? [{ key: 'act-0', label: 'Approve', icon: Check, onClick: () => { handleApprove(swap); activeActionMenuId = null;; } }] : []),
-                    ...((swap.swap_state === 'accepted') ? [{ key: 'act-1', label: 'Reject', destructive: true, onClick: () => { handleReject(swap); activeActionMenuId = null;; } }] : []),
-                    ...(((!(swap.swap_state === 'accepted')) && (swap.is_open_giveaway && swap.swap_state === 'requested')) ? [{ key: 'act-2', label: 'Claim Coverage', icon: Hand, onClick: () => { handleClaim(swap); activeActionMenuId = null;; } }] : []),
-                    { key: 'act-3', label: 'View', icon: Info, onClick: () => { activeActionMenuId = null;; } }
-                  ]"
-                  align="right"
-                  minWidth="176px"
+                </div>
+              </td>
+              <td v-if="isColVisible('status')">
+                <BaseBadge
+                  clickable
+                  :color="getSwapStatusColor(swap.swap_state)"
+                  title="Click to change shift swap status"
+                  @click="handleOpenSwapStatusTransition(swap)"
                 >
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      aria-label="Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="16" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </template>
-      </AppDataTable>
-    </div>
+                  {{ getSwapStatusLabel(swap.swap_state) }}
+                </BaseBadge>
+              </td>
+              <td v-if="isColVisible('submitted')" class="date-cell">
+                {{ new Date(swap.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }}
+              </td>
+              <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
+                <BaseDropdownMenu
+                :items="[
+                  ...((swap.swap_state === 'accepted') ? [{ key: 'act-0', label: 'Approve', icon: Check, onClick: () => { handleApprove(swap); activeActionMenuId = null;; } }] : []),
+                  ...((swap.swap_state === 'accepted') ? [{ key: 'act-1', label: 'Reject', destructive: true, onClick: () => { handleReject(swap); activeActionMenuId = null;; } }] : []),
+                  ...(((!(swap.swap_state === 'accepted')) && (swap.is_open_giveaway && swap.swap_state === 'requested')) ? [{ key: 'act-2', label: 'Claim Coverage', icon: Hand, onClick: () => { handleClaim(swap); activeActionMenuId = null;; } }] : []),
+                  { key: 'act-3', label: 'View', icon: Info, onClick: () => { activeActionMenuId = null;; } }
+                ]"
+                align="right"
+                minWidth="176px"
+              >
+                <template #trigger="{ toggle }">
+                  <button
+                    type="button"
+                    class="btn-action-dots"
+                    aria-label="Actions"
+                    @click.stop="toggle"
+                  >
+                    <MoreVertical :size="16" />
+                  </button>
+                </template>
+              </BaseDropdownMenu>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
+    </AppDataTable>
 
     <!-- Quick Modal Form -->
     <QuickCreateModal
@@ -909,45 +765,6 @@ const paginatedTableSwaps = computed(() => {
 }
 
 /* ─── UNIFIED TOP SECTION CARD (Figma Node 6328:117889) ─── */
-.swaps-top-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-bottom: 24px;
-}
-
-.swaps-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.header-text-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.page-title {
-  font-size: var(--qmt-font-size-md, 14px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-  margin: 0;
-  line-height: 24px;
-}
-
-.page-subtitle {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 400;
-  color: var(--alias-color-text-tertiary, #737373);
-  margin: 0;
-  line-height: 20px;
-}
 
 .btn-create-swap {
   display: inline-flex;
@@ -992,12 +809,6 @@ const paginatedTableSwaps = computed(() => {
 }
 
 /* Secondary Tab Group (Figma Node 8802:107198) */
-.swaps-primary-tabs-row {
-  width: 100%;
-  margin-top: 4px;
-  display: flex;
-  align-items: center;
-}
 
 /* ─── CARDS STACK ─── */
 .swaps-cards-stack {
@@ -1011,10 +822,6 @@ const paginatedTableSwaps = computed(() => {
 }
 
 .swap-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(10, 13, 18, 0.1), 0 1px 2px rgba(10, 13, 18, 0.06);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1051,31 +858,6 @@ const paginatedTableSwaps = computed(() => {
 }
 
 /* Badges */
-.badge-awaiting-consent {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--alias-color-background-warning-subtle, #fef3c6);
-  color: var(--alias-color-text-warning, #bb4d00);
-  padding: 2px 8px;
-  border-radius: 16px;
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.badge-counterpart-accepted {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--alias-color-background-brand-blue-subtle, #e1eefd);
-  color: var(--alias-color-text-brand-primary, #0b529c);
-  padding: 2px 8px;
-  border-radius: 16px;
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  line-height: 18px;
-}
 
 /* Blue Prompt Banner (Card 1, Figma Node 6328:117934 & 6328:117935) */
 .banner-wrapper {
@@ -1615,28 +1397,4 @@ const paginatedTableSwaps = computed(() => {
   padding: 8px 0;
 }
 
-.swaps-table-view-card :deep(.erp-table) {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.swaps-table-view-card :deep(.erp-table th) {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  color: var(--alias-color-text-tertiary, #737373);
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 600;
-  padding: 12px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-}
-
-.swaps-table-view-card :deep(.erp-table td) {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  vertical-align: middle;
-}
-
-.swaps-table-view-card :deep(.erp-table tr:hover td) {
-  background-color: var(--alias-color-background-primary, #fafafa);
-}
 </style>

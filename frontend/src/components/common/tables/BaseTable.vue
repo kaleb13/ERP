@@ -11,10 +11,10 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, useSlots } from 'vue';
 import {
   Search, Filter, ArrowUpDown, ChevronDown,
-  Maximize, RotateCcw, MoreVertical, X
+  Maximize, RotateCcw, MoreVertical, X, LayoutGrid, List
 } from 'lucide-vue-next';
 import BaseBadge from '../ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../overlays/BaseDropdownMenu.vue';
@@ -22,6 +22,7 @@ import BasePagination from './BasePagination.vue';
 import FormCheckbox from '../forms/FormCheckbox.vue';
 import IconColumnSolid from '../ui/IconColumnSolid.vue';
 import ParkedDraftBanner from '../ui/ParkedDraftBanner.vue';
+import BaseTabs, { type BaseTabItem } from '../navigation/BaseTabs.vue';
 
 export interface ColumnDef {
   key: string;
@@ -41,8 +42,14 @@ export interface SortOption {
 
 export type TableCellDensity = 'compact' | 'small' | 'medium' | 'large';
 export type TableHeaderColor = 'gray' | 'white';
+export type ListViewMode = 'table' | 'cards';
 
 interface Props {
+  /** Set together with a #cards slot to offer table and card views of the same records. */
+  view?: ListViewMode;
+  /** localStorage key that remembers the chosen view for this page. */
+  viewStorageKey?: string;
+  activeFilters?: { key: string; label: string }[];
   title?: string;
   subtitle?: string;
   searchPlaceholder?: string;
@@ -68,6 +75,9 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  view: undefined,
+  viewStorageKey: undefined,
+  activeFilters: () => [],
   title: undefined,
   subtitle: undefined,
   searchPlaceholder: 'Search...',
@@ -95,6 +105,8 @@ const props = withDefaults(defineProps<Props>(), {
 const hideableColumns = computed(() => props.columns.filter((column) => column.hideable !== false));
 
 const emit = defineEmits<{
+  (e: 'update:view', val: ListViewMode): void;
+  (e: 'removeFilter', key: string): void;
   (e: 'update:searchQuery', val: string): void;
   (e: 'update:currentPage', val: number): void;
   (e: 'update:perPage', val: number): void;
@@ -134,6 +146,31 @@ const mobileMoreBtnRef = ref<HTMLElement | null>(null);
 const columnsMenuRef = ref<HTMLElement | null>(null);
 const sortMenuStyle = ref<Record<string, string>>({});
 const columnsMenuStyle = ref<Record<string, string>>({});
+
+// Views: phones always get cards, so the tabs are hidden there
+const viewTabs: BaseTabItem<ListViewMode>[] = [
+  { id: 'cards', label: 'Card View', tooltip: 'Card View', icon: LayoutGrid },
+  { id: 'table', label: 'Table View', tooltip: 'Table View', icon: List }
+];
+const slots = useSlots();
+const phoneQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+const isPhone = ref(Boolean(phoneQuery?.matches));
+const syncPhone = () => { isPhone.value = Boolean(phoneQuery?.matches); };
+const hasViews = computed(() => Boolean(props.view && slots.cards));
+const showCards = computed(() => hasViews.value && (isPhone.value || props.view === 'cards'));
+const columnsAvailable = computed(() => props.showColumns && props.columns.length > 0 && !showCards.value);
+
+const setView = (val: ListViewMode) => {
+  if (props.viewStorageKey) globalThis.localStorage?.setItem(props.viewStorageKey, val);
+  emit('update:view', val);
+};
+
+onMounted(() => {
+  phoneQuery?.addEventListener?.('change', syncPhone);
+  const saved = props.viewStorageKey ? globalThis.localStorage?.getItem(props.viewStorageKey) : null;
+  if (hasViews.value && (saved === 'table' || saved === 'cards') && saved !== props.view) emit('update:view', saved);
+});
+onUnmounted(() => phoneQuery?.removeEventListener?.('change', syncPhone));
 
 // Fallback to first sort option when caller omits an initial sort key
 const activeSortKey = computed(() => props.currentSort || props.sortOptions[0]?.key || '');
@@ -211,7 +248,7 @@ const mobileToolbarMenuItems = computed<DropdownMenuItem[]>(() => {
       });
     }
   }
-  if (props.showRefresh || (props.showColumns && props.columns.length > 0) || props.showFullscreen) {
+  if (props.showRefresh || columnsAvailable.value || props.showFullscreen) {
     items.push({ key: 'sec-tools', sectionLabel: 'Table Tools' });
     if (props.showRefresh) {
       items.push({
@@ -221,7 +258,7 @@ const mobileToolbarMenuItems = computed<DropdownMenuItem[]>(() => {
         onClick: () => handleRefresh()
       });
     }
-    if (props.showColumns && props.columns.length > 0) {
+    if (columnsAvailable.value) {
       items.push({
         key: 'columns',
         label: 'Show / Hide Columns',
@@ -486,7 +523,7 @@ onUnmounted(() => {
         </button>
 
         <!-- Columns Visibility Dropdown (Trigger on Desktop; Menu shared with Mobile 3-dot) -->
-        <div v-if="props.showColumns && props.columns.length > 0" class="relative-dropdown">
+        <div v-if="columnsAvailable" class="relative-dropdown">
           <button
             ref="columnsBtnRef"
             type="button"
@@ -543,6 +580,21 @@ onUnmounted(() => {
 
         <!-- Primary Actions Button Slot -->
         <slot name="actions" />
+
+        <BaseTabs
+          v-if="hasViews && !isPhone"
+          :model-value="props.view!"
+          :tabs="viewTabs"
+          type="rounded"
+          size="sm"
+          @update:model-value="setView"
+        >
+          <!-- Icon only; the name stays as tooltip and screen-reader label -->
+          <template #tab="{ tab }">
+            <component :is="tab.icon" :size="16" />
+            <span class="view-tab-name">{{ tab.label }}</span>
+          </template>
+        </BaseTabs>
       </div>
     </div>
 
@@ -553,13 +605,33 @@ onUnmounted(() => {
       </div>
     </transition>
 
+    <!-- Active filters, visible in every view -->
+    <div v-if="props.activeFilters.length > 0" class="active-filter-row">
+      <BaseBadge
+        v-for="chip in props.activeFilters"
+        :key="chip.key"
+        color="blue"
+        size="md"
+        closable
+        @close="emit('removeFilter', chip.key)"
+      >
+        {{ chip.label }}
+      </BaseBadge>
+    </div>
+
     <!-- Optional Pre-Table Strip (e.g., category tabs inside table card) -->
     <div v-if="$slots['pre-table']" class="table-pre-slot">
       <slot name="pre-table" />
     </div>
 
+    <!-- Card view of the same records -->
+    <div v-if="showCards" class="cards-container">
+      <slot name="cards" />
+    </div>
+
     <!-- Table Container -->
     <div
+      v-else
       class="table-container"
       :class="[`table-density--${props.cellDensity}`, `table-header--${props.headerColor}`]"
     >
@@ -581,6 +653,44 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.cards-container {
+  padding: 16px 24px;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+/* One surface, hover and selected style for every card view: give the card `list-card` */
+.cards-container :deep(.list-card) {
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cards-container :deep(.list-card:hover) {
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  box-shadow: 0 4px 14px rgba(10, 13, 18, 0.06);
+}
+
+.cards-container :deep(.list-card.is-selected) {
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+}
+
+.active-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px 12px;
+}
+
+.view-tab-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 .table-alert-slot {
   padding: 0 24px 4px;
 }

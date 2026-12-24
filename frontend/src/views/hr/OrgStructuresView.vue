@@ -102,8 +102,8 @@ const breadcrumbItems = computed(() => [
 const activeMainTab = ref<'tree' | 'table'>('tree');
 
 const mainTabs = computed<BaseTabItem<'tree' | 'table'>[]>(() => [
-  { id: 'tree', label: 'Tree View', icon: Network },
-  { id: 'table', label: 'List View', icon: List }
+  { id: 'tree', label: 'Tree View', tooltip: 'Tree View', icon: Network },
+  { id: 'table', label: 'List View', tooltip: 'List View', icon: List }
 ]);
 
 // ─── Structures Database Records (Aligned with Screenshots) ───
@@ -918,7 +918,12 @@ const paginatedTableStructures = computed(() => {
           type="rounded"
           size="sm"
           class="org-primary-tabs"
-        />
+        >
+          <template #tab="{ tab }">
+            <component :is="tab.icon" :size="16" />
+            <span class="view-tab-name">{{ tab.label }}</span>
+          </template>
+        </BaseTabs>
       </div>
     </div>
 
@@ -2486,5 +2491,14 @@ const paginatedTableStructures = computed(() => {
   .diagram-canvas-viewport {
     padding: 0 !important;
   }
+}
+
+.view-tab-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 </style>

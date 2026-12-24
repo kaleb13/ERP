@@ -31,6 +31,7 @@
 | Short multi-line notes in modals, drawers, chat | **`FormTextarea`** | Not for master Create form descriptions | `size`, `rows` (`4` default), `autoResize`, `maxLength`, `showCount`, `readonly` |
 | Boolean saved field / table boolean column (`Yes`/`No`) | **`FormCheckbox`** | Standalone flags stay bare (NO border/background box); never raw `<input type="checkbox">` | `size="sm\|md"`, `label`, `description`, `indeterminate` |
 | Conditional expandable checkbox card | **`FormCheckboxCard`** | ONLY when checkbox expands/collapses nested child fields; ALWAYS `align-items: start` on multi-column grids | `expandWhenChecked` (`true` default), `#default` slot required |
+| Same records as table **and** cards | **`AppDataTable`** with `v-model:view` + `#cards` slot (renders primary **`BaseTabs`**) | One toolbar for both views; never a new switch control or a separate card-view search bar | `tables/AppDataTable.vue` |
 | Instant runtime UI preference (outside tables only) | **`FormToggle`** | Never inside table columns | `modelValue`, `label` |
 | Radio group option | **`FormRadio`** | — | `modelValue`, `value`, `label` |
 | File upload dropzone & file item list | **`FormFileUpload`** | Never ad-hoc file-ref inputs or custom dropzones | `size="md\|sm"` (`md` default), `single`, `accept`, `maxSizeMb` |

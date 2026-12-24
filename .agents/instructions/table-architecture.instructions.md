@@ -446,3 +446,16 @@ const isColVisible = (key: string) => {
     }
     ```
 
+## Table and card views of one list
+
+Both views are one list, drawn two ways. Switching changes only the body.
+
+Other switches between layouts of the same records (such as tree and list on Org Structures) use the same icon-only primary `BaseTabs`, with a tooltip on each.
+
+- Use `AppDataTable` with `v-model:view`, `viewStorageKey="view:<page>"` and a `#cards` slot.
+- Title, description and `Create [Noun]` (`#header-extra`) sit on top; KPI cards, where the page has them, sit above the list card.
+- Search, filter, sort, `activeFilters` chips (closable `BaseBadge`), pagination, selection and the floating bulk bar work in both views; cards render the paginated records.
+- `Columns` is offered in table view only. The view switch is the primary `BaseTabs` (`type="rounded"`) showing icons only (names as tooltip and screen-reader label), never a custom control.
+- On phones the component forces cards and hides the switch.
+- A later board or calendar view is added as another tab, not as a second toolbar.
+- **Card surface:** add `list-card` to each card. `BaseTable` gives it the surface, 14px radius, hover (brand-subtle border and soft shadow) and selected border. Page styles cover layout only. Use `cursor: pointer` only when the card opens something.
