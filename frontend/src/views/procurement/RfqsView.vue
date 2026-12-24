@@ -483,7 +483,7 @@ const bulkDelete = async () => {
       :showPagination="true"
     >
 
-      <template #header-extra>
+      <template #actions>
         <AppButton variant="primary" size="md" data-tour="rfqs-create-btn" @click="router.push('/procurement/rfqs/create')">
           <template #icon-left><Plus :size="18" /></template>
           Create RFQ / Tender

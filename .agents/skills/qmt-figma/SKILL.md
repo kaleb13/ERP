@@ -78,7 +78,7 @@ Also load `figma-use` (and `figma-generate-design` / `figma-generate-library` be
    - Noun over 17 characters → the button drops the leading qualifier (`Create Recommendation`); frame, modal and breadcrumb titles keep the full name.
 9. **Dynamic Table Initial State**: Figma frames show at least one filled row; the Web build of the same screen opens empty, with no prefilled data. A tab with `0` items shows no count badge (`Show badge = false`). A minimum-requirement tab is the exception: while unmet it shows progress in a `warning` badge, from `0 of 3`; once met it returns to the normal count. Empty-table frames show no total/weight error or alert. Their text is the short tertiary `No rows yet`.
 10. **Checkbox & Radio Size**: use `Size=md` in forms, modals and cards (title `16/24`, description `14/20`) and `Size=sm` only in table cells and row selection.
-11. **Table + Card Views**: both frames keep the identical header and toolbar; only the body differs. `Columns` appears in the table frame only, and the view switch is the linked primary tab, icons only, at the far right.
+11. **Table + Card Views**: both frames keep the identical header and toolbar; only the body differs. `Columns` appears in the table frame only, and the view switch is the linked primary tab, icons only, at the far right of the title row; `Create` ends the toolbar.
 
 ---
 

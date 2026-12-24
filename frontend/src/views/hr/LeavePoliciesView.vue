@@ -232,7 +232,7 @@ const paginatedPolicies = computed(() => {
       v-model:perPage="perPage"
       :showPagination="true"
     >
-      <template #header-extra>
+      <template #actions>
         <AppButton variant="primary" size="md" @click="goToCreate">
           <template #icon-left><Plus :size="16" /></template>
           Create Leave Policy

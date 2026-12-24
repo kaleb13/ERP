@@ -356,7 +356,7 @@ onUnmounted(() => {
     </div>
     <div :class="['table-section-card', { 'is-fullscreen': isFullscreen }]">
     <!-- Optional Header Title & Subtitle -->
-    <div v-if="props.title || $slots.header || $slots['header-extra']" class="table-header-title-block">
+    <div v-if="props.title || $slots.header || $slots['header-extra'] || (hasViews && !isPhone)" class="table-header-title-block">
       <div class="table-header-title-text">
         <div class="table-title-headline-row">
           <div class="table-title-slot-wrap">
@@ -377,6 +377,20 @@ onUnmounted(() => {
         <p v-if="props.subtitle && !$slots.header" class="table-block-subtitle">{{ props.subtitle }}</p>
       </div>
       <slot name="header-extra" />
+      <BaseTabs
+        v-if="hasViews && !isPhone"
+        :model-value="props.view!"
+        :tabs="viewTabs"
+        type="rounded"
+        size="sm"
+        @update:model-value="setView"
+      >
+        <!-- Icon only; the name stays as tooltip and screen-reader label -->
+        <template #tab="{ tab }">
+          <component :is="tab.icon" :size="16" />
+          <span class="view-tab-name">{{ tab.label }}</span>
+        </template>
+      </BaseTabs>
     </div>
 
     <!-- Action Controls Toolbar -->
@@ -579,21 +593,6 @@ onUnmounted(() => {
 
         <!-- Primary Actions Button Slot -->
         <slot name="actions" />
-
-        <BaseTabs
-          v-if="hasViews && !isPhone"
-          :model-value="props.view!"
-          :tabs="viewTabs"
-          type="rounded"
-          size="sm"
-          @update:model-value="setView"
-        >
-          <!-- Icon only; the name stays as tooltip and screen-reader label -->
-          <template #tab="{ tab }">
-            <component :is="tab.icon" :size="16" />
-            <span class="view-tab-name">{{ tab.label }}</span>
-          </template>
-        </BaseTabs>
       </div>
     </div>
 

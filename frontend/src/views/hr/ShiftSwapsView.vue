@@ -467,7 +467,7 @@ const paginatedTableSwaps = computed(() => {
         </BaseAlert>
       </template>
 
-      <template #header-extra>
+      <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/hr/shift-swaps/create')">
           <template #icon-left><Plus :size="15" /></template>
           Create Shift Swap

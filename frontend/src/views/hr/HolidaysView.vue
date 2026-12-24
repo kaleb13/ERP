@@ -302,7 +302,7 @@ const paginatedHolidays = computed(() => {
       v-model:perPage="perPage"
       :showPagination="true"
     >
-      <template #header-extra>
+      <template #actions>
         <AppButton variant="primary" size="md" @click="handleOpenQuickCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Holiday
