@@ -47,6 +47,8 @@ import {
 } from './evaluationCriteriaSetData';
 import { isFrameworkVersionLocked } from './performanceFrameworkData';
 import { getCriteriaSetLockInfo } from './pmsReferenceGuards';
+import { fieldProblems, focusProblemTarget, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -109,6 +111,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
+    clearProblems();
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -453,18 +456,18 @@ function clearForm() {
   isDescriptionOpen.value = false;
   criteriaRows.value = [];
   hasAttemptedSave.value = false;
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
 }
 
-function validate(): boolean {
-  hasAttemptedSave.value = true;
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
   const cleanName = form.name.trim();
   if (!cleanName) {
-    fieldErrors.name = 'Name is required.';
+    errors.name = 'Name is required.';
   } else if (
     evaluationCriteriaSetsStore.value.some(
       (s) =>
@@ -472,17 +475,17 @@ function validate(): boolean {
         s.name.trim().toLowerCase() === cleanName.toLowerCase()
     )
   ) {
-    fieldErrors.name = 'A criteria set with this name already exists.';
+    errors.name = 'A criteria set with this name already exists.';
   }
-  if (!form.use_lookup_value_id) fieldErrors.use = 'Use is required.';
-  if (!form.rating_scale_id) fieldErrors.scale = 'Rating scale is required.';
+  if (!form.use_lookup_value_id) errors.use = 'Use is required.';
+  if (!form.rating_scale_id) errors.scale = 'Rating scale is required.';
 
   const rawPass = String(form.pass_score ?? '').trim();
   if (rawPass !== '') {
     const p = Number(rawPass);
     const maxPass = passScoreBounds.value.maxScore;
     if (!Number.isFinite(p) || p <= 0 || p > maxPass) {
-      fieldErrors.pass_score = `Enter between 0.01 and ${maxPass.toFixed(2)}.`;
+      errors.pass_score = `Enter between 0.01 and ${maxPass.toFixed(2)}.`;
     }
   }
 
@@ -491,37 +494,82 @@ function validate(): boolean {
       (f) => f.id === Number(form.performance_framework_id)
     );
     if (fwRec && isFrameworkVersionLocked(fwRec)) {
-      fieldErrors.framework = 'Selected framework version is locked.';
+      errors.framework = 'Selected framework version is locked.';
     }
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
+  return errors;
+}
+
+/** The name shown on the row's card, e.g. "Criterion 2" or "Sub-Criterion 2.1". */
+function criterionCardLabel(row: CriterionDraftRow): string {
+  const topIdx = topLevelCriteriaCards.value.findIndex((r) => r.id === row.id);
+  if (topIdx >= 0) return `Criterion ${topIdx + 1}`;
+  const parentKey = normalizeParentKey(row.parent_id);
+  const parentIdx = topLevelCriteriaCards.value.findIndex((r) => String(r.id) === parentKey);
+  const subIdx = getSubCriteriaForParent(parentKey ?? '').findIndex((r) => r.id === row.id);
+  return `Sub-Criterion ${parentIdx + 1}.${subIdx + 1}`;
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
+  });
+  const add = (id: string, text: string, ...targets: string[]) =>
+    problems.push({
+      id,
+      text,
+      go: () => {
+        activeTab.value = 'criteria';
+        focusProblemTarget(...targets, '[data-problem="criteria"]');
+      }
+    });
 
   if (filledCriteria.value.length === 0) {
-    activeTab.value = 'criteria';
-    toast.error('Add at least one evaluation criterion.');
-    return false;
+    add('criteria', 'Add at least one criterion.');
+    return problems;
   }
 
   for (const row of filledCriteria.value) {
-    if (getCriterionNameError(row) || getCriterionWeightError(row)) {
-      activeTab.value = 'criteria';
-      toast.error('Please fix the highlighted errors in Criteria.');
-      return false;
-    }
+    const nameError = getCriterionNameError(row);
+    const weightError = getCriterionWeightError(row);
+    if (!nameError && !weightError) continue;
+    const details = [nameError, weightError]
+      .filter((text): text is string => Boolean(text))
+      .map((text) => text.charAt(0).toLowerCase() + text.slice(1))
+      .join('; ');
+    add(
+      `criterion-${row.id}`,
+      `${criterionCardLabel(row)}: ${details}.`,
+      `[data-problem="criterion-${row.id}-${nameError ? 'name' : 'weight'}"]`
+    );
   }
 
   if (Math.abs(leafWeightTotal.value - 100) >= 0.01) {
-    activeTab.value = 'criteria';
-    toast.error('Rated leaf criteria weights must sum to 100.00%.');
-    return false;
+    add(
+      'criteria-total',
+      `Rated leaf weights must total 100%, now ${leafWeightTotal.value.toFixed(2)}%.`
+    );
   }
+  return problems;
+}
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+function validate(): boolean {
+  hasAttemptedSave.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'criteria';
+  return false;
 }
 
 function handleSave() {
@@ -647,6 +695,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -677,6 +734,7 @@ function handleSave() {
             required
             :disabled="isLockedSet"
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -688,6 +746,7 @@ function handleSave() {
             required
             :disabled="isLockedSet"
             :error="fieldErrors.use"
+            data-problem="use"
             :teleport="true"
             @update:model-value="clearFieldError('use')"
           />
@@ -700,6 +759,7 @@ function handleSave() {
             required
             :disabled="isLockedSet"
             :error="fieldErrors.scale"
+            data-problem="scale"
             :teleport="true"
             @update:model-value="clearFieldError('scale')"
           />
@@ -713,6 +773,7 @@ function handleSave() {
             :disabled="isLockedSet"
             :hint="form.performance_framework_id ? 'Pinned to selected framework version' : 'All frameworks (usable under any rulebook)'"
             :error="fieldErrors.framework"
+            data-problem="framework"
             :teleport="true"
             @update:model-value="clearFieldError('framework')"
           />
@@ -728,6 +789,7 @@ function handleSave() {
             :disabled="isLockedSet"
             :hint="form.rating_scale_id ? `0.01 – ${passScoreBounds.maxScore.toFixed(2)} normalized score` : ''"
             :error="fieldErrors.pass_score"
+            data-problem="pass_score"
             @update:model-value="clearFieldError('pass_score')"
           />
         </div>
@@ -749,7 +811,7 @@ function handleSave() {
     </div>
 
     <!-- Tab 2: Criteria — Clean HR EmployeeCreate Stacked Card Repeater -->
-    <section v-else class="repeater-section-card">
+    <section v-else class="repeater-section-card" data-problem="criteria">
       <div class="repeater-section-header">
         <div class="repeater-heading-group">
           <h3 class="repeater-section-title">Criteria</h3>
@@ -846,6 +908,7 @@ function handleSave() {
               required
               :disabled="isLockedSet"
               :error="getCriterionNameError(topCard)"
+              :data-problem="`criterion-${topCard.id}-name`"
             />
 
             <FormSelect
@@ -880,6 +943,7 @@ function handleSave() {
               :disabled="isLockedSet"
               :hint="isGroupHeaderCard(topCard) ? 'Auto-summed from sub-criteria' : ''"
               :error="getCriterionWeightError(topCard)"
+              :data-problem="`criterion-${topCard.id}-weight`"
             />
 
             <FormInput
@@ -927,6 +991,7 @@ function handleSave() {
                   required
                   :disabled="isLockedSet"
                   :error="getCriterionNameError(subCard)"
+                  :data-problem="`criterion-${subCard.id}-name`"
                 />
 
                 <FormSelect
@@ -959,6 +1024,7 @@ function handleSave() {
                   required
                   :disabled="isLockedSet"
                   :error="getCriterionWeightError(subCard)"
+                  :data-problem="`criterion-${subCard.id}-weight`"
                 />
 
                 <FormInput

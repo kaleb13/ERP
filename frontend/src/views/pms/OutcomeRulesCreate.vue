@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Edit2, Lock, MoreVertical } from 'lucide-vue-next';
+import { Edit2, Lock, MoreVertical, ExternalLink } from 'lucide-vue-next';
 import AppBreadcrumb, {
   type BreadcrumbItem
 } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -54,6 +54,8 @@ import {
   type AppealFilingClock,
   type PerformancePeriodType
 } from './outcomeRulesData';
+import { fieldProblems, focusProblemTarget, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -124,6 +126,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
+    clearProblems();
     frameworkError.value = '';
   }
 });
@@ -323,6 +326,7 @@ const viewMenuItems = computed<DropdownMenuItem[]>(() => {
 
 function clearForm() {
   if (isReadOnlyWorkspace.value) return;
+  clearProblems();
   if (isCreateMode.value) {
     selectedFrameworkId.value = '';
   }
@@ -334,15 +338,167 @@ function clearForm() {
   isSaved.value = false;
 }
 
+const filledConsequences = computed(() =>
+  consequenceRows.value.filter((r) => !isConsequenceDraftBlank(r))
+);
+const filledTopPerformers = computed(() =>
+  topPerformerRows.value.filter((r) => !isTopPerformerDraftBlank(r))
+);
+const filledAppeals = computed(() =>
+  appealRows.value.filter((r) => !isAppealStageDraftBlank(r))
+);
+
+const outcomeSections = { consequences: 1, topPerformers: 2, appeals: 3 } as const;
+const outcomeSectionNames = {
+  consequences: 'Consequences',
+  topPerformers: 'Top Performers',
+  appeals: 'Appeal Ladder'
+} as const;
+
+/** One problem per bad row; the three tables share one component, so each is found by its place in it. */
+function outcomeRowProblem(
+  section: keyof typeof outcomeSections,
+  id: number,
+  index: number,
+  missing: Array<[value: unknown, key: string, label: string]>,
+  broken: Array<[isBroken: boolean, key: string, text: string]>
+): ChecklistProblem[] {
+  const empty = missing.filter(([value]) => String(value ?? '').trim() === '');
+  const rules = broken.filter(([isBroken]) => isBroken);
+  if (empty.length === 0 && rules.length === 0) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const parts = [...(labels ? [`fill in ${labels}`] : []), ...rules.map(([, , text]) => text)];
+  const key = empty.length > 0 ? empty[0][1] : rules[0][1];
+  const card = `[data-problem="outcome-rules"] > .subtable-card:nth-of-type(${outcomeSections[section]})`;
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `${outcomeSectionNames[section]} line ${index + 1}: ${parts.join('; ')}.`,
+      go: () =>
+        focusProblemTarget(
+          `${card} [data-cell-row="${index}"][data-cell-key="${key}"]`,
+          `${card} tr[data-row-index="${index}"]`,
+          card
+        )
+    }
+  ];
+}
+
+/** Blank is allowed; anything else must be a whole number of 1 or more. */
+function isBadCount(value: unknown): boolean {
+  const raw = String(value ?? '').trim();
+  return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
+}
+
+function isRepeated(value: unknown, all: unknown[]): boolean {
+  const clean = (v: unknown) => String(v ?? '').trim().toUpperCase();
+  return clean(value) !== '' && all.filter((v) => clean(v) === clean(value)).length > 1;
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = selectedFramework.value
+    ? []
+    : fieldProblems({ framework: 'Select a performance framework.' });
+
+  if (
+    filledConsequences.value.length === 0 &&
+    filledTopPerformers.value.length === 0 &&
+    filledAppeals.value.length === 0
+  ) {
+    problems.push({
+      id: 'outcome-rules',
+      text: 'Add at least one consequence, top performer rule or appeal stage.',
+      go: () => focusProblemTarget('[data-problem="outcome-rules"]')
+    });
+    return problems;
+  }
+
+  const wholeNumber = 'must be a whole number of 1 or more';
+  const consequenceCodes = filledConsequences.value.map((r) => r.code);
+  const topCodes = filledTopPerformers.value.map((r) => r.code);
+  const stages = filledAppeals.value.map((r) => r.stage_lookup_value_id);
+
+  consequenceRows.value.forEach((r, idx) => {
+    if (isConsequenceDraftBlank(r)) return;
+    problems.push(
+      ...outcomeRowProblem(
+        'consequences',
+        r.id,
+        idx,
+        [
+          [r.code, 'code', 'Code'],
+          [r.rating_level_id, 'rating_level_id', 'Trigger Band'],
+          [r.consecutive_count, 'consecutive_count', 'In a Row'],
+          [r.consequence_type_lookup_value_id, 'consequence_type_lookup_value_id', 'Consequence']
+        ],
+        [
+          [isRepeated(r.code, consequenceCodes), 'code', 'the code is already used'],
+          [isBadCount(r.consecutive_count), 'consecutive_count', `In a Row ${wholeNumber}`]
+        ]
+      )
+    );
+  });
+
+  topPerformerRows.value.forEach((r, idx) => {
+    if (isTopPerformerDraftBlank(r)) return;
+    problems.push(
+      ...outcomeRowProblem(
+        'topPerformers',
+        r.id,
+        idx,
+        [
+          [r.code, 'code', 'Code'],
+          [r.name, 'name', 'Name'],
+          [r.period_type_lookup_value_id, 'period_type_lookup_value_id', 'Period'],
+          [r.scope_lookup_value_id, 'scope_lookup_value_id', 'Scope'],
+          [r.ranking_basis_lookup_value_id, 'ranking_basis_lookup_value_id', 'Ranking Basis']
+        ],
+        [
+          [isRepeated(r.code, topCodes), 'code', 'the code is already used'],
+          [isBadCount(r.winners_per_scope), 'winners_per_scope', `Winners ${wholeNumber}`],
+          [isBadCount(r.order), 'order', `Order ${wholeNumber}`]
+        ]
+      )
+    );
+  });
+
+  appealRows.value.forEach((r, idx) => {
+    if (isAppealStageDraftBlank(r)) return;
+    problems.push(
+      ...outcomeRowProblem(
+        'appeals',
+        r.id,
+        idx,
+        [[r.stage_lookup_value_id, 'stage_lookup_value_id', 'Stage']],
+        [
+          [
+            isRepeated(r.stage_lookup_value_id, stages),
+            'stage_lookup_value_id',
+            'this stage is already in the ladder'
+          ],
+          [isBadCount(r.order), 'order', `Order ${wholeNumber}`],
+          [isBadCount(r.filing_due_days), 'filing_due_days', `Filing Days ${wholeNumber}`],
+          [isBadCount(r.decision_due_days), 'decision_due_days', `Decision Days ${wholeNumber}`]
+        ]
+      )
+    );
+  });
+
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
 function handleSave() {
   hasAttemptedSave.value = true;
-  frameworkError.value = '';
-
-  if (!selectedFramework.value) {
-    frameworkError.value = 'Performance framework is required.';
-    toast.error('Please select an owning Performance Framework.');
-    return;
-  }
+  frameworkError.value = selectedFramework.value ? '' : 'Performance framework is required.';
 
   if (isLockedFramework.value) {
     toast.error('Locked framework versions cannot be modified.');
@@ -354,22 +510,11 @@ function handleSave() {
     return;
   }
 
-  const filledCons = consequenceRows.value.filter((r) => !isConsequenceDraftBlank(r));
-  const filledTop = topPerformerRows.value.filter((r) => !isTopPerformerDraftBlank(r));
-  const filledApp = appealRows.value.filter((r) => !isAppealStageDraftBlank(r));
+  if (!checkProblems() || !selectedFramework.value) return;
 
-  if (filledCons.length === 0 && filledTop.length === 0 && filledApp.length === 0) {
-    toast.error('Configure at least one consequence rule, top performer rule, or appeal stage.');
-    return;
-  }
-
-  if (sectionsRef.value) {
-    const check = sectionsRef.value.validateOutcomeRules();
-    if (!check.valid) {
-      toast.error(check.message || 'Please fix the highlighted errors before saving.');
-      return;
-    }
-  }
+  const filledCons = filledConsequences.value;
+  const filledTop = filledTopPerformers.value;
+  const filledApp = filledAppeals.value;
 
   const fwId = selectedFramework.value.id;
 
@@ -539,6 +684,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Missing Framework Guard on Invalid `:id` -->
     <section
       v-if="!isCreateMode && !selectedFramework"
@@ -563,6 +717,7 @@ function handleSave() {
             :options="frameworkPickerOptions"
             required
             :error="frameworkError"
+            data-problem="framework"
             :teleport="true"
           />
           <FormInput
@@ -619,6 +774,7 @@ function handleSave() {
               @click="router.push(`/pms/outcome-rules/${selectedFramework.id}`)"
             >
               View Locked Rules
+              <template #icon-right><ExternalLink :size="14" /></template>
             </AppButton>
           </template>
         </BaseAlert>
@@ -637,6 +793,7 @@ function handleSave() {
               @click="router.push(`/pms/outcome-rules/${selectedFramework.id}/edit`)"
             >
               Edit Outcome Rules
+              <template #icon-right><ExternalLink :size="14" /></template>
             </AppButton>
           </template>
         </BaseAlert>
@@ -653,6 +810,7 @@ function handleSave() {
       <!-- All 3 Stacked `<DynamicSubTable />` Sections (Zero Tabs, Zero Sub-Tabs) -->
       <OutcomeRulesTab
         ref="sectionsRef"
+        data-problem="outcome-rules"
         v-model:consequences="consequenceRows"
         v-model:top-performers="topPerformerRows"
         v-model:appeals="appealRows"

@@ -693,20 +693,20 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             :description="`${actual.correction_reason} — Authorised ${actual.corrected_at ? formatDisplayDate(actual.corrected_at) : ''}`"
           >
             <template #title-badge>
-              <BaseBadge color="purple" size="sm">Corrected</BaseBadge>
+              <BaseBadge color="blue" size="sm">Corrected</BaseBadge>
             </template>
           </BaseAlert>
 
           <div class="summary-boxes-4">
             <MetricCard
               label="Target"
-              :value="formatMeasureNumeric(actual.target_value, meta.unit)"
+              :value="formatMeasureNumeric(actual.target_value, meta.unit, meta.currency)"
               :show-change="false"
               :show-menu="false"
             />
             <MetricCard
               label="Actual"
-              :value="formatMeasureNumeric(actual.actual_value, meta.unit)"
+              :value="formatMeasureNumeric(actual.actual_value, meta.unit, meta.currency)"
               :show-change="false"
               :show-menu="false"
             />
@@ -927,13 +927,13 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             disabled
           />
           <FormInput
-            :model-value="formatMeasureNumeric(actual.target_value, meta.unit)"
+            :model-value="formatMeasureNumeric(actual.target_value, meta.unit, meta.currency)"
             label="Target"
             disabled
           />
           <FormInput
             v-if="readingModal.isLockedCorrection"
-            :model-value="formatMeasureNumeric(actual.actual_value, meta.unit)"
+            :model-value="formatMeasureNumeric(actual.actual_value, meta.unit, meta.currency)"
             label="Current Actual"
             disabled
           />

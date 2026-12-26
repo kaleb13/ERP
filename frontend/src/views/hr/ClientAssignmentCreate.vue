@@ -9,6 +9,7 @@ import {
   Maximize2, Percent, Layers
 } from 'lucide-vue-next';
 
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
@@ -20,6 +21,13 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 import { useConfirmModal } from '../../composables/useConfirmDelete';
 
@@ -487,27 +495,102 @@ onMounted(() => {
   });
 });
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!formData.value.employee_id) errors.employee_id = 'Leased Personnel / Worker is required.';
+  if (!formData.value.hr_service_agreement_id) errors.hr_service_agreement_id = 'Governing HR Service Agreement is required.';
+  if (!formData.value.start_date) errors.start_date = 'Effective Start Date is required.';
+  if (asDraft) return errors;
+
+  if (isTenantClient.value) {
+    if (!formData.value.client_branch_entity_id) errors.client_branch_entity_id = 'Client Branch Entity is required.';
+    if (!formData.value.client_organization_unit_id) errors.client_organization_unit_id = 'Client Organization Unit is required.';
+    if (!formData.value.client_position_id) errors.client_position_id = 'Client Job Position Seat is required.';
+  } else {
+    if (!formData.value.client_role_title.trim()) {
+      errors.client_role_title = 'Client-Facing Role Title is required.';
+    }
+    if (!formData.value.duty_station_admin_unit_id) {
+      errors.duty_station_admin_unit_id = 'Physical Duty Station is required.';
+    }
+  }
+  if (!formData.value.assignment_state_lookup_value_id) {
+    errors.assignment_state_lookup_value_id = 'Placement Operational State is required.';
+  }
+  return errors;
+};
+
+// One problem per incomplete cost allocation line
+const collectLineProblems = (): ChecklistProblem[] =>
+  costAllocations.value.flatMap((row, idx) => {
+    const missing: { key: string; text: string }[] = [];
+    if (row.target_type === 'entity' && !row.target_entity_id) {
+      missing.push({ key: 'target', text: 'select a branch' });
+    }
+    if (row.target_type === 'org_unit' && !row.organization_unit_id) {
+      missing.push({ key: 'target', text: 'select a unit' });
+    }
+    if (!Number(row.split_type === 'amount' ? row.amount : row.percent)) {
+      missing.push({
+        key: 'share',
+        text: row.split_type === 'amount' ? 'enter the fixed amount' : 'enter the split percentage'
+      });
+    }
+    if (missing.length === 0) return [];
+    return [
+      {
+        id: `allocation-${row.id}`,
+        text: `Line ${idx + 1}: ${missing.map((m) => m.text).join(' and ')}.`,
+        go: () => {
+          activeTab.value = 'allocations';
+          focusProblemTarget(...rowTargets('allocations', idx, missing[0].key));
+        }
+      }
+    ];
+  });
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => [
+  ...fieldProblems(collectErrors(asDraft), () => {
+    activeTab.value = 'details';
+  }),
+  ...collectLineProblems()
+]);
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  return checkProblems(asDraft);
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  formData,
+  () => {
+    const current = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 // ─── SAVE HANDLER (Rule 27: Plain text "Save", zero icon) ─────────────────
 const handleSave = async (stateOverride?: ClientAssignmentState) => {
-  if (!formData.value.employee_id || !formData.value.hr_service_agreement_id) {
-    toast.warning('Please select both the Leased Employee and the Governing Service Agreement.');
-    return;
-  }
-  if (!formData.value.start_date) {
-    toast.warning('Please specify the placement start date.');
-    return;
-  }
-
-  const incompleteRow = costAllocations.value.some(row =>
-    (row.target_type === 'entity' && !row.target_entity_id) ||
-    (row.target_type === 'org_unit' && !row.organization_unit_id) ||
-    !Number(row.split_type === 'amount' ? row.amount : row.percent)
-  );
-  if (incompleteRow) {
-    toast.warning('Please complete the target and share of every cost allocation row.');
-    activeTab.value = 'allocations';
-    return;
-  }
+  if (!validateForm(stateOverride === 'draft')) return;
+  // The checks above guarantee both; this narrows their types
+  const employeeId = formData.value.employee_id;
+  const agreementId = formData.value.hr_service_agreement_id;
+  if (!employeeId || !agreementId) return;
 
   // Schema rule validation: if percentage rows exist, verify balance
   if (allocationBasis.value === 'percent' && costAllocations.value.length > 0 && !isPercentBalanced.value) {
@@ -554,10 +637,10 @@ const handleSave = async (stateOverride?: ClientAssignmentState) => {
 
   if (isEditMode.value && editId.value) {
     updateClientAssignment(editId.value, {
-      employee_id: formData.value.employee_id,
+      employee_id: employeeId,
       employee_code: emp ? emp.label.split('(')[1].replace(')', '') : 'EMP-0061',
       employee_name: emp ? emp.label.split(' (')[0] : 'Employee',
-      hr_service_agreement_id: formData.value.hr_service_agreement_id,
+      hr_service_agreement_id: agreementId,
       hr_service_agreement_code: ag ? ag.code : 'HSA-2026-0003',
       client_party_id: ag ? ag.client_party_id : 940,
       client_party_name: ag ? ag.client_party_name : 'Client Organization',
@@ -584,10 +667,10 @@ const handleSave = async (stateOverride?: ClientAssignmentState) => {
   } else {
     createClientAssignment({
       tenant_id: 1,
-      employee_id: formData.value.employee_id,
+      employee_id: employeeId,
       employee_code: emp ? emp.label.split('(')[1].replace(')', '') : 'EMP-0061',
       employee_name: emp ? emp.label.split(' (')[0] : 'Employee',
-      hr_service_agreement_id: formData.value.hr_service_agreement_id,
+      hr_service_agreement_id: agreementId,
       hr_service_agreement_code: ag ? ag.code : 'HSA-2026-0003',
       client_party_id: ag ? ag.client_party_id : 940,
       client_party_name: ag ? ag.client_party_name : 'Client Organization',
@@ -641,6 +724,8 @@ const handleClear = () => {
   };
   costAllocations.value = [];
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   toast.info('Form cleared.');
 };
 </script>
@@ -701,6 +786,15 @@ const handleClear = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="problemsAsDraft ? handleSaveDraft() : handleSave()"
+      @close="clearProblems"
+    />
+
     <!-- Capsule Tabs: Placement Details vs Payslip Cost Allocations (Rule 1 & Rule 4) -->
     <div class="form-tabs-container">
       <BaseTabs v-model="activeTab" :tabs="formTabs" />
@@ -724,6 +818,8 @@ const handleClear = () => {
           <!-- Leased Employee -->
           <FormSelect
             v-model="formData.employee_id"
+            :error="fieldErrors.employee_id"
+            data-problem="employee_id"
             label="Leased Personnel / Worker"
             :options="employeeOptions"
             required
@@ -732,6 +828,8 @@ const handleClear = () => {
           <!-- Service Agreement (Agreement sync) -->
           <FormSelect
             v-model="formData.hr_service_agreement_id"
+            :error="fieldErrors.hr_service_agreement_id"
+            data-problem="hr_service_agreement_id"
             label="Governing HR Service Agreement"
             :options="agreementOptions"
             hint="Carries commercial client organization, payroll responsibility, and service fee models."
@@ -770,6 +868,8 @@ const handleClear = () => {
           <!-- Client Branch Entity -->
           <FormEntitySelect
             v-model="formData.client_branch_entity_id"
+            :error="fieldErrors.client_branch_entity_id"
+            data-problem="client_branch_entity_id"
             label="Client Branch Entity (Branch Granularity)"
             :options="clientBranchOptions"
             :ignore-permission-lock="true"
@@ -779,6 +879,8 @@ const handleClear = () => {
           <!-- Client Org Unit -->
           <FormSelect
             v-model="formData.client_organization_unit_id"
+            :error="fieldErrors.client_organization_unit_id"
+            data-problem="client_organization_unit_id"
             label="Client Organization Unit"
             :options="clientOrgUnitOptions"
             required
@@ -787,6 +889,8 @@ const handleClear = () => {
           <!-- Client Job Position -->
           <FormSelect
             v-model="formData.client_position_id"
+            :error="fieldErrors.client_position_id"
+            data-problem="client_position_id"
             label="Client Job Position Seat"
             :options="clientPositionOptions"
             required
@@ -810,6 +914,8 @@ const handleClear = () => {
           <!-- External Role Title -->
           <FormInput
             v-model="formData.client_role_title"
+            :error="fieldErrors.client_role_title"
+            data-problem="client_role_title"
             label="Client-Facing Role Title (Verbatim)"
             required
           />
@@ -817,6 +923,8 @@ const handleClear = () => {
           <!-- Duty Station AdminUnit (Rule 13: Exact Location) -->
           <FormSelect
             v-model="formData.duty_station_admin_unit_id"
+            :error="fieldErrors.duty_station_admin_unit_id"
+            data-problem="duty_station_admin_unit_id"
             label="Physical Duty Station (Exact Location)"
             :options="adminUnitOptions"
             required
@@ -839,6 +947,8 @@ const handleClear = () => {
         <div class="form-grid-3">
           <FormInput
             v-model="formData.start_date"
+            :error="fieldErrors.start_date"
+            data-problem="start_date"
             type="date"
             label="Effective Start Date"
             required
@@ -853,6 +963,8 @@ const handleClear = () => {
 
           <FormSelect
             v-model="formData.assignment_state_lookup_value_id"
+            :error="fieldErrors.assignment_state_lookup_value_id"
+            data-problem="assignment_state_lookup_value_id"
             label="Placement Operational State"
             :options="stateOptions"
             required
@@ -939,7 +1051,7 @@ const handleClear = () => {
         </div>
 
         <!-- Dynamic Child Sub-Table (Rule 11) -->
-        <div class="child-subtable-block">
+        <div class="child-subtable-block" data-problem="allocations">
           <div class="child-table-wrapper">
             <table class="child-table">
               <thead>
@@ -970,6 +1082,7 @@ const handleClear = () => {
                 <tr
                   v-for="(row, idx) in costAllocations"
                   :key="row.id"
+                  :data-row-index="idx"
                   class="child-table-row"
                   :class="{ 'row-selected': selectedAllocIds.includes(row.id) }"
                 >
@@ -999,7 +1112,7 @@ const handleClear = () => {
                   </td>
 
                   <!-- 2. Right: Filtered Target Destination Dropdown -->
-                  <td class="child-td child-td-dest">
+                  <td class="child-td child-td-dest" :data-cell-row="idx" data-cell-key="target">
                     <!-- Case A: Client Assignment Direct -->
                     <div v-if="row.target_type === 'client_assignment'" class="static-dest-pill">
                       <span>This Client Assignment (Direct)</span>
@@ -1028,7 +1141,7 @@ const handleClear = () => {
                   </td>
 
                   <!-- Split Value Input (Percentage or Amount) -->
-                  <td class="child-td child-td-val">
+                  <td class="child-td child-td-val" :data-cell-row="idx" data-cell-key="share">
                     <div class="input-with-suffix">
                       <input
                         v-if="row.split_type === 'percent'"

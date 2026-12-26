@@ -12,6 +12,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   policyExceptionsStore,
   type PolicyExceptionType,
@@ -180,14 +182,17 @@ const clearForm = () => {
   form.value.available_amount = '' as unknown as number;
   form.value.expires_at = '';
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = (isDraft = false) => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
   const errs: Record<string, string> = {};
   if (!form.value.exception_type_lookup_value_id) errs.type = 'Rule waived is required.';
   if (!form.value.entity_id) errs.entity_id = 'Entity is required.';
+  if (!isDraft && !form.value.source_kind) errs.source_kind = 'Source document type is required.';
   if (form.value.source_kind === 'requisition' && !form.value.purchase_requisition_id) {
     errs.source_doc = 'Purchase requisition is required.';
   } else if (form.value.source_kind === 'rfq' && !form.value.rfq_id) {
@@ -200,12 +205,39 @@ const handleSave = (isDraft = false) => {
   if (!isDraft && !stripHtml(form.value.justification)) {
     errs.justification = 'Justification is required.';
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
-    if (errs.justification) isJustificationOpen.value = true;
-    toast.error('Please resolve the highlighted required fields.');
-    return;
-  }
+  return errs;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(
+  (isDraft) =>
+    fieldProblems(collectErrors(isDraft), (field) => {
+      if (field === 'justification') isJustificationOpen.value = true;
+    })
+);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = (isDraft = false) => {
+  fieldErrors.value = collectErrors(isDraft);
+  if (fieldErrors.value.justification) isJustificationOpen.value = true;
+  if (!checkProblems(isDraft)) return;
 
   const pr =
     form.value.source_kind === 'requisition'
@@ -318,6 +350,15 @@ const handleSave = (isDraft = false) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Request'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Master Policy Exception Parameters Card -->
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
@@ -327,6 +368,7 @@ const handleSave = (isDraft = false) => {
           placeholder="Select Entity"
           :options="entityOptions"
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           required
         />
         <FormSelect
@@ -335,6 +377,7 @@ const handleSave = (isDraft = false) => {
           placeholder="Select Rule"
           :options="policyExceptionTypeOptions"
           :error="fieldErrors.type"
+          data-problem="type"
           required
         />
         <FormSelect
@@ -342,6 +385,8 @@ const handleSave = (isDraft = false) => {
           label="Source Document Type"
           placeholder="Select Source"
           :options="exceptionSourceKindOptions"
+          :error="fieldErrors.source_kind"
+          data-problem="source_kind"
           required
         />
       </div>
@@ -354,6 +399,7 @@ const handleSave = (isDraft = false) => {
           placeholder="Select Requisition"
           :options="requisitionOptions"
           :error="fieldErrors.source_doc"
+          data-problem="source_doc"
           required
         />
         <FormSelect
@@ -363,6 +409,7 @@ const handleSave = (isDraft = false) => {
           placeholder="Select RFQ"
           :options="rfqOptions"
           :error="fieldErrors.source_doc"
+          data-problem="source_doc"
           required
         />
         <FormInput
@@ -370,6 +417,7 @@ const handleSave = (isDraft = false) => {
           v-model="form.source_document_number"
           label="Source Document Number"
           :error="fieldErrors.source_doc"
+          data-problem="source_doc"
           required
         />
         <FormSelect
@@ -402,6 +450,7 @@ const handleSave = (isDraft = false) => {
           :min="0"
           :step="1"
           :error="fieldErrors.requested_amount"
+          data-problem="requested_amount"
         />
         <FormInput
           v-model.number="form.available_amount"
@@ -410,6 +459,7 @@ const handleSave = (isDraft = false) => {
           :min="0"
           :step="1"
           :error="fieldErrors.available_amount"
+          data-problem="available_amount"
         />
       </div>
 
@@ -419,6 +469,7 @@ const handleSave = (isDraft = false) => {
           type="date"
           label="Expiry Date"
           :error="fieldErrors.expires_at"
+          data-problem="expires_at"
         />
       </div>
     </div>
@@ -438,6 +489,7 @@ const handleSave = (isDraft = false) => {
         <FormRichText
           v-model="form.justification"
           :error="fieldErrors.justification"
+          data-problem="justification"
           :max-length="5000"
         />
       </div>

@@ -466,3 +466,15 @@ Other switches between layouts of the same records (such as tree and list on Org
 
 - Actions on the alert go in `BaseAlert` `#button`.
 - Keep the empty-table rule: total and weight alerts stay hidden until rows exist.
+
+## Main lists whose records have a parent
+
+- When records in one list have parents in that same list, show a tree table: children indented 22px under a parent that opens and closes, all open at first, no branch lines and no `Parent` column. Reference: `PerformancePeriodsView.vue`.
+- A child found by search or a filter keeps its parent above it in tertiary text; `Select all` skips that parent.
+- Pages count parents, so a family is never split over two pages. Rows are numbered `1`, `1.1`, `1.2`.
+
+## Progress in tables
+
+- Read-only progress uses the shared `ProgressBar`, and its label says what it measures (`Time Passed`), never a bare `Progress`.
+
+**Useful row menus:** A directory table's row menu also offers the record's usual next actions (`Add Objective`, `Add Measure`, `Share Measure`, `Add Member`), each opening the right tab with the new row or popup ready. Show an action only when the record's status allows it. Reference: `ScorecardsView.vue`. `Share Measure` follows the same split everywhere (menu, button, row `Edit`): a draft or returned scorecard opens its edit page on the Measures tab with Shared With expanded and a row ready; one already in effect opens its own page.

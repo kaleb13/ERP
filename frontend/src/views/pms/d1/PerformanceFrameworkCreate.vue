@@ -85,6 +85,8 @@ import {
   type PerformanceMandateType
 } from './pmsFrameworkData';
 import { DEFAULT_PERSPECTIVE_COLOUR } from './pmsFrameworkData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -323,8 +325,13 @@ const perspectiveColumns: DynamicTableColumn[] = [
   { key: 'state', label: 'Active', type: 'checkbox', minWidth: '100px' }
 ];
 
-const scorecardLevelColumns: DynamicTableColumn[] = [
+const needsCounterpartyLevel = (row: Record<string, any>): boolean =>
+  Boolean(row.requires_agreement) &&
+  row.agreement_counterparty_rule_lookup_value_id === 'ancestor_level_head';
+
+const scorecardLevelColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'name', label: 'Level Name', type: 'text', minWidth: '160px' },
+  { key: 'order', label: 'Cascade Order', type: 'number', min: 1, minWidth: '130px' },
   {
     key: 'subject_lookup_value_id',
     label: 'Subject',
@@ -349,8 +356,21 @@ const scorecardLevelColumns: DynamicTableColumn[] = [
     options: planningModeOptions,
     placeholder: 'Select Mode'
   },
-  { key: 'requires_agreement', label: 'Agreement', type: 'checkbox', minWidth: '110px' }
-];
+  { key: 'requires_agreement', label: 'Agreement', type: 'checkbox', minWidth: '110px' },
+  ...(scorecardLevelsList.value.some(needsCounterpartyLevel)
+    ? [
+        {
+          key: 'agreement_counterparty_scorecard_level_code',
+          label: 'Counterparty Level',
+          type: 'select' as const,
+          minWidth: '190px',
+          rowOptions: (row: Record<string, any>) => parentLevelOptionsFor(row.code),
+          placeholder: 'Select Level',
+          disabled: (row: Record<string, any>) => !needsCounterpartyLevel(row)
+        }
+      ]
+    : []),
+]);
 
 const objectiveLevelColumns: DynamicTableColumn[] = [
   { key: 'depth', label: 'Depth', type: 'number', min: 1, step: 1, minWidth: '90px' },
@@ -421,6 +441,7 @@ watch(
 );
 
 const clearForm = () => {
+  clearProblems();
   form.value = createEmptyForm();
   perspectivesList.value = [];
   scorecardLevelsList.value = [];
@@ -564,97 +585,233 @@ onMounted(async () => {
 });
 
 // ─── Validation & Persistence ───
+const isBlank = (value: unknown) => String(value ?? '').trim() === '';
+
 const toNumOrNull = (v: number | string | null | undefined): number | null => {
   if (v === '' || v === null || v === undefined) return null;
   const n = Number(v);
   return Number.isNaN(n) ? null : n;
 };
 
-const validateForm = (asDraft: boolean): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) fieldErrors.value.name = 'Name is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Name is required.';
   if (!form.value.framework_type_lookup_value_id) {
-    fieldErrors.value.framework_type_lookup_value_id = 'Framework type is required.';
+    errors.framework_type_lookup_value_id = 'Framework type is required.';
   }
   if (!form.value.effective_from) {
-    fieldErrors.value.effective_from = 'Effective from date is required.';
+    errors.effective_from = 'Effective from date is required.';
   }
   if (!asDraft) {
     if (!form.value.criterion_rating_scale_id) {
-      fieldErrors.value.criterion_rating_scale_id = 'Criterion rating scale is required.';
+      errors.criterion_rating_scale_id = 'Criterion rating scale is required.';
     }
     if (!form.value.evaluation_period_type_lookup_value_id) {
-      fieldErrors.value.evaluation_period_type_lookup_value_id = 'Evaluation rhythm is required.';
+      errors.evaluation_period_type_lookup_value_id = 'Evaluation rhythm is required.';
     }
     if (!form.value.annual_result_method_lookup_value_id) {
-      fieldErrors.value.annual_result_method_lookup_value_id = 'Annual result method is required.';
+      errors.annual_result_method_lookup_value_id = 'Annual result method is required.';
     }
     if (!form.value.tracking_depth_lookup_value_id) {
-      fieldErrors.value.tracking_depth_lookup_value_id = 'Tracking depth is required.';
+      errors.tracking_depth_lookup_value_id = 'Tracking depth is required.';
     }
     if (!form.value.weight_mode_lookup_value_id) {
-      fieldErrors.value.weight_mode_lookup_value_id = 'Weight mode is required.';
+      errors.weight_mode_lookup_value_id = 'Weight mode is required.';
     }
+    if (isBlank(form.value.weight_total)) errors.weight_total = 'Weight total is required.';
+    if (isBlank(form.value.score_max)) errors.score_max = 'Score max is required.';
     if (!form.value.slice_match_lookup_value_id) {
-      fieldErrors.value.slice_match_lookup_value_id = 'Slice match rule is required.';
+      errors.slice_match_lookup_value_id = 'Slice match rule is required.';
     }
     if (form.value.uses_team_review && !form.value.team_type_lookup_value_id) {
-      fieldErrors.value.team_type_lookup_value_id = 'Team type is required when team review is enabled.';
+      errors.team_type_lookup_value_id = 'Team type is required when team review is enabled.';
+    }
+    if (!form.value.distribution_policy_lookup_value_id) {
+      errors.distribution_policy_lookup_value_id = 'Distribution policy is required.';
     }
     if (
       form.value.distribution_policy_lookup_value_id !== 'none' &&
       !form.value.distribution_scope_lookup_value_id
     ) {
-      fieldErrors.value.distribution_scope_lookup_value_id =
+      errors.distribution_scope_lookup_value_id =
         'Distribution scope is required when distribution policy is active.';
     }
   }
 
-  if (Object.keys(fieldErrors.value).length > 0) {
+  return errors;
+}
+
+/** True once a row differs from a freshly added one, so untouched rows are never reported. */
+function isRowStarted<T extends object>(row: T, fresh: T): boolean {
+  return (Object.keys(fresh) as Array<keyof T>).some(
+    (key) =>
+      !['id', 'order', 'depth'].includes(String(key)) &&
+      String(row[key] ?? '') !== String(fresh[key] ?? '')
+  );
+}
+
+const scorecardLevelsTable = ref<{ openRow: (index: number) => void } | null>(null);
+
+/** Opens a level's details popup on a field that has no column. */
+function openLevel(index: number, ...fields: string[]) {
+  activeTab.value = 'scorecard_levels';
+  nextTick(() => {
+    scorecardLevelsTable.value?.openRow(index);
+    focusProblemTarget(...fields.map((field) => `[data-problem="level-${field}"]`));
+  });
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: Exclude<TabId, 'details'>,
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asDraft), () => {
     activeTab.value = 'details';
-    toast.error('Validation Error', 'Please complete the required framework fields.');
-    return false;
+  });
+
+  if (!asDraft && form.value.uses_perspectives) {
+    const fresh = newPerspectiveFactory();
+    perspectivesList.value.forEach((p, idx) => {
+      if (!isRowStarted(p, fresh)) return;
+      problems.push(
+        ...rowProblem('perspectives', p.id, idx, [
+          [isBlank(p.name), 'name', 'Perspective Name'],
+          [isBlank(p.role_lookup_value_id), 'role_lookup_value_id', 'Role'],
+          [isBlank(p.order), 'order', 'Order']
+        ])
+      );
+    });
   }
 
-  // Validate ScorecardLevel DB CHECK constraint:
-  // at most one of agreement_counterparty_rule / agreement_counterparty_mandate is set;
-  // counterparty level is required when rule is ancestor_level_head
-  for (const lvl of scorecardLevelsList.value) {
-    if (!lvl.name.trim()) continue;
+  const freshLevel = newScorecardLevelFactory();
+  scorecardLevelsList.value.forEach((lvl, idx) => {
+    if (!asDraft && isRowStarted(lvl, freshLevel)) {
+      const inTable = rowProblem('scorecard_levels', lvl.id, idx, [
+        [isBlank(lvl.name), 'name', 'Level Name'],
+        [isBlank(lvl.subject_lookup_value_id), 'subject_lookup_value_id', 'Subject'],
+        [isBlank(lvl.period_type_lookup_value_id), 'period_type_lookup_value_id', 'Period Type'],
+        [isBlank(lvl.planning_mode_lookup_value_id), 'planning_mode_lookup_value_id', 'Planning Mode']
+      ]);
+      if (inTable.length > 0) {
+        problems.push(...inTable);
+        return;
+      }
+    }
+    // `add` leads into the level's details popup, for fields that have no column.
+    if (!lvl.name.trim()) return;
+    const add = (text: string, ...fields: string[]) =>
+      problems.push({
+        id: `scorecard_levels-${lvl.id}`,
+        text: `Line ${idx + 1}: ${text}.`,
+        go: () => openLevel(idx, ...fields)
+      });
+    const addToCell = (text: string, key: string) =>
+      problems.push({
+        id: `scorecard_levels-${lvl.id}`,
+        text: `Line ${idx + 1}: ${text}.`,
+        go: () => {
+          activeTab.value = 'scorecard_levels';
+          focusProblemTarget(...rowTargets('scorecard_levels', idx, key));
+        }
+      });
+    // DB CHECK: at most one of counterparty rule / mandate is set, and
+    // the counterparty level is required when the rule is ancestor_level_head.
     if (
       lvl.agreement_counterparty_rule_lookup_value_id &&
       lvl.agreement_counterparty_mandate_lookup_value_id
     ) {
-      activeTab.value = 'scorecard_levels';
-      toast.error(
-        'Counterparty Constraint',
-        `Scorecard level "${lvl.name}" cannot set both Counterparty Rule and Counterparty Mandate.`
-      );
-      return false;
-    }
-    if (
+      add('set Counterparty Rule or Counterparty Mandate, not both', 'mandate', 'requires_agreement');
+    } else if (
       lvl.agreement_counterparty_rule_lookup_value_id === 'ancestor_level_head' &&
       !lvl.agreement_counterparty_scorecard_level_code
     ) {
-      activeTab.value = 'scorecard_levels';
-      toast.error(
-        'Counterparty Level Required',
-        `Scorecard level "${lvl.name}" requires an Ancestor Level when rule is Ancestor Level Head.`
-      );
-      return false;
+      if (needsCounterpartyLevel(lvl)) {
+        addToCell('fill in Counterparty Level', 'agreement_counterparty_scorecard_level_code');
+      } else {
+        add('clear Counterparty Rule or turn on Requires Agreement', 'requires_agreement');
+      }
+    } else if (!asDraft && isBlank(lvl.order)) {
+      addToCell('fill in Cascade Order', 'order');
     }
-  }
+  });
 
-  // Validate ObjectiveLevel unique depths
-  const activeObjLevels = objectiveLevelsList.value.filter((o) => o.name.trim());
-  const depths = activeObjLevels.map((o) => Number(o.depth));
-  if (new Set(depths).size !== depths.length) {
-    activeTab.value = 'objective_levels';
-    toast.error('Duplicate Depth', 'Each objective level must have a unique depth number (1, 2, 3...).');
-    return false;
-  }
+  const freshObjective = newObjectiveLevelFactory();
+  const usedDepths = new Set<number>();
+  objectiveLevelsList.value.forEach((o, idx) => {
+    const isNamed = Boolean(o.name.trim());
+    const isDuplicate = isNamed && usedDepths.has(Number(o.depth));
+    if (isNamed) usedDepths.add(Number(o.depth));
+    const checkEmpty = !asDraft && isRowStarted(o, freshObjective);
+    problems.push(
+      ...rowProblem(
+        'objective_levels',
+        o.id,
+        idx,
+        [
+          [checkEmpty && isBlank(o.depth), 'depth', 'Depth'],
+          [checkEmpty && !isNamed, 'name', 'Tier Name']
+        ],
+        [['depth', isDuplicate ? 'Depth must differ from the other levels' : undefined]]
+      )
+    );
+  });
+  return problems;
+}
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => collectProblems(asDraft));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  if (checkProblems(asDraft)) return true;
+  activeTab.value =
+    Object.keys(fieldErrors.value).length > 0
+      ? 'details'
+      : (problemItems.value[0].id.split('-')[0] as TabId);
+  return false;
 };
 
 const handleSave = (asDraft = false) => {
@@ -972,6 +1129,15 @@ const handleSave = (asDraft = false) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" />
 
     <!-- TAB 1: General Settings (PerformanceFramework Master) -->
@@ -991,6 +1157,7 @@ const handleSave = (asDraft = false) => {
             label="Name"
             required
             :error="fieldErrors.name"
+            data-problem="name"
           />
           <FormSelect
             v-model="form.framework_type_lookup_value_id"
@@ -999,6 +1166,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="frameworkTypeOptions"
             :error="fieldErrors.framework_type_lookup_value_id"
+            data-problem="framework_type_lookup_value_id"
           />
           <FormSelect
             v-model="form.performance_directive_id"
@@ -1014,6 +1182,7 @@ const handleSave = (asDraft = false) => {
             label="Effective From"
             required
             :error="fieldErrors.effective_from"
+            data-problem="effective_from"
           />
           <FormInput
             v-model="form.effective_to"
@@ -1040,6 +1209,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="ratingScaleOptions"
             :error="fieldErrors.criterion_rating_scale_id"
+            data-problem="criterion_rating_scale_id"
           />
           <FormSelect
             v-model="form.evaluation_period_type_lookup_value_id"
@@ -1048,6 +1218,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="periodTypeOptions"
             :error="fieldErrors.evaluation_period_type_lookup_value_id"
+            data-problem="evaluation_period_type_lookup_value_id"
           />
           <FormSelect
             v-model="form.annual_result_method_lookup_value_id"
@@ -1056,6 +1227,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="annualResultMethodOptions"
             :error="fieldErrors.annual_result_method_lookup_value_id"
+            data-problem="annual_result_method_lookup_value_id"
           />
           <FormSelect
             v-model="form.tracking_depth_lookup_value_id"
@@ -1064,6 +1236,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="trackingDepthOptions"
             :error="fieldErrors.tracking_depth_lookup_value_id"
+            data-problem="tracking_depth_lookup_value_id"
           />
           <FormInput
             v-model="form.strategic_horizon_years"
@@ -1094,18 +1267,23 @@ const handleSave = (asDraft = false) => {
             required
             :options="weightModeOptions"
             :error="fieldErrors.weight_mode_lookup_value_id"
+            data-problem="weight_mode_lookup_value_id"
           />
           <FormInput
             v-model="form.weight_total"
             type="number"
             label="Weight Total (%)"
             required
+            :error="fieldErrors.weight_total"
+            data-problem="weight_total"
           />
           <FormInput
             v-model="form.score_max"
             type="number"
             label="Score Max"
             required
+            :error="fieldErrors.score_max"
+            data-problem="score_max"
           />
           <FormSelect
             v-model="form.default_scoring_method_lookup_value_id"
@@ -1121,6 +1299,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="sliceMatchOptions"
             :error="fieldErrors.slice_match_lookup_value_id"
+            data-problem="slice_match_lookup_value_id"
           />
           <FormInput
             v-model="form.achievement_floor_percent"
@@ -1181,6 +1360,8 @@ const handleSave = (asDraft = false) => {
             placeholder="Select Policy"
             required
             :options="distributionPolicyOptions"
+            :error="fieldErrors.distribution_policy_lookup_value_id"
+            data-problem="distribution_policy_lookup_value_id"
           />
           <FormSelect
             v-if="form.distribution_policy_lookup_value_id !== 'none'"
@@ -1190,6 +1371,7 @@ const handleSave = (asDraft = false) => {
             required
             :options="distributionScopeOptions"
             :error="fieldErrors.distribution_scope_lookup_value_id"
+            data-problem="distribution_scope_lookup_value_id"
           />
         </div>
       </div>
@@ -1275,6 +1457,7 @@ const handleSave = (asDraft = false) => {
                 required
                 :options="teamTypeOptions"
                 :error="fieldErrors.team_type_lookup_value_id"
+                data-problem="team_type_lookup_value_id"
               />
               <FormInput
                 v-model="form.team_min_members"
@@ -1303,7 +1486,7 @@ const handleSave = (asDraft = false) => {
 
     <!-- TAB 2: Perspectives [LINE] -->
     <div v-show="activeTab === 'perspectives'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="perspectives">
         <div class="subtable-header">
           <div>
             <h2 class="subtable-title">Perspectives</h2>
@@ -1375,7 +1558,7 @@ const handleSave = (asDraft = false) => {
 
     <!-- TAB 3: Scorecard Levels [LINE] -->
     <div v-show="activeTab === 'scorecard_levels'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="scorecard_levels">
         <div class="subtable-header">
           <div>
             <h2 class="subtable-title">Scorecard Levels</h2>
@@ -1390,6 +1573,7 @@ const handleSave = (asDraft = false) => {
         </div>
 
         <DynamicSubTable
+          ref="scorecardLevelsTable"
           v-model="scorecardLevelsList"
           :columns="scorecardLevelColumns"
           :new-row-factory="newScorecardLevelFactory"
@@ -1454,6 +1638,7 @@ const handleSave = (asDraft = false) => {
               <FormSelect
                 v-if="row.requires_agreement"
                 v-model="row.agreement_counterparty_mandate_lookup_value_id"
+                data-problem="level-mandate"
                 label="Counterparty Mandate"
                 placeholder="Select Mandate"
                 :options="performanceMandateOptions"
@@ -1472,6 +1657,7 @@ const handleSave = (asDraft = false) => {
             <div class="expand-checkbox-grid">
               <FormCheckbox
                 v-model="row.requires_agreement"
+                data-problem="level-requires_agreement"
                 label="Requires Agreement"
                 description="Signed PerformanceAgreement needed before plan goes live."
               />
@@ -1498,7 +1684,7 @@ const handleSave = (asDraft = false) => {
 
     <!-- TAB 4: Objective Levels [LINE] -->
     <div v-show="activeTab === 'objective_levels'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="objective_levels">
         <div class="subtable-header">
           <div>
             <h2 class="subtable-title">Objective Levels</h2>

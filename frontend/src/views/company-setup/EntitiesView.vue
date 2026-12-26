@@ -158,7 +158,7 @@ const sortOptions: SortOption[] = [
 const tableColumns = computed<ColumnDef[]>(() => {
   if (activeTab.value === 'business_group') {
     return [
-      { key: 'name', label: 'Entity', visible: true, sortable: true, hideable: false },
+      { key: 'name', label: 'Entity Name', visible: true, sortable: true, hideable: false },
       { key: 'children', label: 'Organizations', visible: true },
       { key: 'pos_type', label: 'POS Type', visible: true, sortable: true },
       { key: 'costing', label: 'Costing & Currency', visible: true },
@@ -168,7 +168,7 @@ const tableColumns = computed<ColumnDef[]>(() => {
   }
   if (activeTab.value === 'outlet') {
     return [
-      { key: 'name', label: 'Outlet', visible: true, sortable: true, hideable: false },
+      { key: 'name', label: 'Outlet Name', visible: true, sortable: true, hideable: false },
       { key: 'parent', label: 'Parent Entity', visible: true, sortable: true },
       { key: 'location', label: 'Default Stock Location', visible: true },
       { key: 'pos_type', label: 'POS Type', visible: true, sortable: true },
@@ -177,7 +177,7 @@ const tableColumns = computed<ColumnDef[]>(() => {
     ];
   }
   return [
-    { key: 'name', label: 'Entity', visible: true, sortable: true, hideable: false },
+    { key: 'name', label: 'Entity Name', visible: true, sortable: true, hideable: false },
     { key: 'parent', label: 'Parent Entity', visible: true, sortable: true },
     { key: 'children', label: activeMeta.value.childLabel, visible: true },
     { key: 'pos_type', label: 'POS Type', visible: true, sortable: true },
@@ -762,7 +762,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
               <div class="th-content">
 
-                <span>Outlet</span>
+                <span>Outlet Name</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
                   v-if="currentSort === 'name'"
@@ -911,7 +911,7 @@ const getOutletActionItems = (row: OutletRecord): DropdownMenuItem[] => [
             <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
               <div class="th-content">
 
-                <span>Entity</span>
+                <span>Entity Name</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
                   v-if="currentSort === 'name'"

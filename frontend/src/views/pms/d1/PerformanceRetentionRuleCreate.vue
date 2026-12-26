@@ -33,6 +33,8 @@ import {
   type RetentionDisposal,
   type LookupValueStatus
 } from './pmsFrameworkData';
+import { fieldProblems, useProblemChecklist } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -131,6 +133,7 @@ watch(
 );
 
 const clearForm = () => {
+  clearProblems();
   form.value = createEmptyForm();
   fieldErrors.value = {};
   isSaved.value = false;
@@ -165,23 +168,24 @@ onMounted(async () => {
   isHydrating.value = false;
 });
 
-const handleSave = () => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) fieldErrors.value.name = 'Name is required.';
-  if (!form.value.record_class) fieldErrors.value.record_class = 'Record class is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Name is required.';
+  if (!form.value.record_class) errors.record_class = 'Record class is required.';
   if (form.value.retention_years === '' || Number(form.value.retention_years) < 1) {
-    fieldErrors.value.retention_years = 'Retention years must be at least 1.';
+    errors.retention_years = 'Retention years must be at least 1.';
   } else if (
     platformMinimumYears.value !== null &&
     Number(form.value.retention_years) < platformMinimumYears.value
   ) {
-    fieldErrors.value.retention_years = `Cannot shorten below platform minimum of ${platformMinimumYears.value} years.`;
+    errors.retention_years = `Cannot shorten below platform minimum of ${platformMinimumYears.value} years.`;
   }
   if (!form.value.retention_from_lookup_value_id) {
-    fieldErrors.value.retention_from_lookup_value_id = 'Retention anchor is required.';
+    errors.retention_from_lookup_value_id = 'Retention anchor is required.';
   }
   if (!form.value.disposal_action_lookup_value_id) {
-    fieldErrors.value.disposal_action_lookup_value_id = 'Disposal action is required.';
+    errors.disposal_action_lookup_value_id = 'Disposal action is required.';
   }
 
   // UNIQUE (entity_id, record_class) NULLS NOT DISTINCT
@@ -192,13 +196,34 @@ const handleSave = () => {
       r.record_class === form.value.record_class
   );
   if (duplicate) {
-    fieldErrors.value.record_class = 'A retention rule already exists for this entity and record class.';
+    errors.record_class = 'A retention rule already exists for this entity and record class.';
   }
+  return errors;
+}
 
-  if (Object.keys(fieldErrors.value).length > 0) {
-    toast.error('Validation Error', 'Please resolve the highlighted retention rule errors.');
-    return;
-  }
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const nowDate = new Date().toISOString().split('T')[0];
   if (isEditMode.value && editingId.value) {
@@ -275,6 +300,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="form-card">
       <div class="form-grid-3">
         <FormEntitySelect
@@ -283,7 +317,7 @@ const handleSave = () => {
           :options="pmsEntityOptions"
           clearable
         />
-        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" />
+        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" />
         <FormSelect
           v-model="form.record_class"
           label="Record Class"
@@ -291,6 +325,7 @@ const handleSave = () => {
           required
           :options="recordClassOptions"
           :error="fieldErrors.record_class"
+          data-problem="record_class"
         />
         <FormInput
           v-model="form.retention_years"
@@ -299,6 +334,7 @@ const handleSave = () => {
           required
           :hint="platformMinimumYears !== null ? `Platform floor: ${platformMinimumYears} years (tenants may only lengthen)` : ''"
           :error="fieldErrors.retention_years"
+          data-problem="retention_years"
         />
         <FormSelect
           v-model="form.retention_from_lookup_value_id"
@@ -307,6 +343,7 @@ const handleSave = () => {
           required
           :options="retentionAnchorOptions"
           :error="fieldErrors.retention_from_lookup_value_id"
+          data-problem="retention_from_lookup_value_id"
         />
         <FormSelect
           v-model="form.disposal_action_lookup_value_id"
@@ -315,6 +352,7 @@ const handleSave = () => {
           required
           :options="retentionDisposalOptions"
           :error="fieldErrors.disposal_action_lookup_value_id"
+          data-problem="disposal_action_lookup_value_id"
         />
         <FormSelect
           v-model="form.performance_framework_id"

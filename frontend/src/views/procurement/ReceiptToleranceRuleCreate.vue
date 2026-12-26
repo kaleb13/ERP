@@ -4,6 +4,8 @@ import { useRouter, useRoute } from 'vue-router';
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -145,6 +147,7 @@ const clearForm = () => {
     effective_to: ''
   };
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -155,45 +158,62 @@ const isValidNonNegative = (val: unknown): boolean => {
   return !Number.isNaN(num) && num >= 0;
 };
 
-const validate = (): boolean => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
   const errors: Record<string, string> = {};
-  const missing: string[] = [];
 
+  if (!form.value.entity_id) errors.entity_id = 'Owning legal entity is required.';
+  if (!form.value.over_action_lookup_value_id) {
+    errors.over_action_lookup_value_id = 'Over-receipt action is required.';
+  }
+  if (!form.value.under_action_lookup_value_id) {
+    errors.under_action_lookup_value_id = 'Under-receipt action is required.';
+  }
   if (!isValidNonNegative(form.value.over_receipt_percent)) {
     errors.over_receipt_percent = 'Enter a valid non-negative over-receipt %.';
-    missing.push('Valid Over-Receipt %');
   }
   if (!isValidNonNegative(form.value.under_receipt_percent)) {
     errors.under_receipt_percent = 'Enter a valid non-negative under-receipt %.';
-    missing.push('Valid Under-Receipt %');
   }
   if (!isValidNonNegative(form.value.early_delivery_days)) {
     errors.early_delivery_days = 'Enter valid non-negative early delivery days.';
-    missing.push('Valid Early Days');
   }
   if (!isValidNonNegative(form.value.late_delivery_days)) {
     errors.late_delivery_days = 'Enter valid non-negative late delivery days.';
-    missing.push('Valid Late Days');
   }
   if (!form.value.effective_from) {
     errors.effective_from = 'Effective From date is required.';
-    missing.push('Effective From Date');
   }
   if (form.value.effective_to && form.value.effective_to < form.value.effective_from) {
     errors.effective_to = 'Effective To cannot precede Effective From.';
-    missing.push('Valid Date Window');
   }
 
-  fieldErrors.value = errors;
-  if (missing.length > 0) {
-    toast.error('Please review the form errors', `Missing/Invalid: ${missing.join(', ')}.`);
-    return false;
-  }
-  return true;
+  return errors;
 };
 
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
 const handleSave = () => {
-  if (!validate()) return;
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const catOption = categoryScopeOptions.find((c) => c.value === form.value.procurement_category_id);
   const supOption = supplierScopeOptions.find((s) => s.value === form.value.supplier_id);
@@ -288,6 +308,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles/Descriptions) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Group 1: Owning Entity & Validity Window -->
@@ -297,6 +326,8 @@ const handleSave = () => {
           label="Owning Legal Entity"
           :options="entityOptions"
           placeholder="Select Entity"
+          :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           required
         />
 
@@ -305,6 +336,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
           required
         />
 
@@ -313,6 +345,7 @@ const handleSave = () => {
           type="date"
           label="Effective To"
           :error="fieldErrors.effective_to"
+          data-problem="effective_to"
           helper-text="Leave blank if in force indefinitely"
         />
       </div>
@@ -328,12 +361,15 @@ const handleSave = () => {
           :step="0.01"
           label="Over-Receipt Allowed (%)"
           :error="fieldErrors.over_receipt_percent"
+          data-problem="over_receipt_percent"
           required
         />
 
         <FormSelect
           v-model="form.over_action_lookup_value_id"
           label="Over-Receipt Action"
+          :error="fieldErrors.over_action_lookup_value_id"
+          data-problem="over_action_lookup_value_id"
           :options="actionOptions"
           placeholder="Select Action"
           required
@@ -346,6 +382,7 @@ const handleSave = () => {
           :step="1"
           label="Early Delivery Allowed (Days)"
           :error="fieldErrors.early_delivery_days"
+          data-problem="early_delivery_days"
           required
         />
 
@@ -356,12 +393,15 @@ const handleSave = () => {
           :step="0.01"
           label="Under-Receipt Shortfall (%)"
           :error="fieldErrors.under_receipt_percent"
+          data-problem="under_receipt_percent"
           required
         />
 
         <FormSelect
           v-model="form.under_action_lookup_value_id"
           label="Under-Receipt Action"
+          :error="fieldErrors.under_action_lookup_value_id"
+          data-problem="under_action_lookup_value_id"
           :options="actionOptions"
           placeholder="Select Action"
           required
@@ -374,6 +414,7 @@ const handleSave = () => {
           :step="1"
           label="Late Delivery Grace (Days)"
           :error="fieldErrors.late_delivery_days"
+          data-problem="late_delivery_days"
           required
         />
       </div>

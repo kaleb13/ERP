@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   CalendarRange, Clock, Save, X, MoreVertical, User, Building2
@@ -12,6 +12,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -28,6 +30,11 @@ const isSaved = ref(false);
 const isDraft = ref(true);
 const isSubmitting = ref(false);
 const showMoreMenu = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -218,6 +225,7 @@ const syncEntityFromEmployee = () => {
   const emp = employeesCatalog.find(e => String(e.id) === form.value.employee_id);
   if (emp) {
     form.value.entity_id = String(emp.entity_id);
+    clearFieldError('entity_id');
   }
 };
 
@@ -246,6 +254,8 @@ const handleClearForm = () => {
   };
   isSaved.value = false;
   isDraft.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   showToast('Form has been cleared.');
 };
 
@@ -263,11 +273,34 @@ const handleSavePlanned = () => {
   }, 400);
 };
 
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Work Location / Branch is required.';
+  if (!form.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.value.date) errors.date = 'Rostered Date is required.';
+  if (!form.value.shift_id) errors.shift_id = 'Shift Window is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => (activeTab.value = 'details'))
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
 const handleSavePublished = () => {
-  if (!form.value.entity_id || !form.value.employee_id || !form.value.date || !form.value.shift_id) {
-    showToast('Please fill all required fields.');
-    return;
-  }
+  if (!validateForm()) return;
   isSubmitting.value = true;
   setTimeout(() => {
     isSubmitting.value = false;
@@ -337,6 +370,15 @@ const handleSavePublished = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSavePublished"
+      @close="clearProblems"
+    />
+
     <!-- Main Form Container -->
     <div class="form-body-wrapper">
       <!-- Top BaseTabs Capsule Standard (Rule 1) -->
@@ -368,6 +410,9 @@ const handleSavePublished = () => {
                 :options="entityOptions"
                 placeholder="Select"
                 required
+                :error="fieldErrors.entity_id"
+                data-problem="entity_id"
+                @update:model-value="clearFieldError('entity_id')"
               />
             </div>
 
@@ -379,6 +424,9 @@ const handleSavePublished = () => {
                 :options="employeeSelectOptions"
                 placeholder="Select"
                 required
+                :error="fieldErrors.employee_id"
+                data-problem="employee_id"
+                @update:model-value="clearFieldError('employee_id')"
                 @change="handleEmployeeChange"
               />
             </div>
@@ -390,6 +438,9 @@ const handleSavePublished = () => {
                 label="Rostered Date"
                 type="date"
                 required
+                :error="fieldErrors.date"
+                data-problem="date"
+                @update:model-value="clearFieldError('date')"
               />
             </div>
 
@@ -401,6 +452,9 @@ const handleSavePublished = () => {
                 :options="shiftSelectOptions"
                 placeholder="Select"
                 required
+                :error="fieldErrors.shift_id"
+                data-problem="shift_id"
+                @update:model-value="clearFieldError('shift_id')"
               />
             </div>
 

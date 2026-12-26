@@ -775,7 +775,7 @@
 		> examples:
 			| id | set | name (en)                                           | competency     | weight | order |
 			| -- | --- | --------------------------------------------------- | -------------- | ------ | ----- |
-			| 1  | 1   | Works guided by the institution\'s vision and values | accountability | 10.00  | 1     |
+			| 1  | 1   | Works guided by the institutions vision and values | accountability | 10.00  | 1     |
 			| 2  | 1   | Performs duties without waiting for the supervisor  | accountability | 5.00   | 2     |
 			| 3  | 1   | Works in team spirit with the change army           | teamwork       | 15.00  | 3     |
 			| 5  | 1   | Plans and carries out own capacity-building         | adaptability   | 15.00  | 5     |

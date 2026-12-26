@@ -19,11 +19,13 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navi
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import {
   committeeMandatesStore,
   committeePurposeOptions,
@@ -52,6 +54,7 @@ const isHydrating = ref(false);
 const isNotesOpen = ref(false);
 
 const fieldErrors = ref<{
+  entity_id?: string;
   committee_id?: string;
   purpose?: string;
   quorum?: string;
@@ -119,6 +122,7 @@ watch(
   form,
   () => {
     if (!isHydrating.value) isSaved.value = false;
+    if (form.value.entity_id) fieldErrors.value.entity_id = undefined;
     if (form.value.committee_id) fieldErrors.value.committee_id = undefined;
     if (form.value.purpose) fieldErrors.value.purpose = undefined;
     if (form.value.quorum >= 1) fieldErrors.value.quorum = undefined;
@@ -175,6 +179,7 @@ onMounted(() => {
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     committee_id: '',
     purpose: '',
@@ -191,64 +196,57 @@ const clearForm = () => {
   isSaved.value = false;
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): typeof fieldErrors.value => {
   const errors: typeof fieldErrors.value = {};
-  const missingLabels: string[] = [];
-
-  if (!form.value.committee_id) {
-    errors.committee_id = 'Core Committee is required.';
-    missingLabels.push('Core Committee');
-  }
-  if (!form.value.purpose) {
-    errors.purpose = 'Procurement Purpose is required.';
-    missingLabels.push('Procurement Purpose');
-  }
+  if (!form.value.entity_id) errors.entity_id = 'Owning legal entity is required.';
+  if (!form.value.committee_id) errors.committee_id = 'Core Committee is required.';
+  if (!form.value.purpose) errors.purpose = 'Procurement Purpose is required.';
   if (!form.value.quorum || form.value.quorum < 1) {
     errors.quorum = 'Quorum must be at least 1 signed member.';
-    missingLabels.push('Valid Quorum');
   } else if (
     selectedCommitteeMeta.value &&
     form.value.quorum > selectedCommitteeMeta.value.memberCount
   ) {
     errors.quorum = `Quorum cannot exceed the ${selectedCommitteeMeta.value.memberCount} members in ${selectedCommitteeMeta.value.name}.`;
-    missingLabels.push('Quorum within Committee Size');
   }
-
   const hasMin = form.value.minimum_amount !== '' && form.value.minimum_amount !== null;
   const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
   if (hasMin && Number(form.value.minimum_amount) < 0) {
     errors.minimum_amount = 'Minimum floor amount cannot be negative.';
-    missingLabels.push('Valid Floor Amount');
   }
   if (hasMax) {
     if (Number(form.value.maximum_amount) <= 0) {
       errors.maximum_amount = 'Maximum ceiling amount must be greater than zero.';
-      missingLabels.push('Maximum Ceiling Amount');
     } else if (hasMin && Number(form.value.maximum_amount) < Number(form.value.minimum_amount)) {
       errors.maximum_amount = 'Ceiling amount must be greater than or equal to the floor amount.';
-      missingLabels.push('Ceiling >= Floor Amount');
     }
   }
-
-  if (!form.value.effective_from) {
-    errors.effective_from = 'Effective From date is required.';
-    missingLabels.push('Effective From Date');
-  }
+  if (!form.value.effective_from) errors.effective_from = 'Effective From date is required.';
   if (
     form.value.effective_to &&
     form.value.effective_from &&
     form.value.effective_to < form.value.effective_from
   ) {
     errors.effective_to = 'Effective To date must be on or after Effective From.';
-    missingLabels.push('Valid Effective Period');
   }
+  return errors;
+};
 
-  fieldErrors.value = errors;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
 
-  if (missingLabels.length > 0) {
-    toast.error('Please check the mandate details', `Review: ${missingLabels.join(', ')}.`);
-    return;
-  }
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
+
+  const hasMin = form.value.minimum_amount !== '' && form.value.minimum_amount !== null;
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
 
   const committeeId = Number(form.value.committee_id);
   const committee = getCoreCommittee(committeeId);
@@ -350,12 +348,23 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER CONFIGURATION CARD (Zero Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Owning Entity, Core Committee, Procurement Purpose -->
       <div class="form-grid-3">
         <FormEntitySelect
           v-model="form.entity_id"
+          :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           label="Owning Legal Entity"
           :options="entityOptions"
           placeholder="Select Entity"
@@ -368,6 +377,7 @@ const handleSave = () => {
           :options="coreCommitteeOptions"
           placeholder="Select Committee"
           :error="fieldErrors.committee_id"
+          data-problem="committee_id"
           required
         />
 
@@ -377,6 +387,7 @@ const handleSave = () => {
           :options="committeePurposeOptions"
           placeholder="Select Purpose"
           :error="fieldErrors.purpose"
+          data-problem="purpose"
           required
         />
       </div>
@@ -389,6 +400,7 @@ const handleSave = () => {
           label="Minimum Quorum"
           :helper-text="quorumHelperText"
           :error="fieldErrors.quorum"
+          data-problem="quorum"
           required
         />
 
@@ -398,6 +410,7 @@ const handleSave = () => {
           label="Minimum Event Value (ETB)"
           :min="0"
           :error="fieldErrors.minimum_amount"
+          data-problem="minimum_amount"
         />
 
         <FormInput
@@ -406,6 +419,7 @@ const handleSave = () => {
           label="Maximum Event Value (ETB)"
           :min="0"
           :error="fieldErrors.maximum_amount"
+          data-problem="maximum_amount"
         />
       </div>
 
@@ -435,6 +449,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
           required
         />
 
@@ -444,6 +459,7 @@ const handleSave = () => {
           label="Effective To"
           helper-text="Leave blank if the mandate remains in force indefinitely."
           :error="fieldErrors.effective_to"
+          data-problem="effective_to"
         />
       </div>
     </div>

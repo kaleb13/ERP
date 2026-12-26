@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   X, Sliders, Plus, Trash2, Percent, ChevronDown, ChevronRight, Maximize2, FileSpreadsheet
@@ -14,6 +14,13 @@ import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -205,19 +212,70 @@ const clearForm = () => {
     is_default: false
   };
   gradeRows.value = [];
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   showToast('Form reset to defaults.');
 };
 
-const handleSave = () => {
-  if (!form.value.entity_id || !Number(form.value.number_of_steps)) {
-    showToast('Please select an owning entity and enter the number of steps.');
-    return;
-  }
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!Number(form.value.number_of_steps)) errors.number_of_steps = 'Number of Steps is required.';
+  if (!form.value.effective_from) errors.effective_from = 'Effective From Date is required.';
+  return errors;
+};
+
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'scale'));
   if (gradeRows.value.length === 0) {
-    showToast('Please add at least one job grade card.');
-    return;
+    problems.push({
+      id: 'grades-none',
+      text: 'Add at least one grade band.',
+      go: () => {
+        activeTab.value = 'grades';
+        focusProblemTarget('[data-problem="grades"]');
+      }
+    });
   }
+  gradeRows.value.forEach((row) => {
+    if (row.name.trim()) return;
+    problems.push({
+      id: `grade-name-${row.id}`,
+      text: `Level ${row.level}: enter a grade name.`,
+      go: () => {
+        activeTab.value = 'grades';
+        row.is_collapsed = false;
+        focusProblemTarget(`[data-problem="grade-name-${row.id}"]`);
+      }
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
+const handleSave = () => {
+  if (!validateForm()) return;
   isSaved.value = true;
   showToast('Salary scale saved successfully.');
 };
@@ -259,6 +317,15 @@ const breadcrumbItems = [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ PRIMARY TABS (<BaseTabs /> Capsule Pills) ═══ -->
     <div class="page-tabs-container">
       <BaseTabs :tabs="tabs" v-model="activeTab" />
@@ -282,6 +349,9 @@ const breadcrumbItems = [
               { value: 'Mola Trading', label: 'Mola Trading' }
             ]"
             placeholder="Select Entity"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
+            @update:model-value="clearFieldError('entity_id')"
           />
 
           <FormInput
@@ -291,6 +361,9 @@ const breadcrumbItems = [
             :min="1"
             :max="50"
             required
+            :error="fieldErrors.number_of_steps"
+            data-problem="number_of_steps"
+            @update:model-value="clearFieldError('number_of_steps')"
           />
 
           <FormSelect
@@ -313,6 +386,9 @@ const breadcrumbItems = [
             label="Effective From Date"
             type="date"
             required
+            :error="fieldErrors.effective_from"
+            data-problem="effective_from"
+            @update:model-value="clearFieldError('effective_from')"
           />
 
           <FormInput
@@ -392,7 +468,7 @@ const breadcrumbItems = [
             <div v-if="!row.is_collapsed" class="grade-card-content">
               <!-- 3-Column Inputs: Grade Name, Base Salary, Ceiling Salary -->
               <div class="grade-fields-grid-3">
-                <div class="form-field-group">
+                <div class="form-field-group" :data-problem="`grade-name-${row.id}`">
                   <label class="form-field-label">Grade Name <span class="required-star">*</span></label>
                   <input 
                     type="text" 
@@ -494,7 +570,7 @@ const breadcrumbItems = [
         </div>
 
         <!-- Add Grade Band Action -->
-        <div class="add-grade-action-row">
+        <div class="add-grade-action-row" data-problem="grades">
           <button type="button" class="btn-add-grade" @click="handleAddGradeRow">
             <Plus :size="14" />
             <span>Add Grade Band</span>

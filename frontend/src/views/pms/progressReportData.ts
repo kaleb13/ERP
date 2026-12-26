@@ -162,6 +162,7 @@ export function getReportBucketColor(bucket: TargetBucket | null): BadgeColor {
     case 'week':
       return 'blue';
     case 'month':
+    case 'half_month':
       return 'indigo';
     case 'quarter':
       return 'purple';

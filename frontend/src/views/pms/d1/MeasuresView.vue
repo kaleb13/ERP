@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isMeasureOnScorecard } from '../scorecardData';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -78,7 +79,7 @@ watch(
 );
 
 const columns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Measure', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Measure Name', visible: true, sortable: true, hideable: false },
   { key: 'entity', label: 'Entity', visible: true, sortable: true },
   { key: 'indicator', label: 'Type', visible: true, sortable: true },
   { key: 'unit', label: 'Unit', visible: true, sortable: true },
@@ -91,7 +92,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Measure' },
+  { key: 'name', label: 'Measure Name' },
   { key: 'entity', label: 'Entity' },
   { key: 'indicator', label: 'Indicator Type' },
   { key: 'unit', label: 'Unit' },
@@ -230,6 +231,10 @@ async function handleDelete(row: MeasureRecord) {
     toast.warning('Superseded historical definitions cannot be deleted.');
     return;
   }
+  if (isMeasureOnScorecard(row.id)) {
+    toast.warning(`"${row.name}" is used on a scorecard. Deactivate it instead.`);
+    return;
+  }
   const ok = await confirmDelete({ entityType: 'Measure', entityName: row.name, count: 1 });
   if (!ok) return;
   measuresStore.value = measuresStore.value.filter((m) => m.id !== row.id);
@@ -239,10 +244,11 @@ async function handleDelete(row: MeasureRecord) {
 
 async function handleBulkDelete() {
   const removable = measuresStore.value.filter(
-    (m) => selectedRowIds.value.includes(m.id) && !m.superseded_by_id
+    (m) =>
+      selectedRowIds.value.includes(m.id) && !m.superseded_by_id && !isMeasureOnScorecard(m.id)
   );
   if (!removable.length) {
-    toast.warning('Superseded historical definitions cannot be deleted.');
+    toast.warning('Superseded measures and measures used on a scorecard cannot be deleted.');
     return;
   }
   const ok = await confirmDelete({ entityType: 'Measure', entityName: 'selected measures', count: removable.length });
@@ -353,7 +359,7 @@ function getActions(row: MeasureRecord): DropdownMenuItem[] {
                     <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
                   </div>
                   <span class="d1-th-inner">
-                    Measure
+                    Measure Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                   </span>

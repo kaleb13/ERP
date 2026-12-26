@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch, unref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   BarChart3,
@@ -45,6 +45,7 @@ import {
 import { currencyOptions } from './strategyData';
 import {
   measuresStore,
+  buildMeasureCode,
   measureAccountabilitiesStore,
   indicatorTypeOptions,
   measureFrequencyOptions,
@@ -70,6 +71,8 @@ import {
   type MeasureRecord,
   type MeasureUnitType
 } from './measuresData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -137,6 +140,7 @@ function defaultForm() {
 const form = reactive(defaultForm());
 
 const makeEmptyAccountability = (order = 1) => ({
+  id: Date.now() + Math.random(),
   role: 'owner',
   holder_type: 'employee',
   employee_id: '',
@@ -177,6 +181,7 @@ const scorecardLevelOptions = computed(() =>
 const accountabilityCols: DynamicTableColumn[] = [
   { key: 'role', label: 'Role', type: 'select', options: accountabilityRoleOptions, width: '160px' },
   { key: 'holder_type', label: 'Holder Type', type: 'select', options: holderTypeOptions, width: '190px' },
+  { key: 'holder', label: 'Holder', type: 'custom', minWidth: '220px' },
   { key: 'order', label: 'Order', type: 'number', width: '100px', min: 1 },
   { key: 'requires_signoff', label: 'Sign-off', type: 'checkbox', width: '110px' }
 ];
@@ -278,6 +283,7 @@ if (existing.value) {
   const existingAcc = measureAccountabilitiesStore.value.filter((a) => a.measure_id === m.id);
   accountabilityRows.value = existingAcc.length
     ? existingAcc.map((a) => ({
+        id: a.id,
         role: a.role,
         holder_type: getAccountabilityHolderType(a),
         employee_id: a.employee_id ? String(a.employee_id) : '',
@@ -305,45 +311,161 @@ function clearError(field: string) {
 }
 
 function clearForm() {
+  clearProblems();
   Object.assign(form, defaultForm());
   accountabilityRows.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
-function validate(): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.name.trim()) fieldErrors.name = 'Measure name is required.';
-  if (!form.indicator_type) fieldErrors.indicator_type = 'Indicator type is required.';
-  if (!form.frequency) fieldErrors.frequency = 'Frequency is required.';
-  if (!form.unit) fieldErrors.unit = 'Unit is required.';
-  if (!form.polarity) fieldErrors.polarity = 'Polarity is required.';
-  if (!form.effective_from) fieldErrors.effective_from = 'Effective from date is required.';
-  if (!form.scoring_method) fieldErrors.scoring_method = 'Scoring method is required.';
-  if (!form.aggregation) fieldErrors.aggregation = 'Aggregation method is required.';
-  if (form.unit === 'currency' && !form.currency) fieldErrors.currency = 'Currency is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.name.trim()) errors.name = 'Measure name is required.';
+  if (!form.indicator_type) errors.indicator_type = 'Indicator type is required.';
+  if (!form.frequency) errors.frequency = 'Frequency is required.';
+  if (!form.unit) errors.unit = 'Unit is required.';
+  if (!form.polarity) errors.polarity = 'Polarity is required.';
+  if (!form.effective_from) errors.effective_from = 'Effective from date is required.';
+  if (!form.scoring_method) errors.scoring_method = 'Scoring method is required.';
+  if (!form.aggregation) errors.aggregation = 'Aggregation method is required.';
+  if (form.unit === 'currency' && !form.currency) errors.currency = 'Currency is required.';
+  return errors;
+}
 
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = fieldErrors.scoring_method || fieldErrors.aggregation ? 'scoring' : 'definition';
-    toast.error('Please review required fields before saving.');
-    return false;
+const isBlank = (value: unknown) => String(value ?? '').trim() === '';
+const tabOfField = (field: string) =>
+  field === 'scoring_method' || field === 'aggregation' ? 'scoring' : 'definition';
+
+/** The one input that names who holds a role, by holder type. */
+const holderFields: Record<string, [key: string, label: string]> = {
+  employee: ['employee_id', 'Employee'],
+  job_position: ['job_position_id', 'Job Position'],
+  organization_unit: ['organization_unit_id', 'Organization Unit'],
+  committee: ['committee_id', 'Committee']
+};
+
+/** Choices for the Holder cell, by holder type. */
+const holderOptions = computed<Record<string, any[]>>(() => ({
+  employee: unref(employeeOptions),
+  job_position: unref(positionOptions),
+  organization_unit: unref(unitOptions),
+  committee: unref(committeeOptions),
+  holder_rule: unref(holderRuleOptions)
+}));
+const holderKeyOf = (row: Record<string, any>) => holderFields[row.holder_type]?.[0] ?? 'holder_rule';
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'accountability',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asInactive: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), (field) => {
+    activeTab.value = tabOfField(field);
+  });
+
+  if (!asInactive) {
+    accountabilityRows.value.forEach((r, idx) => {
+      const inTable = rowProblem('accountability', r.id, idx, [
+        [isBlank(r.role), 'role', 'Role'],
+        [isBlank(r.holder_type), 'holder_type', 'Holder Type']
+      ]);
+      const [holderKey, holderLabel] = holderFields[r.holder_type] ?? ['holder_rule', 'Holder Rule'];
+      if (inTable.length > 0) {
+        problems.push(...inTable);
+      } else if (isBlank(r[holderKey])) {
+        problems.push({
+          id: `accountability-${r.id}`,
+          text: `Line ${idx + 1}: fill in ${holderLabel}.`,
+          go: () => {
+            activeTab.value = 'accountability';
+            focusProblemTarget(...rowTargets('accountability', idx, 'holder'));
+          }
+        });
+      }
+    });
   }
-  if (validatorCount.value > 1 || verifierCount.value > 1) {
-    activeTab.value = 'accountability';
-    toast.error('At most one current validator and one current verifier are allowed.');
-    return false;
-  }
-  return true;
+
+  const addDuplicate = (role: 'validator' | 'verifier') =>
+    problems.push({
+      id: `duplicate-${role}`,
+      text: `Keep only one current ${role} in the accountability chain.`,
+      go: () => {
+        activeTab.value = 'accountability';
+        const current = accountabilityRows.value.filter(
+          (r) => r.role === role && r.state !== 'inactive' && !r.effective_to
+        );
+        const last = current[current.length - 1];
+        focusProblemTarget(
+          ...rowTargets('accountability', last ? accountabilityRows.value.indexOf(last) : 0, 'role')
+        );
+      }
+    });
+  if (validatorCount.value > 1) addDuplicate('validator');
+  if (verifierCount.value > 1) addDuplicate('verifier');
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asInactive) => collectProblems(asInactive));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asInactive: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems(asInactive)) return true;
+  const [firstField] = Object.keys(fieldErrors);
+  activeTab.value = firstField ? tabOfField(firstField) : 'accountability';
+  return false;
 }
 
 function save(asInactive: boolean) {
   if (isSuperseded.value) return;
-  if (!validate()) return;
+  if (!validate(asInactive)) return;
 
   const measureId = existing.value ? existing.value.id : nextNumericId(measuresStore.value);
   const autoCode =
-    existing.value?.code ||
-    `${form.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 3) || 'KPI'}${String(measureId).padStart(2, '0')}`;
+    existing.value?.code || buildMeasureCode(form.name, measureId);
 
   const payload: MeasureRecord = {
     id: measureId,
@@ -459,6 +581,15 @@ function save(asInactive: boolean) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Inactive' : 'Save'"
+      @select="goToProblem"
+      @action="save(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Tabs OUTSIDE the card on the page canvas -->
     <div class="d1-tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" :showCount="true" />
@@ -488,19 +619,20 @@ function save(asInactive: boolean) {
             :ignore-permission-lock="true"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :disabled="isSuperseded"
             @update:modelValue="clearError('entity_id')"
           />
-          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" :disabled="isSuperseded" @update:modelValue="clearError('name')" />
-          <FormSelect v-model="form.indicator_type" label="Indicator Type" placeholder="Select Type" :options="indicatorTypeOptions" required :error="fieldErrors.indicator_type" :disabled="isSuperseded" @update:modelValue="clearError('indicator_type')" />
-          <FormSelect v-model="form.frequency" label="Frequency" placeholder="Select Frequency" :options="measureFrequencyOptions" required :error="fieldErrors.frequency" :disabled="isSuperseded" @update:modelValue="clearError('frequency')" />
-          <FormSelect v-model="form.unit" label="Unit" placeholder="Select Unit" :options="measureUnitOptions" required :error="fieldErrors.unit" :disabled="isSuperseded" @update:modelValue="clearError('unit')" />
-          <FormSelect v-if="form.unit === 'currency'" v-model="form.currency" label="Currency" placeholder="Select Currency" :options="currencyOptions" required :error="fieldErrors.currency" :disabled="isSuperseded" @update:modelValue="clearError('currency')" />
+          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" :disabled="isSuperseded" @update:modelValue="clearError('name')" />
+          <FormSelect v-model="form.indicator_type" label="Indicator Type" placeholder="Select Type" :options="indicatorTypeOptions" required :error="fieldErrors.indicator_type" data-problem="indicator_type" :disabled="isSuperseded" @update:modelValue="clearError('indicator_type')" />
+          <FormSelect v-model="form.frequency" label="Frequency" placeholder="Select Frequency" :options="measureFrequencyOptions" required :error="fieldErrors.frequency" data-problem="frequency" :disabled="isSuperseded" @update:modelValue="clearError('frequency')" />
+          <FormSelect v-model="form.unit" label="Unit" placeholder="Select Unit" :options="measureUnitOptions" required :error="fieldErrors.unit" data-problem="unit" :disabled="isSuperseded" @update:modelValue="clearError('unit')" />
+          <FormSelect v-if="form.unit === 'currency'" v-model="form.currency" label="Currency" placeholder="Select Currency" :options="currencyOptions" required :error="fieldErrors.currency" data-problem="currency" :disabled="isSuperseded" @update:modelValue="clearError('currency')" />
           <FormSelect v-model="form.dimension" label="Dimension" placeholder="Select Dimension" :options="measureDimensionOptions" clearable :disabled="isSuperseded" />
-          <FormSelect v-model="form.polarity" label="Polarity" placeholder="Select Polarity" :options="polarityOptions" required :error="fieldErrors.polarity" :disabled="isSuperseded" @update:modelValue="clearError('polarity')" />
+          <FormSelect v-model="form.polarity" label="Polarity" placeholder="Select Polarity" :options="polarityOptions" required :error="fieldErrors.polarity" data-problem="polarity" :disabled="isSuperseded" @update:modelValue="clearError('polarity')" />
           <FormSelect v-model="form.perspective_id" label="Default Perspective" placeholder="Select Perspective" :options="perspectiveOptions" clearable :disabled="isSuperseded" />
           <FormInput v-model="form.decimals" type="number" label="Display Decimals" :disabled="isSuperseded" />
-          <FormInput v-model="form.effective_from" type="date" label="Effective From" required :error="fieldErrors.effective_from" :disabled="isSuperseded" @update:modelValue="clearError('effective_from')" />
+          <FormInput v-model="form.effective_from" type="date" label="Effective From" required :error="fieldErrors.effective_from" data-problem="effective_from" :disabled="isSuperseded" @update:modelValue="clearError('effective_from')" />
           <FormInput v-model="form.effective_to" type="date" label="Effective To" :disabled="isSuperseded" />
         </div>
 
@@ -530,8 +662,8 @@ function save(asInactive: boolean) {
     <template v-else-if="activeTab === 'scoring'">
       <section class="d1-card">
         <div class="d1-form-grid">
-          <FormSelect v-model="form.scoring_method" label="Scoring Method" placeholder="Select Method" :options="scoringMethodOptions" required :error="fieldErrors.scoring_method" :disabled="isSuperseded" @update:modelValue="clearError('scoring_method')" />
-          <FormSelect v-model="form.aggregation" label="Aggregation" placeholder="Select Method" :options="aggregationOptions" required :error="fieldErrors.aggregation" :disabled="isSuperseded" @update:modelValue="clearError('aggregation')" />
+          <FormSelect v-model="form.scoring_method" label="Scoring Method" placeholder="Select Method" :options="scoringMethodOptions" required :error="fieldErrors.scoring_method" data-problem="scoring_method" :disabled="isSuperseded" @update:modelValue="clearError('scoring_method')" />
+          <FormSelect v-model="form.aggregation" label="Aggregation" placeholder="Select Method" :options="aggregationOptions" required :error="fieldErrors.aggregation" data-problem="aggregation" :disabled="isSuperseded" @update:modelValue="clearError('aggregation')" />
           <FormSelect v-model="form.rating_scale_id" label="Rating Scale" placeholder="Select Scale" :options="ratingScaleOptions" clearable :disabled="isSuperseded" />
           <FormInput v-model="form.score_floor_percent" type="number" label="Score Floor (%)" :disabled="isSuperseded" />
           <FormInput v-model="form.score_cap_percent" type="number" label="Score Cap (%)" :disabled="isSuperseded" />
@@ -586,7 +718,7 @@ function save(asInactive: boolean) {
         </template>
       </BaseAlert>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="accountability">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Default Accountability Chain</h2>
@@ -604,6 +736,19 @@ function save(asInactive: boolean) {
           entityNamePlural="Roles"
           :newRowFactory="() => makeEmptyAccountability(accountabilityRows.length + 1)"
         >
+          <template #cell-holder="{ row, index }">
+            <FormSelect
+              v-model="row[holderKeyOf(row)]"
+              variant="cell"
+              placeholder="Select Holder"
+              :options="holderOptions[row.holder_type] ?? []"
+              :searchable="true"
+              :disabled="!row.holder_type"
+              :teleport="true"
+              :data-cell-row="index"
+              data-cell-key="holder"
+            />
+          </template>
           <template #expand-modal="{ row }">
             <div class="d1-modal-grid">
               <FormSelect v-model="row.role" label="Role" placeholder="Select Role" :options="accountabilityRoleOptions" :teleport="true" required />

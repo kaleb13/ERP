@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Save, X, Info } from 'lucide-vue-next';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
@@ -10,6 +11,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 
 const router = useRouter();
 const route = useRoute();
@@ -68,10 +70,53 @@ const handleClearForm = () => {
     admin_unit: '',
     description: ''
   };
+  fieldErrors.value = {};
+  clearProblems();
 };
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name_en) errors.name_en = 'Holiday Name (English) is required.';
+  if (!form.value.code) errors.code = 'Business Code is required.';
+  if (!form.value.date) errors.date = 'Date of Observance is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  })
+);
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 const handleSave = () => {
-  if (!form.value.name_en || !form.value.code) return;
+  if (!validateForm()) return;
   isSubmitting.value = true;
   setTimeout(() => {
     isSubmitting.value = false;
@@ -117,6 +162,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Tabs -->
     <div class="tabs-wrapper">
       <BaseTabs 
@@ -152,6 +206,8 @@ const handleSave = () => {
 
             <FormInput
               v-model="form.name_en"
+              :error="fieldErrors.name_en"
+              data-problem="name_en"
               label="Holiday Name (English)"
               required
             />
@@ -165,12 +221,16 @@ const handleSave = () => {
           <div class="form-grid-3 mt-4">
             <FormInput
               v-model="form.code"
+              :error="fieldErrors.code"
+              data-problem="code"
               label="Business Code"
               required
             />
 
             <FormInput
               v-model="form.date"
+              :error="fieldErrors.date"
+              data-problem="date"
               label="Date of Observance"
               type="date"
               required

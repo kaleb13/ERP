@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Repeat, RotateCw, X, Info } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -10,6 +10,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -156,9 +158,42 @@ const handleClearForm = () => {
     description: ''
   };
   rebuildSlots(0);
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
+};
+
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Pattern Name is required.';
+  if (!form.value.code.trim()) errors.code = 'Pattern Code is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => (activeTab.value = 'config'))
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
 };
 
 const handleSave = () => {
+  if (!validateForm()) return;
   isSubmitting.value = true;
   setTimeout(() => {
     isSubmitting.value = false;
@@ -206,6 +241,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ══════════════════════════════════════════════════════════ -->
     <!-- PRIMARY ROUNDED TAB GROUP (BaseTabs Figma Node 6328:114194)-->
     <!-- ══════════════════════════════════════════════════════════ -->
@@ -235,12 +279,18 @@ const handleSave = () => {
             v-model="form.name"
             label="Pattern Name"
             required
+            :error="fieldErrors.name"
+            data-problem="name"
+            @update:model-value="clearFieldError('name')"
           />
 
           <FormInput
             v-model="form.code"
             label="Pattern Code"
             required
+            :error="fieldErrors.code"
+            data-problem="code"
+            @update:model-value="clearFieldError('code')"
           />
 
           <FormSelect

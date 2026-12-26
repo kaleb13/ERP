@@ -35,6 +35,8 @@ import {
   getRatingScaleReferenceInfo,
   validateRatingScaleUseChange
 } from './pmsReferenceGuards';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -115,6 +117,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
+    clearProblems();
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -404,6 +407,7 @@ function mintScaleCode(name: string, fallbackId: number): string {
 
 function clearForm() {
   if (isLockedScale.value) return;
+  clearProblems();
   form.name = '';
   form.entity_id = '';
   form.use_lookup_value_id = '';
@@ -414,15 +418,14 @@ function clearForm() {
   isSaved.value = false;
 }
 
-function validate(): boolean {
-  hasAttemptedSave.value = true;
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
   const cleanName = form.name.trim();
   const entityId = form.entity_id ? Number(form.entity_id) : null;
 
   if (!cleanName) {
-    fieldErrors.name = 'Name is required.';
+    errors.name = 'Name is required.';
   } else if (
     ratingScalesStore.value.some(
       (s) =>
@@ -431,44 +434,109 @@ function validate(): boolean {
         s.name.trim().toLowerCase() === cleanName.toLowerCase()
     )
   ) {
-    fieldErrors.name = 'A scale with this name already exists in this scope.';
+    errors.name = 'A scale with this name already exists in this scope.';
   }
 
   if (!form.use_lookup_value_id) {
-    fieldErrors.use_lookup_value_id = 'Use is required.';
+    errors.use_lookup_value_id = 'Use is required.';
   } else if (existingScale.value) {
     const useErr = validateRatingScaleUseChange(
       existingScale.value.id,
       form.use_lookup_value_id as RatingScaleUse
     );
-    if (useErr) fieldErrors.use_lookup_value_id = useErr;
+    if (useErr) errors.use_lookup_value_id = useErr;
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
+  return errors;
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'points',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
+  });
+  const isEmpty = (value: unknown) => String(value ?? '').trim() === '';
 
   if (filledPoints.value.length < 2) {
-    activeTab.value = 'points';
-    toast.error('Add at least 2 discrete scale points.');
-    return false;
+    problems.push({
+      id: 'points-count',
+      text: 'Add at least 2 scale points.',
+      go: () => {
+        activeTab.value = 'points';
+        focusProblemTarget('[data-problem="points"]');
+      }
+    });
   }
 
-  for (const row of filledPoints.value) {
-    if (
-      getPointNameError(row) ||
-      getPointValueError(row) ||
-      getPointScoreError(row)
-    ) {
-      activeTab.value = 'points';
-      toast.error('Please fix the highlighted errors in Scale Points.');
-      return false;
-    }
-  }
+  pointRows.value.forEach((row, idx) => {
+    if (isRowBlank(row)) return;
+    problems.push(
+      ...rowProblem(
+        'points',
+        row.id,
+        idx,
+        [
+          [isEmpty(row.name), 'name', 'Name'],
+          [isEmpty(row.value), 'value', 'Value'],
+          [isEmpty(row.score_percent), 'score_percent', 'Score (%)']
+        ],
+        [
+          ['name', getPointNameError(row) ? 'another point already has this name' : undefined],
+          [
+            'value',
+            getPointValueError(row)
+              ?.replace('Enter', 'value must be')
+              .replace('Duplicate value in scale', 'another point already has this value')
+          ],
+          ['score_percent', getPointScoreError(row) ? 'score must be 0–100%' : undefined]
+        ]
+      )
+    );
+  });
+  return problems;
+}
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+function validate(): boolean {
+  hasAttemptedSave.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'points';
+  return false;
 }
 
 function handleSave() {
@@ -570,6 +638,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -600,6 +677,7 @@ function handleSave() {
             required
             :disabled="isLockedScale"
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -612,6 +690,7 @@ function handleSave() {
             :disabled="isLockedScale || scaleReferenceInfo.usedByAchievementBands"
             :hint="useFieldHint"
             :error="fieldErrors.use_lookup_value_id"
+            data-problem="use_lookup_value_id"
             :teleport="true"
             @update:model-value="handleUseChange"
           />
@@ -619,7 +698,7 @@ function handleSave() {
       </section>
     </div>
 
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="points">
       <BaseAlert
         v-if="isLockedScale"
         type="subtle"

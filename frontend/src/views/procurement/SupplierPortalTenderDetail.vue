@@ -1651,7 +1651,7 @@ const submitDirectQuotation = () => {
                   :description="`Linked to ${rfq.rfq_number} · Offered Total: ${formatMoney(myQuotation.grand_total, myQuotation.currency_id)} · Lead Time: ${myQuotation.lead_time_days ?? '—'} days · Valid until ${formatDisplayDate(myQuotation.valid_until)}.`"
                 >
                   <template v-if="myQuotation.is_alternative_offer" #title-badge>
-                    <BaseBadge color="purple" size="sm">Includes Alternative</BaseBadge>
+                    <BaseBadge color="blue" size="sm">Includes Alternative</BaseBadge>
                   </template>
                 </BaseAlert>
               </div>
@@ -1859,7 +1859,7 @@ const submitDirectQuotation = () => {
               :description="`Your offer (${myQuotation.quotation_number} · ${formatMoney(myQuotation.grand_total, myQuotation.currency_id)}) has been selected for award under ${rfq.rfq_number}. Our procurement team will issue the Purchase Order / Contract shortly.`"
             >
               <template #title-badge>
-                <BaseBadge color="success" size="sm">Awarded</BaseBadge>
+                <BaseBadge color="blue" size="sm">Awarded</BaseBadge>
               </template>
             </BaseAlert>
 

@@ -186,7 +186,101 @@ export interface SupplierChangeRequestItem {
   supplier_change_status_lookup_value_id?: ChangeRequestStatus;
   current_values: Record<string, string>;
   proposed_values: Record<string, string>;
+  decided_by?: string;
+  decided_at?: string;
+  decision_note?: string;
 }
+
+/** Requests waiting for a decision. A draft has not been submitted, so it is not one. */
+export const getPendingChangeRequests = <T extends { status: ChangeRequestStatus }>(supplier: { change_requests: T[] } | null | undefined): T[] =>
+  supplier?.change_requests.filter((c) => c.status === 'submitted') ?? [];
+
+/** A request still in play. The schema allows one per supplier and scope. */
+export const getOpenChangeRequest = (
+  supplier: { change_requests: SupplierChangeRequestItem[] },
+  scope: SupplierChangeRequestItem['scope']
+) => supplier.change_requests.find((c) => c.scope === scope && ['draft', 'submitted', 'approved'].includes(c.status));
+
+type ChangeableSupplier = {
+  bank_summary: string;
+  tin: string;
+  vat_registration_number: string;
+  contact_person: string;
+  email: string;
+  phone: string;
+  address: string;
+  legal_name: string;
+  change_requests: SupplierChangeRequestItem[];
+};
+
+const changeFieldByKey: Record<string, Exclude<keyof ChangeableSupplier, 'change_requests'>> = {
+  'bank account': 'bank_summary',
+  tin: 'tin',
+  'vat registration': 'vat_registration_number',
+  'vat number': 'vat_registration_number',
+  'contact person': 'contact_person',
+  email: 'email',
+  phone: 'phone',
+  address: 'address',
+  'legal name': 'legal_name'
+};
+
+/** Writes the proposed values onto the supplier. Returns what stopped it, or '' when done. */
+const writeChangeToSupplier = (supplier: ChangeableSupplier, req: SupplierChangeRequestItem): string => {
+  const proposed: Record<string, string> = Object.fromEntries(
+    Object.entries(req.proposed_values).map(([k, val]) => [k.toLowerCase(), val === '—' ? '' : val])
+  );
+  // Some requests hold the bank and account number, or the VAT flag, as separate keys
+  if ('bank' in proposed || 'account number' in proposed) {
+    proposed['bank account'] = [proposed.bank, proposed['account number']].filter(Boolean).join(' — ');
+    delete proposed.bank;
+    delete proposed['account number'];
+  }
+  if ('vat registered' in proposed) {
+    if (proposed['vat registered'] === 'No') proposed['vat number'] = 'Not VAT-registered';
+    delete proposed['vat registered'];
+  }
+  // Never mark a request applied unless every value has somewhere to go
+  const unknown = Object.keys(proposed).filter((k) => !changeFieldByKey[k]);
+  if (unknown.length > 0) return `${unknown.join(', ')} has no matching supplier field`;
+  if (Object.keys(proposed).length === 0) return 'it has no values';
+  for (const [key, val] of Object.entries(proposed)) {
+    supplier[changeFieldByKey[key]] = val;
+  }
+  req.status = 'applied';
+  req.supplier_change_status_lookup_value_id = 'applied';
+  req.applied_at = new Date().toISOString().split('T')[0];
+  return '';
+};
+
+/** Approves a submitted request. A future effective date keeps the old values live until then. */
+export const approveChangeRequest = (
+  supplier: ChangeableSupplier,
+  req: SupplierChangeRequestItem,
+  approver: string
+): { error: string; scheduled: boolean } => {
+  if (req.status !== 'submitted') return { error: 'it is not waiting for approval', scheduled: false };
+  const today = new Date().toISOString().split('T')[0];
+  const scheduled = Boolean(req.effective_from && req.effective_from > today);
+  if (scheduled) {
+    req.status = 'approved';
+    req.supplier_change_status_lookup_value_id = 'approved';
+  } else {
+    const error = writeChangeToSupplier(supplier, req);
+    if (error) return { error, scheduled };
+  }
+  req.decided_by = approver;
+  req.decided_at = today;
+  return { error: '', scheduled };
+};
+
+/** Applies approved requests whose effective date has arrived. */
+export const applyDueChangeRequests = (supplier: ChangeableSupplier) => {
+  const today = new Date().toISOString().split('T')[0];
+  supplier.change_requests
+    .filter((c) => c.status === 'approved' && !c.applied_at && (!c.effective_from || c.effective_from <= today))
+    .forEach((c) => writeChangeToSupplier(supplier, c));
+};
 
 export interface SupplierScoreHistoryPoint {
   period: string;

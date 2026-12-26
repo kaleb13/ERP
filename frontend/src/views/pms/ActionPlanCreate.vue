@@ -49,6 +49,8 @@ import {
   type ActivityRoleType,
   type ScorecardActivityRecord
 } from './actionPlanData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -579,6 +581,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 });
 
 function clearForm() {
+  clearProblems();
   Object.keys(errors).forEach((k) => delete errors[k]);
   form.name = '';
   form.entity_id = '';
@@ -610,11 +613,13 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validate(): boolean {
-  Object.keys(errors).forEach((k) => delete errors[k]);
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
   if (!form.name.trim()) errors.name = 'Enter an activity name.';
   if (!form.entity_id) errors.entity_id = 'Select an entity.';
   if (!form.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
+  if (!form.activity_group) errors.activity_group = 'Select a group.';
 
   if (form.activity_group === 'objective' && !form.scorecard_objective_id) {
     errors.scorecard_objective_id = 'Select the scorecard objective served by this activity.';
@@ -629,24 +634,103 @@ function validate(): boolean {
     errors.carry_reason = 'Provide a carry-over reason when continuing an earlier activity.';
   }
 
-  if (Object.keys(errors).length > 0) {
+  return errors;
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'assignments' | 'targets',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    return false;
-  }
+  });
 
-  if (targetRows.value.some((t) => !t.bucket_start || !t.bucket_end || String(t.target_value) === '')) {
-    activeTab.value = 'targets';
-    toast.warning('Enter the start date, end date, and target for every bucket row.');
-    return false;
-  }
-
+  assignmentRows.value.forEach((r, idx) => {
+    problems.push(
+      ...rowProblem('assignments', r.id, idx, [
+        [!r.role, 'role', 'Role'],
+        [!r.holder_type, 'holder_type', 'Type'],
+        [!r.holder_id, 'holder_id', 'Party']
+      ])
+    );
+  });
   if (accountableCount.value > 1) {
-    activeTab.value = 'assignments';
-    toast.warning('At most one Accountable party is permitted per activity.');
-    return false;
+    problems.push({
+      id: 'accountable',
+      text: 'Keep only one Accountable party on the Roles tab.',
+      go: () => {
+        activeTab.value = 'assignments';
+        const second = assignmentRows.value.filter((r) => r.role === 'accountable')[1];
+        focusProblemTarget(
+          ...rowTargets('assignments', second ? assignmentRows.value.indexOf(second) : 0, 'role')
+        );
+      }
+    });
   }
 
-  return true;
+  targetRows.value.forEach((t, idx) => {
+    problems.push(
+      ...rowProblem('targets', t.id, idx, [
+        [!t.bucket, 'bucket', 'Bucket'],
+        [!t.bucket_start, 'bucket_start', 'Start Date'],
+        [!t.bucket_end, 'bucket_end', 'End Date'],
+        [String(t.target_value ?? '') === '', 'target_value', 'Target']
+      ])
+    );
+  });
+
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(errors).forEach((key) => {
+      if (!left[key]) delete errors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(): boolean {
+  Object.keys(errors).forEach((k) => delete errors[k]);
+  Object.assign(errors, collectErrors());
+  if (Object.keys(errors).length > 0) activeTab.value = 'details';
+  return checkProblems();
 }
 
 function todayIso(): string {
@@ -654,10 +738,7 @@ function todayIso(): string {
 }
 
 function saveActivity() {
-  if (!validate()) {
-    toast.warning('Review the highlighted fields before saving.');
-    return;
-  }
+  if (!validate()) return;
 
   const stamp = todayIso();
   const entId = Number(form.entity_id);
@@ -868,6 +949,15 @@ function saveActivity() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="saveActivity"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" :showCount="true" />
     </div>
@@ -883,6 +973,7 @@ function saveActivity() {
             placeholder="Select Entity"
             :options="entityOptions"
             :error="errors.entity_id"
+            data-problem="entity_id"
             required
             :teleport="true"
             @update:model-value="onEntityChanged"
@@ -892,6 +983,7 @@ function saveActivity() {
             v-model="form.name"
             label="Name"
             :error="errors.name"
+            data-problem="name"
             required
             @update:model-value="delete errors.name"
           />
@@ -902,6 +994,7 @@ function saveActivity() {
             placeholder="Select Scorecard"
             :options="scorecardOptions"
             :error="errors.scorecard_id"
+            data-problem="scorecard_id"
             required
             :teleport="true"
             @update:model-value="onScorecardChanged"
@@ -912,6 +1005,8 @@ function saveActivity() {
             label="Group"
             placeholder="Select Group"
             :options="activityGroupOptions"
+            :error="errors.activity_group"
+            data-problem="activity_group"
             required
             :teleport="true"
           />
@@ -923,6 +1018,7 @@ function saveActivity() {
             placeholder="Select Objective"
             :options="objectiveOptions"
             :error="errors.scorecard_objective_id"
+            data-problem="scorecard_objective_id"
             :required="form.activity_group === 'objective'"
             :teleport="true"
             @update:model-value="delete errors.scorecard_objective_id"
@@ -935,6 +1031,7 @@ function saveActivity() {
             placeholder="Select Initiative"
             :options="initiativeOptions"
             :error="errors.strategic_initiative_id"
+            data-problem="strategic_initiative_id"
             required
             :teleport="true"
             @update:model-value="delete errors.strategic_initiative_id"
@@ -951,7 +1048,7 @@ function saveActivity() {
 
           <FormSelect
             v-model="form.parent_id"
-            label="Parent"
+            label="Parent Activity"
             placeholder="Select Activity"
             :options="parentActivityOptions"
             :clearable="true"
@@ -1025,6 +1122,8 @@ function saveActivity() {
             label="Carried From"
             placeholder="Select Activity"
             :options="carryFromOptions"
+            :hint="form.carried_from_activity_id ? 'Add the Carry Reason below.' : ''"
+            hint-tone="info"
             :clearable="true"
             :teleport="true"
           />
@@ -1042,6 +1141,7 @@ function saveActivity() {
             label="Due Date"
             :disabled="form.is_continuous"
             :error="errors.due_date"
+            data-problem="due_date"
           />
         </div>
 
@@ -1091,6 +1191,7 @@ function saveActivity() {
           label="Carry Reason"
           required
           :error="errors.carry_reason"
+          data-problem="carry_reason"
           placeholder=""
           :max-length="5000"
           @update:model-value="delete errors.carry_reason"
@@ -1099,7 +1200,7 @@ function saveActivity() {
     </div>
 
     <!-- TAB 2: ROLES (ScorecardActivityAssignment DynamicSubTable) -->
-    <section v-else-if="activeTab === 'assignments'" class="subtable-card">
+    <section v-else-if="activeTab === 'assignments'" class="subtable-card" data-problem="assignments">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Roles</h3>
@@ -1165,7 +1266,7 @@ function saveActivity() {
     </section>
 
     <!-- TAB 3: BUCKETS (ScorecardActivityTarget DynamicSubTable) -->
-    <section v-else-if="activeTab === 'targets'" class="subtable-card">
+    <section v-else-if="activeTab === 'targets'" class="subtable-card" data-problem="targets">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Buckets</h3>

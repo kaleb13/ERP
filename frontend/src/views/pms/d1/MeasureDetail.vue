@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CopyPlus, Edit2, MoreVertical } from 'lucide-vue-next';
+import { CopyPlus, Edit2, MoreVertical, ExternalLink } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../../components/common/ui/BaseAlert.vue';
@@ -179,6 +179,7 @@ const flagList = computed(() => {
         <template #button>
           <AppButton variant="secondary-gray" size="md" @click="router.push(`/pms/measures/${measure.superseded_by_id}`)">
             View Successor
+            <template #icon-right><ExternalLink :size="14" /></template>
           </AppButton>
         </template>
       </BaseAlert>

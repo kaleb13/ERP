@@ -2,13 +2,13 @@
 name: qmt-web
 description: Unified QMT Web architecture, Haleta ERP UI/UX craft, typography/token standards, and SQL schema-to-UI runbook for building or refining Vue 3 web screens, forms, tables, drawers, and detail dossiers. Use via /qmt-web or whenever creating, editing, or auditing frontend pages and components in frontend/src/.
 metadata:
-  version: "1.12.0"
-  last_updated: "2026-12-24"
+  version: "1.24.0"
+  last_updated: "2026-12-26"
 ---
 
 # QMT Web — Haleta ERP Implementation Skill (`/qmt-web`)
 
-> **Version:** `1.12.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
+> **Version:** `1.24.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Web features or approved UX changes.
 
 Build every Haleta ERP web screen strictly inside the **QMT Design System**, **Haleta UX Craft Laws**, and **Schema Alignment Standards**. Before coding, load the two detailed references inside this skill when your task touches schemas, tables, forms, or components:
 - [Schema Representation Guide](references/schema-to-web.md) — SQL-to-UI mapping, Master-Child integrity, Tier 1/2/3 creation flows, `State` vs `Status`, lookup representation, and zero-phantom-field rules.
@@ -83,7 +83,7 @@ Also check [haleta-ui-ux-craft](../../instructions/haleta-ui-ux-craft.instructio
      - **Empty Start Law**: On Web, every `<DynamicSubTable>` opens **empty** on Create (never `:default-initial-row="true"`, no blank or sample row in `v-model`, also after `Clear Form`); the built-in short tertiary `No rows yet` text shows. Figma: keep **at least one filled row** so the design shows its columns and controls. The empty prompt is compact (`14px 16px` padding, centered `TableProperties` icon). Required child lines are enforced on Save. A minimum-requirement tab is the exception: while unmet it shows progress in a `warning` badge, from `0 of 3`; once met it returns to the normal count.
      - **Validation on empty tables**: total/weight errors (`must equal 100%`), allocation bars and table-level alerts are hidden while the table is empty; they appear only once rows exist. Save-time validation still applies.
      - **Clean Expanded Row Modal Law (`#expand-modal` / `<DynamicTableModal>`)**: NEVER place `<BaseAlert>` banners, policy callouts, or computed metric/summary strips inside expanded row detail modals. Keep `#expand-modal` strictly focused on the row's form inputs, checkboxes, and textareas; use inline field `:error` for row-level validation and keep aggregate alerts on the owning parent table card.
-     - **Unique Row Picker Law (`unique: true` + `getRowOptions`)**: Whenever a `DynamicSubTable` `select` column forbids duplicates across rows (e.g., Invited Suppliers, Evaluation Criteria, Required Documents, Publication Channels, Requisition/PO/GRN/Quotation Lines, Unit Members, Rating Grades, KPI Criteria), ALWAYS set `unique: true` on the column and bind `:options="getRowOptions('col_key')"` inside `#expand-modal` so already-selected values are excluded from subsequent rows at the source — NEVER show already-selected items in the next row only to render a duplicate-error alert banner.
+     - **Unique Row Picker Law (`unique: true` + `getRowOptions`)**: Whenever a `DynamicSubTable` `select` column forbids duplicates across rows (e.g., Invited Suppliers, Evaluation Criteria, Required Documents, Publication Channels, Requisition/PO/GRN/Quotation Lines, Unit Members, Rating Grades, KPI Criteria), ALWAYS set `unique: true` on the column and bind `:options="getRowOptions('col_key')"` inside `#expand-modal` so already-selected values are excluded from subsequent rows at the source — NEVER show already-selected items in the next row only to render a duplicate-error alert banner. Once every option is taken, `+ Add Row` is disabled with a short reason beside it (`All perspectives are already added.`); the table does this itself for `unique` columns. Where uniqueness spans two columns (one level per measure), filter each row's list with `rowOptions` and pass the reason through `addRowDisabledText`.
      - **Inline Row Errors vs. Document/Section-Wide Alerts Law**: NEVER show a `<BaseAlert>` banner above a table for row/line-specific errors or warnings (over-quantity on a line, unqualified supplier on a row, duplicate row, missing cell value). Display line-specific errors and soft warnings directly inline on the offending cell via `DynamicTableColumn.error` / `warning` (and `:error` / `:hint` in `#expand-modal`). Reserve `<BaseAlert>` strictly for **document-wide or section-wide aggregate issues** (e.g. *Total Weights ≠ 100%*, *Invited Suppliers Below Minimum Quotations*, *Document Locked*, *Whole-Document Budget/Policy Threshold*).
    - **Alerts on main list pages sit above the table:** on a top-level page built on our standard table (`AppDataTable`), an alert or warning banner is its own part on top of the table, passed through its `#alert` slot, never inside the table card, toolbar or card view. Content inside create and detail pages keeps its alerts where they are, including in its section cards.
    - **Table + Card Views**: one `AppDataTable` (`v-model:view`, `#cards`, `activeFilters`); view tabs on the title row, `Create` in the toolbar (`#actions`), same toolbar in both views, `Columns` in table only, icon-only primary `BaseTabs` view tabs (also for tree/list), cards on phones, one `list-card` hover/selected style. See `table-architecture.instructions.md`.
@@ -168,3 +168,82 @@ Keep `qmt-web` synchronized whenever Web features, QMT components, schema patter
 ## Empty by default
 
 **Create forms, popups, drawers and action dialogs open empty**: never invent text, notes, locations, amounts, people or a first-in-list pick, and never pre-sign attendance. Only today's date, the locked entity, currency, genuine system defaults and values from a record the user opened or picked may be filled.
+
+## Parent/child lines
+
+**Parent/child lines:** one `DynamicSubTable` in tree mode (`is-child-row` + `child-row-factory`), never a second table or card per parent, and no per-row delete buttons (tick rows, use the floating bar). The children total and its warning sit under the parent's value in the column it adds up (`Weight (%)`), via that column's `subtitle` and `subtitleWarning`, not under the name.
+
+## Name, not Title
+
+**Name, not Title:** a record's own name is labelled `Name` (`Clause Name`), in fields, columns, sort options and errors. `Title` stays only for a person's job title (`Job Title`, signatory title). The bare noun is not enough: the column or input holding the name reads `Measure Name`, never `Measure`; the bare noun is for picking or linking another record (`Measure` on a target).
+
+## Clear parent labels
+
+**Clear parent labels:** the label names what the link points to (`Parent Scorecard`, `Parent Period`), never a bare `Parent`; the placeholder stays two words (`Select Scorecard`).
+
+## Dependent inputs
+
+**Dependent inputs sit beside their trigger:** an input that appears because of another field's value renders right after that field, never further down the form. One to three inputs stay inline in the grid. One choice that reveals four or more inputs, or a table, gets its own block directly under the trigger's row, never at the bottom of the form. When a choice opens or fills something the user cannot see beside the input (another section, tab or popup), the triggering input shows a `hint` naming it, only while it applies: `Set its levels in the Standards section, below the Measures table.` It keeps the normal grey hint colour, never blue, with a small info icon (`hint-tone="info"` on `FormSelect`). Inputs that appear right beside the trigger need no hint. Example: `Currency` right after `Unit`, `Range Minimum`/`Range Maximum` right after `Polarity`, `Rating Scale` and `Tolerance` right after `Method`. An input with two triggers sits between them. Applies to pages, popups, drawers and `#expand-modal`.
+
+## Problem checklist
+
+**Problem checklist:** when Save or Submit fails on a full-page Create/Edit form, show every problem at once in `ProblemChecklist` (floating bottom-right, above the help button), never one toast at a time. Each item names the record and the problem (`Returned Plans: enter a score cap.`) and leads to its input: it switches tab, opens the section or row popup, scrolls, focuses and briefly outlines the field. `useProblemChecklist(collect)` reviews the form again as the user edits; a fixed item is struck through with a check at its end, and once all are fixed the card says so and offers the same action again (`Submit`, `Save as Draft`). The card can be collapsed or closed. Field-level errors still show on the inputs. Reference: `ScorecardCreate.vue`.
+
+## Long row popups
+
+A row popup with more than about twelve inputs keeps the everyday ones on top and folds the rest under a collapsed `Advanced` section (`BaseCollapsible surface="subtle" radius="md"`). A required input never sits inside it: one that becomes required by another field's value renders beside that field.
+
+## Required inputs in line tables
+
+An input that every row must fill is a **column** of its `DynamicSubTable`, even when the table then scrolls sideways. The row popup repeats the columns and adds the optional inputs. An input that only another choice makes required (a rating scale for the Qualitative method) is a column too: it appears right after that choice as soon as any row needs it, and is disabled on the rows that don't. Never write `Expand the row to…` for a required value.
+
+A child table that exists only because of a choice in another table gets **its own tab**, shown while the choice applies, instead of a section at the bottom of the page; the choice's hint names the tab. Reference: Standards in `ScorecardCreate.vue`.
+
+## Ask only what the system cannot know
+
+When the schema has more fields than a user should fill, simplify the form and leave the schema alone:
+
+- **Pick, don't describe:** a line that can come from a catalog starts with one picker. The record fills its own settings. Required ones stay visible as columns, filled and read-only.
+- **Add from the search:** where the schema allows a one-off record, typing a name with no exact match offers `Add "name"` at the bottom of the dropdown (`onCreate` on a `DynamicSubTable` select column, `create-label` + `@create` on `FormSelect`). The new row's required columns are then open to fill, and it is stored when the form is saved. It also joins the shared list on its own page, so the popup asks for any value only that list requires, and nothing is guessed.
+- **Calculated dates are one pick:** once an interval and a period are known, list the date ranges in one `Dates` select instead of two date inputs.
+- **One input for overlapping fields:** show one choice and map it on save (`Linear` plus an optional score cap saves as capped).
+- **Keep old values:** a hidden field shows again on a row that already holds a value, so nothing is lost silently.
+
+Reference: Measures and Targets in `ScorecardCreate.vue`.
+
+## Alerts and detail trees
+
+- An alert button that opens a page, popup or drawer ends with the `ExternalLink` icon; `Create` keeps `Plus`.
+- A problem a few inputs can settle is fixed in a popup on the same page, with the full form one click away.
+- Title badges match the alert: warning on warning, error on error, success on success, `blue` on info; one shade darker than the banner, never white.
+- A detail page keeps the create form's tabs, names, order and main columns; links to other records sit on their row and in its side panel, never in their own tab.
+- Parent and child records on a detail page: one tree table, indented children, parents open and close, no branch lines.
+- A main list whose records have parents in the same list is a tree table too: children indented under a parent that opens and closes, no `Parent` column; a found child keeps its parent above it.
+- Read-only progress uses the shared `ProgressBar`, and its label says what it measures (`Time Passed`), never a bare `Progress`.
+- Every link a detail page shows has a place to enter it on the create form, beside the record it belongs to.
+- Fixed rows that repeat for each parent, such as a Banded measure's levels, get one collapsible section per parent: rows already listed (`fixed-rows`), no repeated parent column, the first section open, and a filled count or error badge in the header.
+- A record's rows that need someone's approval after it is created, such as shares of a scorecard measure, get their own section on the tab they belong to, never only a side panel: a one-line purpose with an example, a `primary` button that opens a popup, a badge with how many wait, and visible `Approve` / `Reject` buttons on each proposed row (the one exception to the 3-dot menu). Rejecting asks for a reason; a changed row must be approved again. They can also be entered on the create form as an optional, closed section beside Targets; approving stays on the detail page.
+- A directory table's row menu also offers the record's usual next actions (`Add Objective`, `Add Measure`, `Share Measure`, `Add Member`), each opening the right tab with the new row or popup ready. Show an action only when the record's status allows it. `Share Measure` follows the same split everywhere (menu, button, row `Edit`): a draft or returned scorecard opens its edit page on the Measures tab with Shared With expanded and a row ready; one already in effect opens its own page.
+- One dropdown lists one kind of record. When a value can be a unit, a position or an employee, the first input picks the type and the next lists only that type (`Select Employee`), disabled until the type is chosen; changing the type clears the name. Never mix kinds in one grouped list.
+
+## Scorecard weights, currency and checks
+
+**Weights follow the framework:** read `scorecardWeights.ts`, never a fixed 100%. Share of Parent: children total 100% in their parent and measures total 100% in their objective. Share of Total: they add up to their parent's points. Weights off: no weight inputs, show `Equal`.
+
+**A shared record's stricter rule stays on:** when a picked measure requires evidence, the checkbox is ticked and locked, with a description saying why. A scorecard may add proof, never drop it.
+
+**Amounts use the record's own currency:** never write a fixed `ETB` beside a measure's value; use `formatCurrencyAmount`.
+
+**A decision records its real result:** when an approval also stores a check (Plan Adequacy), the approver picks the result in the rail's `#resolution-extra` slot, right after Resolution; results that need a reason show a required note. Never save a result nobody chose.
+
+**Mandatory means everyone at the level:** a mandatory objective reaches every scorecard at its level in the period once its plan is approved (`scorecardLevelRules.ts`). New forms open with it: name locked, tick locked, not deletable, weight empty and required on Submit. Plans already submitted are named in a warning, never changed.
+
+**Minimum blocks, maximum guides:** a configured minimum shows as progress in the tab badge (`1 of 3`) and blocks Submit; a maximum only shows a warning. The level's own limit wins over the framework's.
+
+## Figma metric card component
+
+**Figma metric cards:** use the library `Metric card` (linked instance, `Size=Small`, trailing icon tile), never the old `ERP Metric Card`. The web `<MetricCard />` is unchanged.
+
+## Figma frame sidebar
+
+**Figma frame sidebar:** show only the frame's own page: module header, its section title and that one item, selected, with the web's icon for it (plus the footer). The web sidebar is unchanged and keeps the full menu.

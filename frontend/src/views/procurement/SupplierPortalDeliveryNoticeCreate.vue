@@ -24,6 +24,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   activePortalSupplier,
@@ -90,12 +92,7 @@ const form = ref({
   notes: ''
 });
 
-const fieldErrors = ref<{
-  po_number?: string;
-  dispatch_date?: string;
-  expected_date?: string;
-  lines?: string;
-}>({});
+const fieldErrors = ref<Record<string, string>>({});
 
 const dnLines = ref<DnLineDraft[]>([]);
 
@@ -152,7 +149,7 @@ const createManualLine = (): DnLineDraft => ({
 
 const onPoChange = (val: string | number | null) => {
   form.value.po_number = val ? String(val) : '';
-  fieldErrors.value.po_number = undefined;
+  delete fieldErrors.value.po_number;
   if (form.value.po_number) {
     const loaded = buildLinesForPo(form.value.po_number, editingId.value).filter(
       (l) => (l.remaining_qty ?? 0) > 0
@@ -328,6 +325,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     po_number: isFromOrder.value ? String(route.query.po) : '',
     supplier_notice_number: '',
@@ -346,45 +344,75 @@ const clearForm = () => {
   toast.info('Form cleared.');
 };
 
-const validateForm = (targetStatus: 'draft' | 'dispatched'): boolean => {
-  fieldErrors.value = {};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (!form.value.po_number) {
-    fieldErrors.value.po_number = 'Select the purchase order being delivered.';
+    errors.po_number = 'Purchase order is required.';
   }
   if (!form.value.dispatch_date) {
-    fieldErrors.value.dispatch_date = 'Select a dispatch date.';
+    errors.dispatch_date = 'Dispatch date is required.';
   }
   if (!form.value.expected_date) {
-    fieldErrors.value.expected_date = 'Select an expected arrival date.';
+    errors.expected_date = 'Expected arrival is required.';
   } else if (form.value.dispatch_date && form.value.expected_date < form.value.dispatch_date) {
-    fieldErrors.value.expected_date = 'Expected arrival cannot be earlier than dispatch date.';
+    errors.expected_date = 'Expected arrival cannot be earlier than dispatch date.';
   }
-
-  if (fieldErrors.value.po_number || fieldErrors.value.dispatch_date || fieldErrors.value.expected_date) {
-    activeTab.value = 'details';
-    return false;
+  if (!isDraft && activeLineCount.value === 0) {
+    errors.lines = 'Announce a quantity above 0 on at least one delivery line.';
   }
+  return errors;
+};
 
-  if (targetStatus === 'dispatched') {
-    const announced = dnLines.value.filter(
-      (l) => Number(l.announced_qty) > 0 && l.description.trim()
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(
+    collectErrors(isDraft),
+    (field) => (activeTab.value = field === 'lines' ? 'lines' : 'details')
+  );
+  if (isDraft) return problems;
+
+  dnLines.value.forEach((l, idx) => {
+    if (!l.description.trim() || typeof l.remaining_qty !== 'number') return;
+    if (Number(l.announced_qty) <= l.remaining_qty) return;
+    problems.push({
+      id: `line-${l.po_line_id}`,
+      text: `Line ${idx + 1}: the announced quantity is more than the ${l.remaining_qty} ${l.uom} remaining.`,
+      go: () => {
+        activeTab.value = 'lines';
+        focusProblemTarget(...rowTargets('lines', idx, 'announced_qty'));
+      }
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  [form, dnLines],
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
     );
-    if (announced.length === 0) {
-      fieldErrors.value.lines = 'Announce a positive quantity on at least one order line.';
-      activeTab.value = 'lines';
-      return false;
-    }
-    const over = announced.find(
-      (l) => typeof l.remaining_qty === 'number' && Number(l.announced_qty) > l.remaining_qty
-    );
-    if (over) {
-      fieldErrors.value.lines = `Announced quantity exceeds remaining ${over.remaining_qty} ${over.uom} on ${over.description}.`;
-      activeTab.value = 'lines';
-      return false;
-    }
-  }
+  },
+  { deep: true }
+);
 
-  return true;
+const validateForm = (targetStatus: 'draft' | 'dispatched'): boolean => {
+  const isDraft = targetStatus === 'draft';
+  fieldErrors.value = collectErrors(isDraft);
+  if (checkProblems(isDraft)) return true;
+  activeTab.value = Object.keys(fieldErrors.value).some((key) => key !== 'lines') ? 'details' : 'lines';
+  return false;
 };
 
 const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
@@ -476,6 +504,15 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft ? 'draft' : 'dispatched')"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" size="sm" />
@@ -499,6 +536,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
             :options="poOptions"
             placeholder="Select Order"
             :error="fieldErrors.po_number"
+            data-problem="po_number"
             required
             @update:model-value="onPoChange"
           />
@@ -520,6 +558,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
             label="Dispatch Date"
             type="date"
             :error="fieldErrors.dispatch_date"
+            data-problem="dispatch_date"
             required
           />
           <FormInput
@@ -527,6 +566,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
             label="Expected Arrival"
             type="date"
             :error="fieldErrors.expected_date"
+            data-problem="expected_date"
             required
           />
           <FormInput
@@ -556,7 +596,7 @@ const handleSave = (targetStatus: 'draft' | 'dispatched' = 'dispatched') => {
 
     <!-- TAB 2: ANNOUNCED ITEMS -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card lines-card-body">
+      <div class="clean-card lines-card-body" data-problem="lines">
         <div class="subtable-header-row">
           <div class="subtable-heading">
             <h3 class="subtable-title">Announced Delivery Lines</h3>

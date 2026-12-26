@@ -9,7 +9,8 @@ import {
   Filter,
   Copy,
   Check,
-  FileText
+  FileText,
+  ExternalLink
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -625,6 +626,7 @@ const filteredActivityLogs = computed(() => {
                 @click="showVersionCompareModal = true"
               >
                 Compare Versions
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>

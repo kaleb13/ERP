@@ -2,7 +2,6 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Edit2,
   Plus,
   Ban,
   Check,
@@ -12,7 +11,8 @@ import {
   MoreVertical,
   Printer,
   RefreshCw,
-  Filter
+  Filter,
+  ExternalLink
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -422,7 +422,7 @@ const handleSaveAmendment = () => {
   if (!amendForm.value.effective_from) errs.effective_from = 'Effective date is required.';
   if (!amendForm.value.reason.trim()) errs.reason = 'Amendment justification is required.';
   if (amendForm.value.add_clause) {
-    if (!amendForm.value.clause_title.trim()) errs.clause_title = 'Clause title is required.';
+    if (!amendForm.value.clause_title.trim()) errs.clause_title = 'Clause name is required.';
     if (!amendForm.value.clause_body.trim()) errs.clause_body = 'Clause body is required.';
   }
   amendErrors.value = errs;
@@ -850,8 +850,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   size="md"
                   @click="router.push(`/procurement/contracts/${contract.id}/edit`)"
                 >
-                  <template #icon-left><Edit2 :size="14" /></template>
                   Edit Draft
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>
@@ -869,6 +869,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               <template #button>
                 <AppButton variant="secondary-gray" size="md" @click="signatoriesOpen = true">
                   Open Signatories
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>
@@ -1755,7 +1756,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
             <FormInput v-model="amendForm.clause_number" label="Clause Number" />
             <FormInput
               v-model="amendForm.clause_title"
-              label="Clause Title"
+              label="Clause Name"
               :error="amendErrors.clause_title"
               :required="amendForm.add_clause"
             />

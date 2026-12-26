@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   MoreVertical, X, User, Info, ChevronDown, ChevronUp, Save
 } from 'lucide-vue-next';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
@@ -13,6 +14,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormCheckboxCard from '../../components/common/forms/FormCheckboxCard.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -221,6 +223,8 @@ const handleClearForm = () => {
     to_manager_id: '',
     description: ''
   };
+  fieldErrors.value = {};
+  clearProblems();
   toast.info('Form Cleared', 'Form cleared.');
 };
 
@@ -229,11 +233,56 @@ const handleSaveDraft = () => {
   toast.success('Draft Saved', 'Movement proposal saved as Draft.');
 };
 
-const handleSave = () => {
-  if (!form.value.employee_id) {
-    toast.error('Validation Error', 'Please select an employee.');
-    return;
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.value.movement_type) errors.movement_type = 'Movement Type is required.';
+  if (!form.value.assignment_type) errors.assignment_type = 'Assignment Type is required.';
+  if (!form.value.effective_date) errors.effective_date = 'Effective Date is required.';
+  if (!form.value.to_entity_id) errors.to_entity_id = 'Target Entity is required.';
+  if (!form.value.to_position_id) errors.to_position_id = 'Proposed Job Position is required.';
+  if (!form.value.to_seniority_level) errors.to_seniority_level = 'Proposed Seniority Level is required.';
+  if (String(form.value.to_salary ?? '').trim() === '') {
+    errors.to_salary = 'Proposed Base Salary is required.';
   }
+  if (!form.value.to_shift_pattern_id) errors.to_shift_pattern_id = 'Target Work Shift is required.';
+  if (form.value.sync_direct_manager && !form.value.to_manager_id) {
+    errors.to_manager_id = 'New Direct Reporting Manager is required.';
+  }
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  if (!validateForm()) return;
   toast.success('Movement Created', 'Movement proposal saved successfully.');
   setTimeout(() => {
     router.push('/hr/movements');
@@ -295,6 +344,15 @@ const closeMenus = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Submit"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ─── CARD 1: Employee Target & Classification ─── -->
     <div class="form-section-card">
       <h3 class="section-title">1. Employee Target &amp; Classification</h3>
@@ -304,6 +362,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.employee_id"
+            :error="fieldErrors.employee_id"
+            data-problem="employee_id"
             label="Select Employee"
             :options="employeeOptions"
             placeholder="Select Employee"
@@ -313,6 +373,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.movement_type"
+            :error="fieldErrors.movement_type"
+            data-problem="movement_type"
             label="Movement Type"
             :options="movementTypeOptions"
             placeholder="Select Type"
@@ -322,6 +384,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.assignment_type"
+            :error="fieldErrors.assignment_type"
+            data-problem="assignment_type"
             label="Assignment Type"
             :options="assignmentTypeOptions"
             placeholder="Select Type"
@@ -335,6 +399,8 @@ const closeMenus = () => {
         <div>
           <FormInput
             v-model="form.effective_date"
+            :error="fieldErrors.effective_date"
+            data-problem="effective_date"
             type="date"
             label="Effective Date"
             :required="true"
@@ -389,6 +455,8 @@ const closeMenus = () => {
         <div>
           <FormEntitySelect
             v-model="form.to_entity_id"
+            :error="fieldErrors.to_entity_id"
+            data-problem="to_entity_id"
             label="Target Entity"
             :options="entityOptions"
             placeholder="Select Entity"
@@ -399,6 +467,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.to_position_id"
+            :error="fieldErrors.to_position_id"
+            data-problem="to_position_id"
             label="Proposed Job Position"
             :options="positionOptions"
             placeholder="Select Position"
@@ -408,6 +478,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.to_seniority_level"
+            :error="fieldErrors.to_seniority_level"
+            data-problem="to_seniority_level"
             label="Proposed Seniority Level"
             :options="levelOptions"
             placeholder="Select Level"
@@ -421,6 +493,8 @@ const closeMenus = () => {
         <div>
           <FormInput
             v-model="form.to_salary"
+            :error="fieldErrors.to_salary"
+            data-problem="to_salary"
             type="number"
             label="Proposed Base Salary"
             :required="true"
@@ -429,6 +503,8 @@ const closeMenus = () => {
         <div>
           <FormSelect
             v-model="form.to_shift_pattern_id"
+            :error="fieldErrors.to_shift_pattern_id"
+            data-problem="to_shift_pattern_id"
             label="Target Work Shift"
             :options="shiftOptions"
             placeholder="Select Shift"
@@ -457,6 +533,8 @@ const closeMenus = () => {
         >
           <FormSelect
             v-model="form.to_manager_id"
+            :error="fieldErrors.to_manager_id"
+            data-problem="to_manager_id"
             label="New Direct Reporting Manager"
             :options="managerOptions"
             placeholder="Select Manager"

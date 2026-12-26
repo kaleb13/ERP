@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ExternalLink } from 'lucide-vue-next';
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -16,6 +17,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   supplierInvoicesStore,
   invoiceTypeOptions,
@@ -281,6 +284,14 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     width: '100px'
   },
   {
+    key: 'measurement_id',
+    label: 'UOM',
+    type: 'select',
+    options: measurementOptions.value,
+    placeholder: 'Select UOM',
+    width: '140px'
+  },
+  {
     key: 'unit_price',
     label: 'Unit Price',
     type: 'number',
@@ -414,31 +425,79 @@ function recomputeDueDate() {
 function handleClearForm() {
   form.value = buildInitialForm();
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form reset to defaults.');
 }
 
-function validate(): boolean {
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
   const next: Record<string, string> = {};
-  if (!form.value.supplier_id) next.supplier_id = 'Select a supplier.';
+  if (!form.value.invoice_type) next.invoice_type = 'Invoice type is required.';
+  if (!form.value.channel) next.channel = 'Submission channel is required.';
+  if (!form.value.supplier_id) next.supplier_id = 'Supplier is required.';
   if (!form.value.supplier_invoice_number.trim()) {
     next.supplier_invoice_number = 'Supplier invoice number is required.';
   }
   if (exactDuplicate.value) {
-    next.supplier_invoice_number = `Duplicate of ${exactDuplicate.value.reference_number}.`;
+    next.supplier_invoice_number = `Supplier invoice number is a duplicate of ${exactDuplicate.value.reference_number}.`;
   }
-  errors.value = next;
-  if (Object.keys(next).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted errors before saving.');
-    return false;
+  if (!form.value.reference_number.trim()) {
+    next.reference_number = 'Internal reference number is required.';
   }
-  if (form.value.lines.some((l: Record<string, any>) => !(Number(l.invoiced_quantity) > 0) || !l.measurement_id)) {
-    activeTab.value = 'lines';
-    toast.error('Enter a quantity and unit of measure on every invoice line.');
-    return false;
+  if (!form.value.supplier_invoice_date) {
+    next.supplier_invoice_date = 'Supplier invoice date is required.';
   }
-  return true;
+  if (!form.value.currency_id) next.currency_id = 'Currency is required.';
+  return next;
+}
+
+function goToLine(index: number, key: string) {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+}
+
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'details'));
+  form.value.lines.forEach((l: Record<string, any>, idx: number) => {
+    const missing: { key: string; label: string }[] = [];
+    if (!(Number(l.invoiced_quantity) > 0)) missing.push({ key: 'invoiced_quantity', label: 'a quantity' });
+    if (!l.measurement_id) missing.push({ key: 'measurement_id', label: 'a unit of measure' });
+    if (missing.length === 0) return;
+    problems.push({
+      id: `line-${l.id}`,
+      text: `Line ${idx + 1}: enter ${missing.map((m) => m.label).join(' and ')}.`,
+      go: () => goToLine(idx, missing[0].key)
+    });
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+function validate(): boolean {
+  errors.value = collectErrors();
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(errors.value).length > 0 ? 'details' : 'lines';
+  return false;
 }
 
 function handleSave() {
@@ -580,6 +639,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -604,6 +672,7 @@ function handleSave() {
               @click="router.push(`/procurement/invoices/${exactDuplicate.id}`)"
             >
               Open {{ exactDuplicate.reference_number }}
+              <template #icon-right><ExternalLink :size="14" /></template>
             </AppButton>
           </template>
         </BaseAlert>
@@ -620,6 +689,8 @@ function handleSave() {
           <FormSelect
             v-model="form.invoice_type"
             label="Invoice Type"
+            :error="errors.invoice_type"
+            data-problem="invoice_type"
             :options="invoiceTypeOptions"
             :required="true"
             :teleport="true"
@@ -627,6 +698,8 @@ function handleSave() {
           <FormSelect
             v-model="form.channel"
             label="Submission Channel"
+            :error="errors.channel"
+            data-problem="channel"
             :options="submissionChannelOptions"
             :required="true"
             :teleport="true"
@@ -647,6 +720,7 @@ function handleSave() {
             placeholder="Select Supplier"
             :required="true"
             :error="errors.supplier_id"
+            data-problem="supplier_id"
             :teleport="true"
             @update:model-value="onSelectSupplier"
           />
@@ -655,16 +729,21 @@ function handleSave() {
             label="Supplier Invoice Number"
             :required="true"
             :error="errors.supplier_invoice_number"
+            data-problem="supplier_invoice_number"
           />
           <FormInput
             v-model="form.reference_number"
             label="Internal Reference Number"
+            :error="errors.reference_number"
+            data-problem="reference_number"
             :required="true"
           />
 
           <FormInput
             v-model="form.supplier_invoice_date"
             label="Supplier Invoice Date"
+            :error="errors.supplier_invoice_date"
+            data-problem="supplier_invoice_date"
             type="date"
             :required="true"
             @update:model-value="recomputeDueDate"
@@ -686,6 +765,8 @@ function handleSave() {
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
+            :error="errors.currency_id"
+            data-problem="currency_id"
             :options="currencyOptions"
             :required="true"
             :teleport="true"
@@ -761,7 +842,7 @@ function handleSave() {
 
     <!-- TAB 2: INVOICE LINES -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="lines">
         <div class="subtable-summary-bar">
           <div class="subtable-heading">
             <h2 class="subtable-title">Invoice Line Items</h2>

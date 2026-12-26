@@ -49,6 +49,7 @@ import {
   getGradeLabel,
   getGradeBadgeColor,
   type SupplierPriceListItemRow,
+  getOpenChangeRequest,
   type SupplierChangeRequestItem
 } from './supplierData';
 import {
@@ -1861,7 +1862,7 @@ const submitRenewDoc = () => {
 };
 
 const showChangeReqDrawer = ref(false);
-const changeReqForm = reactive({ scope: 'bank' as SupplierChangeRequestItem['scope'], proposed_value: '', effective_from: todayIso(), reason: '' });
+const changeReqForm = reactive({ scope: 'bank' as SupplierChangeRequestItem['scope'], proposed: {} as Record<string, string>, effective_from: todayIso(), reason: '' });
 const changeScopeOptions = [
   { value: 'bank', label: 'Bank Account' },
   { value: 'identity', label: 'Legal Name' },
@@ -1869,30 +1870,53 @@ const changeScopeOptions = [
   { value: 'address', label: 'Business Address' },
   { value: 'contact', label: 'Primary Contact' }
 ];
-const currentValueForScope = (scope: SupplierChangeRequestItem['scope']): string => {
+// One input per supplier field, so an approved request has an exact field to update
+const changeFieldsForScope = (scope: SupplierChangeRequestItem['scope']): { key: string; current: string }[] => {
   const sup = activePortalSupplier.value;
-  if (!sup) return '—';
-  if (scope === 'bank') return sup.bank_summary;
-  if (scope === 'identity') return sup.legal_name;
-  if (scope === 'tax') return `TIN ${sup.tin} VAT ${sup.vat_registration_number}`;
-  if (scope === 'address') return sup.address;
-  return `${sup.contact_person} ${sup.email}`;
+  if (!sup) return [];
+  if (scope === 'bank') return [{ key: 'Bank Account', current: sup.bank_summary }];
+  if (scope === 'identity') return [{ key: 'Legal Name', current: sup.legal_name }];
+  if (scope === 'tax') {
+    return [
+      { key: 'TIN', current: sup.tin },
+      { key: 'VAT Registration', current: sup.vat_registration_number }
+    ];
+  }
+  if (scope === 'address') return [{ key: 'Address', current: sup.address }];
+  return [
+    { key: 'Contact Person', current: sup.contact_person },
+    { key: 'Email', current: sup.email },
+    { key: 'Phone', current: sup.phone }
+  ];
+};
+const changeFields = computed(() => changeFieldsForScope(changeReqForm.scope));
+const onChangeScope = (scope: string | number) => {
+  changeReqForm.scope = scope as SupplierChangeRequestItem['scope'];
+  changeReqForm.proposed = {};
 };
 const openChangeReqDrawer = () => {
   changeReqForm.scope = 'bank';
-  changeReqForm.proposed_value = '';
+  changeReqForm.proposed = {};
   changeReqForm.effective_from = todayIso();
   changeReqForm.reason = '';
   showChangeReqDrawer.value = true;
 };
 const submitChangeRequest = () => {
   const sup = activePortalSupplier.value;
-  if (!sup || !changeReqForm.proposed_value.trim() || !changeReqForm.reason.trim()) {
-    toast.error('Enter the proposed value and reason.');
+  const changed = changeFields.value.filter((f) => {
+    const next = (changeReqForm.proposed[f.key] ?? '').trim();
+    return next !== '' && next !== f.current;
+  });
+  if (!sup || changed.length === 0 || !changeReqForm.reason.trim()) {
+    toast.error('Enter at least one new value and the reason.');
+    return;
+  }
+  const open = getOpenChangeRequest(sup, changeReqForm.scope);
+  if (open) {
+    toast.error(`${open.request_number} is still open for this scope. Wait for it to be decided.`);
     return;
   }
   const reqNo = `SCR-${new Date().getFullYear()}-${String(sup.change_requests.length + 12).padStart(4, '0')}`;
-  const scopeLabel = changeScopeOptions.find((o) => o.value === changeReqForm.scope)?.label ?? changeReqForm.scope;
   sup.change_requests.unshift({
     id: Date.now(),
     request_number: reqNo,
@@ -1903,8 +1927,8 @@ const submitChangeRequest = () => {
     effective_from: changeReqForm.effective_from || null,
     status: 'submitted',
     supplier_change_status_lookup_value_id: 'submitted',
-    current_values: { [scopeLabel]: currentValueForScope(changeReqForm.scope) },
-    proposed_values: { [scopeLabel]: changeReqForm.proposed_value.trim() }
+    current_values: Object.fromEntries(changed.map((f) => [f.key, f.current || '—'])),
+    proposed_values: Object.fromEntries(changed.map((f) => [f.key, changeReqForm.proposed[f.key].trim()]))
   });
   showChangeReqDrawer.value = false;
   toast.success(`${reqNo} submitted. The existing record stays active until approved.`);
@@ -3333,9 +3357,14 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
       @save="submitChangeRequest"
     >
       <div class="modal-stack">
-        <FormSelect v-model="changeReqForm.scope" label="Change Scope" :options="changeScopeOptions" placeholder="Select Scope" required />
-        <FormInput :modelValue="currentValueForScope(changeReqForm.scope)" label="Current Value" disabled />
-        <FormInput v-model="changeReqForm.proposed_value" label="Proposed Value" required />
+        <FormSelect :model-value="changeReqForm.scope" label="Change Scope" :options="changeScopeOptions" placeholder="Select Scope" required @update:model-value="onChangeScope" />
+        <FormInput
+          v-for="field in changeFields"
+          :key="field.key"
+          v-model="changeReqForm.proposed[field.key]"
+          :label="`New ${field.key}`"
+          :hint="`Current: ${field.current || '—'}`"
+        />
         <FormInput v-model="changeReqForm.effective_from" label="Effective Date" type="date" />
         <FormTextarea v-model="changeReqForm.reason" label="Reason" :rows="3" required />
       </div>

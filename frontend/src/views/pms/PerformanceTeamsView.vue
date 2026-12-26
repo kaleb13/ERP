@@ -5,6 +5,7 @@ import {
   Plus,
   Users,
   UserCheck,
+  UserPlus,
   Network,
   AlertCircle,
   ArrowUp,
@@ -93,7 +94,7 @@ const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
 const columns = ref<ColumnDef[]>([
-  { key: 'team', label: 'Team', visible: true, sortable: true, hideable: false },
+  { key: 'team', label: 'Team Name', visible: true, sortable: true, hideable: false },
   { key: 'unit', label: 'Unit', visible: true, sortable: true },
   { key: 'team_type', label: 'Type', visible: true, sortable: true },
   { key: 'leader', label: 'Leader', visible: true, sortable: true },
@@ -105,7 +106,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Team' },
+  { key: 'name', label: 'Team Name' },
   { key: 'unit', label: 'Unit' },
   { key: 'team_type', label: 'Type' },
   { key: 'leader', label: 'Leader' },
@@ -445,6 +446,16 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
       icon: Edit2,
       onClick: () => router.push(`/pms/teams/${row.id}/edit`)
     },
+    ...(row.state === 'active'
+      ? [
+          {
+            key: 'add-member',
+            label: 'Add Member',
+            icon: UserPlus,
+            onClick: () => router.push(`/pms/teams/${row.id}?action=add-member`)
+          }
+        ]
+      : []),
     { key: 'div-state', divider: true },
     {
       key: 'toggle-state',
@@ -589,7 +600,7 @@ function getRowActionItems(row: PerformanceTeamRecord): DropdownMenuItem[] {
                 <div class="lead-cell-wrap">
 
                   <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                    <span>Team</span>
+                    <span>Team Name</span>
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                   </button>

@@ -68,12 +68,12 @@ const selectedIds = ref<number[]>([]);
 const sortOptions: SortOption[] = [
   { key: 'closing_at', label: 'Closing Date' },
   { key: 'rfq_number', label: 'RFQ Number' },
-  { key: 'title', label: 'Title' },
+  { key: 'title', label: 'Name' },
   { key: 'estimated_value', label: 'Estimated Value' }
 ];
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'title', label: 'RFQ / Tender', visible: true, sortable: true, hideable: false },
+  { key: 'title', label: 'RFQ Name', visible: true, sortable: true, hideable: false },
   { key: 'method', label: 'Method', visible: true, sortable: false },
   { key: 'category', label: 'Category', visible: true, sortable: false },
   { key: 'closing_at', label: 'Closing Date', visible: true, sortable: true },
@@ -644,7 +644,7 @@ const bulkDelete = async () => {
             <th v-if="isColVisible('title')" class="th-lead">
               <div class="th-name-content">
 
-                <span>RFQ / Tender</span>
+                <span>RFQ Name</span>
               </div>
             </th>
             <th v-if="isColVisible('method')">Method</th>

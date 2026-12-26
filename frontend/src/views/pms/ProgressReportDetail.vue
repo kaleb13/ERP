@@ -9,7 +9,8 @@ import {
   Send,
   Eye,
   Printer,
-  Filter
+  Filter,
+  ExternalLink
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -562,6 +563,7 @@ function getSourceScorecardName(sourceReportId: number): string {
                 @click="router.push(`/pms/progress-reports/${report.id}/edit`)"
               >
                 Edit Report
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -588,6 +590,7 @@ function getSourceScorecardName(sourceReportId: number): string {
                 @click="router.push(`/pms/progress-reports/${report.id}/edit`)"
               >
                 Edit Sources
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -635,10 +638,10 @@ function getSourceScorecardName(sourceReportId: number): string {
                   {{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}
                 </td>
                 <td class="tabular-nums">
-                  {{ formatMeasureNumeric(act.target_value, resolveActualMeasureMeta(act).unit) }}
+                  {{ formatMeasureNumeric(act.target_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
                 </td>
                 <td class="tabular-nums">
-                  {{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit) }}
+                  {{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
                 </td>
                 <td>
                   <BaseBadge

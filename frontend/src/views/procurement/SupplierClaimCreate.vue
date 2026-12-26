@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { MoreVertical, Save, FileText, List } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -324,35 +326,94 @@ const clearForm = () => {
   lines.value = [];
   uploadedFiles.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form reset to default values.');
 };
 
-const validateForm = (isDraftOnly: boolean): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.supplier_id) fieldErrors.value.supplier_id = 'Select a supplier.';
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraftOnly: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!isDraftOnly && !form.value.claim_type) errors.claim_type = 'Claim type is required.';
+  if (!form.value.supplier_id) errors.supplier_id = 'Supplier is required.';
+  if (!isDraftOnly && !form.value.currency_id) errors.currency_id = 'Currency is required.';
   if (!stripRichHtml(form.value.description)) {
-    fieldErrors.value.description = 'Claim justification is required.';
+    errors.description = 'Claim description and evidence summary is required.';
   }
-  if (Object.keys(fieldErrors.value).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Complete all required fields in Claim Details.');
-    return false;
-  }
-  const validLines = lines.value.filter(
-    (l) => l.description.trim() && Number(l.claimed_amount || 0) > 0
-  );
-  if (!isDraftOnly && validLines.length === 0) {
+  return errors;
+};
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectProblems = (isDraftOnly: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraftOnly), () => (activeTab.value = 'details'));
+  if (isDraftOnly) return problems;
+
+  const goToLines = (...selectors: string[]) => {
     activeTab.value = 'lines';
-    toast.error('Add at least one claim line with a description and positive amount.');
-    return false;
+    focusProblemTarget(...selectors);
+  };
+  if (lines.value.length === 0) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one claim line.',
+      go: () => goToLines('[data-problem="lines"]')
+    });
   }
-  if (!isDraftOnly && validLines.some((l) => Number(l.claimed_quantity || 0) > 0 && !l.measurement_id)) {
-    activeTab.value = 'lines';
-    toast.error('Select a unit of measure on every claim line with a quantity.');
-    return false;
-  }
-  return true;
+  lines.value.forEach((l, idx) => {
+    problems.push(
+      ...rowProblem(
+        `line-${l.id}`,
+        `Line ${idx + 1}`,
+        [
+          [!l.description.trim(), 'description', 'a claim item or charge'],
+          [Number(l.claimed_quantity || 0) > 0 && !l.measurement_id, 'measurement_id', 'a unit'],
+          [!(Number(l.claimed_amount || 0) > 0), 'claimed_amount', 'a claimed amount above 0']
+        ],
+        (key) => goToLines(...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (isDraftOnly: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraftOnly);
+  if (checkProblems(isDraftOnly)) return true;
+  activeTab.value = Object.keys(fieldErrors.value).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const persistClaim = (saveAsDraft: boolean) => {
@@ -550,6 +611,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistClaim(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
     </div>
@@ -569,6 +639,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <FormSelect
             v-model="form.claim_type"
             label="Claim Type"
+            :error="fieldErrors.claim_type"
+            data-problem="claim_type"
             placeholder="Select Claim Type"
             :options="supplierClaimTypeOptions"
             :required="true"
@@ -582,6 +654,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="supplierOptions"
             :searchable="true"
             :error="fieldErrors.supplier_id"
+            data-problem="supplier_id"
             :required="true"
             :disabled="isLocked"
             :teleport="true"
@@ -590,6 +663,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
             placeholder="Select Currency"
             :options="currencyOptions"
             :required="true"
@@ -686,6 +761,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           placeholder=""
           :max-length="5000"
           :error="fieldErrors.description"
+          data-problem="description"
           :disabled="isLocked"
           @update:model-value="clearError('description')"
         />
@@ -713,7 +789,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
     <!-- TAB 2: CLAIM LINES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="lines">
         <div class="subtable-summary-bar">
           <div class="subtable-heading">
             <h2 class="subtable-title">Claim Line Items</h2>

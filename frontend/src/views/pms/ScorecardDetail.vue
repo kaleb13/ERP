@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { measuresStore } from './d1/measuresData';
+import { computed, reactive, ref, watch, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Target,
-  GitBranch,
   Layers,
+  ClipboardList,
+  Award,
+  ListChecks,
+  ChevronDown,
+  ChevronRight,
   MoreVertical,
   Edit2,
   Send,
   CheckCircle2,
+  Share2,
   Lock,
   CopyPlus,
   Printer,
@@ -35,6 +41,7 @@ import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseT
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
@@ -51,12 +58,14 @@ import {
   scorecardObjectivesStore,
   scorecardObjectiveLinksStore,
   scorecardMeasuresStore,
+  measureDimensionOptions,
+  measureAggregationOptions,
+  type ScorecardObjectiveRecord,
   scorecardMeasureTargetsStore,
   scorecardMeasureStandardsStore,
   scorecardMeasureRollupSourcesStore,
   scorecardMeasureAssignmentsStore,
   scorecardApprovalsStore,
-  pmsMeasuresDictionary,
   pmsEmployeesCatalog,
   pmsCommitteesCatalog,
   pmsJobPositionsCatalog,
@@ -72,7 +81,7 @@ import {
   getScorecardPerspectives,
   getScorecardObjectives,
   getScorecardMeasures,
-  getScorecardTotalWeight,
+  getPerspectiveRangeError,
   hasScorecardRealignmentFlag,
   getScorecardLevelById,
   getPerspectiveRefById,
@@ -87,7 +96,9 @@ import {
   getAdequacyBadgeColor,
   getAdequacyLabel,
   resolveScorecardSubjectDisplay,
+  formatCurrencyAmount,
   formatMeasureTargetSummary,
+  planAdequacyOptions,
   type ScorecardMeasureRecord,
   type ScorecardMeasureAssignmentRecord,
   type TargetBucket,
@@ -95,6 +106,19 @@ import {
   isScorecardEditable,
   closeReplacedVersion
 } from './scorecardData';
+import { levelProblems, shareMandatoryObjectives } from './scorecardLevelRules';
+import {
+  describeWeightGap,
+  scorecardWeightGaps,
+  scorecardWeightLabel,
+  scorecardWeightRules
+} from './scorecardWeights';
+import ScorecardRealignModal from './ScorecardRealignModal.vue';
+import MeasureShareModal from './MeasureShareModal.vue';
+import { approveShare, canShareMeasures, rejectShare, sharePath } from './measureShares';
+import { buildObjectiveRows, orderMeasures } from './scorecardObjectiveTree';
+import { strategicObjectivesStore } from './d1/strategyData';
+import { ratingScalesStore } from './ratingScaleData';
 
 const route = useRoute();
 const router = useRouter();
@@ -124,6 +148,8 @@ const subjectDisplay = computed(() =>
   scorecard.value ? resolveScorecardSubjectDisplay(scorecard.value) : null
 );
 
+const entityName = computed(() => getEntityById(scorecard.value?.entity_id ?? 0)?.name || '—');
+
 const parentScorecard = computed(() =>
   scorecard.value?.parent_id
     ? scorecardsStore.value.find((s) => s.id === scorecard.value?.parent_id) || null
@@ -148,18 +174,10 @@ const measures = computed(() =>
   scorecard.value ? getScorecardMeasures(scorecard.value.id) : []
 );
 
-const totalObjectiveWeight = computed(() =>
-  scorecard.value ? getScorecardTotalWeight(scorecard.value.id) : 0
-);
+/** Weights are entered as shares of the row above, not as points of the whole scorecard. */
+const sharesParent = computed(() => weightRules.value.mode === 'share_of_parent');
 
-const totalMeasureWeight = computed(() =>
-  Number(
-    measures.value
-      .filter((m) => !m.is_bonus)
-      .reduce((sum, m) => sum + Number(m.weight_percent || 0), 0)
-      .toFixed(2)
-  )
-);
+const weightRules = computed(() => scorecardWeightRules(scorecardId.value));
 
 const hasRealignment = computed(() =>
   scorecard.value ? hasScorecardRealignmentFlag(scorecard.value.id) : false
@@ -170,119 +188,310 @@ const realignmentNote = computed(() => {
   if (!flagged) return '';
   return (
     flagged.realignment_note ||
-    `Objective ${flagged.code} (${flagged.name}) requires target realignment after an upstream parent scorecard change.`
+    `Objective ${flagged.code} (${flagged.name}) follows a goal above that has changed.`
   );
 });
 
-// Flatten Objective + Placed Measures for Tab 1 (every objective & measure visible)
-interface ObjectiveMeasureRow {
-  rowKey: string;
-  objectiveId: number;
-  objectiveCode: string;
-  objectiveName: string;
-  objectiveOriginLabel: string;
-  objectiveWeight: number;
-  realignmentRequired: boolean;
-  measure: ScorecardMeasureRecord | null;
+/** Unplanned and committee work counts only once its weight is approved. */
+function approvalNote(obj: ScorecardObjectiveRecord): string {
+  if (obj.origin !== 'unplanned_assignment' && obj.origin !== 'committee_work') return '';
+  if (!obj.origin_approved_at) return 'Weight not yet approved';
+  const approver = pmsEmployeesCatalog.find((e) => e.id === obj.origin_approved_by_employee_id);
+  const by = approver ? ` by ${approver.name}` : '';
+  return `Approved${by}, ${formatDisplayDate(obj.origin_approved_at)}`;
 }
 
-const objectiveMeasureRows = computed<ObjectiveMeasureRow[]>(() => {
-  const rows: ObjectiveMeasureRow[] = [];
-  for (const obj of objectives.value) {
-    const originLabel =
-      objectiveOriginOptions.find((o) => o.value === obj.origin)?.label || obj.origin;
-    const objMeasures = measures.value
-      .filter((m) => m.scorecard_objective_id === obj.id)
-      .sort((a, b) => a.order - b.order);
+/** Only the fields this measure actually uses. */
+const selectedMeasureExtras = computed(() => {
+  const m = selectedMeasure.value;
+  if (!m) return [];
+  const label = (options: Array<{ value: string; label: string }>, value?: string | null) =>
+    options.find((o) => o.value === value)?.label;
+  const percent = (value?: number | null) => (value == null ? undefined : `${value}%`);
+  const composite = scorecardMeasuresStore.value.find((x) => x.id === m.component_of_id);
+  return (
+    [
+      ['Dimension', label(measureDimensionOptions, m.dimension)],
+      ['Aggregation', label(measureAggregationOptions, m.aggregation)],
+      ['Currency', m.currency_id],
+      ['Rating Scale', ratingScalesStore.value.find((s) => s.id === m.rating_scale_id)?.name],
+      ['Component Of', composite?.name],
+      ['Upper Target', m.target_value_max],
+      ['Tolerance', m.tolerance_value ?? percent(m.tolerance_percent)],
+      ['Range', m.range_min != null && m.range_max != null ? `${m.range_min} to ${m.range_max}` : undefined],
+      ['Score Cap', percent(m.score_cap_percent)],
+      ['Score Floor', percent(m.score_floor_percent)],
+      ['Data Source', m.data_source]
+    ] as Array<[string, string | number | null | undefined]>
+  ).filter(([, value]) => value !== null && value !== undefined && value !== '');
+});
 
-    if (objMeasures.length === 0) {
-      rows.push({
-        rowKey: `obj-${obj.id}-empty`,
-        objectiveId: obj.id,
-        objectiveCode: obj.code,
-        objectiveName: obj.name,
-        objectiveOriginLabel: originLabel,
-        objectiveWeight: obj.weight_percent,
-        realignmentRequired: obj.realignment_required,
-        measure: null
-      });
-    } else {
-      for (const m of objMeasures) {
-        rows.push({
-          rowKey: `obj-${obj.id}-m-${m.id}`,
-          objectiveId: obj.id,
-          objectiveCode: obj.code,
-          objectiveName: obj.name,
-          objectiveOriginLabel: originLabel,
-          objectiveWeight: obj.weight_percent,
-          realignmentRequired: obj.realignment_required,
-          measure: m
-        });
-      }
-    }
+// ─── Objectives and measures, laid out as in the create form ─────────────────
+
+const collapsedObjectives = ref<Set<number>>(new Set());
+
+const objectiveRows = computed(() => buildObjectiveRows(objectives.value, collapsedObjectives.value));
+
+function toggleObjective(id: number) {
+  const next = new Set(collapsedObjectives.value);
+  if (!next.delete(id)) next.add(id);
+  collapsedObjectives.value = next;
+}
+
+const measureRows = computed(() =>
+  orderMeasures(buildObjectiveRows(objectives.value, new Set()), measures.value)
+);
+
+const getOriginLabel = (origin: string) =>
+  objectiveOriginOptions.find((o) => o.value === origin)?.label || origin;
+
+function perspectiveNameOf(obj: ScorecardObjectiveRecord): string {
+  const placed = perspectives.value.find((p) => p.id === obj.scorecard_perspective_id);
+  return (placed && getPerspectiveRefById(placed.perspective_id)?.name) || '—';
+}
+
+function perspectiveRangeNote(perspectiveId: number): string {
+  const ref = getPerspectiveRefById(perspectiveId);
+  return ref?.min_weight_percent != null && ref?.max_weight_percent != null
+    ? `${ref.min_weight_percent}% – ${ref.max_weight_percent}% allowed`
+    : '';
+}
+
+const targetDateRows = computed(() =>
+  measureRows.value.flatMap((measure) =>
+    scorecardMeasureTargetsStore.value
+      .filter((t) => t.scorecard_measure_id === measure.id)
+      .map((target) => ({ measure, target }))
+  )
+);
+
+const standardSections = computed(() =>
+  measureRows.value
+    .map((measure) => ({
+      measure,
+      standards: scorecardMeasureStandardsStore.value
+        .filter((x) => x.scorecard_measure_id === measure.id)
+        .sort((a, b) => a.order - b.order)
+    }))
+    .filter(({ measure, standards }) => measure.scoring_method === 'banded_level' || standards.length)
+);
+
+const weightIssue = computed(() =>
+  scorecardWeightGaps(scorecardId.value).map(describeWeightGap).join(' ')
+);
+
+// ─── Goals in other scorecards, and measures shared with others ──────────────
+
+const parentGoals = (objectiveId: number) =>
+  scorecardObjectiveLinksStore.value
+    .filter((l) => l.scorecard_objective_id === objectiveId)
+    .map((l) => ({ ...l, other: resolveObjectiveById(l.parent_scorecard_objective_id) }));
+
+const helpingGoals = (objectiveId: number) =>
+  scorecardObjectiveLinksStore.value
+    .filter((l) => l.parent_scorecard_objective_id === objectiveId)
+    .map((l) => ({ ...l, other: resolveObjectiveById(l.scorecard_objective_id) }));
+
+const sharesOf = (measureId: number) =>
+  scorecardMeasureAssignmentsStore.value
+    .filter((a) => a.scorecard_measure_id === measureId)
+    .map((a) => {
+      const target = resolveAssignmentTarget(a);
+      return { ...a, name: target.primary, note: target.secondary, remark: a.note };
+    });
+
+const sourcesOf = (measureId: number) =>
+  scorecardMeasureAssignmentsStore.value
+    .filter((a) => a.cascaded_scorecard_measure_id === measureId)
+    .map((a) => {
+      const source = resolveMeasureNameById(a.scorecard_measure_id);
+      return { ...a, name: source.name, note: source.ownerSub, remark: a.note };
+    });
+
+const hasParentGoals = computed(() => objectives.value.some((o) => parentGoals(o.id).length > 0));
+const canShare = computed(() => Boolean(scorecard.value && canShareMeasures(scorecard.value.scorecard_state)));
+
+/** Every share on this scorecard, shown and decided on the Measures tab. */
+const shareRows = computed(() =>
+  measureRows.value.flatMap((measure) => sharesOf(measure.id).map((share) => ({ measure, share })))
+);
+/** A composite has no target of its own; its components are shared instead. */
+const shareableMeasures = computed(() =>
+  measureRows.value.filter((m) => !measures.value.some((x) => x.component_of_id === m.id))
+);
+const waitingShares = computed(
+  () => shareRows.value.filter(({ share }) => share.assignment_state === 'proposed').length
+);
+const showsShares = computed(
+  () => shareRows.value.length > 0 || (canShare.value && measures.value.length > 0)
+);
+
+/** The measure whose shares were just jumped to; its rows stay marked for a moment. */
+const markedMeasureId = ref<number | null>(null);
+let markTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function jumpToShares(measureId: number) {
+  markedMeasureId.value = measureId;
+  clearTimeout(markTimer);
+  markTimer = setTimeout(() => (markedMeasureId.value = null), 2500);
+  await nextTick();
+  const row = document.querySelector<HTMLElement>(`[data-share-measure="${measureId}"]`);
+  row?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  row?.focus({ preventScroll: true });
+}
+
+const showShareModal = ref(false);
+const shareMeasureId = ref<number | null>(null);
+
+function openShares(measureId: number | null) {
+  const card = scorecard.value;
+  if (card && isActiveRecord.value && isScorecardEditable(card.scorecard_state)) {
+    router.push(sharePath(card, measureId));
+    return;
   }
-  return rows;
+  shareMeasureId.value = measureId;
+  showShareModal.value = true;
+}
+
+type MeasureShare = ReturnType<typeof sharesOf>[number];
+const shareToReject = ref<MeasureShare | null>(null);
+const rejectReason = ref('');
+const rejectError = ref('');
+
+function logShareDecision(share: MeasureShare, decision: string) {
+  scorecard.value?.logs.unshift({
+    id: Date.now(),
+    category: 'cascade',
+    actor: 'Approver',
+    action: `${decision} ${share.name}'s share of ${resolveMeasureNameById(share.scorecard_measure_id).name}.`,
+    changed_at: new Date().toISOString().slice(0, 10)
+  });
+}
+
+function acceptShare(share: MeasureShare) {
+  const measure = measures.value.find((m) => m.id === share.scorecard_measure_id);
+  if (!measure) return;
+  const problem = approveShare(share, measure);
+  if (problem) {
+    toast.error(problem);
+    return;
+  }
+  logShareDecision(share, 'approved');
+  toast.success('Share approved.');
+}
+
+function askRejectReason(share: MeasureShare) {
+  rejectReason.value = '';
+  rejectError.value = '';
+  shareToReject.value = share;
+}
+
+function confirmRejectShare() {
+  if (!shareToReject.value) return;
+  if (!rejectReason.value.trim()) {
+    rejectError.value = 'Reason is required';
+    return;
+  }
+  rejectShare(shareToReject.value.id, rejectReason.value.trim());
+  logShareDecision(shareToReject.value, 'rejected');
+  shareToReject.value = null;
+  toast.success('Share rejected.');
+}
+
+const firstAndMore = (names: string[]) =>
+  names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0] || '—';
+
+const selectedObjective = ref<ScorecardObjectiveRecord | null>(null);
+const showObjectiveDrawer = ref(false);
+
+function openObjectiveDrawer(objective: ScorecardObjectiveRecord) {
+  selectedObjective.value = objective;
+  showObjectiveDrawer.value = true;
+}
+
+const selectedObjectiveFacts = computed(() => {
+  const o = selectedObjective.value;
+  if (!o) return [];
+  const parent = objectives.value.find((x) => x.id === o.parent_id);
+  return (
+    [
+      ['Perspective', perspectives.value.length ? perspectiveNameOf(o) : ''],
+      ['Part Of', parent?.name],
+      ['Weight', weightRules.value.on ? `${o.weight_percent}%${parent && sharesParent.value ? ' of its parent' : ''}` : 'Equal'],
+      ['Mandatory', o.is_mandatory ? 'Yes' : 'No'],
+      ['Origin', getOriginLabel(o.origin)],
+      ['Weight Approval', approvalNote(o)],
+      ['Assigned By', getEmployeeRefById(o.assigned_by_employee_id ?? null)?.name],
+      ['Committee', pmsCommitteesCatalog.find((x) => x.id === o.committee_id)?.name],
+      [
+        'Strategic Objective',
+        strategicObjectivesStore.value.find((x) => x.id === o.strategic_objective_id)?.name
+      ],
+      ['Rollup Method', formatRollupMethodLabel(o.rollup_method)]
+    ] as Array<[string, string | undefined]>
+  ).filter(([, value]) => value);
 });
 
-// Tab 2: Parent Objective Alignments (ScorecardObjectiveLink) & Cascade Assignments (ScorecardMeasureAssignment)
-const objectiveLinks = computed(() => {
-  const objIds = new Set(objectives.value.map((o) => o.id));
-  return scorecardObjectiveLinksStore.value.filter(
-    (link) =>
-      objIds.has(link.scorecard_objective_id) ||
-      objIds.has(link.parent_scorecard_objective_id)
-  );
+const objectiveLinkGroups = computed(() => {
+  const o = selectedObjective.value;
+  if (!o) return [];
+  return [
+    { title: 'Parent Goals', note: 'Goals in the Parent Scorecard that this objective helps', links: parentGoals(o.id) },
+    { title: 'Supported By', note: 'Goals in other scorecards that help this one', links: helpingGoals(o.id) }
+  ].filter((g) => g.links.length > 0);
 });
 
-const measureAssignments = computed(() => {
-  const measureIds = new Set(measures.value.map((m) => m.id));
-  return scorecardMeasureAssignmentsStore.value.filter(
-    (a) =>
-      measureIds.has(a.scorecard_measure_id) ||
-      (a.cascaded_scorecard_measure_id !== null &&
-        measureIds.has(a.cascaded_scorecard_measure_id))
-  );
+const measureShareGroups = computed(() => {
+  const m = selectedMeasure.value;
+  if (!m) return [];
+  return [
+    { title: 'Shared With', note: 'Who has a part of this measure', shares: sharesOf(m.id) },
+    {
+      title: 'Received From',
+      note: 'Where this measure was passed down from',
+      shares: sourcesOf(m.id)
+    }
+  ].filter((g) => g.shares.length > 0);
 });
 
 // ─── Primary Rounded Pill Tabs ───────────────────────────────────────────────
 
-type ScorecardDetailTab = 'measures' | 'cascade' | 'perspectives';
-const detailTab = ref<ScorecardDetailTab>('measures');
+// The create form's tabs, in the same order and with the same icons
+type ScorecardDetailTab = 'details' | 'perspectives' | 'objectives' | 'measures' | 'standards';
+const detailTab = ref<ScorecardDetailTab>('details');
 
 const detailTabs = computed<TabItem[]>(() => {
-  const items: TabItem[] = [
-    {
-      id: 'measures',
-      label: 'Measures',
-      icon: Target,
-      count: measures.value.length
-    },
-    {
-      id: 'cascade',
-      label: 'Cascading',
-      icon: GitBranch,
-      count: objectiveLinks.value.length + measureAssignments.value.length
-    }
-  ];
-  if (perspectives.value.length > 0) {
-    items.push({
-      id: 'perspectives',
-      label: 'Perspectives',
-      icon: Layers,
-      count: perspectives.value.length
-    });
+  const list: TabItem[] = [{ id: 'details', label: 'Details', icon: Target }];
+  if (perspectives.value.length) {
+    list.push({ id: 'perspectives', label: 'Perspectives', icon: Layers, count: perspectives.value.length });
   }
-  return items;
+  list.push(
+    { id: 'objectives', label: 'Objectives', icon: ClipboardList, count: objectives.value.length },
+    { id: 'measures', label: 'Measures', icon: Award, count: measures.value.length }
+  );
+  if (standardSections.value.length) {
+    list.push({ id: 'standards', label: 'Standards', icon: ListChecks, count: standardSections.value.length });
+  }
+  return list;
 });
 
 watch(scorecardId, () => {
-  detailTab.value = 'measures';
+  detailTab.value = 'details';
+  collapsedObjectives.value = new Set();
+  showObjectiveDrawer.value = false;
   showMeasureDrawer.value = false;
   showVersionCompareModal.value = false;
-  resolution.value = '';
-  remark.value = '';
-  decisionErrors.resolution = '';
-  decisionErrors.remark = '';
+  showRealignModal.value = false;
+  showShareModal.value = false;
+  shareToReject.value = null;
+  clearDecision();
+});
+
+// Share Measure on a plan already in effect opens the popup here; a draft opens its form
+onMounted(() => {
+  if (route.query.action !== 'share' || !canShare.value) return;
+  detailTab.value = 'measures';
+  router.replace({ path: route.path }).then(() => openShares(null));
 });
 
 // ─── Top Bar Breadcrumb & Lifecycle Actions (Zero Floating CRUD Buttons) ─────
@@ -299,6 +508,19 @@ const isActiveRecord = computed(
 const canReviseVersion = computed(() => {
   if (!scorecard.value || !isActiveRecord.value) return false;
   return ['agreed', 'locked', 'in_progress'].includes(scorecard.value.scorecard_state);
+});
+
+// Before approval the target can change here. A plan in effect only changes through a new version.
+const showRealignModal = ref(false);
+const canRealignHere = computed(
+  () =>
+    isActiveRecord.value &&
+    ['draft', 'submitted', 'reviewed'].includes(scorecard.value?.scorecard_state ?? '')
+);
+const realignmentAdvice = computed(() => {
+  if (canRealignHere.value) return 'Check that your target still fits.';
+  if (canReviseVersion.value) return 'This plan is in effect, so change it in a new version.';
+  return '';
 });
 
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
@@ -347,34 +569,31 @@ async function confirmStep(title: string, message: string): Promise<boolean> {
 
 async function submitDraftScorecard() {
   if (!scorecard.value) return;
-  if (perspectives.value.length > 0) {
+  if (weightRules.value.on && perspectives.value.length > 0) {
     const perspSum = Number(
       perspectives.value
         .reduce((sum, p) => sum + Number(p.weight_percent || 0), 0)
         .toFixed(2)
     );
-    if (perspSum !== 100) {
+    if (perspSum !== weightRules.value.total) {
       toast.warning(
         `Perspective weights currently total ${perspSum}%. Complete all 100% weights before submitting.`
       );
       return;
     }
+    const outOfRange = level.value?.perspectives_locked
+      ? undefined
+      : perspectives.value
+          .map((p) => getPerspectiveRangeError(p.perspective_id, p.weight_percent))
+          .find(Boolean);
+    if (outOfRange) {
+      toast.warning(`${outOfRange}.`);
+      return;
+    }
   }
-  if (totalObjectiveWeight.value !== 100 || totalMeasureWeight.value !== 100) {
-    toast.warning(
-      `Objective weights (${totalObjectiveWeight.value}%) and measure weights (${totalMeasureWeight.value}%) must both equal 100% before submission.`
-    );
-    return;
-  }
-  const unbalancedParent = objectives.value.find((parent) => {
-    const children = objectives.value.filter((o) => o.parent_id === parent.id);
-    const sum = children.reduce((total, o) => total + Number(o.weight_percent || 0), 0);
-    return children.length > 0 && Math.abs(sum - 100) > 0.01;
-  });
-  if (unbalancedParent) {
-    toast.warning(
-      `Child objectives under ${unbalancedParent.code} must total 100% before submission.`
-    );
+  const problems = [...levelProblems(scorecard.value), weightIssue.value].filter(Boolean);
+  if (problems.length) {
+    toast.warning(problems.join(' '));
     return;
   }
 
@@ -464,10 +683,33 @@ async function lockAndStartExecution() {
 const isRailCollapsed = ref(false);
 const resolution = ref('');
 const remark = ref('');
+const adequacy = ref('');
+const adequacyNote = ref('');
 const decisionErrors = reactive({
   resolution: '',
+  adequacy: '',
+  adequacyNote: '',
   remark: ''
 });
+
+/** The framework can ask for each plan to be checked against the job before it is approved. */
+const checksAdequacy = computed(
+  () => resolution.value === 'approve' && getPeriodFramework(period.value?.performance_framework_id).uses_capacity_check
+);
+
+const needsAdequacyNote = computed(
+  () => checksAdequacy.value && ['sub_standard', 'over_capacity'].includes(adequacy.value)
+);
+
+const adequacyResults = planAdequacyOptions.filter((o) => o.value !== 'not_checked');
+
+function clearDecision() {
+  resolution.value = '';
+  remark.value = '';
+  adequacy.value = '';
+  adequacyNote.value = '';
+  Object.assign(decisionErrors, { resolution: '', remark: '', adequacy: '', adequacyNote: '' });
+}
 
 const canDecide = computed(() => {
   if (!scorecard.value || !isActiveRecord.value) return false;
@@ -551,7 +793,7 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     return {
       variant: 'approved',
       sectionTitle: 'Approval Verdict',
-      sectionDescription: 'Plan weights, cascading alignment, and job adequacy are verified.',
+      sectionDescription: 'Weights, linked goals and job adequacy are checked.',
       sealHeading:
         s === 'in_progress' || s === 'locked'
           ? 'Approved & Locked for Execution'
@@ -596,10 +838,31 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
   };
 });
 
+/** Approving a plan gives its mandatory objectives to the other scorecards at its level. */
+function announceMandatoryObjectives(actor: string, stamp: string) {
+  if (!scorecard.value) return;
+  const { code } = scorecard.value;
+  const { added, behind } = shareMandatoryObjectives(scorecard.value);
+  added.forEach((card, i) =>
+    card.logs.unshift({
+      id: Date.now() + i + 1,
+      category: 'cascade',
+      actor,
+      action: `added the mandatory objectives of ${code}.`,
+      changed_at: stamp
+    })
+  );
+  if (added.length) toast.info(`Mandatory objectives added to ${added.map((c) => c.code).join(', ')}.`);
+  if (behind.length) {
+    toast.warning(
+      `${behind.map((c) => c.code).join(', ')} ${behind.length === 1 ? 'does' : 'do'} not have the mandatory objectives yet. A new version adds them.`
+    );
+  }
+}
+
 function submitDecision() {
   if (!scorecard.value) return;
-  decisionErrors.resolution = '';
-  decisionErrors.remark = '';
+  Object.assign(decisionErrors, { resolution: '', remark: '', adequacy: '', adequacyNote: '' });
 
   if (!resolution.value) {
     decisionErrors.resolution = 'Select a decision resolution.';
@@ -607,6 +870,14 @@ function submitDecision() {
   }
   if (resolution.value === 'return' && !remark.value.trim()) {
     decisionErrors.remark = 'Provide a revision remark explaining what must be adjusted.';
+    return;
+  }
+  if (checksAdequacy.value && !adequacy.value) {
+    decisionErrors.adequacy = 'Select a result.';
+    return;
+  }
+  if (needsAdequacyNote.value && !adequacyNote.value.trim()) {
+    decisionErrors.adequacyNote = 'Explain this result.';
     return;
   }
 
@@ -619,11 +890,11 @@ function submitDecision() {
 
   if (resolution.value === 'approve') {
     scorecard.value.scorecard_state = 'approved';
-    scorecard.value.plan_adequacy = 'adequate';
-    scorecard.value.adequacy_checked_at = stamp;
-    scorecard.value.adequacy_checked_by_employee_id = scorecard.value.supervisor_employee_id;
-    if (remark.value.trim()) {
-      scorecard.value.adequacy_note = remark.value.trim();
+    if (checksAdequacy.value) {
+      scorecard.value.plan_adequacy = adequacy.value as typeof scorecard.value.plan_adequacy;
+      scorecard.value.adequacy_checked_at = stamp;
+      scorecard.value.adequacy_checked_by_employee_id = scorecard.value.supervisor_employee_id;
+      scorecard.value.adequacy_note = needsAdequacyNote.value ? adequacyNote.value.trim() : null;
     }
     scorecard.value.approved_at = stamp;
     scorecard.value.approved_by_employee_id = scorecard.value.supervisor_employee_id;
@@ -639,10 +910,13 @@ function submitDecision() {
       id: Date.now(),
       category: 'workflow',
       actor: actorName,
-      action: `verified job adequacy and approved scorecard ${scorecard.value.code}.`,
+      action: `approved scorecard ${scorecard.value.code}${
+        checksAdequacy.value ? ` with plan adequacy ${getAdequacyLabel(scorecard.value.plan_adequacy)}` : ''
+      }.`,
       changed_at: stamp
     });
     toast.success(`${scorecard.value.code} approved.`);
+    announceMandatoryObjectives(actorName, stamp);
   } else if (resolution.value === 'review') {
     scorecard.value.scorecard_state = 'reviewed';
     scorecard.value.reviewed_at = stamp;
@@ -675,8 +949,7 @@ function submitDecision() {
     toast.warning(`${scorecard.value.code} returned for revision.`);
   }
 
-  resolution.value = '';
-  remark.value = '';
+  clearDecision();
 }
 
 // ─── Right Slide-Over Measure Inspector Drawer (700px) ───────────────────────
@@ -702,7 +975,7 @@ const selectedMeasureObjective = computed(() => {
 const selectedMeasureDictionary = computed(() => {
   if (!selectedMeasure.value?.measure_id) return null;
   return (
-    pmsMeasuresDictionary.find((d) => d.id === selectedMeasure.value?.measure_id) || null
+    measuresStore.value.find((d) => d.id === selectedMeasure.value?.measure_id) || null
   );
 });
 
@@ -759,6 +1032,7 @@ function formatBucketLabel(bucket: TargetBucket): string {
     half_year: 'Half-Year',
     quarter: 'Quarter',
     month: 'Month',
+    half_month: 'Half-Month',
     week: 'Week',
     day: 'Day'
   };
@@ -782,7 +1056,7 @@ function formatMeasureNumericValue(m: ScorecardMeasureRecord, val: number | null
   if (m.unit === 'percent') return `${val}%`;
   if (m.unit === 'days') return `${val} days`;
   if (m.unit === 'hours') return `${val} hrs`;
-  if (m.unit === 'currency') return `ETB ${val.toLocaleString()}`;
+  if (m.unit === 'currency') return formatCurrencyAmount(val, m.currency_id);
   return val.toLocaleString();
 }
 
@@ -844,26 +1118,12 @@ function formatAssignmentStateLabel(s: string): string {
   return 'Rejected';
 }
 
-function formatPerspectiveRole(role?: string): string {
-  if (role === 'goal') return 'Primary Goal';
-  if (role === 'constraint') return 'Stewardship Constraint';
-  if (role === 'enabler') return 'Operational Enabler';
-  return '—';
-}
-
-function formatPerspectiveRange(minW: number | null | undefined, maxW: number | null | undefined): string {
-  if (minW !== null && minW !== undefined && maxW !== null && maxW !== undefined) {
-    return `${minW}% – ${maxW}%`;
-  }
-  return 'Unconstrained';
-}
-
 function stripHtml(raw: string | null): string {
   if (!raw) return '—';
   return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || '—';
 }
 
-// ─── Governance Lookups ──────────────────────────────────────────────────────
+// ─── Details Lookups ──────────────────────────────────────────────────────
 
 const supervisorRef = computed(() =>
   scorecard.value ? getEmployeeRefById(scorecard.value.supervisor_employee_id) : null
@@ -871,6 +1131,15 @@ const supervisorRef = computed(() =>
 
 const adequacyCheckerRef = computed(() =>
   scorecard.value ? getEmployeeRefById(scorecard.value.adequacy_checked_by_employee_id) : null
+);
+
+function whoAndWhen(person: { name: string } | null | undefined, date: string | null, none: string) {
+  if (!person) return none;
+  return date ? `${person.name} · ${formatDisplayDate(date)}` : person.name;
+}
+
+const reviewerRef = computed(() =>
+  scorecard.value ? getEmployeeRefById(scorecard.value.reviewed_by_employee_id) : null
 );
 
 const evaluationSchemeRef = computed(() =>
@@ -1069,7 +1338,7 @@ const activityFilterItems = computed<DropdownMenuItem[]>(() => [
   },
   {
     key: 'cascade',
-    label: 'Cascading & Alignment',
+    label: 'Links',
     icon: activityFilter.value === 'cascade' ? Check : undefined,
     onClick: () => {
       activityFilter.value = 'cascade';
@@ -1202,24 +1471,7 @@ const filteredActivityLogs = computed(() => {
                 <span class="tabular-nums">{{ scorecard.code }}</span>
                 <span class="tabular-nums">v{{ scorecard.version }}</span>
                 <span>{{ subjectDisplay.subjectName }}</span>
-                <span v-if="period">
-                  Period:
-                  <router-link :to="`/pms/periods/${period.id}`" class="inline-entity-link">
-                    {{ period.code }}
-                  </router-link>
-                </span>
-                <span v-if="parentScorecard">
-                  Parent:
-                  <router-link :to="`/pms/scorecards/${parentScorecard.id}`" class="inline-entity-link">
-                    {{ parentScorecard.code }}
-                  </router-link>
-                </span>
-                <span v-if="linkedAgreement">
-                  Agreement:
-                  <router-link :to="`/pms/agreements/${linkedAgreement.id}`" class="inline-entity-link">
-                    {{ linkedAgreement.code }}
-                  </router-link>
-                </span>
+                <span v-if="period">{{ period.name }}</span>
               </div>
             </div>
           </div>
@@ -1242,28 +1494,42 @@ const filteredActivityLogs = computed(() => {
                 @click="router.push(`/pms/scorecards/${scorecard.id}/edit`)"
               >
                 Edit Scorecard
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
 
-          <!-- Nested Alert 2: Parent Objective Realignment Required -->
+          <BaseAlert
+            v-if="weightIssue"
+            type="subtle"
+            status="warning"
+            title="Weights Incomplete"
+            :description="weightIssue"
+          />
+
+          <!-- Nested Alert 2: a goal above changed -->
           <BaseAlert
             v-if="hasRealignment"
             type="subtle"
             status="warning"
-            title="Realignment Needed"
-            :description="realignmentNote"
+            title="Parent Target Changed"
+            :description="`${realignmentNote} ${realignmentAdvice}`"
           >
             <template #title-badge>
-              <BaseBadge color="warning" size="sm">Realignment</BaseBadge>
+              <BaseBadge color="warning" size="sm">Action Required</BaseBadge>
             </template>
-            <template v-if="parentScorecard" #button>
+            <template v-if="canRealignHere || canReviseVersion" #button>
               <AppButton
                 variant="secondary-gray"
                 size="md"
-                @click="router.push(`/pms/scorecards/${parentScorecard.id}`)"
+                @click="
+                  canRealignHere
+                    ? (showRealignModal = true)
+                    : router.push(`/pms/scorecards/create?reviseId=${scorecard.id}`)
+                "
               >
-                Open {{ parentScorecard.code }}
+                {{ canRealignHere ? 'Update Targets' : 'Create Version' }}
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -1290,6 +1556,7 @@ const filteredActivityLogs = computed(() => {
                 @click="showVersionCompareModal = true"
               >
                 Compare
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -1309,7 +1576,7 @@ const filteredActivityLogs = computed(() => {
                 ? isAgreementSigned
                   ? `Agreement ${linkedAgreement.code} is signed by both parties.`
                   : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
-                : 'Issue a bilateral performance agreement so the committing subject and supervisor can counter-sign before locking execution.'
+                : 'Create an agreement so both sides can sign it before the plan is locked.'
             "
           >
             <template #title-badge>
@@ -1339,38 +1606,6 @@ const filteredActivityLogs = computed(() => {
             </template>
           </BaseAlert>
 
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">{{ subjectDisplay.subjectKindLabel }}</span>
-              <span class="kv-value kv-strong">{{ subjectDisplay.subjectName }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Entity</span>
-              <span class="kv-value">{{ getEntityById(scorecard.entity_id)?.name || '—' }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Framework</span>
-              <span class="kv-value tabular-nums">
-                {{ framework ? `${framework.name} (v${framework.version})` : '—' }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Objective Weight</span>
-              <span class="kv-value kv-strong tabular-nums">{{ totalObjectiveWeight }}%</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Measure Weight</span>
-              <span class="kv-value kv-strong tabular-nums">{{ totalMeasureWeight }}%</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Adequacy</span>
-              <div>
-                <BaseBadge :color="getAdequacyBadgeColor(scorecard.plan_adequacy)" size="sm">
-                  {{ getAdequacyLabel(scorecard.plan_adequacy) }}
-                </BaseBadge>
-              </div>
-            </div>
-          </div>
         </section>
 
         <!-- PRIMARY ROUNDED PILL TABS -->
@@ -1381,300 +1616,429 @@ const filteredActivityLogs = computed(() => {
           :showCount="true"
         />
 
-        <!-- TAB 1: MEASURES (ScorecardObjective + ScorecardMeasure) -->
-        <section v-if="detailTab === 'measures'" class="detail-card flush-table-card">
-          <div class="table-card-header">
-            <h2 class="section-title">Measures</h2>
-            <span class="table-count-note">
-              Click any row to inspect targets, standards, and rollup sources
-            </span>
-          </div>
-
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Objective</th>
-                <th>Measure</th>
-                <th>Baseline</th>
-                <th>Target</th>
-                <th>Weight</th>
-                <th>Method</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="objectiveMeasureRows.length === 0">
-                <td colspan="6" class="empty-table-cell">
-                  No objectives or placed measures have been added to this scorecard yet.
-                </td>
-              </tr>
-              <tr
-                v-for="row in objectiveMeasureRows"
-                :key="row.rowKey"
-                :class="{ 'clickable-row': Boolean(row.measure) }"
-                @click="openMeasureDrawer(row.measure)"
+        <!-- DETAILS -->
+        <template v-if="detailTab === 'details'">
+          <section class="detail-card">
+            <div class="kv-grid-3">
+            <div class="kv-item">
+              <span class="kv-label">Level</span>
+              <span class="kv-value">{{ level.name }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">{{ subjectDisplay.subjectKindLabel }}</span>
+              <span class="kv-value kv-strong">{{ subjectDisplay.subjectName }}</span>
+            </div>
+            <div v-if="entityName !== subjectDisplay.subjectName" class="kv-item">
+              <span class="kv-label">Entity</span>
+              <span class="kv-value">{{ entityName }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Period</span>
+              <router-link v-if="period" :to="`/pms/periods/${period.id}`" class="inline-entity-link kv-value">
+                {{ period.name }}
+              </router-link>
+              <span v-else class="kv-value">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Parent Scorecard</span>
+              <router-link
+                v-if="parentScorecard"
+                :to="`/pms/scorecards/${parentScorecard.id}`"
+                class="inline-entity-link kv-value"
               >
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ row.objectiveName }}</span>
-                    <span class="cell-sub tabular-nums">
-                      {{ row.objectiveCode }} · {{ row.objectiveWeight }}% · {{ row.objectiveOriginLabel }}
-                    </span>
-                  </div>
-                </td>
-                <td>
-                  <div v-if="row.measure" class="cell-stack">
-                    <span class="cell-primary">{{ row.measure.name }}</span>
-                    <span class="cell-sub">
-                      {{ getFrequencyLabel(row.measure.frequency) }} · {{ getPolarityLabel(row.measure.polarity) }}
-                    </span>
-                  </div>
-                  <span v-else class="cell-muted">No placed measure</span>
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ row.measure ? formatMeasureNumericValue(row.measure, row.measure.baseline_value) : '—' }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ row.measure ? formatMeasureTargetSummary(row.measure) : '—' }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ row.measure ? `${row.measure.weight_percent}%` : '—' }}
-                </td>
-                <td class="cell-nowrap">
-                  <BaseBadge v-if="row.measure" color="indigo" size="sm">
-                    {{ getScoringMethodLabel(row.measure.scoring_method) }}
-                  </BaseBadge>
-                  <span v-else>—</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <!-- TAB 2: CASCADING (ScorecardObjectiveLink + ScorecardMeasureAssignment) -->
-        <template v-else-if="detailTab === 'cascade'">
-          <section class="detail-card flush-table-card">
-            <div class="table-card-header">
-              <h2 class="section-title">Objective Alignment</h2>
-              <span class="table-count-note tabular-nums">{{ objectiveLinks.length }} linked</span>
+                {{ parentScorecard.name || parentScorecard.code }}
+              </router-link>
+              <span v-else class="kv-value">None</span>
             </div>
-
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Child</th>
-                  <th>Parent</th>
-                  <th>Alignment</th>
-                  <th>Share</th>
-                  <th>Rollup</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="objectiveLinks.length === 0">
-                  <td colspan="5" class="empty-table-cell">
-                    No parent or child objective alignment links recorded for this scorecard.
-                  </td>
-                </tr>
-                <tr v-for="link in objectiveLinks" :key="link.id">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">
-                        {{ resolveObjectiveById(link.scorecard_objective_id).name }}
-                      </span>
-                      <span class="cell-sub tabular-nums">
-                        {{ resolveObjectiveById(link.scorecard_objective_id).code }} ·
-                        {{ resolveObjectiveById(link.scorecard_objective_id).scorecardCode }}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="cell-stack">
-                      <span class="cell-primary">
-                        {{ resolveObjectiveById(link.parent_scorecard_objective_id).name }}
-                      </span>
-                      <span class="cell-sub tabular-nums">
-                        {{ resolveObjectiveById(link.parent_scorecard_objective_id).code }} ·
-                        {{ resolveObjectiveById(link.parent_scorecard_objective_id).scorecardCode }}
-                      </span>
-                    </div>
-                  </td>
-                  <td class="cell-nowrap">
-                    <BaseBadge :color="getAlignmentBadgeColor(link.alignment)" size="sm">
-                      {{ getAlignmentLabel(link.alignment) }}
-                    </BaseBadge>
-                  </td>
-                  <td class="cell-nowrap tabular-nums">
-                    {{ link.contribution_percent !== null ? `${link.contribution_percent}%` : 'Shared' }}
-                  </td>
-                  <td class="cell-nowrap">
-                    {{ formatRollupMethodLabel(link.rollup_method) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-
-          <section class="detail-card flush-table-card">
-            <div class="table-card-header">
-              <h2 class="section-title">Assignments</h2>
-              <span class="table-count-note tabular-nums">{{ measureAssignments.length }} assigned</span>
-            </div>
-
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Measure</th>
-                  <th>Assignee</th>
-                  <th>Share</th>
-                  <th>Target</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="measureAssignments.length === 0">
-                  <td colspan="5" class="empty-table-cell">
-                    No downstream unit, position, or employee indicator assignments recorded.
-                  </td>
-                </tr>
-                <tr v-for="asgn in measureAssignments" :key="asgn.id">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">
-                        {{ resolveMeasureNameById(asgn.scorecard_measure_id).name }}
-                      </span>
-                      <span class="cell-sub tabular-nums">
-                        {{ resolveMeasureNameById(asgn.scorecard_measure_id).ownerSub }}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ resolveAssignmentTarget(asgn).primary }}</span>
-                      <span class="cell-sub">{{ resolveAssignmentTarget(asgn).secondary }}</span>
-                    </div>
-                  </td>
-                  <td class="cell-nowrap tabular-nums">
-                    {{ asgn.contribution_percent !== null ? `${asgn.contribution_percent}%` : '—' }}
-                  </td>
-                  <td class="cell-nowrap tabular-nums">
-                    {{ asgn.target_value !== null ? asgn.target_value.toLocaleString() : '—' }}
-                  </td>
-                  <td class="cell-nowrap">
-                    <BaseBadge :color="getAssignmentStateColor(asgn.assignment_state)" size="sm">
-                      {{ formatAssignmentStateLabel(asgn.assignment_state) }}
-                    </BaseBadge>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-        </template>
-
-        <!-- TAB 3: PERSPECTIVES (ScorecardPerspective) -->
-        <section v-else-if="detailTab === 'perspectives'" class="detail-card flush-table-card">
-          <div class="table-card-header">
-            <h2 class="section-title">Perspectives</h2>
-            <span class="table-count-note tabular-nums">{{ perspectives.length }} perspectives</span>
-          </div>
-
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Perspective</th>
-                <th>Role</th>
-                <th>Allowed Range</th>
-                <th>Weight</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="persp in perspectives" :key="persp.id">
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">
-                      {{ getPerspectiveRefById(persp.perspective_id)?.name || 'Perspective' }}
-                    </span>
-                    <span class="cell-sub tabular-nums">
-                      {{ getPerspectiveRefById(persp.perspective_id)?.code || '—' }}
-                    </span>
-                  </div>
-                </td>
-                <td class="cell-nowrap">
-                  {{ formatPerspectiveRole(getPerspectiveRefById(persp.perspective_id)?.role) }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{
-                    formatPerspectiveRange(
-                      getPerspectiveRefById(persp.perspective_id)?.min_weight_percent,
-                      getPerspectiveRefById(persp.perspective_id)?.max_weight_percent
-                    )
-                  }}
-                </td>
-                <td class="cell-nowrap tabular-nums">{{ persp.weight_percent }}%</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <!-- COLLAPSED GOVERNANCE CARD -->
-        <BaseCollapsible
-          title="Governance"
-          :default-open="false"
-          radius="md"
-        >
-          <div class="kv-grid-3">
             <div class="kv-item">
               <span class="kv-label">Supervisor</span>
-              <span class="kv-value">
-                {{ supervisorRef ? `${supervisorRef.name} (${supervisorRef.title})` : '—' }}
-              </span>
+              <span class="kv-value">{{ supervisorRef ? supervisorRef.name : '—' }}</span>
             </div>
-            <div class="kv-item">
-              <span class="kv-label">Checked By</span>
-              <span class="kv-value">
-                {{
-                  adequacyCheckerRef
-                    ? `${adequacyCheckerRef.name}${
-                        scorecard.adequacy_checked_at
-                          ? ` · ${formatDisplayDate(scorecard.adequacy_checked_at)}`
-                          : ''
-                      }`
-                    : 'Not checked'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Locked On</span>
-              <span class="kv-value">
-                {{ scorecard.locked_at ? formatDisplayDate(scorecard.locked_at) : 'Unlocked' }}
-              </span>
+            <div v-if="linkedAgreement" class="kv-item">
+              <span class="kv-label">Agreement</span>
+              <router-link
+                :to="`/pms/agreements/${linkedAgreement.id}`"
+                class="inline-entity-link kv-value tabular-nums"
+              >
+                {{ linkedAgreement.code }}
+              </router-link>
             </div>
             <div class="kv-item">
               <span class="kv-label">Scheme</span>
-              <span class="kv-value">
-                {{
-                  evaluationSchemeRef
-                    ? `${evaluationSchemeRef.name} (${evaluationSchemeRef.code})`
-                    : 'Default'
-                }}
-              </span>
+              <span class="kv-value">{{ evaluationSchemeRef ? evaluationSchemeRef.name : 'Default' }}</span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Template</span>
-              <span class="kv-value">
-                {{ formTemplateRef ? formTemplateRef.name : 'Standard' }}
-              </span>
+              <span class="kv-value">{{ formTemplateRef ? formTemplateRef.name : 'Standard' }}</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Agreement</span>
-              <span class="kv-value">
-                {{ level.requires_agreement ? 'Required' : 'Not Required' }}
+              <span class="kv-label">Framework</span>
+              <span class="kv-value tabular-nums">
+                {{ framework ? `${framework.name} (v${framework.version})` : '—' }}
               </span>
+            </div>
+            <div v-if="scorecard.revision_reason" class="kv-item kv-span-full">
+              <span class="kv-label">Revision Reason</span>
+              <span class="kv-value">{{ stripHtml(scorecard.revision_reason) }}</span>
             </div>
             <div class="kv-item kv-span-full">
               <span class="kv-label">Monitoring</span>
               <span class="kv-value">{{ stripHtml(scorecard.monitoring_modality) }}</span>
             </div>
+            </div>
+          </section>
+          <section class="detail-card">
+            <h2 class="section-title">Review</h2>
+            <div class="kv-grid-3">
+            <div class="kv-item">
+              <span class="kv-label">Adequacy</span>
+              <div>
+                <BaseBadge :color="getAdequacyBadgeColor(scorecard.plan_adequacy)" size="sm">
+                  {{ getAdequacyLabel(scorecard.plan_adequacy) }}
+                </BaseBadge>
+              </div>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Checked By</span>
+              <span class="kv-value">{{ whoAndWhen(adequacyCheckerRef, scorecard.adequacy_checked_at, 'Not checked') }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Reviewed By</span>
+              <span class="kv-value">{{ whoAndWhen(reviewerRef, scorecard.reviewed_at, 'Not reviewed') }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Agreement Needed</span>
+              <span class="kv-value">{{ level.requires_agreement ? 'Yes' : 'No' }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Locked On</span>
+              <span class="kv-value">
+                {{ scorecard.locked_at ? formatDisplayDate(scorecard.locked_at) : 'Not locked' }}
+              </span>
+            </div>
+            <div v-if="stripHtml(scorecard.adequacy_note) !== '—'" class="kv-item kv-span-full">
+              <span class="kv-label">Adequacy Note</span>
+              <span class="kv-value">{{ stripHtml(scorecard.adequacy_note) }}</span>
+            </div>
+            </div>
+          </section>
+        </template>
+
+        <!-- PERSPECTIVES -->
+        <section v-else-if="detailTab === 'perspectives'" class="detail-card flush-table-card">
+          <div class="table-scroll">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Perspective</th>
+                  <th>Weight (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="persp in perspectives" :key="persp.id">
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">
+                        {{ getPerspectiveRefById(persp.perspective_id)?.name || 'Perspective' }}
+                      </span>
+                      <span v-if="perspectiveRangeNote(persp.perspective_id)" class="cell-sub tabular-nums">
+                        {{ perspectiveRangeNote(persp.perspective_id) }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="cell-nowrap tabular-nums">{{ weightRules.on ? `${persp.weight_percent}%` : 'Equal' }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </BaseCollapsible>
+        </section>
+
+        <!-- OBJECTIVES: children indented under parents that open and close -->
+        <section v-else-if="detailTab === 'objectives'" class="detail-card flush-table-card">
+          <div class="table-scroll">
+            <table class="erp-table objectives-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Objective Name</th>
+                  <th v-if="perspectives.length">Perspective</th>
+                  <th>Weight (%)</th>
+                  <th>Mandatory</th>
+                  <th v-if="hasParentGoals">Parent Goal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!objectiveRows.length">
+                  <td colspan="5" class="empty-table-cell">No objectives yet</td>
+                </tr>
+                <tr
+                  v-for="{ objective, depth, childCount } in objectiveRows"
+                  :key="objective.id"
+                  class="clickable-row"
+                  tabindex="0"
+                  @click="openObjectiveDrawer(objective)"
+                  @keydown.enter.self="openObjectiveDrawer(objective)"
+                >
+                  <td class="td-lead td-tree" :style="{ '--depth': depth }">
+                    <div class="tree-lead">
+                      <button
+                        v-if="childCount"
+                        type="button"
+                        class="tree-toggle"
+                        :aria-expanded="!collapsedObjectives.has(objective.id)"
+                        :aria-label="`${collapsedObjectives.has(objective.id) ? 'Show' : 'Hide'} objectives under ${objective.name}`"
+                        @click.stop="toggleObjective(objective.id)"
+                      >
+                        <ChevronRight v-if="collapsedObjectives.has(objective.id)" :size="14" />
+                        <ChevronDown v-else :size="14" />
+                      </button>
+                      <span v-else class="tree-toggle-space" aria-hidden="true"></span>
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ objective.name }}</span>
+                        <span class="cell-sub tabular-nums">
+                          {{ objective.code }}<template v-if="objective.origin !== 'planned'">
+                            · {{ getOriginLabel(objective.origin) }}</template>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td v-if="perspectives.length">{{ perspectiveNameOf(objective) }}</td>
+                  <td class="cell-nowrap tabular-nums">
+                    <div class="cell-stack">
+                      <span>{{ weightRules.on ? `${objective.weight_percent}%` : 'Equal' }}</span>
+                      <span v-if="depth > 0 && weightRules.on && sharesParent" class="cell-sub">of its parent</span>
+                    </div>
+                  </td>
+                  <td class="cell-nowrap">
+                    <div class="bool-cell">
+                      <FormCheckbox :model-value="objective.is_mandatory" size="sm" disabled />
+                      <span>{{ objective.is_mandatory ? 'Yes' : 'No' }}</span>
+                    </div>
+                  </td>
+                  <td v-if="hasParentGoals">
+                    {{ firstAndMore(parentGoals(objective.id).map((l) => l.other.name)) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MEASURES, with their target dates below as in the create form -->
+        <template v-else-if="detailTab === 'measures'">
+          <section class="detail-card flush-table-card">
+            <div class="table-scroll">
+              <table class="erp-table measures-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Objective</th>
+                    <th>Measure</th>
+                    <th>Unit</th>
+                    <th>Frequency</th>
+                    <th>Method</th>
+                    <th>Target</th>
+                    <th>Weight (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!measureRows.length">
+                    <td colspan="7" class="empty-table-cell">No measures yet</td>
+                  </tr>
+                  <tr
+                    v-for="m in measureRows"
+                    :key="m.id"
+                    class="clickable-row"
+                    tabindex="0"
+                    @click="openMeasureDrawer(m)"
+                    @keydown.enter.self="openMeasureDrawer(m)"
+                  >
+                    <td class="td-lead">{{ resolveObjectiveById(m.scorecard_objective_id).name }}</td>
+                    <td>
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ m.name }}</span>
+                        <span v-if="m.component_of_id" class="cell-sub">
+                          Part of {{ resolveMeasureNameById(m.component_of_id).name }}
+                        </span>
+                        <span v-else-if="m.is_bonus" class="cell-sub">Bonus</span>
+                        <button
+                          v-if="sharesOf(m.id).length"
+                          type="button"
+                          class="share-count tabular-nums"
+                          :aria-label="`Go to the shares of ${m.name}`"
+                          @click.stop="jumpToShares(m.id)"
+                        >
+                          {{ sharesOf(m.id).length }} {{ sharesOf(m.id).length === 1 ? 'share' : 'shares' }}
+                        </button>
+                      </div>
+                    </td>
+                    <td class="cell-nowrap">{{ getUnitLabel(m.unit) }}</td>
+                    <td class="cell-nowrap">{{ getFrequencyLabel(m.frequency) }}</td>
+                    <td class="cell-nowrap">{{ getScoringMethodLabel(m.scoring_method) }}</td>
+                    <td class="tabular-nums">{{ formatMeasureTargetSummary(m) }}</td>
+                    <td class="cell-nowrap tabular-nums">
+                      <template v-if="m.component_of_id">—</template>
+                      <template v-else-if="!weightRules.on">Equal</template>
+                      <div v-else class="cell-stack">
+                        <span>{{ m.weight_percent }}%</span>
+                        <span v-if="sharesParent" class="cell-sub">of its objective</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Who takes a part of each measure, with the decision on the row -->
+          <section v-if="showsShares" class="detail-card flush-table-card shares-card">
+            <div class="table-card-header">
+              <div class="cell-stack">
+                <div class="shares-heading">
+                  <h3 class="section-title">Shared With</h3>
+                  <BaseBadge v-if="waitingShares" color="warning" size="sm">
+                    {{ waitingShares }} to approve
+                  </BaseBadge>
+                </div>
+                <span class="table-count-note">
+                  Give a team or person their part of a measure, such as 700 of 1,000 licences.
+                </span>
+              </div>
+              <AppButton v-if="canShare" variant="primary" size="md" @click="openShares(null)">
+                <template #icon-left><Share2 :size="15" /></template>
+                Share Measure
+              </AppButton>
+            </div>
+            <div class="table-scroll">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Measure</th>
+                    <th>Shared With</th>
+                    <th>Share</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th v-if="canShare">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!shareRows.length">
+                    <td colspan="6" class="empty-table-cell">No measure is shared yet</td>
+                  </tr>
+                  <tr
+                    v-for="{ measure, share } in shareRows"
+                    :key="share.id"
+                    :data-share-measure="measure.id"
+                    :class="{ 'is-marked': markedMeasureId === measure.id }"
+                    tabindex="-1"
+                  >
+                    <td class="td-lead"><span class="cell-primary">{{ measure.name }}</span></td>
+                    <td>
+                      <div class="cell-stack">
+                        <span>{{ share.name }}</span>
+                        <span class="cell-sub">{{ share.note }}</span>
+                      </div>
+                    </td>
+                    <td class="cell-nowrap tabular-nums">
+                      {{ share.contribution_percent !== null ? `${share.contribution_percent}%` : '—' }}
+                    </td>
+                    <td class="cell-nowrap tabular-nums">
+                      {{ formatMeasureNumericValue(measure, share.target_value) }}
+                    </td>
+                    <td>
+                      <BaseBadge :color="getAssignmentStateColor(share.assignment_state)" size="sm">
+                        {{ formatAssignmentStateLabel(share.assignment_state) }}
+                      </BaseBadge>
+                      <span
+                        v-if="share.assignment_state === 'rejected' && share.remark"
+                        class="cell-sub share-remark"
+                      >
+                        {{ share.remark }}
+                      </span>
+                    </td>
+                    <td v-if="canShare" class="cell-nowrap">
+                      <div class="share-buttons">
+                        <template v-if="share.assignment_state === 'proposed'">
+                          <AppButton variant="secondary-gray" size="sm" @click="acceptShare(share)">Approve</AppButton>
+                          <AppButton variant="secondary-gray" size="sm" @click="askRejectReason(share)">Reject</AppButton>
+                        </template>
+                        <AppButton v-else variant="secondary-gray" size="sm" @click="openShares(measure.id)">
+                          Edit
+                        </AppButton>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <BaseCollapsible v-if="targetDateRows.length" title="Targets" :default-open="false" radius="lg" flush>
+            <div class="table-scroll">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Measure</th>
+                    <th>Interval</th>
+                    <th>Dates</th>
+                    <th>Target</th>
+                    <th>Running Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="{ measure, target } in targetDateRows" :key="target.id">
+                    <td class="td-lead"><span class="cell-primary">{{ measure.name }}</span></td>
+                    <td class="cell-nowrap">{{ formatBucketLabel(target.bucket) }}</td>
+                    <td class="cell-nowrap">{{ formatDisplayDateRange(target.bucket_start, target.bucket_end) }}</td>
+                    <td class="cell-nowrap tabular-nums">{{ formatMeasureNumericValue(measure, target.target_value) }}</td>
+                    <td class="cell-nowrap">
+                      <div class="bool-cell">
+                        <FormCheckbox :model-value="target.is_cumulative" size="sm" disabled />
+                        <span>{{ target.is_cumulative ? 'Yes' : 'No' }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </BaseCollapsible>
+        </template>
+
+        <!-- STANDARDS -->
+        <template v-else>
+          <BaseCollapsible
+            v-for="({ measure, standards }, index) in standardSections"
+            :key="measure.id"
+            :title="measure.name"
+            :default-open="index === 0"
+            radius="lg"
+            flush
+          >
+            <div class="table-scroll">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Level</th>
+                    <th>Min</th>
+                    <th>Max</th>
+                    <th>Criteria</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="!standards.length">
+                    <td colspan="4" class="empty-table-cell">
+                      No standards set, so the framework's Achievement Bands are used
+                    </td>
+                  </tr>
+                  <tr v-for="standard in standards" :key="standard.id">
+                    <td class="td-lead"><span class="cell-primary">{{ standard.level_label }}</span></td>
+                    <td class="cell-nowrap tabular-nums">{{ standard.min_value ?? '—' }}</td>
+                    <td class="cell-nowrap tabular-nums">{{ standard.max_value ?? '—' }}</td>
+                    <td>{{ standard.standard_text || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </BaseCollapsible>
+        </template>
 
         <!-- CANONICAL TRANSPARENT-CANVAS ACTIVITY LOG (Figma 10679:31692) -->
         <section class="activity-section">
@@ -1755,7 +2119,27 @@ const filteredActivityLogs = computed(() => {
         stepsSubtitle="Sequential planning review, adequacy check, and plan authorization."
         :steps="approvalSteps"
         @submit="submitDecision"
-      />
+      >
+        <template v-if="checksAdequacy" #resolution-extra>
+          <FormSelect
+            v-model="adequacy"
+            label="Plan Adequacy"
+            placeholder="Select Result"
+            hint="Does this plan fit the job and the time available?"
+            :options="adequacyResults"
+            :error="decisionErrors.adequacy"
+            required
+          />
+          <FormTextarea
+            v-if="needsAdequacyNote"
+            v-model="adequacyNote"
+            label="Adequacy Note"
+            :rows="3"
+            :error="decisionErrors.adequacyNote"
+            required
+          />
+        </template>
+      </ApprovalWorkflowRail>
     </div>
 
     <!-- RIGHT SLIDE-OVER MEASURE INSPECTOR DRAWER (Targets, Standards, Rollup Sources) -->
@@ -1780,7 +2164,7 @@ const filteredActivityLogs = computed(() => {
         <!-- 1. Primary Table: Period Targets (ScorecardMeasureTarget) -->
         <section class="detail-card flush-table-card">
           <div class="table-card-header">
-            <h3 class="section-title">Targets</h3>
+            <h3 class="section-title">Target Dates</h3>
             <span class="table-count-note tabular-nums">
               Target: {{ formatMeasureTargetSummary(selectedMeasure) }}
             </span>
@@ -1789,16 +2173,16 @@ const filteredActivityLogs = computed(() => {
           <table class="erp-table">
             <thead>
               <tr>
-                <th class="th-lead">Bucket</th>
-                <th>Window</th>
+                <th class="th-lead">Interval</th>
+                <th>Dates</th>
                 <th>Target</th>
-                <th>Cumulative</th>
+                <th>Running Total</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="selectedMeasureTargets.length === 0">
                 <td colspan="4" class="empty-table-cell">
-                  Evaluated against the full-period target ({{ formatMeasureTargetSummary(selectedMeasure) }}).
+                  One target for the whole period
                 </td>
               </tr>
               <tr v-for="tgt in selectedMeasureTargets" :key="tgt.id">
@@ -1864,9 +2248,9 @@ const filteredActivityLogs = computed(() => {
           class="detail-card flush-table-card"
         >
           <div class="table-card-header">
-            <h3 class="section-title">Rollup Sources</h3>
+            <h3 class="section-title">Contributions</h3>
             <span class="table-count-note tabular-nums">
-              {{ selectedMeasureRollupSources.length }} contributing
+              Results from other scorecards counted here
             </span>
           </div>
 
@@ -1874,7 +2258,7 @@ const filteredActivityLogs = computed(() => {
             <thead>
               <tr>
                 <th class="th-lead">Source</th>
-                <th>Bucket</th>
+                <th>Interval</th>
                 <th>Share</th>
                 <th>Value</th>
                 <th>Contributed</th>
@@ -1903,20 +2287,62 @@ const filteredActivityLogs = computed(() => {
           </table>
         </section>
 
-        <!-- 4. Collapsed-by-Default Measure Rules -->
-        <BaseCollapsible
-          title="Measure Rules"
-          :default-open="false"
-          radius="md"
+        <section
+          v-for="group in measureShareGroups"
+          :key="group.title"
+          class="detail-card flush-table-card"
         >
+          <div class="table-card-header">
+            <h3 class="section-title">{{ group.title }}</h3>
+            <span class="table-count-note">{{ group.note }}</span>
+          </div>
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Name</th>
+                <th>Share</th>
+                <th>Target</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="share in group.shares" :key="share.id">
+                <td class="td-lead">
+                  <div class="cell-stack">
+                    <span class="cell-primary">{{ share.name }}</span>
+                    <span class="cell-sub tabular-nums">{{ share.note }}</span>
+                  </div>
+                </td>
+                <td class="cell-nowrap tabular-nums">
+                  {{ share.contribution_percent !== null ? `${share.contribution_percent}%` : '—' }}
+                </td>
+                <td class="cell-nowrap tabular-nums">
+                  {{ share.target_value !== null ? share.target_value.toLocaleString() : '—' }}
+                </td>
+                <td class="cell-nowrap">
+                  <BaseBadge :color="getAssignmentStateColor(share.assignment_state)" size="sm">
+                    {{ formatAssignmentStateLabel(share.assignment_state) }}
+                  </BaseBadge>
+                  <span v-if="share.assignment_state === 'rejected' && share.remark" class="cell-sub share-remark">
+                    {{ share.remark }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 4. How the measure is scored -->
+        <section class="detail-card">
+          <h3 class="section-title">Scoring</h3>
           <div class="kv-grid-3">
             <div class="kv-item">
-              <span class="kv-label">Dictionary KPI</span>
+              <span class="kv-label">Shared Measure</span>
               <span class="kv-value tabular-nums">
                 {{
                   selectedMeasureDictionary
                     ? `${selectedMeasureDictionary.code} · ${selectedMeasureDictionary.name}`
-                    : 'Ad-Hoc Measure'
+                    : 'Only on this scorecard'
                 }}
               </span>
             </div>
@@ -1938,22 +2364,27 @@ const filteredActivityLogs = computed(() => {
                 {{ formatMeasureNumericValue(selectedMeasure, selectedMeasure.baseline_value) }}
               </span>
             </div>
-            <div class="kv-item">
-              <span class="kv-label">Target</span>
-              <span class="kv-value kv-strong tabular-nums">
-                {{ formatMeasureTargetSummary(selectedMeasure) }}
+            <div v-if="selectedMeasure.threshold_value !== null" class="kv-item">
+              <span class="kv-label">Threshold</span>
+              <span class="kv-value tabular-nums">
+                {{ formatMeasureNumericValue(selectedMeasure, selectedMeasure.threshold_value) }}
               </span>
             </div>
-            <div class="kv-item">
-              <span class="kv-label">Threshold / Stretch</span>
+            <div v-if="selectedMeasure.stretch_value !== null" class="kv-item">
+              <span class="kv-label">Stretch</span>
               <span class="kv-value tabular-nums">
-                {{ formatMeasureNumericValue(selectedMeasure, selectedMeasure.threshold_value) }} /
                 {{ formatMeasureNumericValue(selectedMeasure, selectedMeasure.stretch_value) }}
               </span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Weight</span>
-              <span class="kv-value kv-strong tabular-nums">{{ selectedMeasure.weight_percent }}%</span>
+              <span class="kv-value kv-strong tabular-nums">{{
+                weightRules.on ? `${selectedMeasure.weight_percent}%${sharesParent ? ' of its objective' : ''}` : 'Equal'
+              }}</span>
+            </div>
+            <div v-for="[name, value] in selectedMeasureExtras" :key="name" class="kv-item">
+              <span class="kv-label">{{ name }}</span>
+              <span class="kv-value">{{ value }}</span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Rollup</span>
@@ -1982,9 +2413,99 @@ const filteredActivityLogs = computed(() => {
               <span class="kv-value">{{ selectedMeasure.remark }}</span>
             </div>
           </div>
-        </BaseCollapsible>
+        </section>
       </div>
     </BaseDrawer>
+
+    <!-- OBJECTIVE PANEL: its settings, and the goals it connects to in other scorecards -->
+    <BaseDrawer
+      v-model:show="showObjectiveDrawer"
+      position="right"
+      width="700px"
+      :title="selectedObjective ? selectedObjective.name : 'Objective'"
+      :subtitle="selectedObjective ? selectedObjective.code : ''"
+    >
+      <div v-if="selectedObjective" class="drawer-stack">
+        <section class="detail-card">
+          <div class="kv-grid-3">
+            <div v-for="[name, value] in selectedObjectiveFacts" :key="name" class="kv-item">
+              <span class="kv-label">{{ name }}</span>
+              <span class="kv-value">{{ value }}</span>
+            </div>
+            <div v-if="selectedObjective.statement" class="kv-item kv-span-full">
+              <span class="kv-label">Statement</span>
+              <span class="kv-value">{{ stripHtml(selectedObjective.statement) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section
+          v-for="group in objectiveLinkGroups"
+          :key="group.title"
+          class="detail-card flush-table-card"
+        >
+          <div class="table-card-header">
+            <h3 class="section-title">{{ group.title }}</h3>
+            <span class="table-count-note">{{ group.note }}</span>
+          </div>
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Objective Name</th>
+                <th>Alignment</th>
+                <th>Share</th>
+                <th>Rollup Method</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="link in group.links" :key="link.id">
+                <td class="td-lead">
+                  <div class="cell-stack">
+                    <span class="cell-primary">{{ link.other.name }}</span>
+                    <span class="cell-sub tabular-nums">
+                      {{ link.other.code }} ·
+                      <router-link :to="`/pms/scorecards/${link.other.scorecardId}`" class="inline-entity-link">
+                        {{ link.other.scorecardCode }}
+                      </router-link>
+                    </span>
+                  </div>
+                </td>
+                <td class="cell-nowrap">
+                  <BaseBadge :color="getAlignmentBadgeColor(link.alignment)" size="sm">
+                    {{ getAlignmentLabel(link.alignment) }}
+                  </BaseBadge>
+                </td>
+                <td class="cell-nowrap tabular-nums">
+                  {{ link.contribution_percent !== null ? `${link.contribution_percent}%` : 'Not set' }}
+                </td>
+                <td class="cell-nowrap">{{ formatRollupMethodLabel(link.rollup_method) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </BaseDrawer>
+
+    <ScorecardRealignModal v-model:show="showRealignModal" :scorecard="scorecard" />
+
+    <MeasureShareModal
+      v-model:show="showShareModal"
+      :scorecard="scorecard"
+      :measures="shareableMeasures"
+      :measure-id="shareMeasureId"
+    />
+
+    <QuickCreateModal
+      :show="Boolean(shareToReject)"
+      title="Reject Share"
+      saveLabel="Reject"
+      :showExpandButton="false"
+      @update:show="!$event && (shareToReject = null)"
+      @cancel="shareToReject = null"
+      @save="confirmRejectShare"
+    >
+      <FormTextarea v-model="rejectReason" label="Reason" :rows="4" required :error="rejectError" />
+    </QuickCreateModal>
 
     <!-- CANONICAL SIDE-BY-SIDE VERSION COMPARISON MODAL (Figma 10716:32900) -->
     <QuickCreateModal
@@ -2005,7 +2526,7 @@ const filteredActivityLogs = computed(() => {
           :description="
             scorecard.revision_reason
               ? stripHtml(scorecard.revision_reason)
-              : 'Mid-period revision created to realign cascaded targets while preserving historical locked lineage.'
+              : 'This version updates the plan during the period. The earlier version is kept.'
           "
         >
           <template #title-badge>
@@ -2026,7 +2547,7 @@ const filteredActivityLogs = computed(() => {
             </div>
             <div class="compare-rows">
               <div class="compare-row">
-                <span class="compare-label">Scorecard Code</span>
+                <span class="compare-label">Code</span>
                 <span class="compare-val tabular-nums">{{ revisedFromScorecard.code }}</span>
               </div>
               <div class="compare-row">
@@ -2034,17 +2555,17 @@ const filteredActivityLogs = computed(() => {
                 <span class="compare-val tabular-nums">v{{ revisedFromScorecard.version }}</span>
               </div>
               <div class="compare-row">
-                <span class="compare-label">Objectives Count</span>
+                <span class="compare-label">Objectives</span>
                 <span class="compare-val tabular-nums">{{ previousVersionObjectivesCount }}</span>
               </div>
               <div class="compare-row">
-                <span class="compare-label">Placed Measures</span>
+                <span class="compare-label">Measures</span>
                 <span class="compare-val tabular-nums">{{ previousVersionMeasuresCount }}</span>
               </div>
               <div class="compare-row">
                 <span class="compare-label">Total Weight</span>
                 <span class="compare-val tabular-nums">
-                  {{ getScorecardTotalWeight(revisedFromScorecard.id) }}%
+                  {{ scorecardWeightLabel(revisedFromScorecard.id) }}
                 </span>
               </div>
             </div>
@@ -2060,7 +2581,7 @@ const filteredActivityLogs = computed(() => {
             </div>
             <div class="compare-rows">
               <div class="compare-row">
-                <span class="compare-label">Scorecard Code</span>
+                <span class="compare-label">Code</span>
                 <span class="compare-val compare-val--brand tabular-nums">{{ scorecard.code }}</span>
               </div>
               <div class="compare-row">
@@ -2068,16 +2589,16 @@ const filteredActivityLogs = computed(() => {
                 <span class="compare-val compare-val--brand tabular-nums">v{{ scorecard.version }}</span>
               </div>
               <div class="compare-row">
-                <span class="compare-label">Objectives Count</span>
+                <span class="compare-label">Objectives</span>
                 <span class="compare-val compare-val--brand tabular-nums">{{ objectives.length }}</span>
               </div>
               <div class="compare-row">
-                <span class="compare-label">Placed Measures</span>
+                <span class="compare-label">Measures</span>
                 <span class="compare-val compare-val--brand tabular-nums">{{ measures.length }}</span>
               </div>
               <div class="compare-row">
                 <span class="compare-label">Total Weight</span>
-                <span class="compare-val compare-val--brand tabular-nums">{{ totalObjectiveWeight }}%</span>
+                <span class="compare-val compare-val--brand tabular-nums">{{ scorecard ? scorecardWeightLabel(scorecard.id) : '—' }}</span>
               </div>
             </div>
           </div>
@@ -2256,6 +2777,44 @@ const filteredActivityLogs = computed(() => {
   flex-wrap: wrap;
 }
 
+.share-count {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-weight: 500;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  cursor: pointer;
+}
+
+.share-count:hover,
+.share-count:focus-visible {
+  text-decoration: underline;
+}
+
+.shares-card tr:focus {
+  outline: none;
+}
+
+.shares-card tr.is-marked > td {
+  background: var(--alias-color-background-brand-subtle, #f1f7fe);
+}
+
+.shares-heading,
+.share-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-remark {
+  display: block;
+  margin-top: 4px;
+  white-space: normal;
+}
+
 .table-count-note {
   font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
@@ -2387,6 +2946,37 @@ const filteredActivityLogs = computed(() => {
 
 .erp-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+/* Objective tree: each level steps in 22px, so a child's name starts to the right of its parent's. */
+.erp-table td.td-tree {
+  min-width: 320px;
+  padding-left: calc(24px + var(--depth) * 22px);
+}
+
+.tree-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tree-toggle-space {
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.tree-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-text-tertiary, #737373);
+  cursor: pointer;
 }
 
 .clickable-row {

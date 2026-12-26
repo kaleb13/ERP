@@ -71,7 +71,7 @@ const sortOptions: SortOption[] = [
 ];
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Criterion', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Criterion Name', visible: true, sortable: true, hideable: false },
   { key: 'type', label: 'Type', visible: true, sortable: false },
   { key: 'scoring_method', label: 'Scoring Method', visible: true, sortable: false },
   { key: 'weight_percent', label: 'Suggested Weight', visible: true, sortable: true },
@@ -346,7 +346,7 @@ const bulkDelete = async () => {
             <th v-if="isColVisible('name')">
               <div class="th-name-content">
 
-                <span>Criterion</span>
+                <span>Criterion Name</span>
               </div>
             </th>
             <th v-if="isColVisible('type')">Type</th>

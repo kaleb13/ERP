@@ -207,6 +207,7 @@ export function getBucketLabel(b: TargetBucket): string {
     half_year: 'Half-Year',
     quarter: 'Quarter',
     month: 'Month',
+    half_month: 'Half-Month',
     week: 'Week',
     day: 'Day'
   };

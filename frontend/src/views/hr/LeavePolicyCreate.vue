@@ -16,6 +16,14 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
+import {
   leaveTypesData,
   getPolicyById,
   createLeavePolicy,
@@ -461,6 +469,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+    clearProblems();
     toast.info('Reverted unsaved changes.');
   }
 });
@@ -529,48 +538,79 @@ const handleClearForm = () => {
   form.description = '';
   rules.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   isHydrating.value = false;
   toast.info('Form cleared.');
 };
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!form.name.trim()) errors.name = 'Leave Policy Name is required.';
+  if (!form.code.trim()) errors.code = 'Leave Policy Code is required.';
+  if (!form.work_calendar_id) errors.work_calendar_id = 'Work Calendar is required.';
+  if (!form.effective_from) errors.effective_from = 'Effective From is required.';
+  return errors;
+}
+
+const isBlank = (value: unknown) => value === '' || value === null || value === undefined;
+
+/** The first required cell still missing in a rule row; an untouched row is left out on save. */
+function findRuleGap(row: RuleDraftRow): { key: string; text: string } | null {
+  if (!row.leave_type_id) {
+    const isUntouched = !row.accrual_method && isBlank(row.days_per_year) && isBlank(row.max_days);
+    return isUntouched ? null : { key: 'leave_type_id', text: 'select a leave type' };
+  }
+  if (!row.accrual_method) return { key: 'accrual_method', text: 'select an accrual method' };
+  if (isBlank(row.days_per_year)) return { key: 'days_per_year', text: 'enter the days per year' };
+  if (isBlank(row.pay_percent)) return { key: 'pay_percent', text: 'enter the pay percent' };
+  return null;
+}
+
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'details'));
+  const goToRules = (...targets: string[]) => {
+    activeTab.value = 'rules';
+    focusProblemTarget(...targets);
+  };
+
+  let hasRuleGap = false;
+  rules.value.forEach((row, idx) => {
+    const gap = findRuleGap(row);
+    if (!gap) return;
+    hasRuleGap = true;
+    problems.push({
+      id: `rule-${row.id}`,
+      text: `Line ${idx + 1}: ${gap.text}.`,
+      go: () => goToRules(...rowTargets('rules', idx, gap.key))
+    });
+  });
+  if (!hasRuleGap && !rules.value.some((r) => Boolean(r.leave_type_id))) {
+    problems.push({
+      id: 'rules-none',
+      text: 'Add at least one leave policy rule.',
+      go: () => goToRules('[data-problem="rules"] .bottom-bar-left', '[data-problem="rules"]')
+    });
+  }
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
 const handleSavePolicy = () => {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  let valid = true;
-
-  if (!form.name.trim()) {
-    fieldErrors.name = 'Leave policy name is required.';
-    valid = false;
-  }
-  if (!form.code.trim()) {
-    fieldErrors.code = 'Leave policy code is required.';
-    valid = false;
-  }
-  if (!form.entity_id) {
-    fieldErrors.entity_id = 'Owning entity is required.';
-    valid = false;
-  }
-  if (!form.work_calendar_id) {
-    fieldErrors.work_calendar_id = 'Work calendar is required.';
-    valid = false;
-  }
-  if (!form.effective_from) {
-    fieldErrors.effective_from = 'Effective from date is required.';
-    valid = false;
-  }
-
-  if (!valid) {
-    activeTab.value = 'details';
-    toast.warning('Please fill in all required policy detail fields.');
-    return;
-  }
+  Object.assign(fieldErrors, collectErrors());
+  if (!checkProblems()) return;
 
   const populatedRules = rules.value.filter((r) => Boolean(r.leave_type_id));
-  if (populatedRules.length === 0) {
-    activeTab.value = 'rules';
-    toast.warning('Add at least one leave policy rule before saving.');
-    return;
-  }
 
   const selectedEntity = entityOptions.find((e) => e.value === form.entity_id);
   const selectedCal = workCalendarOptions.find((c) => c.value === form.work_calendar_id);
@@ -661,6 +701,15 @@ const handleSavePolicy = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSavePolicy"
+      @close="clearProblems"
+    />
+
     <!-- Primary Tabs (Figma 7009:113592) -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="policyTabs" type="rounded" />
@@ -677,6 +726,7 @@ const handleSavePolicy = () => {
             :options="entityOptions"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :teleport="true"
             @update:model-value="clearFieldError('entity_id')"
           />
@@ -686,6 +736,7 @@ const handleSavePolicy = () => {
             label="Leave Policy Name"
             required
             :error="fieldErrors.name"
+            data-problem="name"
             @blur="handleNameBlur"
             @update:model-value="clearFieldError('name')"
           />
@@ -695,6 +746,7 @@ const handleSavePolicy = () => {
             label="Leave Policy Code"
             required
             :error="fieldErrors.code"
+            data-problem="code"
             @update:model-value="clearFieldError('code')"
           />
 
@@ -705,6 +757,7 @@ const handleSavePolicy = () => {
             :options="workCalendarOptions"
             required
             :error="fieldErrors.work_calendar_id"
+            data-problem="work_calendar_id"
             :teleport="true"
             @update:model-value="clearFieldError('work_calendar_id')"
           />
@@ -715,6 +768,7 @@ const handleSavePolicy = () => {
             label="Effective From"
             required
             :error="fieldErrors.effective_from"
+            data-problem="effective_from"
             @update:model-value="clearFieldError('effective_from')"
           />
 
@@ -733,7 +787,7 @@ const handleSavePolicy = () => {
     </div>
 
     <!-- TAB 2: LEAVE POLICY RULES (Figma 7009:113778) -->
-    <section v-else-if="activeTab === 'rules'" class="subtable-card">
+    <section v-else-if="activeTab === 'rules'" class="subtable-card" data-problem="rules">
       <div class="subtable-header-block">
         <h2 class="subtable-title">Leave Policy Rule</h2>
         <p class="subtable-subtitle">

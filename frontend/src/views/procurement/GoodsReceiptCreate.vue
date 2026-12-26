@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { FileText, List, MoreVertical, Save } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -17,8 +17,16 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import {
   computeDaysVariance,
   evaluateReceiptTolerance,
@@ -628,6 +636,49 @@ const lineColumns = computed<DynamicTableColumn[]>(() => [
     disabled: isLockedReceipt.value,
     width: '125px'
   },
+  // A rejected or quarantined quantity brings its own columns, because it needs a reason or a place
+  ...(linesList.value.some((l) => Number(l.rejected_quantity || 0) > 0)
+    ? [
+        {
+          key: 'rejected_quantity',
+          label: 'Rejected Qty',
+          type: 'number' as const,
+          min: 0,
+          disabled: isLockedReceipt.value,
+          width: '130px'
+        },
+        {
+          key: 'rejection_reason_lookup_value_id',
+          label: 'Rejection Reason',
+          type: 'select' as const,
+          options: rejectionReasonOptions,
+          placeholder: 'Select Reason',
+          disabled: (row: Record<string, any>) => isLockedReceipt.value || !(Number(row.rejected_quantity || 0) > 0),
+          minWidth: '190px'
+        }
+      ]
+    : []),
+  ...(linesList.value.some((l) => Number(l.quarantined_quantity || 0) > 0)
+    ? [
+        {
+          key: 'quarantined_quantity',
+          label: 'Quarantined Qty',
+          type: 'number' as const,
+          min: 0,
+          disabled: isLockedReceipt.value,
+          width: '130px'
+        },
+        {
+          key: 'quarantine_location_id',
+          label: 'Quarantine Location',
+          type: 'select' as const,
+          options: quarantineLocationOptions,
+          placeholder: 'Select Location',
+          disabled: (row: Record<string, any>) => isLockedReceipt.value || !(Number(row.quarantined_quantity || 0) > 0),
+          minWidth: '190px'
+        }
+      ]
+    : []),
   {
     key: 'variance_display',
     label: 'Variance',
@@ -664,6 +715,7 @@ const handleClearForm = () => {
   form.tolerance_exception_note = '';
   form.notes = '';
   fieldErrors.value = {};
+  clearProblems();
   linesList.value = [];
   uploadedFiles.value = [];
   isSaved.value = false;
@@ -671,63 +723,87 @@ const handleClearForm = () => {
   toast.info('Goods receipt form cleared.');
 };
 
-const validateForm = (targetStatus: 'draft' | 'received'): boolean => {
-  fieldErrors.value = {};
-  if (!form.purchase_order_id) fieldErrors.value.purchase_order_id = 'Select a purchase order.';
-  if (!form.location_id) fieldErrors.value.location_id = 'Select a receiving store.';
-  if (!form.received_at) fieldErrors.value.received_at = 'Received date & time is required.';
-  if (targetStatus !== 'draft' && !form.received_by) fieldErrors.value.received_by = 'Receiving officer is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.purchase_order_id) errors.purchase_order_id = 'Select a purchase order.';
+  if (!form.location_id) errors.location_id = 'Select a receiving store.';
+  if (!form.received_at) errors.received_at = 'Received date & time is required.';
+  if (!asDraft && !form.received_by) errors.received_by = 'Receiving officer is required.';
 
   if (
-    targetStatus !== 'draft' &&
+    !asDraft &&
     hasOutOfTolerance.value &&
     !stripRichHtml(form.tolerance_exception_note)
   ) {
-    fieldErrors.value.tolerance_exception_note =
+    errors.tolerance_exception_note =
       'Enter a tolerance exception note before recording an out-of-tolerance receipt.';
   }
+  return errors;
+};
 
-  if (Object.keys(fieldErrors.value).length > 0) {
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (asDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(asDraft), () => {
     activeTab.value = 'details';
-    toast.error('Complete all required fields in Receipt Details before saving.');
-    return false;
-  }
+  });
 
   if (linesList.value.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('At least one receipt line is required.');
-    return false;
+    problems.push({ id: 'lines', text: 'Add at least one receipt line.', go: goToLine(0) });
   }
-
-  for (let i = 0; i < linesList.value.length; i++) {
-    const l = linesList.value[i];
+  linesList.value.forEach((l, idx) => {
+    const add = (field: string, text: string, go: () => void) =>
+      problems.push({ id: `line-${l.id}-${field}`, text: `Line ${idx + 1}: ${text}`, go });
     const rec = Number(l.received_quantity || 0);
     const acc = Number(l.accepted_quantity || 0);
     const quar = Number(l.quarantined_quantity || 0);
     const rej = Number(l.rejected_quantity || 0);
     if (!l.purchase_order_line_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: select a PO line.`);
-      return false;
+      add('po-line', 'select a PO line.', goToLine(idx, 'purchase_order_line_id'));
     }
     if (acc + quar + rej > rec) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: accepted + quarantined + rejected cannot exceed received (${rec}).`);
-      return false;
+      add(
+        'split',
+        `accepted, quarantined and rejected together cannot exceed received (${rec}).`,
+        goToLine(idx, 'accepted_quantity')
+      );
     }
-    if (targetStatus !== 'draft' && quar > 0 && !l.quarantine_location_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: expand the row and choose a Quarantine Location.`);
-      return false;
+    if (!asDraft && quar > 0 && !l.quarantine_location_id) {
+      add('quarantine', 'select a quarantine location.', goToLine(idx, 'quarantine_location_id'));
     }
     if (rej > 0 && !l.rejection_reason_lookup_value_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: expand the row and choose a Rejection Reason.`);
-      return false;
+      add('rejection', 'select a rejection reason.', goToLine(idx, 'rejection_reason_lookup_value_id'));
     }
-  }
+  });
+  return problems;
+};
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
+  }
+);
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  return checkProblems(asDraft);
 };
 
 const handleSave = (requestedStatus: 'draft' | 'received') => {
@@ -735,7 +811,7 @@ const handleSave = (requestedStatus: 'draft' | 'received') => {
     toast.error('Non-draft goods receipts cannot be edited here.');
     return;
   }
-  if (!validateForm(requestedStatus)) return;
+  if (!validateForm(requestedStatus === 'draft')) return;
   const po = selectedPO.value;
   if (!po) return;
 
@@ -1015,6 +1091,15 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft ? 'draft' : 'received')"
+      @close="clearProblems"
+    />
+
     <!-- Tier 3 Tabular 1:N Tabs (Native Count Pill + Leading Icons) -->
     <div class="tabs-bar">
       <BaseTabs v-model="activeTab" :tabs="createTabs" />
@@ -1070,6 +1155,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             required
             :disabled="isLockedReceipt || isDeliveryNoticeSelected"
             :error="fieldErrors.purchase_order_id"
+            data-problem="purchase_order_id"
           />
         </div>
 
@@ -1082,6 +1168,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             required
             :disabled="isLockedReceipt"
             :error="fieldErrors.location_id"
+            data-problem="location_id"
           />
           <FormInput
             v-model="form.received_at"
@@ -1090,6 +1177,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             required
             :disabled="isLockedReceipt"
             :error="fieldErrors.received_at"
+            data-problem="received_at"
           />
           <FormInput
             :modelValue="daysVarianceDisplay"
@@ -1104,6 +1192,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
             label="Receiving Officer"
             :options="receivingStaffOptions"
             :error="fieldErrors.received_by"
+            data-problem="received_by"
             :disabled="isLockedReceipt"
           />
           <FormInput
@@ -1158,6 +1247,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
           :max-length="5000"
           :disabled="isLockedReceipt"
           :error="fieldErrors.tolerance_exception_note"
+          data-problem="tolerance_exception_note"
           @update:model-value="delete fieldErrors.tolerance_exception_note"
         />
       </section>
@@ -1173,6 +1263,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
           :max-length="5000"
           :disabled="isLockedReceipt"
           :error="fieldErrors.tolerance_exception_note"
+          data-problem="tolerance_exception_note"
           @update:model-value="delete fieldErrors.tolerance_exception_note"
         />
       </BaseCollapsible>
@@ -1212,7 +1303,7 @@ const getExpandedStockQty = (row: ReceiptFormLine): string => {
     </template>
 
     <!-- TAB 2: Receipt Lines (5 Scanning Columns + #expand-modal) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="lines">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Receipt Line Items</h2>

@@ -56,6 +56,8 @@ import {
   generateProgressReportCode,
   type ProgressReportRecord
 } from './progressReportData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -473,6 +475,7 @@ function stripRichHtml(raw: string): string {
 }
 
 function clearForm() {
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isHydrating.value = true;
   form.entity_id = '';
@@ -496,18 +499,18 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validateForm(asDraft: boolean): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  if (!form.entity_id) fieldErrors.entity_id = 'Select an entity.';
-  if (!form.scorecard_id) fieldErrors.scorecard_id = 'Select a scorecard.';
-  if (!form.period_from) fieldErrors.period_from = 'Select From Date.';
-  if (!form.period_to) fieldErrors.period_to = 'Select To Date.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Select an entity.';
+  if (!form.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
+  if (!form.period_from) errors.period_from = 'Select From Date.';
+  if (!form.period_to) errors.period_to = 'Select To Date.';
   if (form.period_from && form.period_to && form.period_to < form.period_from) {
-    fieldErrors.period_to = 'To Date must be on or after From Date.';
+    errors.period_to = 'To Date must be on or after From Date.';
   }
   if (!form.submitted_by_employee_id) {
-    fieldErrors.submitted_by_employee_id = 'Select sender.';
+    errors.submitted_by_employee_id = 'Select sender.';
   }
 
   // SQL partial UNIQUE index when bucket is not null
@@ -524,33 +527,106 @@ function validateForm(asDraft: boolean): boolean {
         r.period_from === form.period_from
     );
     if (dup) {
-      fieldErrors.period_from = `Report ${dup.code} already exists for this bucket and start date.`;
+      errors.period_from = `Report ${dup.code} already exists for this bucket and start date.`;
     }
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
+  return errors;
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'sources',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Please complete the required report fields.');
-    return false;
-  }
-
+  });
   // SQL Check: Integrated reports require accepted descendant source reports to submit
-  if (!asDraft && form.is_integrated) {
-    if (filledSourceRows.value.length === 0) {
-      activeTab.value = 'sources';
-      toast.warning('Select at least one accepted source report before submitting.');
-      return false;
-    }
-    if (unacceptedSourceCount.value > 0) {
-      activeTab.value = 'sources';
-      toast.warning(
-        `${unacceptedSourceCount.value} source report(s) are not yet accepted. Save as Draft until all sources are accepted.`
-      );
-      return false;
-    }
-  }
+  if (asDraft || !form.is_integrated) return problems;
 
-  return true;
+  if (filledSourceRows.value.length === 0) {
+    problems.push({
+      id: 'sources',
+      text: 'Select at least one accepted source report.',
+      go: () => {
+        activeTab.value = 'sources';
+        focusProblemTarget('[data-problem="sources"]');
+      }
+    });
+  }
+  sourceRows.value.forEach((r, idx) => {
+    if (!r.source_progress_report_id && !r.note.trim()) return;
+    const isAccepted =
+      getSourceRecord(r.source_progress_report_id)?.report_state === 'accepted';
+    problems.push(
+      ...rowProblem(
+        'sources',
+        r.id,
+        idx,
+        [[!r.source_progress_report_id, 'source_progress_report_id', 'Source Report']],
+        [
+          [
+            'source_progress_report_id',
+            isAccepted ? undefined : 'this source report is not accepted yet'
+          ]
+        ]
+      )
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => collectProblems(asDraft));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validateForm(asDraft: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems(asDraft)) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'sources';
+  return false;
 }
 
 function handleSave(asDraft: boolean) {
@@ -719,6 +795,15 @@ function handleSave(asDraft: boolean) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : isEditMode ? 'Save' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Pill Tabs (Displayed when Integrated Report is checked) -->
     <BaseTabs
       v-if="form.is_integrated"
@@ -738,6 +823,7 @@ function handleSave(asDraft: boolean) {
             :options="entityOptions"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :teleport="true"
             @update:model-value="onEntityChanged"
           />
@@ -749,6 +835,7 @@ function handleSave(asDraft: boolean) {
             :options="scorecardOptions"
             required
             :error="fieldErrors.scorecard_id"
+            data-problem="scorecard_id"
             :teleport="true"
             @update:model-value="onScorecardChanged"
           />
@@ -777,6 +864,7 @@ function handleSave(asDraft: boolean) {
             label="From Date"
             required
             :error="fieldErrors.period_from"
+            data-problem="period_from"
             @update:model-value="clearFieldError('period_from')"
           />
 
@@ -786,6 +874,7 @@ function handleSave(asDraft: boolean) {
             label="To Date"
             required
             :error="fieldErrors.period_to"
+            data-problem="period_to"
             @update:model-value="clearFieldError('period_to')"
           />
 
@@ -796,6 +885,7 @@ function handleSave(asDraft: boolean) {
             :options="employeeOptions"
             required
             :error="fieldErrors.submitted_by_employee_id"
+            data-problem="submitted_by_employee_id"
             :teleport="true"
             @update:model-value="clearFieldError('submitted_by_employee_id')"
           />
@@ -868,7 +958,7 @@ function handleSave(asDraft: boolean) {
               </td>
               <td>Measure Reading</td>
               <td class="tabular-nums">{{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}</td>
-              <td class="tabular-nums">{{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit) }}</td>
+              <td class="tabular-nums">{{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}</td>
               <td>
                 <BaseBadge :color="getDataStateColor(act.data_state)" size="sm">
                   {{ getDataStateLabel(act.data_state) }}
@@ -904,7 +994,7 @@ function handleSave(asDraft: boolean) {
     </div>
 
     <!-- TAB 2: INTEGRATED SOURCES (ProgressReportSource DynamicSubTable) -->
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="sources">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Source Reports</h3>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { RotateCcw, Send } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -8,6 +8,8 @@ import AppButton from '../../components/common/ui/AppButton.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -20,6 +22,11 @@ const breadcrumbItems = [
 
 const isSaved = ref(false);
 const isSubmitting = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 // ─── Form Model Aligned with HR_Schema_final-v4.sql lines 1425–1450 ───
 const form = ref({
@@ -93,6 +100,7 @@ const onRequesterChange = () => {
 
 // When counterpart changes, reset counterpart shift
 const onCounterpartChange = () => {
+  clearFieldError('counterpart_shift_id');
   form.value.counterpart_shift_id = '';
 };
 
@@ -123,25 +131,42 @@ const handleClearForm = () => {
     counterpart_shift_id: '',
     reason: '',
   };
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   toast.info('Form Cleared', 'Form cleared.');
 };
 
 // ─── Submit Shift Swap Request ───
-const handleRequest = () => {
-  if (!form.value.requester_id) {
-    toast.error('Validation Error', 'Please select a requesting employee.');
-    return;
-  }
-
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.requester_id) errors.requester_id = 'Requesting Employee is required.';
   if (!form.value.requester_shift_id) {
-    toast.error('Validation Error', 'Please select the assigned shift slot to give away.');
-    return;
+    errors.requester_shift_id = 'Assigned Shift To Give Away is required.';
   }
-
   if (form.value.counterpart_id && !form.value.counterpart_shift_id) {
-    toast.error('Validation Error', "Please select the counterpart colleague's shift in return, or clear the counterpart to create an Open Giveaway.");
-    return;
+    errors.counterpart_shift_id =
+      'Select a Colleague Shift in Return, or clear the Counterpart Colleague.';
   }
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
+const handleRequest = () => {
+  if (!validateForm()) return;
 
   isSubmitting.value = true;
 
@@ -193,6 +218,15 @@ const handleRequest = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Request"
+      @select="goToProblem"
+      @action="handleRequest"
+      @close="clearProblems"
+    />
+
     <!-- Main Content Container -->
     <div class="create-form-canvas">
       <!-- Card 1: Shift Swap Configuration (Figma Node 6328:117787) -->
@@ -215,7 +249,9 @@ const handleRequest = () => {
               required
               :options="requesterOptions"
               placeholder="Select Employee"
-              @update:model-value="() => onRequesterChange()"
+              :error="fieldErrors.requester_id"
+              data-problem="requester_id"
+              @update:model-value="() => { clearFieldError('requester_id'); onRequesterChange(); }"
             />
 
             <FormSelect
@@ -224,6 +260,9 @@ const handleRequest = () => {
               required
               :options="requesterShiftOptions"
               placeholder="Select Shift"
+              :error="fieldErrors.requester_shift_id"
+              data-problem="requester_shift_id"
+              @update:model-value="clearFieldError('requester_shift_id')"
             />
           </div>
 
@@ -247,6 +286,9 @@ const handleRequest = () => {
                 :disabled="!form.counterpart_id"
                 :options="counterpartShiftOptions"
                 placeholder="Select Shift"
+                :error="fieldErrors.counterpart_shift_id"
+                data-problem="counterpart_shift_id"
+                @update:model-value="clearFieldError('counterpart_shift_id')"
                 :hint="!form.counterpart_id ? 'One-way shift cover: recipient earns coverage without sacrificing a scheduled shift slot.' : undefined"
               />
             </div>

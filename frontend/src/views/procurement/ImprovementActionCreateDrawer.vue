@@ -138,7 +138,7 @@ const handleOpenFullForm = () => {
 
 const handleSubmit = () => {
   const e: Record<string, string> = {};
-  if (!form.value.title.trim()) e.title = 'Action title is required.';
+  if (!form.value.title.trim()) e.title = 'Action name is required.';
   if (!form.value.owner_employee_id) e.owner_employee_id = 'Follow-up owner is required.';
   if (!form.value.target_date) e.target_date = 'Target due date is required.';
   if (!form.value.finding.trim()) e.finding = 'Document the performance or compliance finding.';
@@ -262,7 +262,7 @@ const handleSubmit = () => {
         <!-- Core Fields -->
         <FormInput
           v-model="form.title"
-          label="Action Title"
+          label="Action Name"
           required
           :error="errors.title"
           @update:model-value="errors.title = ''"

@@ -17,7 +17,8 @@ import {
   Check,
   Play,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  ExternalLink
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -608,6 +609,7 @@ function getMeasureName(id: number | null): string {
             @click="router.push(`/pms/reviews/${previousReviewRef.id}`)"
           >
             Open {{ previousReviewRef.code }}
+            <template #icon-right><ExternalLink :size="14" /></template>
           </AppButton>
         </template>
       </BaseAlert>

@@ -3,6 +3,8 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -277,35 +279,60 @@ const clearForm = () => {
   form.value = createEmptyForm();
   uploadedFiles.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form reset to default values.');
 };
 
-const validateForm = (): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.bank_reference.trim()) fieldErrors.value.bank_reference = 'Bank reference is required.';
-  if (!form.value.supplier_id) fieldErrors.value.supplier_id = 'Select a supplier.';
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.guarantee_type) errors.guarantee_type = 'Guarantee type is required.';
+  if (!form.value.bank_reference.trim()) errors.bank_reference = 'Bank reference is required.';
+  if (!form.value.supplier_id) errors.supplier_id = 'Supplier is required.';
+  if (!form.value.currency_id) errors.currency_id = 'Currency is required.';
   if (!Number.isFinite(Number(form.value.guarantee_amount)) || Number(form.value.guarantee_amount) <= 0) {
-    fieldErrors.value.guarantee_amount = 'Guarantee amount must be greater than 0.';
+    errors.guarantee_amount = 'Guarantee amount must be greater than 0.';
   }
-  if (!form.value.issued_at) fieldErrors.value.issued_at = 'Issued date is required.';
-  if (!form.value.valid_from) fieldErrors.value.valid_from = 'Valid From date is required.';
+  if (!form.value.valid_from) errors.valid_from = 'Valid From date is required.';
   if (!form.value.valid_to) {
-    fieldErrors.value.valid_to = 'Valid To date is required.';
+    errors.valid_to = 'Valid To date is required.';
   } else if (form.value.valid_from && form.value.valid_to < form.value.valid_from) {
-    fieldErrors.value.valid_to = 'Valid To must be on or after Valid From.';
+    errors.valid_to = 'Valid To must be on or after Valid From.';
   }
+  if (!form.value.issued_at) errors.issued_at = 'Issued date is required.';
   if (form.value.claim_deadline && form.value.valid_to && form.value.claim_deadline < form.value.valid_to) {
-    fieldErrors.value.claim_deadline = 'Claim deadline must be on or after Valid To.';
+    errors.claim_deadline = 'Claim deadline must be on or after Valid To.';
   }
   if (!stripRichHtml(form.value.release_condition)) {
-    fieldErrors.value.release_condition = 'Release condition is required.';
+    errors.release_condition = 'Release condition is required.';
   }
-  if (Object.keys(fieldErrors.value).length > 0) {
-    toast.error('Complete all required fields before saving.');
-    return false;
-  }
-  return true;
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
 };
 
 const handleSave = () => {
@@ -455,6 +482,15 @@ const documentsNote = computed(() => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="isEditMode ? 'Save' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Card 1: Core Instrument Identity, Value & Validity (3-Per-Row) -->
     <div class="form-card">
       <BaseAlert
@@ -469,6 +505,8 @@ const documentsNote = computed(() => {
         <FormSelect
           v-model="form.guarantee_type"
           label="Guarantee Type"
+          :error="fieldErrors.guarantee_type"
+          data-problem="guarantee_type"
           placeholder="Select Guarantee Type"
           :options="guaranteeTypeOptions"
           :required="true"
@@ -479,6 +517,7 @@ const documentsNote = computed(() => {
           v-model="form.bank_reference"
           label="Bank Reference #"
           :error="fieldErrors.bank_reference"
+          data-problem="bank_reference"
           :required="true"
           :disabled="isLocked"
           @update:model-value="clearError('bank_reference')"
@@ -496,6 +535,7 @@ const documentsNote = computed(() => {
           :options="supplierOptions"
           :searchable="true"
           :error="fieldErrors.supplier_id"
+          data-problem="supplier_id"
           :required="true"
           :disabled="isLocked"
           :teleport="true"
@@ -504,6 +544,8 @@ const documentsNote = computed(() => {
         <FormSelect
           v-model="form.currency_id"
           label="Currency"
+          :error="fieldErrors.currency_id"
+          data-problem="currency_id"
           placeholder="Select Currency"
           :options="currencyOptions"
           :required="true"
@@ -516,6 +558,7 @@ const documentsNote = computed(() => {
           :min="0"
           :label="`Guarantee Amount (${activeCurrencyCode})`"
           :error="fieldErrors.guarantee_amount"
+          data-problem="guarantee_amount"
           :required="true"
           :disabled="isLocked"
           @update:model-value="handleAmountInput"
@@ -526,6 +569,7 @@ const documentsNote = computed(() => {
           type="date"
           label="Valid From"
           :error="fieldErrors.valid_from"
+          data-problem="valid_from"
           :required="true"
           :disabled="isLocked"
           @update:model-value="clearError('valid_from')"
@@ -535,6 +579,7 @@ const documentsNote = computed(() => {
           type="date"
           label="Valid To"
           :error="fieldErrors.valid_to"
+          data-problem="valid_to"
           :required="true"
           :disabled="isLocked"
           @update:model-value="clearError('valid_to')"
@@ -544,6 +589,7 @@ const documentsNote = computed(() => {
           type="date"
           label="Issued Date"
           :error="fieldErrors.issued_at"
+          data-problem="issued_at"
           :required="true"
           :disabled="isLocked"
           @update:model-value="clearError('issued_at')"
@@ -611,6 +657,7 @@ const documentsNote = computed(() => {
           type="date"
           label="Claim Deadline"
           :error="fieldErrors.claim_deadline"
+          data-problem="claim_deadline"
           :disabled="isLocked"
           @update:model-value="clearError('claim_deadline')"
         />
@@ -626,6 +673,7 @@ const documentsNote = computed(() => {
         placeholder=""
         :max-length="5000"
         :error="fieldErrors.release_condition"
+        data-problem="release_condition"
         :disabled="isLocked"
         @update:model-value="clearError('release_condition')"
       />

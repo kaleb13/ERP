@@ -95,11 +95,11 @@ const selectedIds = ref<number[]>([]);
 const sortOptions: SortOption[] = [
   { key: 'target_date', label: 'Target Date' },
   { key: 'code', label: 'Action Code' },
-  { key: 'title', label: 'Action Title' }
+  { key: 'title', label: 'Action Name' }
 ];
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'title', label: 'Improvement Action', visible: true, sortable: true, hideable: false },
+  { key: 'title', label: 'Action Name', visible: true, sortable: true, hideable: false },
   { key: 'supplier', label: 'Supplier', visible: true, sortable: false },
   { key: 'action_type', label: 'Action Type', visible: true, sortable: false },
   { key: 'source', label: 'Source Ref', visible: true, sortable: false },
@@ -346,7 +346,7 @@ const getRowActions = (row: SupplierImprovementActionRecord): DropdownMenuItem[]
             <th>
               <div class="th-name-content">
 
-                <span>Improvement Action</span>
+                <span>Action Name</span>
               </div>
             </th>
             <th v-if="isColVisible('supplier')">Supplier</th>

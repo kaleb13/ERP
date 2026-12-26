@@ -80,7 +80,7 @@ const sortOptions: SortOption[] = [
 ];
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Entity Type', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Entity Type Name', visible: true, sortable: true, hideable: false },
   { key: 'description', label: 'Description', visible: true },
   { key: 'parent', label: 'Parent Type', visible: true, sortable: true },
   { key: 'state', label: 'State', visible: true, sortable: true },
@@ -491,7 +491,7 @@ const getActionItems = (row: EntityTypeRecord): DropdownMenuItem[] => [
             <th v-if="isColVisible('name')" class="th-lead sortable" @click="handleSortColumn('name')">
               <div class="th-content">
 
-                <span>Entity Type</span>
+                <span>Entity Type Name</span>
                 <component
                   :is="sortOrder === 'asc' ? ArrowUp : ArrowDown"
                   v-if="currentSort === 'name'"

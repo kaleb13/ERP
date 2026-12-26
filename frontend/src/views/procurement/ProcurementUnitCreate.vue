@@ -28,6 +28,8 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   procurementUnitsStore,
   unitMembersStore,
@@ -134,7 +136,13 @@ const memberTableColumns: DynamicTableColumn[] = [
     type: 'select',
     options: departmentOptions,
     placeholder: 'Select Department'
-  }
+  },
+  {
+    key: 'valid_from',
+    label: 'Valid From',
+    minWidth: '170px',
+    type: 'date'
+  },
 ];
 
 // ─── Breadcrumbs (AGENTS.md Rule 3: Sealed Badge Standard) ───
@@ -243,6 +251,7 @@ onMounted(() => {
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     name: '',
     mode: '',
@@ -259,21 +268,16 @@ const clearForm = () => {
   isSaved.value = false;
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): typeof fieldErrors.value => {
   const errors: typeof fieldErrors.value = {};
-  const missingLabels: string[] = [];
 
-  if (!form.value.name.trim()) {
-    errors.name = 'Unit Name is required.';
-    missingLabels.push('Unit Name');
-  }
-  if (!unitModeOptions.some((option) => option.value === form.value.mode)) {
-    errors.mode = 'Unit Mode is required.';
-    missingLabels.push('Unit Mode');
-  }
   if (!entityOptions.some((option) => option.value === form.value.entity_id)) {
-    errors.entity_id = 'Owning Entity is required.';
-    missingLabels.push('Owning Entity');
+    errors.entity_id = 'Owning entity is required.';
+  }
+  if (!form.value.name.trim()) errors.name = 'Unit name is required.';
+  if (!unitModeOptions.some((option) => option.value === form.value.mode)) {
+    errors.mode = 'Procurement unit mode is required.';
   }
   if (
     form.value.authority_ceiling !== '' &&
@@ -282,44 +286,65 @@ const handleSave = () => {
     errors.authority_ceiling = 'Enter a non-negative authority ceiling.';
   }
 
-  fieldErrors.value = errors;
+  return errors;
+};
 
-  if (Object.keys(errors).length > 0) {
-    activeTab.value = 'details';
-    const errorDetails = [
-      missingLabels.length > 0 ? `Missing: ${missingLabels.join(', ')}.` : '',
-      errors.authority_ceiling,
-      errors.status
-    ].filter(Boolean).join(' ');
-    toast.error(
-      missingLabels.length > 0 ? 'Please fill in all required fields' : 'Check procurement unit details',
-      errorDetails
-    );
+const membersTable = ref<{ openRow: (index: number) => void } | null>(null);
+
+/** Leads to the member's cell, or to its popup for the end date, which has no column. */
+const goToMember = (index: number, key: string) => {
+  activeTab.value = 'members';
+  if (key === 'valid_to') {
+    membersTable.value?.openRow(index);
+    focusProblemTarget(`[data-problem="member-${key}"]`);
     return;
   }
+  focusProblemTarget(...rowTargets('members', index, key));
+};
 
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'details'));
   const memberKeys = new Set<string>();
-  const hasInvalidMember = membersList.value.some((member) => (
-    !employeeOptions.some((option) => option.value === member.member_employee_id) ||
-    !unitRoleOptions.some((option) => option.value === member.role) ||
-    !member.valid_from ||
-    (member.valid_to !== '' && member.valid_to < member.valid_from)
-  ));
-  const hasDuplicateMember = membersList.value.some((member) => {
-    if (!member.member_employee_id || !member.role) return false;
+
+  membersList.value.forEach((member, idx) => {
+    const add = (text: string, key: string) =>
+      problems.push({
+        id: `member-${member.id}`,
+        text: `Member ${idx + 1}: ${text}.`,
+        go: () => goToMember(idx, key)
+      });
     const key = `${member.member_employee_id}|${member.role}|${member.organization_unit_id}`;
-    if (memberKeys.has(key)) return true;
+    const isDuplicate = Boolean(member.member_employee_id && member.role) && memberKeys.has(key);
     memberKeys.add(key);
-    return false;
+
+    if (!employeeOptions.some((option) => option.value === member.member_employee_id)) {
+      add('select an employee', 'member_employee_id');
+    } else if (!unitRoleOptions.some((option) => option.value === member.role)) {
+      add('select an assigned role', 'role');
+    } else if (isDuplicate) {
+      add('this employee already has the same role and department', 'role');
+    } else if (!member.valid_from) {
+      add('enter the Valid From date', 'valid_from');
+    } else if (member.valid_to !== '' && member.valid_to < member.valid_from) {
+      add('Valid To cannot be before Valid From', 'valid_to');
+    }
   });
-  if (hasInvalidMember || hasDuplicateMember) {
-    activeTab.value = 'members';
-    toast.error(
-      'Check the unit member roster',
-      hasDuplicateMember
-        ? 'The same employee cannot have the same role and department assignment more than once.'
-        : 'Complete each member, role, and start date; an end date cannot be before its start date.'
-    );
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+const handleSave = () => {
+  const errors = collectErrors();
+  fieldErrors.value = errors;
+  if (!checkProblems()) {
+    activeTab.value = Object.keys(errors).length > 0 ? 'details' : 'members';
     return;
   }
 
@@ -438,6 +463,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) ═══ -->
     <div class="tabs-header-wrap">
       <BaseTabs
@@ -460,6 +494,7 @@ const handleSave = () => {
             :options="entityOptions"
             placeholder="Select Entity"
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             required
           />
 
@@ -467,6 +502,7 @@ const handleSave = () => {
             v-model="form.name"
             label="Unit Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
 
@@ -476,6 +512,7 @@ const handleSave = () => {
             :options="unitModeOptions"
             placeholder="Select Mode"
             :error="fieldErrors.mode"
+            data-problem="mode"
             required
           />
         </div>
@@ -488,6 +525,7 @@ const handleSave = () => {
               label="Authority Ceiling"
               type="number"
               :error="fieldErrors.authority_ceiling"
+              data-problem="authority_ceiling"
             />
           </div>
 
@@ -533,7 +571,7 @@ const handleSave = () => {
     <!-- TAB 2: UNIT MEMBERS & ROLES SUB-TABLE (ProcurementUnitMember)  -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'members'" class="tab-pane">
-      <div class="clean-card subtable-card">
+      <div class="clean-card subtable-card" data-problem="members">
         <div class="subtable-card-header">
           <div class="header-text-block">
             <h3 class="section-title">Unit Members &amp; Purchasing Roles</h3>
@@ -549,6 +587,7 @@ const handleSave = () => {
 
         <div class="subtable-body">
           <DynamicSubTable
+            ref="membersTable"
             v-model="membersList"
             :columns="memberTableColumns"
             entity-name="Member"
@@ -598,6 +637,7 @@ const handleSave = () => {
                   <FormInput
                     v-model="row.valid_to"
                     label="Valid To"
+                    data-problem="member-valid_to"
                     type="date"
                   />
                 </div>

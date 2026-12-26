@@ -10,12 +10,20 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { entityOptions, currencyOptions, formatMoney } from './purchaseRequisitionData';
 import {
   rfqsStore,
@@ -338,50 +346,103 @@ watch(
 const stripHtml = (val: string) =>
   (val || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
-const persistAward = (targetStatus: AwardStatus) => {
+const hasValue = (value: unknown) => value !== '' && value !== null && value !== undefined;
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (asDraft: boolean): Record<string, string> => {
   const e: Record<string, string> = {};
+  if (!asDraft && !form.value.entity_id) e.entity_id = 'Entity is required.';
   if (!form.value.rfq_id) e.rfq_id = 'RFQ / Tender is required.';
   if (!form.value.quotation_evaluation_id) {
     e.quotation_evaluation_id = 'Quotation evaluation is required.';
   } else if (
-    targetStatus !== 'draft' &&
+    !asDraft &&
     selectedEvaluation.value &&
     selectedEvaluation.value.evaluation_status_lookup_value_id !== 'approved'
   ) {
     e.quotation_evaluation_id = 'Finalise and approve the evaluation stage before submitting an award recommendation.';
   }
+  if (!asDraft && !form.value.award_basis_lookup_value_id) {
+    e.award_basis_lookup_value_id = 'Award basis is required.';
+  }
+  if (!asDraft && !form.value.currency_id) e.currency_id = 'Currency is required.';
   if (
-    targetStatus !== 'draft' &&
+    !asDraft &&
     form.value.award_basis_lookup_value_id !== 'lowest_evaluated' &&
     !stripHtml(form.value.justification)
   ) {
     e.justification = 'Justification is mandatory whenever the award basis is not Lowest Evaluated.';
   }
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
+  return e;
+};
+
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (asDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(asDraft), (field) => {
     activeTab.value = 'details';
-    isJustificationOpen.value = true;
-    toast.error('Please fix the highlighted fields in Award Details.');
-    return;
-  }
+    if (field === 'justification') isJustificationOpen.value = true;
+  });
 
-  if (lineRows.value.length === 0 || lineRows.value.some((r) => !r.supplier_quotation_line_id)) {
-    activeTab.value = 'lines';
-    toast.error('Select at least one winning quotation line before saving.');
-    return;
+  if (lineRows.value.length === 0) {
+    problems.push({ id: 'lines', text: 'Add at least one awarded line.', go: goToLine(0) });
   }
+  lineRows.value.forEach((r, idx) => {
+    if (!r.supplier_quotation_line_id) {
+      problems.push({
+        id: `line-${r.id}-quotation-line`,
+        text: `Line ${idx + 1}: select a winning quotation line.`,
+        go: goToLine(idx, 'supplier_quotation_line_id')
+      });
+    }
+    if (!(Number(r.awarded_quantity) > 0)) {
+      problems.push({
+        id: `line-${r.id}-quantity`,
+        text: `Line ${idx + 1}: enter an awarded quantity greater than zero.`,
+        go: goToLine(idx, 'awarded_quantity')
+      });
+    }
+    if (!asDraft && !hasValue(r.awarded_unit_price)) {
+      problems.push({
+        id: `line-${r.id}-price`,
+        text: `Line ${idx + 1}: enter an agreed unit price.`,
+        go: goToLine(idx, 'awarded_unit_price')
+      });
+    }
+  });
+  quantityCapViolations.value.forEach((text) => {
+    problems.push({ id: `cap-${text.split(' (')[0]}`, text, go: goToLine(0, 'awarded_quantity') });
+  });
+  return problems;
+};
 
-  if (lineRows.value.some((r) => !(Number(r.awarded_quantity) > 0))) {
-    activeTab.value = 'lines';
-    toast.error('Enter an awarded quantity greater than zero on every line.');
-    return;
-  }
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
 
-  if (quantityCapViolations.value.length > 0) {
-    activeTab.value = 'lines';
-    toast.error(quantityCapViolations.value[0]);
-    return;
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(errors.value).forEach((key) => {
+      if (!live[key]) delete errors.value[key];
+    });
   }
+);
+
+const persistAward = (targetStatus: AwardStatus) => {
+  const asDraft = targetStatus === 'draft';
+  errors.value = collectErrors(asDraft);
+  if (errors.value.justification) isJustificationOpen.value = true;
+  if (!checkProblems(asDraft)) return;
 
   const awId = editId.value ?? Date.now();
   const awNo = existing.value?.recommendation_number ?? generateAwardNumber();
@@ -470,6 +531,7 @@ const clearForm = () => {
   };
   lineRows.value = [];
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -513,6 +575,15 @@ const topMoreMenu: DropdownMenuItem[] = [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistAward(problemsAsDraft ? 'draft' : 'submitted')"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
     </div>
@@ -521,13 +592,14 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div v-if="activeTab === 'details'" class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" :error="errors.entity_id" data-problem="entity_id" required />
           <FormSelect
             v-model="form.rfq_id"
             label="RFQ / Tender"
             placeholder="Select RFQ"
             :options="rfqOptions"
             :error="errors.rfq_id"
+            data-problem="rfq_id"
             required
           />
           <FormSelect
@@ -536,10 +608,13 @@ const topMoreMenu: DropdownMenuItem[] = [
             placeholder="Select Evaluation"
             :options="evaluationOptions"
             :error="errors.quotation_evaluation_id"
+            data-problem="quotation_evaluation_id"
             required
           />
           <FormSelect
             v-model="form.award_basis_lookup_value_id"
+            :error="errors.award_basis_lookup_value_id"
+            data-problem="award_basis_lookup_value_id"
             label="Award Basis"
             placeholder="Select Basis"
             :options="awardBasisOptions"
@@ -552,7 +627,7 @@ const topMoreMenu: DropdownMenuItem[] = [
             placeholder="Select Committee"
             :options="[{ value: '', label: 'Buyer Authority (No Committee)' }, ...sourcingCommitteeOptions]"
           />
-          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
+          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" :error="errors.currency_id" data-problem="currency_id" required />
           <FormInput v-model="form.negotiated_at" type="date" label="Negotiated Date" />
         </div>
       </div>
@@ -576,6 +651,7 @@ const topMoreMenu: DropdownMenuItem[] = [
             v-model="form.justification"
             :max-length="5000"
             :error="errors.justification"
+            data-problem="justification"
           />
         </div>
       </div>
@@ -598,7 +674,7 @@ const topMoreMenu: DropdownMenuItem[] = [
     </div>
 
     <!-- TAB 2: Awarded Lines (DynamicSubTable with Split-Award & Qty-Cap Guardrails) -->
-    <div v-else-if="activeTab === 'lines'" class="subtable-card">
+    <div v-else-if="activeTab === 'lines'" class="subtable-card" data-problem="lines">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Awarded Line Items</h3>

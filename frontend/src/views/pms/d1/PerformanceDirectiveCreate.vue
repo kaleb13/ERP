@@ -30,6 +30,8 @@ import {
   type PolicySourceType,
   type LookupValueStatus
 } from './pmsFrameworkData';
+import { fieldProblems, useProblemChecklist } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -114,6 +116,7 @@ watch(
 );
 
 const clearForm = () => {
+  clearProblems();
   form.value = createEmptyForm();
   fieldErrors.value = {};
   isSaved.value = false;
@@ -156,26 +159,49 @@ onMounted(async () => {
   isHydrating.value = false;
 });
 
-const handleSave = () => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) fieldErrors.value.name = 'Name is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Name is required.';
   if (!form.value.instrument_type_lookup_value_id) {
-    fieldErrors.value.instrument_type_lookup_value_id = 'Instrument type is required.';
+    errors.instrument_type_lookup_value_id = 'Instrument type is required.';
   }
   if (!form.value.effective_from) {
-    fieldErrors.value.effective_from = 'Effective from date is required.';
+    errors.effective_from = 'Effective from date is required.';
   }
   if (
     form.value.effective_to &&
     form.value.effective_from &&
     form.value.effective_to < form.value.effective_from
   ) {
-    fieldErrors.value.effective_to = 'Effective to must be on or after effective from.';
+    errors.effective_to = 'Effective to must be on or after effective from.';
   }
-  if (Object.keys(fieldErrors.value).length > 0) {
-    toast.error('Validation Error', 'Please complete all required directive fields.');
-    return;
-  }
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const nowDate = new Date().toISOString().split('T')[0];
   let savedDirectiveId = editingId.value;
@@ -258,6 +284,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="form-card">
       <div class="form-grid-3">
         <FormEntitySelect
@@ -266,7 +301,7 @@ const handleSave = () => {
           :options="pmsEntityOptions"
           clearable
         />
-        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" />
+        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" />
         <FormSelect
           v-model="form.instrument_type_lookup_value_id"
           label="Type"
@@ -274,6 +309,7 @@ const handleSave = () => {
           required
           :options="policySourceTypeOptions"
           :error="fieldErrors.instrument_type_lookup_value_id"
+          data-problem="instrument_type_lookup_value_id"
         />
         <FormInput v-model="form.directive_number" label="Directive Number" />
         <FormInput v-model="form.issuing_body" label="Issuing Body" />
@@ -284,12 +320,14 @@ const handleSave = () => {
           label="Effective From"
           required
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
         />
         <FormInput
           v-model="form.effective_to"
           type="date"
           label="Effective To"
           :error="fieldErrors.effective_to"
+          data-problem="effective_to"
         />
         <FormSelect
           v-model="form.status_lookup_value_id"

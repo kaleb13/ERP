@@ -21,6 +21,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { thresholdBandsStore } from './procurementMethodData';
 import {
@@ -911,14 +913,19 @@ const clearForm = () => {
   form.value.validity_days = '' as unknown as number;
   rfqLines.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = (isDraft = false) => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
   const errs: Record<string, string> = {};
-  if (!form.value.title.trim()) errs.title = 'Title is required.';
-  if (!form.value.procurement_category_id) errs.procurement_category_id = 'Category is required.';
+  if (!isDraft && !form.value.entity_id) errs.entity_id = 'Entity is required.';
+  if (!form.value.title.trim()) errs.title = 'Sourcing name is required.';
+  if (!form.value.procurement_category_id) errs.procurement_category_id = 'Procurement category is required.';
+  if (!isDraft && !form.value.purchase_method_id) errs.purchase_method_id = 'Purchase method is required.';
+  if (!isDraft && !form.value.currency_id) errs.currency_id = 'Currency is required.';
   if (!isDraft && !form.value.procurement_unit_id) errs.procurement_unit_id = 'Procurement unit is required.';
   if (!isDraft && !form.value.buyer_employee_id) errs.buyer_employee_id = 'Assigned buyer is required.';
   if (!isDraft && !Number(form.value.validity_days)) errs.validity_days = 'Quote validity is required.';
@@ -940,16 +947,131 @@ const handleSave = (isDraft = false) => {
   if (!isDraft && showTenderSidecar.value && !tenderForm.value.opening_location.trim()) {
     errs.opening_location = 'Bid opening location is required for tenders.';
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted required fields.');
-    return;
-  }
+  return errs;
+};
 
-  if (!isDraft && rfqCriteria.value.length > 0 && rubricWeightTotal.value !== 100) {
-    activeTab.value = 'rubric';
-    toast.error(`Evaluation criteria weights must total 100% before issue (currently ${rubricWeightTotal.value}%).`);
+const isBlank = (value: unknown) => String(value ?? '').trim() === '';
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const goToTable = (tab: typeof activeTab.value, ...selectors: string[]) => {
+  activeTab.value = tab;
+  focusProblemTarget(...selectors);
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), () => (activeTab.value = 'details'));
+  if (isDraft) return problems;
+
+  rfqLines.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `lines-${row.id}`,
+        `RFQ line ${idx + 1}`,
+        [
+          [!(Number(row.quantity) > 0), 'quantity', 'a quantity']
+        ],
+        (key) => goToTable('lines', ...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  rfqSuppliers.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `suppliers-${row.id}`,
+        `RFQ supplier ${idx + 1}`,
+        [
+          [!row.supplier_id, 'supplier_id', 'a supplier'],
+          [!row.invitation_method_lookup_value_id, 'invitation_method_lookup_value_id', 'an invitation method']
+        ],
+        (key) => goToTable('suppliers', ...rowTargets('suppliers', idx, key))
+      )
+    );
+  });
+  rfqCriteria.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `rubric-${row.id}`,
+        `Evaluation criterion ${idx + 1}`,
+        [
+          [!row.evaluation_criterion_id, 'evaluation_criterion_id', 'a criterion'],
+          [isBlank(row.weight_percent), 'weight_percent', 'a weight'],
+          [isBlank(row.maximum_score), 'maximum_score', 'a maximum score']
+        ],
+        (key) => goToTable('rubric', ...rowTargets('rubric', idx, key))
+      )
+    );
+  });
+  if (rfqCriteria.value.length > 0 && rubricWeightTotal.value !== 100) {
+    problems.push({
+      id: 'rubric-total',
+      text: `Evaluation criteria weights total ${rubricWeightTotal.value}%, not 100%.`,
+      go: () => goToTable('rubric', '[data-problem="rubric"]')
+    });
+  }
+  rfqDocs.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `docs-${row.id}`,
+        `Required document ${idx + 1}`,
+        [
+          [!row.document_type_lookup_value_id, 'document_type_lookup_value_id', 'a document type']
+        ],
+        (key) => goToTable('docs', ...rowTargets('docs', idx, key))
+      )
+    );
+  });
+  rfqPublications.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `publications-${row.id}`,
+        `Publication ${idx + 1}`,
+        [
+          [!row.channel_lookup_value_id, 'channel_lookup_value_id', 'a publication channel']
+        ],
+        (key) => goToTable('publications', ...rowTargets('publications', idx, key))
+      )
+    );
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  [form, tenderForm],
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = (isDraft = false) => {
+  fieldErrors.value = collectErrors(isDraft);
+  if (!checkProblems(isDraft)) {
+    if (Object.keys(fieldErrors.value).length > 0) activeTab.value = 'details';
     return;
   }
 
@@ -1220,6 +1342,15 @@ const handleSave = (isDraft = false) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <div class="tabs-header-wrap" data-tour="rfq-tabs">
       <BaseTabs v-model="activeTab" :tabs="formTabs" />
     </div>
@@ -1229,14 +1360,15 @@ const handleSave = (isDraft = false) => {
       <!-- Card 1: what every sourcing event needs -->
       <div class="clean-card form-card-body" data-tour="rfq-core-details">
         <div class="form-grid-3">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
-          <FormInput v-model="form.title" label="Sourcing Title" :error="fieldErrors.title" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" :error="fieldErrors.entity_id" data-problem="entity_id" required />
+          <FormInput v-model="form.title" label="Sourcing Name" :error="fieldErrors.title" data-problem="title" required />
           <FormSelect
             v-model="form.procurement_category_id"
             label="Procurement Category"
             placeholder="Select Category"
             :options="categoryOptions"
             :error="fieldErrors.procurement_category_id"
+            data-problem="procurement_category_id"
             required
           />
         </div>
@@ -1245,12 +1377,16 @@ const handleSave = (isDraft = false) => {
           <FormSelect
             v-model="form.purchase_method_id"
             label="Purchase Method"
+            :error="fieldErrors.purchase_method_id"
+            data-problem="purchase_method_id"
             placeholder="Select Method"
             :options="sourcingMethodOptions"
+            :hint="showTenderSidecar ? 'Add the tender details and Bidder Eligibility Criteria below.' : ''"
+            hint-tone="info"
             required
           />
-          <FormInput v-model="form.closing_at" type="datetime-local" label="Submission Closing Date & Time" :error="fieldErrors.closing_at" required />
-          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="0" :error="fieldErrors.minimum_quotations" required />
+          <FormInput v-model="form.closing_at" type="datetime-local" label="Submission Closing Date & Time" :error="fieldErrors.closing_at" data-problem="closing_at" required />
+          <FormInput v-model.number="form.minimum_quotations" type="number" label="Minimum Quotations" :min="0" :error="fieldErrors.minimum_quotations" data-problem="minimum_quotations" required />
         </div>
 
         <!-- 1:1 RfqTenderDetail fields, shown only for Open / Restricted Tenders -->
@@ -1258,8 +1394,8 @@ const handleSave = (isDraft = false) => {
           <span class="method-section-title">Tender Requirements</span>
 
           <div class="form-grid-3">
-            <FormInput v-model="tenderForm.opening_at" type="datetime-local" label="Public Opening Date & Time" :error="fieldErrors.opening_at" required />
-            <FormInput v-model="tenderForm.opening_location" label="Bid Opening Location" :error="fieldErrors.opening_location" required />
+            <FormInput v-model="tenderForm.opening_at" type="datetime-local" label="Public Opening Date & Time" :error="fieldErrors.opening_at" data-problem="opening_at" required />
+            <FormInput v-model="tenderForm.opening_location" label="Bid Opening Location" :error="fieldErrors.opening_location" data-problem="opening_location" required />
             <FormInput v-model="tenderForm.performance_bond_percent" type="number" label="Performance Bond (%)" :min="0" :max="100" />
           </div>
 
@@ -1305,20 +1441,21 @@ const handleSave = (isDraft = false) => {
       <div class="clean-card form-card-body">
         <div class="form-grid-3">
           <FormInput v-model="form.publish_at" type="datetime-local" label="Publish Date & Time" />
-          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
-          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" :error="fieldErrors.validity_days" required />
+          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" :error="fieldErrors.currency_id" data-problem="currency_id" required />
+          <FormInput v-model.number="form.validity_days" type="number" label="Quote Validity (Days)" :min="1" :error="fieldErrors.validity_days" data-problem="validity_days" required />
         </div>
 
         <div class="form-grid-3">
           <FormSelect
             v-model="form.procurement_unit_id"
             :error="fieldErrors.procurement_unit_id"
+            data-problem="procurement_unit_id"
             label="Procurement Unit"
             placeholder="Select Unit"
             :options="procurementUnitOptions"
             required
           />
-          <FormSelect v-model="form.buyer_employee_id" label="Assigned Buyer" placeholder="Select Buyer" :options="buyerOptions" :error="fieldErrors.buyer_employee_id" required />
+          <FormSelect v-model="form.buyer_employee_id" label="Assigned Buyer" placeholder="Select Buyer" :options="buyerOptions" :error="fieldErrors.buyer_employee_id" data-problem="buyer_employee_id" required />
           <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Term" :options="paymentTermOptions" />
         </div>
 
@@ -1417,7 +1554,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 2: RFQ LINES (RfqLine) -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="lines">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">RFQ Lines</h3>
@@ -1486,7 +1623,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 3: RFQ SUPPLIERS (RfqSupplier) -->
     <div v-show="activeTab === 'suppliers'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="suppliers">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">RFQ Suppliers</h3>
@@ -1551,7 +1688,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 4: EVALUATION CRITERIA (RfqEvaluationCriterion) -->
     <div v-show="activeTab === 'rubric'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="rubric">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Evaluation Criteria</h3>
@@ -1618,7 +1755,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 5: REQUIRED DOCUMENTS (RfqRequiredDocument) -->
     <div v-show="activeTab === 'docs'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="docs">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Required Bidder Documents</h3>
@@ -1660,7 +1797,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 6: PUBLICATIONS (RfqPublication) -->
     <div v-show="activeTab === 'publications'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="publications">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Publication Channels</h3>

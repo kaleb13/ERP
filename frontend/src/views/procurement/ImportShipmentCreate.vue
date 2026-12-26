@@ -13,8 +13,10 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import {
   importShipmentsStore,
   shipmentModeOptions,
@@ -437,12 +439,14 @@ function computeRowBaseAmount(row: Record<string, any>): number {
 function handleClearForm() {
   form.value = buildInitialForm();
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   isDraftState.value = false;
   toast.info('Form reset to default values.');
 }
 
-function validate(): boolean {
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
   const next: Record<string, string> = {};
   if (!form.value.shipment_number.trim()) {
     next.shipment_number = 'Shipment number is required.';
@@ -450,6 +454,10 @@ function validate(): boolean {
   if (!form.value.supplier_id) {
     next.supplier_id = 'Select a foreign supplier.';
   }
+  if (!form.value.shipment_mode) next.shipment_mode = 'Shipment mode is required.';
+  if (!form.value.payment_mode) next.payment_mode = 'Payment mode is required.';
+  if (!form.value.incoterm) next.incoterm = 'Incoterm is required.';
+  if (!form.value.currency_id) next.currency_id = 'Shipment currency is required.';
   if (Number(form.value.goods_value_fob || 0) <= 0) {
     next.goods_value_fob = 'Goods FOB value must be greater than zero.';
   }
@@ -459,13 +467,34 @@ function validate(): boolean {
   ) {
     next.letter_of_credit_number = 'LC number is required for Letter of Credit shipments.';
   }
-  errors.value = next;
-  if (Object.keys(next).length > 0) {
+  return next;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Please fix the highlighted fields before saving.');
-    return false;
+  })
+);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(),
+  (live) => {
+    Object.keys(errors.value).forEach((key) => {
+      if (!live[key]) delete errors.value[key];
+    });
   }
-  return true;
+);
+
+function validate(): boolean {
+  errors.value = collectErrors();
+  return checkProblems();
 }
 
 function handleSave() {
@@ -705,6 +734,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="isEditMode ? 'Save' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -720,6 +758,7 @@ function handleSave() {
             label="Shipment Number"
             :required="true"
             :error="errors.shipment_number"
+            data-problem="shipment_number"
           />
           <FormSelect
             v-model="form.supplier_id"
@@ -728,10 +767,13 @@ function handleSave() {
             placeholder="Select Supplier"
             :required="true"
             :error="errors.supplier_id"
+            data-problem="supplier_id"
             :teleport="true"
           />
           <FormSelect
             v-model="form.shipment_mode"
+            :error="errors.shipment_mode"
+            data-problem="shipment_mode"
             label="Shipment Mode"
             :options="shipmentModeOptions"
             :required="true"
@@ -740,13 +782,19 @@ function handleSave() {
 
           <FormSelect
             v-model="form.payment_mode"
+            :error="errors.payment_mode"
+            data-problem="payment_mode"
             label="Payment Mode"
             :options="importPaymentModeOptions"
+            :hint="form.payment_mode === 'letter_of_credit' ? 'Add the Letter of Credit details below.' : ''"
+            hint-tone="info"
             :required="true"
             :teleport="true"
           />
           <FormSelect
             v-model="form.incoterm"
+            :error="errors.incoterm"
+            data-problem="incoterm"
             label="Incoterm"
             :options="incotermOptions"
             :required="true"
@@ -754,6 +802,8 @@ function handleSave() {
           />
           <FormSelect
             v-model="form.currency_id"
+            :error="errors.currency_id"
+            data-problem="currency_id"
             label="Shipment Currency"
             :options="currencyOptions"
             :required="true"
@@ -766,6 +816,7 @@ function handleSave() {
             type="number"
             :required="true"
             :error="errors.goods_value_fob"
+            data-problem="goods_value_fob"
           />
           <FormInput
             v-model="form.exchange_rate"
@@ -815,6 +866,7 @@ function handleSave() {
             label="Letter of Credit (LC) Number"
             :required="true"
             :error="errors.letter_of_credit_number"
+            data-problem="letter_of_credit_number"
           />
           <FormSelect
             v-model="form.lc_bank_account_id"

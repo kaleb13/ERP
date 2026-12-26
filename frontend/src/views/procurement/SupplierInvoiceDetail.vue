@@ -850,6 +850,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <template #button>
           <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/invoices')">
             Open Supplier Invoices
+            <template #icon-right><ExternalLink :size="14" /></template>
           </AppButton>
         </template>
       </BaseAlert>

@@ -97,7 +97,7 @@ const frameworkOptions = computed(() =>
 );
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Criterion', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Criterion Name', visible: true, sortable: true, hideable: false },
   { key: 'weight_percent', label: 'Weight (%)', visible: true, sortable: true },
   { key: 'max_points', label: 'Max Points', visible: true, sortable: true },
   { key: 'performance_framework_id', label: 'Framework', visible: true, sortable: true },
@@ -429,7 +429,7 @@ const getFrameworkLabel = (id: number | null) => {
                   @update:model-value="toggleSelectAll"
                 />
                 <span class="th-sort-wrap">
-                  Criterion
+                  Criterion Name
                   <ArrowUp v-if="currentSort === 'name' && sortOrder === 'asc'" :size="14" />
                   <ArrowDown v-if="currentSort === 'name' && sortOrder === 'desc'" :size="14" />
                 </span>

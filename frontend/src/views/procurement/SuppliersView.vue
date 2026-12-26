@@ -21,6 +21,7 @@ import { formatDisplayDate } from '../../utils/dateFormat';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import StarRating from '../../components/common/ui/StarRating.vue';
 import {
+  getPendingChangeRequests,
   suppliersStore,
   type SupplierRecord,
   formatCurrency,
@@ -385,6 +386,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
                 />
                 <div class="card-identity-text">
                   <h3 class="card-supplier-name">{{ supplier.legal_name }}</h3>
+                  <BaseBadge v-if="getPendingChangeRequests(supplier).length" color="warning" size="sm">Change Pending</BaseBadge>
                   <span class="card-supplier-sub">
                     {{ supplier.code }} • {{ supplier.origin === 'local' ? 'Local' : 'Foreign' }} • {{ supplier.business_type }}
                   </span>
@@ -551,6 +553,7 @@ const formatCategoriesSummary = (s: SupplierRecord) => {
                 <div class="lead-text-stack" @click="goToDetail(supplier)">
                   <span class="cell-primary-title">{{ supplier.legal_name }}</span>
                   <span class="cell-subtext">{{ supplier.code }} • TIN {{ supplier.tin }}</span>
+                  <BaseBadge v-if="getPendingChangeRequests(supplier).length" color="warning" size="sm">Change Pending</BaseBadge>
                 </div>
               </div>
             </td>

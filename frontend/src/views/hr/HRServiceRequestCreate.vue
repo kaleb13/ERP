@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -11,6 +12,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { fieldProblems, focusProblemTarget, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -174,19 +176,61 @@ const handleClearForm = () => {
     description: ''
   };
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (submitOnBehalf.value && !formData.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!formData.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!formData.value.category_lookup_value_id) {
+    errors.category_lookup_value_id = 'Service Category is required.';
+  }
+  if (!formData.value.subject.trim()) errors.subject = 'Subject Headline is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors()).map((problem) =>
+    // The card holds the on-behalf switch first, so aim past it at the picker
+    problem.id === 'employee_id'
+      ? { ...problem, go: () => focusProblemTarget('[data-problem="employee_id"] .behalf-select-wrap', '[data-problem="employee_id"]') }
+      : problem
+  )
+);
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  [formData, submitOnBehalf],
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 // Submit Request action (Intake creates in 'open' state with null assignee)
 const handleSubmitRequest = () => {
-  if (!formData.value.subject.trim()) {
-    showToast('Please enter a request subject.');
-    return;
-  }
-  if (!formData.value.entity_id) {
-    showToast('Please select an owning entity.');
-    return;
-  }
+  if (!validateForm()) return;
 
   const emp = employeeOptions.find(e => e.value === formData.value.employee_id);
   const empName = emp ? emp.label.split(' (')[0] : 'Employee';
@@ -270,11 +314,21 @@ const handleSubmitRequest = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Request"
+      @select="goToProblem"
+      @action="handleSubmitRequest"
+      @close="clearProblems"
+    />
+
     <!-- ─── MASTER CREATION CONTAINER ──────────────────────────────────── -->
     <div class="creation-content-container">
       <!-- Submit on Behalf Card (Figma 8949:92097) -->
       <SubmitOnBehalfCard
         v-model:enabled="submitOnBehalf"
+        data-problem="employee_id"
         :employee-id="formData.employee_id"
         :options="employeeOptions"
         :employee="behalfEmployeePreview"
@@ -291,12 +345,16 @@ const handleSubmitRequest = () => {
         <div class="form-grid-3">
           <FormEntitySelect
             v-model="formData.entity_id"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             label="Owning Entity"
             :options="entityOptions"
             required
           />
           <FormSelect
             v-model="formData.category_lookup_value_id"
+            :error="fieldErrors.category_lookup_value_id"
+            data-problem="category_lookup_value_id"
             label="Service Category *"
             :options="categoryOptions"
           />
@@ -312,6 +370,8 @@ const handleSubmitRequest = () => {
 
         <FormInput
           v-model="formData.subject"
+          :error="fieldErrors.subject"
+          data-problem="subject"
           label="Subject Headline *"
           required
         />

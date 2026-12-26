@@ -13,9 +13,17 @@ import {
 } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
@@ -995,7 +1003,7 @@ const clauseColumns = computed<DynamicTableColumn[]>(() => [
   { key: 'procurement_clause_id', label: 'Library Clause', type: 'custom', minWidth: '230px', disabled: isLockedNonDraft.value },
   {
     key: 'title',
-    label: 'Clause Title',
+    label: 'Clause Name',
     type: 'text',
     minWidth: '210px',
     disabled: (row) => isLockedNonDraft.value || isClauseRowMandatory(row)
@@ -1255,54 +1263,99 @@ const clearForm = () => {
   lastAutoTitle.value = '';
   lastAutoSignerName.value = '';
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   isHydratingEdit.value = false;
   toast.info('Form reset to default values.');
 };
 
-const validateForm = (isDraftOnly: boolean): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.title.trim()) fieldErrors.value.title = 'Contract title is required.';
-  if (!form.value.supplier_id) fieldErrors.value.supplier_id = 'Select a supplier.';
-  if (!form.value.procurement_unit_id) fieldErrors.value.procurement_unit_id = 'Select a unit.';
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraftOnly: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.title.trim()) errors.title = 'Contract name is required.';
+  if (!isDraftOnly && !form.value.contract_type) errors.contract_type = 'Select a contract type.';
+  if (!form.value.supplier_id) errors.supplier_id = 'Select a supplier.';
+  if (!form.value.procurement_unit_id) errors.procurement_unit_id = 'Select a unit.';
   if (!form.value.procurement_category_id)
-    fieldErrors.value.procurement_category_id = 'Select a category.';
+    errors.procurement_category_id = 'Select a category.';
   if (!form.value.contract_owner_employee_id)
-    fieldErrors.value.contract_owner_employee_id = 'Select a contract owner.';
+    errors.contract_owner_employee_id = 'Select a contract owner.';
+  if (!isDraftOnly && !form.value.currency_id) errors.currency_id = 'Select a currency.';
   if (!form.value.effective_from)
-    fieldErrors.value.effective_from = 'Effective From date is required.';
+    errors.effective_from = 'Effective From date is required.';
   if (!form.value.effective_to) {
-    fieldErrors.value.effective_to = 'Effective To date is required.';
+    errors.effective_to = 'Effective To date is required.';
   } else if (form.value.effective_from && form.value.effective_to < form.value.effective_from) {
-    fieldErrors.value.effective_to = 'Effective To must be on or after Effective From.';
+    errors.effective_to = 'Effective To must be on or after Effective From.';
   }
   if (!Number.isFinite(Number(form.value.contract_value)) || Number(form.value.contract_value) <= 0) {
-    fieldErrors.value.contract_value = 'Contract value must be greater than 0.';
+    errors.contract_value = 'Contract value must be greater than 0.';
   }
   if (form.value.auto_renew && Number(form.value.renewal_notice_days || 0) <= 0) {
-    fieldErrors.value.renewal_notice_days = 'Enter renewal notice days when Auto-Renew is enabled.';
+    errors.renewal_notice_days = 'Enter renewal notice days when Auto-Renew is enabled.';
   }
+  return errors;
+};
 
-  if (Object.keys(fieldErrors.value).length > 0) {
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (isDraftOnly: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraftOnly), () => {
     activeTab.value = 'details';
-    toast.error('Complete all required fields in Contract Details.');
-    return false;
-  }
+  });
+  if (isDraftOnly) return problems;
 
-  const validLines = lines.value.filter((l) => l.description.trim() || l.product_id);
-  if (!isDraftOnly && validLines.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Add at least one contract line.');
-    return false;
+  if (lines.value.length === 0) {
+    problems.push({ id: 'lines', text: 'Add at least one contract line.', go: goToLine(0) });
   }
+  lines.value.forEach((l, idx) => {
+    // Award lines are read-only here, so only a row with nothing in it is a problem there.
+    if (l.description.trim() || (isAwardLinesLocked.value && l.product_id)) return;
+    problems.push({
+      id: `line-${l.id}-description`,
+      text: `Line ${idx + 1}: enter a line description.`,
+      go: goToLine(idx, 'description')
+    });
+  });
 
-  if (!isDraftOnly && missingMandatoryClauses.value.length > 0) {
-    activeTab.value = 'clauses';
-    toast.error('Restore all mandatory legal clauses before submitting.');
-    return false;
+  missingMandatoryClauses.value.forEach((clause) => {
+    problems.push({
+      id: `clause-${clause.id}`,
+      text: `Restore the mandatory clause ${clause.title}.`,
+      go: () => {
+        activeTab.value = 'clauses';
+        focusProblemTarget('[data-problem="clauses"]');
+      }
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
   }
+);
 
-  return true;
+const validateForm = (isDraftOnly: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraftOnly);
+  return checkProblems(isDraftOnly);
 };
 
 const persistContract = (saveAsDraft: boolean) => {
@@ -1615,6 +1668,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistContract(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -1634,8 +1696,9 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <div class="form-grid-3">
           <FormInput
             v-model="form.title"
-            label="Contract Title"
+            label="Contract Name"
             :error="fieldErrors.title"
+            data-problem="title"
             :required="true"
             :disabled="isLockedNonDraft"
             @update:model-value="clearError('title')"
@@ -1643,6 +1706,9 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
           <FormSelect
             v-model="form.contract_type"
+            :error="fieldErrors.contract_type"
+            data-problem="contract_type"
+            @update:model-value="clearError('contract_type')"
             label="Contract Type"
             placeholder="Select Contract Type"
             :options="contractTypeOptions"
@@ -1682,6 +1748,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="supplierOptions"
             :searchable="true"
             :error="fieldErrors.supplier_id"
+            data-problem="supplier_id"
             :required="true"
             :disabled="isLockedNonDraft || isUpstreamLocked"
             :teleport="true"
@@ -1704,6 +1771,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             placeholder="Select Unit"
             :options="unitOptions"
             :error="fieldErrors.procurement_unit_id"
+            data-problem="procurement_unit_id"
             :required="true"
             :disabled="isLockedNonDraft || isUpstreamLocked"
             :teleport="true"
@@ -1716,6 +1784,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             placeholder="Select Category"
             :options="categoryOptions"
             :error="fieldErrors.procurement_category_id"
+            data-problem="procurement_category_id"
             :required="true"
             :disabled="isLockedNonDraft || isUpstreamLocked"
             :teleport="true"
@@ -1728,6 +1797,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             placeholder="Select Owner"
             :options="businessContractOwnerOptions"
             :error="fieldErrors.contract_owner_employee_id"
+            data-problem="contract_owner_employee_id"
             :required="true"
             :disabled="isLockedNonDraft"
             :teleport="true"
@@ -1741,6 +1811,9 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         <div class="form-grid-3">
           <FormSelect
             v-model="form.currency_id"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
+            @update:model-value="clearError('currency_id')"
             label="Currency"
             placeholder="Select Currency"
             :options="currencyOptions"
@@ -1765,6 +1838,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :min="0"
             :label="`Contract Value (${activeCurrencyCode})`"
             :error="fieldErrors.contract_value"
+            data-problem="contract_value"
             :required="true"
             :disabled="isLockedNonDraft || linesTotalValue > 0"
             @update:model-value="
@@ -1780,6 +1854,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             type="date"
             label="Effective From"
             :error="fieldErrors.effective_from"
+            data-problem="effective_from"
             :required="true"
             :disabled="isLockedNonDraft"
             @update:model-value="clearError('effective_from')"
@@ -1790,6 +1865,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             type="date"
             label="Effective To"
             :error="fieldErrors.effective_to"
+            data-problem="effective_to"
             :required="true"
             :disabled="isLockedNonDraft"
             @update:model-value="clearError('effective_to')"
@@ -1818,6 +1894,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :min="1"
             label="Renewal Notice Window (Days)"
             :error="fieldErrors.renewal_notice_days"
+            data-problem="renewal_notice_days"
             :required="form.auto_renew"
             :disabled="isLockedNonDraft"
             @update:model-value="
@@ -1884,7 +1961,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
     <!-- TAB 2: CONTRACT LINES (Always ≥1 Default Row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="lines">
         <div class="subtable-summary-bar">
           <div class="subtable-heading">
             <h2 class="subtable-title">Contract Line Items</h2>
@@ -2111,7 +2188,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
     <!-- TAB 4: CLAUSES (Always ≥1 Default / Mandatory Row) -->
     <div v-show="activeTab === 'clauses'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="clauses">
         <div class="subtable-summary-bar">
           <div class="subtable-heading">
             <h2 class="subtable-title">Contract Clauses</h2>
@@ -2197,7 +2274,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 />
                 <FormInput
                   :model-value="row.title"
-                  label="Clause Title"
+                  label="Clause Name"
                   :disabled="isLockedNonDraft || isClauseRowMandatory(row)"
                   @update:model-value="(v) => onChange('title', String(v))"
                 />

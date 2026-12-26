@@ -94,7 +94,7 @@ const getRowMenuItems = (row: PerformanceRecordRetentionRuleRecord): DropdownMen
 };
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Rule', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Rule Name', visible: true, sortable: true, hideable: false },
   { key: 'record_class', label: 'Record Class', visible: true, sortable: true },
   { key: 'retention_years', label: 'Retention', visible: true, sortable: true },
   { key: 'retention_from', label: 'Anchor', visible: true, sortable: true },
@@ -340,7 +340,7 @@ const handleBulkDelete = async () => {
                   @update:model-value="toggleSelectAll"
                 />
                 <span class="th-sort-wrap">
-                  Rule
+                  Rule Name
                   <ArrowUp v-if="currentSort === 'name' && sortOrder === 'asc'" :size="14" />
                   <ArrowDown v-if="currentSort === 'name' && sortOrder === 'desc'" :size="14" />
                 </span>

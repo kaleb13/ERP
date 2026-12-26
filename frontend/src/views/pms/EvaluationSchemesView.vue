@@ -78,7 +78,7 @@ const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
 const columns = ref<ColumnDef[]>([
-  { key: 'scheme', label: 'Scheme', visible: true, sortable: true, hideable: false },
+  { key: 'scheme', label: 'Scheme Name', visible: true, sortable: true, hideable: false },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
   { key: 'subject', label: 'Subject', visible: true, sortable: true },
   { key: 'default', label: 'Default', visible: true, sortable: true },
@@ -92,7 +92,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Scheme' },
+  { key: 'name', label: 'Scheme Name' },
   { key: 'framework', label: 'Framework' },
   { key: 'subject', label: 'Subject' },
   { key: 'default', label: 'Default' },
@@ -667,7 +667,7 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
                   />
                 </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Scheme</span>
+                  <span>Scheme Name</span>
                   <ArrowUp
                     v-if="sortKey === 'name' && sortOrder === 'asc'"
                     :size="16"

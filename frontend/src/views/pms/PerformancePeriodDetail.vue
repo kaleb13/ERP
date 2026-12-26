@@ -14,9 +14,11 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
+import ProgressBar from '../../components/common/ui/ProgressBar.vue';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
   performancePeriodsStore,
+  getPeriodTimePassed,
   PERIOD_STATE_TRANSITIONS,
   getEntityById,
   getPeriodFramework,
@@ -348,6 +350,14 @@ const filteredActivityEntries = computed(() => {
           <span class="kv-value kv-strong">
             {{ formatDisplayDateRange(period.period_start, period.period_end) }}
           </span>
+        </div>
+        <div class="kv-item">
+          <span class="kv-label">Time Passed</span>
+          <ProgressBar
+            :value="getPeriodTimePassed(period).percent"
+            :caption="getPeriodTimePassed(period).caption"
+            :ariaLabel="`Time passed in ${period.name}`"
+          />
         </div>
         <div class="kv-item">
           <span class="kv-label">Evaluation Window</span>

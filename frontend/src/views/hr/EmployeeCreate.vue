@@ -14,10 +14,12 @@ import FormCombobox, { type ComboboxOption } from '../../components/common/forms
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 
 const router = useRouter();
 const route = useRoute();
@@ -2217,9 +2219,63 @@ const clearForm = () => {
   sections.value.regulatoryClearances = false;
   sections.value.employeeGuarantor = false;
   sections.value.workplaceAccessibility = false;
+  fieldErrors.value = {};
+  clearProblems();
 };
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.first_name.trim()) errors.first_name = 'First Name is required.';
+  if (!form.value.phone.trim()) errors.phone = 'Phone Number is required.';
+  if (!form.value.gender) errors.gender = 'Gender is required.';
+  if (!form.value.birth_date) errors.birth_date = 'Date of Birth is required.';
+  if (form.value.employment_type && !isPermanentEmployment.value && !form.value.end_date) {
+    errors.end_date = 'Contract Expiration Date is required.';
+  }
+  return errors;
+};
+
+// Shows the tab, and the section, that holds the field
+const openField = (field: string) => {
+  if (field === 'end_date') {
+    activeTab.value = 'job';
+    sections.value.contractDetails = true;
+  } else {
+    activeTab.value = 'personal';
+  }
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors(), openField));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 const handleSave = () => {
+  if (!validateForm()) return;
   isSaved.value = true;
   setTimeout(() => {
     router.push('/hr/employees');
@@ -2308,6 +2364,15 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Capsule / Pill Tabs Navigation Standard (BaseTabs) -->
     <div class="create-tabs-wrapper">
       <BaseTabs 
@@ -2374,7 +2439,7 @@ onUnmounted(() => {
 
         <!-- Full Name 3-Column Grid -->
         <div class="form-grid-3">
-          <FormInput label="First Name" v-model="form.first_name" required />
+          <FormInput label="First Name" v-model="form.first_name" :error="fieldErrors.first_name" data-problem="first_name" required />
           <FormInput label="Middle Name" v-model="form.middle_name" />
           <FormInput label="Last Name" v-model="form.last_name" />
         </div>
@@ -2385,6 +2450,8 @@ onUnmounted(() => {
             label="Phone Number"
             type="tel"
             v-model="form.phone"
+            :error="fieldErrors.phone"
+            data-problem="phone"
             leading-text="ET"
             required
           />
@@ -2398,6 +2465,8 @@ onUnmounted(() => {
           <FormSelect 
             label="Gender" 
             v-model="form.gender" 
+            :error="fieldErrors.gender"
+            data-problem="gender"
             :options="['Female', 'Male']" 
             placeholder="Select" 
             required 
@@ -2408,6 +2477,8 @@ onUnmounted(() => {
             label="Date of Birth" 
             type="date" 
             v-model="form.birth_date" 
+            :error="fieldErrors.birth_date"
+            data-problem="birth_date"
             required 
           />
 
@@ -2923,7 +2994,9 @@ onUnmounted(() => {
               label="Contract Expiration Date" 
               type="date" 
               v-model="form.end_date" 
-              required 
+              :error="fieldErrors.end_date"
+              data-problem="end_date"
+              :required="Boolean(form.employment_type)"
             />
 
             <FormSelect 

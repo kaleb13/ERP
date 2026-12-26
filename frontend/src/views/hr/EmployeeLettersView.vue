@@ -1141,7 +1141,7 @@ const confirmRevokeLetter = () => {
 
               <!-- Switch Row: Document Title -->
               <div class="toggle-switch-row">
-                <span class="toggle-switch-label">Document Title</span>
+                <span class="toggle-switch-label">Document Name</span>
                 <FormToggle v-model="printSettings.documentTitle" size="sm" />
               </div>
 

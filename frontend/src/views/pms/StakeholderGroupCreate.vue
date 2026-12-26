@@ -33,6 +33,8 @@ import {
   type StakeholderGroupType,
   type StakeholderMemberRole
 } from './stakeholderGroupData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -284,6 +286,7 @@ const formTabs = computed<TabItem<FormTabId>[]>(() => [
 ]);
 
 function clearForm() {
+  clearProblems();
   form.name = '';
   form.entity_id = '';
   form.group_type = '';
@@ -297,32 +300,92 @@ function clearForm() {
   isSaved.value = false;
 }
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.name.trim()) errors.name = 'Name is required.';
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.group_type) errors.group_type = 'Type is required.';
+  if (!form.start_date) errors.start_date = 'Start date is required.';
+  if (form.end_date && form.start_date && form.end_date < form.start_date) {
+    errors.end_date = 'End date must not precede start date.';
+  }
+
+  return errors;
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'members',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  memberRows.value.forEach((r, idx) => {
+    if (!r.party_id) return;
+    problems.push(
+      ...rowProblem(
+        'members',
+        r.id,
+        idx,
+        [[!r.start_date, 'start_date', 'Start Date']],
+        [['end_date', getMemberEndError(r) ? 'end date is before the start date' : undefined]]
+      )
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
 function validate(): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.group_type) fieldErrors.group_type = 'Type is required.';
-  if (!form.start_date) fieldErrors.start_date = 'Start date is required.';
-  if (form.end_date && form.start_date && form.end_date < form.start_date) {
-    fieldErrors.end_date = 'End date must not precede start date.';
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
-
-  for (const row of filledMembers.value) {
-    if (getMemberStartError(row) || getMemberEndError(row)) {
-      activeTab.value = 'members';
-      toast.error('Please resolve member date errors before saving.');
-      return false;
-    }
-  }
-
-  return true;
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'members';
+  return false;
 }
 
 function handleSave() {
@@ -430,6 +493,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -442,6 +514,7 @@ function handleSave() {
             :options="entityOptions"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :teleport="true"
             @update:model-value="onEntityChanged"
           />
@@ -452,6 +525,7 @@ function handleSave() {
             placeholder=""
             required
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -462,6 +536,7 @@ function handleSave() {
             :options="stakeholderGroupTypeOptions"
             required
             :error="fieldErrors.group_type"
+            data-problem="group_type"
             :teleport="true"
             @update:model-value="clearFieldError('group_type')"
           />
@@ -481,6 +556,7 @@ function handleSave() {
             label="Start Date"
             required
             :error="fieldErrors.start_date"
+            data-problem="start_date"
             @update:model-value="clearFieldError('start_date')"
           />
 
@@ -489,6 +565,7 @@ function handleSave() {
             type="date"
             label="End Date"
             :error="fieldErrors.end_date"
+            data-problem="end_date"
             @update:model-value="clearFieldError('end_date')"
           />
         </div>
@@ -503,7 +580,7 @@ function handleSave() {
       </BaseCollapsible>
     </div>
 
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="members">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">External Members</h3>

@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { FileText, ClipboardList, Copy } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
@@ -17,6 +24,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { todayIso } from '../../utils/dateFormat';
 import {
   inspectionChecklistsStore,
@@ -363,6 +371,20 @@ const itemColumns = computed<DynamicTableColumn[]>(() => [
     width: '170px',
     disabled: isLockedInUse.value
   },
+  ...(itemsList.value.some((i) => i.check_mode === 'measured')
+    ? [
+        {
+          key: 'measurement_id',
+          label: 'Measurement Unit',
+          type: 'select' as const,
+          options: inspectionMeasurementSelectOptions,
+          placeholder: 'Select Unit',
+          searchable: true,
+          minWidth: '180px',
+          disabled: (row: Record<string, any>) => isLockedInUse.value || row.check_mode !== 'measured'
+        }
+      ]
+    : []),
   {
     key: 'is_mandatory',
     label: 'Mandatory',
@@ -406,73 +428,120 @@ const clearForm = () => {
   form.value = createDefaultForm();
   itemsList.value = createDefaultItems();
   fieldErrors.value = {};
+  clearProblems();
   activeTab.value = 'template';
   isSaved.value = false;
   isHydrating.value = false;
   toast.info('Form cleared.');
 };
 
-const validateForm = (): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) fieldErrors.value.name = 'Checklist name is required.';
-  if (!form.value.effective_from) {
-    fieldErrors.value.effective_from = 'Effective From date is required.';
-  }
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Checklist name is required.';
+  if (!form.value.effective_from) errors.effective_from = 'Effective From date is required.';
   if (
     form.value.effective_to &&
     form.value.effective_from &&
     form.value.effective_to < form.value.effective_from
   ) {
-    fieldErrors.value.effective_to = 'Effective Until must be on or after Effective From.';
+    errors.effective_to = 'Effective Until must be on or after Effective From.';
   }
+  return errors;
+};
 
-  if (Object.keys(fieldErrors.value).length > 0) {
+const itemsTable = ref<{ openRow: (index: number) => void } | null>(null);
+
+const goToItem = (index: number, key?: string) => () => {
+  activeTab.value = 'items';
+  focusProblemTarget(...rowTargets('items', index, key));
+};
+
+/** For an input that only the row's details popup shows. */
+const openItemField = (index: number, field: string) => () => {
+  activeTab.value = 'items';
+  nextTick(() => {
+    itemsTable.value?.openRow(index);
+    focusProblemTarget(`[data-problem="${field}"]`);
+  });
+};
+
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'template';
-    toast.error('Please complete the highlighted required fields in Template Details.');
-    return false;
-  }
+  });
 
   if (itemsList.value.length === 0) {
-    activeTab.value = 'items';
-    toast.error('Add at least one checklist verification item.');
-    return false;
+    problems.push({
+      id: 'items',
+      text: 'Add at least one checklist verification item.',
+      go: goToItem(0)
+    });
   }
 
-  syncChecklistItems(itemsList.value);
-
   const seenCodes = new Set<string>();
-  for (let idx = 0; idx < itemsList.value.length; idx++) {
-    const item = itemsList.value[idx];
+  itemsList.value.forEach((item, idx) => {
     const code = (item.item_code || formatChecklistItemCode(idx)).trim().toUpperCase();
     if (seenCodes.has(code)) {
-      activeTab.value = 'items';
-      toast.error(`Duplicate item code "${code}".`);
-      return false;
+      problems.push({
+        id: `item-${item.id}-code`,
+        text: `Item ${idx + 1}: item code ${code} is already used.`,
+        go: goToItem(idx, 'item_code')
+      });
     }
     seenCodes.add(code);
     if (!item.description.trim()) {
-      activeTab.value = 'items';
-      toast.error(`Item ${code}: Check Description is required.`);
-      return false;
+      problems.push({
+        id: `item-${item.id}-description`,
+        text: `Item ${code}: enter a check description.`,
+        go: goToItem(idx, 'description')
+      });
     }
-    if (item.requires_measurement) {
-      if (!item.measurement_id) {
-        activeTab.value = 'items';
-        toast.error(`Item ${code}: expand the row and select a Measurement Unit.`);
-        return false;
-      }
-      if (
-        hasNumericValue(item.minimum_value) &&
-        hasNumericValue(item.maximum_value) &&
-        Number(item.maximum_value) < Number(item.minimum_value)
-      ) {
-        activeTab.value = 'items';
-        toast.error(`Item ${code}: Maximum Passing Value must be ≥ Minimum Passing Value.`);
-        return false;
-      }
+    if (!item.requires_measurement) return;
+    if (!item.measurement_id) {
+      problems.push({
+        id: `item-${item.id}-unit`,
+        text: `Item ${code}: select a measurement unit.`,
+        go: goToItem(idx, 'measurement_id')
+      });
     }
+    if (
+      hasNumericValue(item.minimum_value) &&
+      hasNumericValue(item.maximum_value) &&
+      Number(item.maximum_value) < Number(item.minimum_value)
+    ) {
+      problems.push({
+        id: `item-${item.id}-range`,
+        text: `Item ${code}: maximum passing value must not be below the minimum passing value.`,
+        go: openItemField(idx, 'item-maximum_value')
+      });
+    }
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
   }
-  return true;
+);
+
+const validateForm = (): boolean => {
+  syncChecklistItems(itemsList.value);
+  fieldErrors.value = collectErrors();
+  return checkProblems();
 };
 
 const handleSave = () => {
@@ -611,6 +680,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Primary Capsule Tabs -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -641,6 +719,7 @@ const handleSave = () => {
             v-model="form.name"
             label="Checklist Name"
             :error="fieldErrors.name"
+            data-problem="name"
             :disabled="isLockedInUse"
             required
             @update:model-value="clearError('name')"
@@ -667,6 +746,7 @@ const handleSave = () => {
             label="Effective From"
             type="date"
             :error="fieldErrors.effective_from"
+            data-problem="effective_from"
             :disabled="isLockedInUse"
             required
             @update:model-value="clearError('effective_from')"
@@ -676,6 +756,7 @@ const handleSave = () => {
             label="Effective Until (Optional)"
             type="date"
             :error="effectiveToError"
+            data-problem="effective_to"
             hint="Leave blank to keep active indefinitely."
             :disabled="isLockedInUse"
           />
@@ -714,7 +795,7 @@ const handleSave = () => {
     </template>
 
     <!-- TAB 2: 1:N CHECKLIST ITEMS (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="items">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Checklist Verification Items</h2>
@@ -729,6 +810,7 @@ const handleSave = () => {
       </div>
 
       <DynamicSubTable
+        ref="itemsTable"
         v-model="itemsList"
         :columns="itemColumns"
         entity-name="Checklist Item"
@@ -783,6 +865,7 @@ const handleSave = () => {
             <FormInput
               v-if="(row as ChecklistItemDraft).check_mode === 'measured'"
               v-model="(row as ChecklistItemDraft).maximum_value"
+              data-problem="item-maximum_value"
               label="Maximum Passing Value"
               type="number"
               step="0.01"

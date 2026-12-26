@@ -4,6 +4,8 @@ import { useRouter, useRoute } from 'vue-router';
 import { FileText, List, MoreVertical, Save } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
@@ -695,24 +697,26 @@ const clearForm = () => {
     ? existingReturn.value.document_files.map((f) => ({ ...f }))
     : [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   isHydrating.value = false;
   toast.info('Form reset to default values.');
 };
 
-const validateForm = (isDraftOnly: boolean): boolean => {
-  fieldErrors.value = {};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraftOnly: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.return_type) {
+    errors.return_type = 'Return type is required.';
+  }
   if (!form.value.goods_receipt_id) {
-    fieldErrors.value.goods_receipt_id = 'Select the source Goods Receipt.';
+    errors.goods_receipt_id = 'Goods receipt is required.';
   }
   if (!form.value.location_id) {
-    fieldErrors.value.location_id = 'Select the dispatching store.';
-  }
-  if (!form.value.return_type) {
-    fieldErrors.value.return_type = 'Select a return type.';
+    errors.location_id = 'Dispatching store is required.';
   }
   if (!form.value.returned_at) {
-    fieldErrors.value.returned_at = 'Returned date & time is required.';
+    errors.returned_at = 'Returned date and time is required.';
   }
   const returnedDay = (form.value.returned_at || '').slice(0, 10);
   if (
@@ -720,61 +724,92 @@ const validateForm = (isDraftOnly: boolean): boolean => {
     returnedDay &&
     form.value.replacement_due_date < returnedDay
   ) {
-    fieldErrors.value.replacement_due_date =
-      'Replacement due date must be on or after the returned date.';
+    errors.replacement_due_date = 'Replacement due date must be on or after the returned date.';
   }
   if (!isDraftOnly && !stripRichHtml(form.value.reason)) {
-    fieldErrors.value.reason = 'Return justification is required.';
+    errors.reason = 'Return justification is required.';
   }
+  return errors;
+};
 
-  if (Object.keys(fieldErrors.value).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Complete all required fields in Return Details.');
-    return false;
-  }
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
 
-  const activeRows = linesList.value.filter(
-    (l) => Boolean(l.goods_receipt_line_id) || Number(l.returned_quantity || 0) > 0
-  );
-  if (activeRows.length === 0) {
+const collectProblems = (isDraftOnly: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraftOnly), () => (activeTab.value = 'details'));
+  const goToLines = (...selectors: string[]) => {
     activeTab.value = 'lines';
-    toast.error('Specify at least one line to return.');
-    return false;
-  }
+    focusProblemTarget(...selectors);
+  };
+  const isStarted = (l: ReturnLineDraft) =>
+    Boolean(l.goods_receipt_line_id) || Number(l.returned_quantity || 0) > 0;
 
-  const grn = selectedGrn.value;
-  for (let i = 0; i < activeRows.length; i++) {
-    const l = activeRows[i];
-    if (!l.goods_receipt_line_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: select a GRN Line / Item.`);
-      return false;
-    }
+  // On submit a blank row is listed on its own below
+  if (linesList.value.length === 0 || (isDraftOnly && !linesList.value.some(isStarted))) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one line to return.',
+      go: () => goToLines('[data-problem="lines"]')
+    });
+  }
+  linesList.value.forEach((l, idx) => {
+    if (isDraftOnly && !isStarted(l)) return;
     const qty = Number(l.returned_quantity || 0);
-    if (qty <= 0) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: Returned quantity must be greater than 0.`);
-      return false;
-    }
-    const gl = grn?.lines.find((line) => String(line.id) === String(l.goods_receipt_line_id));
-    if (gl) {
-      const maxAvail = getAvailableReturnableQty(gl, editingId.value);
-      if (qty > maxAvail) {
-        activeTab.value = 'lines';
-        toast.error(
-          `Line #${i + 1} (${l.item_description}): Returned Qty (${qty}) exceeds available GRN quantity (${maxAvail}).`
-        );
-        return false;
-      }
-    }
-    if (!isDraftOnly && !l.reason.trim()) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: line return reason is required.`);
-      return false;
-    }
-  }
+    const gl = selectedGrn.value?.lines.find((line) => String(line.id) === String(l.goods_receipt_line_id));
+    const maxAvail = gl ? getAvailableReturnableQty(gl, editingId.value) : Infinity;
+    problems.push(
+      ...rowProblem(
+        `line-${l.id}`,
+        `Line ${idx + 1}`,
+        [
+          [!l.goods_receipt_line_id, 'goods_receipt_line_id', 'a GRN line'],
+          [qty <= 0, 'returned_quantity', 'a returned quantity above 0'],
+          [qty > maxAvail, 'returned_quantity', `a returned quantity up to the ${maxAvail} available`],
+          [!isDraftOnly && !l.reason.trim(), 'reason', 'a return reason']
+        ],
+        (key) => goToLines(...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  return problems;
+};
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (isDraftOnly: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraftOnly);
+  if (checkProblems(isDraftOnly)) return true;
+  activeTab.value = Object.keys(fieldErrors.value).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const persistReturn = (isQuickDraft = false) => {
@@ -993,6 +1028,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="persistReturn(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -1024,6 +1068,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             placeholder="Select Return Type"
             :options="supplierReturnTypeOptions"
             :error="fieldErrors.return_type"
+            data-problem="return_type"
             :required="true"
             :disabled="isLockedReturn"
             :teleport="true"
@@ -1037,6 +1082,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :searchable="true"
             :clearable="!editingId && !isGrnLockedFromLink"
             :error="fieldErrors.goods_receipt_id"
+            data-problem="goods_receipt_id"
             :required="true"
             :disabled="isLockedReturn || Boolean(editingId) || isGrnLockedFromLink"
             :teleport="true"
@@ -1083,6 +1129,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             placeholder="Select Store"
             :options="storeLocationOptions"
             :error="fieldErrors.location_id"
+            data-problem="location_id"
             :required="true"
             :disabled="isLockedReturn"
             :teleport="true"
@@ -1094,6 +1141,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             type="datetime-local"
             label="Returned Date & Time"
             :error="fieldErrors.returned_at"
+            data-problem="returned_at"
             :required="true"
             :disabled="isLockedReturn"
           />
@@ -1103,6 +1151,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             type="date"
             label="Replacement Due Date"
             :error="replacementDueError"
+            data-problem="replacement_due_date"
             :disabled="isLockedReturn"
           />
         </div>
@@ -1126,6 +1175,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           placeholder=""
           :max-length="5000"
           :error="fieldErrors.reason"
+          data-problem="reason"
           :disabled="isLockedReturn"
           @update:model-value="clearError('reason')"
         />
@@ -1155,7 +1205,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
     <!-- TAB 2: RETURNED LINES (DynamicSubTable always pre-populated with at least 1 row) -->
     <div v-show="activeTab === 'lines'" class="tab-stack">
-      <div class="subtable-card">
+      <div class="subtable-card" data-problem="lines">
         <div class="subtable-summary-bar">
           <div class="subtable-heading">
             <h2 class="subtable-title">Returned Line Items</h2>

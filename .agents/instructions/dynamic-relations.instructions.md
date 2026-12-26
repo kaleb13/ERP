@@ -161,3 +161,21 @@ When an entity possesses high layout complexity, multi-level cascading dropdowns
 2. **Zero Phantom Fields**: Never invent arbitrary unbacked fields (`remarks`, `internal_notes`, `temp_status`).
 3. **Data Minimization**: Bring only high-value essential fields when pulling from related entities (omit unnecessary alternate phones, secondary emails, etc.).
 4. **Zero Lifecycle `state` in Creation**: Entities created are active by definition. Never render `state`, `status`, or `Active / Inactive` toggles in creation forms or sub-tables.
+
+---
+
+## Two-level parent/child lines
+
+**Parent/child lines:** one `DynamicSubTable` in tree mode (`is-child-row` + `child-row-factory`), never a second table or card per parent, and no per-row delete buttons (tick rows, use the floating bar).
+Rows are one flat list with each child right after its parent. The table numbers them 1, 1.1, adds expand/collapse, and, under the parent's name, a `N sub` expand link (after its own subtitle and a hyphen, if it has one); add-child sits beside the row's expand icon (no chips or filled buttons); cell borders are always visible (`border-collapse: separate`); ticking a parent ticks its children. Show the children's total (`Children 60 / 100%`) under the parent's value in the column it adds up, such as `Weight (%)`, never under the name and never as an extra column. A row without children may show its own subtitle on the same kind of line (`2 measures`); `subtitleWarning` turns it amber with an info tooltip.
+When a parent's children do not total 100%, turn that total amber with an info icon that explains the gap on hover (`subtitleWarning`); the alert above the table covers parent rows only.
+
+**Used-up pickers:** Once every option is taken, `+ Add Row` is disabled with a short reason beside it (`All perspectives are already added.`); the table does this itself for `unique` columns. Where uniqueness spans two columns (one level per measure), filter each row's list with `rowOptions` and pass the reason through `addRowDisabledText`.
+
+## Required inputs in line tables
+
+An input that every row must fill is a **column** of its `DynamicSubTable`, even when the table then scrolls sideways. The row popup repeats the columns and adds the optional inputs. An input that only another choice makes required (a rating scale for the Qualitative method) is a column too: it appears right after that choice as soon as any row needs it, and is disabled on the rows that don't. Never write `Expand the row to…` for a required value.
+
+A child table that exists only because of a choice in another table gets **its own tab**, shown while the choice applies, instead of a section at the bottom of the page; the choice's hint names the tab. Reference: Standards in `ScorecardCreate.vue`.
+
+**Fixed rows per parent:** Fixed rows that repeat for each parent, such as a Banded measure's levels, get one collapsible section per parent: rows already listed (`fixed-rows`), no repeated parent column, the first section open, and a filled count or error badge in the header. This is the exception to one tree table for parent and child lines. Reference: Standards in `ScorecardCreate.vue`.

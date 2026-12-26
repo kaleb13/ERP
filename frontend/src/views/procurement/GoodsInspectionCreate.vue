@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   FileText,
@@ -11,6 +11,13 @@ import {
 } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
@@ -26,6 +33,7 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   goodsInspectionsStore,
   goodsReceiptsStore,
@@ -810,14 +818,16 @@ const mandatoryLineAlertSummary = computed(() => {
 });
 
 const overallResultHint = computed(() => {
-  if (!form.value.overall_result || !suggestedOverallResult.value) return '';
+  const conditionalHint =
+    form.value.overall_result === 'conditional' ? 'Add the Conditional Acceptance Terms below.' : '';
+  if (!form.value.overall_result || !suggestedOverallResult.value) return conditionalHint;
   if (form.value.overall_result !== suggestedOverallResult.value) {
     const label =
       resultSelectOptions.find((o) => o.value === suggestedOverallResult.value)?.label ||
       suggestedOverallResult.value;
-    return `Line verdicts and checklist readings indicate "${label}".`;
+    return `Line verdicts and checklist readings indicate "${label}".${conditionalHint ? ` ${conditionalHint}` : ''}`;
   }
-  return '';
+  return conditionalHint;
 });
 
 const getReadingRangeError = (row: Partial<ReadingDraft>): string => {
@@ -1153,6 +1163,20 @@ const checklistColumns = computed<DynamicTableColumn[]>(() => [
     disabled: isLockedInspection.value
   },
   { key: 'measured_display', label: 'Measured / Spec', type: 'readonly', width: '170px' },
+  ...(checklistRows.value.some((r) => r.requires_measurement)
+    ? [
+        {
+          key: 'measured_value',
+          label: 'Measured Value',
+          type: 'number' as const,
+          step: 0.01,
+          unit: (row: Record<string, any>) => row.measurement_unit || '',
+          width: '160px',
+          disabled: (row: Record<string, any>) => isLockedInspection.value || !row.requires_measurement,
+          error: (row: Record<string, any>) => getReadingRangeError(row as ReadingDraft) || undefined
+        }
+      ]
+    : []),
   {
     key: 'result',
     label: 'Result',
@@ -1196,7 +1220,33 @@ const dispositionColumns = computed<DynamicTableColumn[]>(() => [
     width: '185px',
     options: dispositionOptions,
     disabled: isLockedInspection.value
-  }
+  },
+  ...(dispositionRows.value.some((d) => d.disposition === 'accept_with_concession')
+    ? [
+        {
+          key: 'concession_percent',
+          label: 'Concession (%)',
+          type: 'number' as const,
+          min: 0,
+          max: 100,
+          step: 0.1,
+          width: '150px',
+          disabled: (row: Record<string, any>) =>
+            isLockedInspection.value || row.disposition !== 'accept_with_concession'
+        }
+      ]
+    : []),
+  ...(dispositionRows.value.some((d) => Number(d.failed_quantity || 0) > 0)
+    ? [
+        {
+          key: 'inspector_comment',
+          label: 'Inspector Comment',
+          type: 'text' as const,
+          minWidth: '240px',
+          disabled: isLockedInspection.value
+        }
+      ]
+    : []),
 ]);
 
 const attendanceColumns = computed<DynamicTableColumn[]>(() => [
@@ -1209,6 +1259,17 @@ const attendanceColumns = computed<DynamicTableColumn[]>(() => [
     unique: true,
     disabled: isLockedInspection.value
   },
+  ...(attendanceRows.value.some((a) => a.employee_id === 'external')
+    ? [
+        {
+          key: 'attendee_name',
+          label: 'External Name',
+          type: 'text' as const,
+          minWidth: '200px',
+          disabled: (row: Record<string, any>) => isLockedInspection.value || row.employee_id !== 'external'
+        }
+      ]
+    : []),
   {
     key: 'role',
     label: 'Role',
@@ -1254,46 +1315,50 @@ const clearForm = () => {
   attendanceRows.value = createInitialAttendanceRows();
   uploadedFiles.value = [];
   fieldErrors.value = {};
+  clearProblems();
   activeTab.value = 'parameters';
   isSaved.value = false;
   isHydrating.value = false;
   toast.info('Form cleared.');
 };
 
-const validateForm = (isDraft: boolean): boolean => {
-  fieldErrors.value = {};
+const hasValue = (value: unknown) => value !== '' && value !== null && value !== undefined;
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (!form.value.goods_receipt_id) {
-    fieldErrors.value.goods_receipt_id = 'Source Goods Receipt is required.';
+    errors.goods_receipt_id = 'Source Goods Receipt is required.';
   }
   if (!form.value.inspected_at) {
-    fieldErrors.value.inspected_at = 'Inspection date & time is required.';
+    errors.inspected_at = 'Inspection date & time is required.';
   }
   if (!form.value.inspection_type) {
-    fieldErrors.value.inspection_type = 'Inspection methodology is required.';
+    errors.inspection_type = 'Inspection methodology is required.';
   }
   if (!form.value.overall_result) {
-    fieldErrors.value.overall_result = 'Overall inspection verdict is required.';
+    errors.overall_result = 'Overall inspection verdict is required.';
   }
 
   if (!isDraft && !form.value.inspected_by_id) {
-    fieldErrors.value.inspected_by_id = 'Inspector is required.';
+    errors.inspected_by_id = 'Inspector is required.';
   }
 
   if (!isDraft && isSamplingType.value) {
     if (!form.value.sample_size || Number(form.value.sample_size) <= 0) {
-      fieldErrors.value.sample_size = 'Sample size (> 0) is required for Sampling inspections.';
+      errors.sample_size = 'Sample size (> 0) is required for Sampling inspections.';
     }
     if (!form.value.sample_basis.trim()) {
-      fieldErrors.value.sample_basis = 'Sampling basis is required for Sampling inspections.';
+      errors.sample_basis = 'Sampling basis is required for Sampling inspections.';
     }
   }
 
   if (!isDraft && requiresExternalCert.value) {
     if (!form.value.inspector_name.trim()) {
-      fieldErrors.value.inspector_name = 'Third-party / Laboratory inspector name is required.';
+      errors.inspector_name = 'Third-party / Laboratory inspector name is required.';
     }
     if (!form.value.certificate_reference.trim()) {
-      fieldErrors.value.certificate_reference = 'Certificate reference number is required.';
+      errors.certificate_reference = 'Certificate reference number is required.';
     }
   }
 
@@ -1302,50 +1367,68 @@ const validateForm = (isDraft: boolean): boolean => {
     form.value.overall_result === 'conditional' &&
     !stripRichHtml(form.value.conditional_note)
   ) {
-    fieldErrors.value.conditional_note = 'Conditional acceptance terms are required.';
-    isConditionalOpen.value = true;
+    errors.conditional_note = 'Conditional acceptance terms are required.';
   }
 
-  if (Object.keys(fieldErrors.value).length > 0) {
+  if (!isDraft && form.value.overall_result === 'passed') {
+    const suggested = computeSuggestedOverallResult(dispositionRows.value, checklistRows.value);
+    if (suggested && suggested !== 'passed') {
+      errors.overall_result =
+        'Overall verdict cannot be Passed when a mandatory check or line failed or requires concession.';
+    }
+  }
+  return errors;
+};
+
+type InspectionTableTab = 'testing' | 'disposition' | 'attendance';
+
+const goToRow = (tab: InspectionTableTab, index: number, key?: string) => () => {
+  activeTab.value = tab;
+  focusProblemTarget(...rowTargets(tab, index, key));
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), (field) => {
     activeTab.value = 'parameters';
-    toast.error('Please complete the highlighted required fields in Inspection Setup.');
-    return false;
+    if (field === 'conditional_note') isConditionalOpen.value = true;
+  });
+
+  // With no source receipt picked, its own problem above already covers the missing lines.
+  if (form.value.goods_receipt_id && dispositionRows.value.every((d) => !d.goods_receipt_line_id)) {
+    problems.push({
+      id: 'disposition',
+      text: 'Add at least one inspected item line from the source receipt.',
+      go: goToRow('disposition', 0)
+    });
   }
 
-  if (
-    dispositionRows.value.length === 0 ||
-    dispositionRows.value.every((d) => !d.goods_receipt_line_id)
-  ) {
-    activeTab.value = 'disposition';
-    toast.error('Select a Source Receipt (GRN) to load inspected item lines.');
-    return false;
-  }
-
-  for (let i = 0; i < dispositionRows.value.length; i++) {
-    const d = dispositionRows.value[i];
+  dispositionRows.value.forEach((d, idx) => {
+    const name = `Line ${idx + 1}${d.item_description ? ` (${d.item_description})` : ''}`;
+    const add = (field: string, text: string, go: () => void) =>
+      problems.push({ id: `line-${d.id}-${field}`, text: `${name}: ${text}`, go });
     const insp = Number(d.inspected_quantity || 0);
     const pass = Number(d.passed_quantity || 0);
     const fail = Number(d.failed_quantity || 0);
     if (pass + fail !== insp) {
-      activeTab.value = 'disposition';
-      toast.error(
-        `Line #${i + 1} (${d.item_description}): Passed (${pass}) + Failed (${fail}) must equal Inspected (${insp}).`
+      add(
+        'split',
+        `passed (${pass}) and failed (${fail}) must add up to inspected (${insp}).`,
+        goToRow('disposition', idx, 'passed_quantity')
       );
-      return false;
     }
     if (d.received_quantity > 0 && insp > d.received_quantity) {
-      activeTab.value = 'disposition';
-      toast.error(
-        `Line #${i + 1} (${d.item_description}): Inspected (${insp}) exceeds Received (${d.received_quantity}).`
+      add(
+        'inspected',
+        `inspected (${insp}) cannot exceed received (${d.received_quantity}).`,
+        goToRow('disposition', idx, 'inspected_quantity')
       );
-      return false;
     }
     if (!isDraft && fail > 0 && !d.inspector_comment.trim()) {
-      activeTab.value = 'disposition';
-      toast.error(
-        `Line #${i + 1} (${d.item_description}): expand the row and enter an Inspector Comment for the failed units.`
+      add(
+        'comment',
+        'enter an inspector comment for the failed units.',
+        goToRow('disposition', idx, 'inspector_comment')
       );
-      return false;
     }
     if (
       !isDraft &&
@@ -1353,62 +1436,88 @@ const validateForm = (isDraft: boolean): boolean => {
       Number(d.concession_percent || 0) <= 0 &&
       Number(d.concession_amount || 0) <= 0
     ) {
-      activeTab.value = 'disposition';
-      toast.error(
-        `Line #${i + 1} (${d.item_description}): enter a Concession (%) for Accept with Concession.`
+      add(
+        'concession',
+        'enter a concession (%) for Accept with Concession.',
+        goToRow('disposition', idx, 'concession_percent')
       );
-      return false;
     }
-  }
+  });
 
   const seenKeys = new Set<string>();
-  for (let i = 0; i < checklistRows.value.length; i++) {
-    const r = checklistRows.value[i];
+  checklistRows.value.forEach((r, idx) => {
+    const add = (field: string, text: string, go: () => void) =>
+      problems.push({ id: `reading-${r.id}-${field}`, text, go });
     if (r.goods_inspection_line_id && r.inspection_checklist_item_id) {
-      const k = `${r.goods_inspection_line_id}:${r.inspection_checklist_item_id}`;
-      if (seenKeys.has(k)) {
-        activeTab.value = 'testing';
-        toast.error(`Duplicate checklist reading for "${r.checklist_item_code}" on the same line.`);
-        return false;
-      }
-      seenKeys.add(k);
-    }
-    if (!isDraft) {
-      if (
-        r.requires_measurement &&
-        (r.measured_value === '' || r.measured_value === null || r.measured_value === undefined)
-      ) {
-        activeTab.value = 'testing';
-        toast.error(`Checklist item "${r.checklist_item_code}" requires a numeric measured value.`);
-        return false;
-      }
-      if (r.is_mandatory && r.result === 'failed') {
-        const line = dispositionRows.value.find(
-          (d) => String(d.id) === String(r.goods_inspection_line_id)
+      const key = `${r.goods_inspection_line_id}:${r.inspection_checklist_item_id}`;
+      if (seenKeys.has(key)) {
+        add(
+          'duplicate',
+          `Reading ${idx + 1}: ${r.checklist_item_code} is already recorded for this line.`,
+          goToRow('testing', idx, 'inspection_checklist_item_id')
         );
-        if (line && line.result === 'passed' && line.disposition !== 'accept_with_concession') {
-          activeTab.value = 'disposition';
-          toast.error(
-            `Mandatory check "${r.checklist_item_code}" failed on ${line.item_description}. Update line verdict or apply concession.`
-          );
-          return false;
-        }
+      }
+      seenKeys.add(key);
+    }
+    if (isDraft) return;
+    if (r.requires_measurement && !hasValue(r.measured_value)) {
+      add(
+        'measured',
+        `Reading ${idx + 1}${r.checklist_item_code ? ` (${r.checklist_item_code})` : ''}: enter a measured value.`,
+        goToRow('testing', idx, 'measured_value')
+      );
+    }
+    if (r.is_mandatory && r.result === 'failed') {
+      const lineIdx = dispositionRows.value.findIndex(
+        (d) => String(d.id) === String(r.goods_inspection_line_id)
+      );
+      const line = dispositionRows.value[lineIdx];
+      if (line && line.result === 'passed' && line.disposition !== 'accept_with_concession') {
+        add(
+          'mandatory',
+          `Line ${lineIdx + 1}: mandatory check ${r.checklist_item_code} failed, so update the line verdict or apply a concession.`,
+          goToRow('disposition', lineIdx, 'disposition')
+        );
       }
     }
-  }
+  });
 
   if (!isDraft) {
-    const finalSuggested = computeSuggestedOverallResult(dispositionRows.value, checklistRows.value);
-    if (finalSuggested && form.value.overall_result === 'passed' && finalSuggested !== 'passed') {
-      activeTab.value = 'parameters';
-      fieldErrors.value.overall_result =
-        'Overall verdict cannot be Passed when a mandatory check or line failed or requires concession.';
-      toast.error('Align Overall Verdict with Checklist Readings & Line Verdicts.');
-      return false;
-    }
+    attendanceRows.value.forEach((a, idx) => {
+      if (a.employee_id !== 'external' || a.attendee_name.trim()) return;
+      problems.push({
+        id: `attendee-${a.id}-name`,
+        text: `Attendee ${idx + 1}: enter the external attendee name.`,
+        go: goToRow('attendance', idx, 'attendee_name')
+      });
+    });
   }
+  return problems;
+};
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
+  }
+);
+
+const validateForm = (isDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraft);
+  if (fieldErrors.value.conditional_note) isConditionalOpen.value = true;
+  return checkProblems(isDraft);
 };
 
 const persistInspection = (targetStatus: InspectionStatus) => {
@@ -1715,6 +1824,15 @@ const persistInspection = (targetStatus: InspectionStatus) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistInspection(problemsAsDraft ? 'draft' : 'submitted')"
+      @close="clearProblems"
+    />
+
     <!-- Primary Capsule Tabs (Tabular 1:N Separation) -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -1754,6 +1872,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             placeholder="Select Receipt"
             :options="grnOptions"
             :error="fieldErrors.goods_receipt_id"
+            data-problem="goods_receipt_id"
             :disabled="isLockedInspection || isGrnLockedFromLink || isEditMode"
             searchable
             :teleport="true"
@@ -1775,6 +1894,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             label="Inspected Date & Time"
             type="datetime-local"
             :error="fieldErrors.inspected_at"
+            data-problem="inspected_at"
             :disabled="isLockedInspection"
             required
             @update:model-value="clearError('inspected_at')"
@@ -1785,6 +1905,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             placeholder="Select Methodology"
             :options="inspectionTypeOptions"
             :error="fieldErrors.inspection_type"
+            data-problem="inspection_type"
             :disabled="isLockedInspection"
             :teleport="true"
             required
@@ -1812,6 +1933,9 @@ const persistInspection = (targetStatus: InspectionStatus) => {
           />
           <FormSelect
             v-model="form.inspected_by_id"
+            :error="fieldErrors.inspected_by_id"
+            data-problem="inspected_by_id"
+            @update:model-value="clearError('inspected_by_id')"
             label="Recording Officer"
             placeholder="Select Officer"
             :options="inspectionEmployeeSelectOptions"
@@ -1826,7 +1950,9 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             placeholder="Select Verdict"
             :options="resultSelectOptions"
             :error="fieldErrors.overall_result"
+            data-problem="overall_result"
             :hint="overallResultHint"
+            hint-tone="info"
             :disabled="isLockedInspection"
             :teleport="true"
             required
@@ -1840,6 +1966,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             type="number"
             min="1"
             :error="fieldErrors.sample_size"
+            data-problem="sample_size"
             :disabled="isLockedInspection"
             required
             @update:model-value="clearError('sample_size')"
@@ -1851,6 +1978,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             placeholder="Select Sampling Plan"
             :options="samplingBasisOptions"
             :error="fieldErrors.sample_basis"
+            data-problem="sample_basis"
             :disabled="isLockedInspection"
             :teleport="true"
             required
@@ -1862,6 +1990,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             v-model="form.inspector_name"
             label="External Inspector / Lab"
             :error="fieldErrors.inspector_name"
+            data-problem="inspector_name"
             :disabled="isLockedInspection"
             required
             @update:model-value="clearError('inspector_name')"
@@ -1871,6 +2000,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
             v-model="form.certificate_reference"
             label="Lab Certificate Ref"
             :error="fieldErrors.certificate_reference"
+            data-problem="certificate_reference"
             :disabled="isLockedInspection"
             required
             @update:model-value="clearError('certificate_reference')"
@@ -1911,6 +2041,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
           v-model="form.conditional_note"
           placeholder=""
           :error="fieldErrors.conditional_note"
+          data-problem="conditional_note"
           :disabled="isLockedInspection"
           :max-length="5000"
         />
@@ -1945,7 +2076,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
     </template>
 
     <!-- TAB 2: 1:N CHECKLIST READINGS (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else-if="activeTab === 'testing'" class="form-card">
+    <section v-else-if="activeTab === 'testing'" class="form-card" data-problem="testing">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Checklist Readings</h2>
@@ -2042,7 +2173,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
     </section>
 
     <!-- TAB 3: 1:N LINE VERDICTS (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else-if="activeTab === 'disposition'" class="form-card">
+    <section v-else-if="activeTab === 'disposition'" class="form-card" data-problem="disposition">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Line Verdicts</h2>
@@ -2139,7 +2270,7 @@ const persistInspection = (targetStatus: InspectionStatus) => {
     </section>
 
     <!-- TAB 4: 1:N COMMITTEE ROSTER (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="attendance">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Committee Roster</h2>

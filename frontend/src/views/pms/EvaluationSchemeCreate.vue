@@ -62,6 +62,8 @@ import {
   type SchemeComponentDraftRow
 } from './evaluationSchemeData';
 import { isFrameworkVersionLocked } from './performanceFrameworkData';
+import { fieldProblems, focusProblemTarget, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -126,6 +128,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
+    clearProblems();
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -624,6 +627,14 @@ function getCompMinEvaluatorsError(row: SchemeComponentDraftRow): string | undef
   return undefined;
 }
 
+function getCompMissingRuleError(row: SchemeComponentDraftRow): string | undefined {
+  if (isLockedScheme.value || !rowUsesHumanRaters(row)) return undefined;
+  if (String(row.min_evaluators ?? '').trim() === '' || row.missing_rule_lookup_value_id) {
+    return undefined;
+  }
+  return 'Missing rule is required';
+}
+
 function clearForm() {
   if (isLockedScheme.value) return;
   form.entity_id = '';
@@ -636,25 +647,25 @@ function clearForm() {
   form.requires_subject_signature = true;
   componentRows.value = [];
   hasAttemptedSave.value = false;
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
 }
 
-function validate(): boolean {
-  hasAttemptedSave.value = true;
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
   const cleanName = form.name.trim();
-  if (!cleanName) fieldErrors.name = 'Name is required.';
+  if (!cleanName) errors.name = 'Name is required.';
 
   if (!form.performance_framework_id) {
-    fieldErrors.framework = 'Framework is required.';
+    errors.framework = 'Framework is required.';
   } else {
     const fwCheck = Number(form.performance_framework_id);
     const fwRec = performanceFrameworksStore.value.find((f) => f.id === fwCheck);
     if (!isEditMode.value && fwRec && isFrameworkVersionLocked(fwRec)) {
-      fieldErrors.framework = 'Selected framework version is locked.';
+      errors.framework = 'Selected framework version is locked.';
     } else if (
       cleanName &&
       evaluationSchemesStore.value.some(
@@ -664,35 +675,68 @@ function validate(): boolean {
           s.name.trim().toLowerCase() === cleanName.toLowerCase()
       )
     ) {
-      fieldErrors.name = 'A scheme with this name already exists in this framework.';
+      errors.name = 'A scheme with this name already exists in this framework.';
     }
   }
-  if (!form.subject_lookup_value_id) fieldErrors.subject = 'Subject is required.';
+  if (!form.subject_lookup_value_id) errors.subject = 'Subject is required.';
 
-  if (Object.keys(fieldErrors).length > 0) {
+  return errors;
+}
+
+/** The name shown on the row's card, e.g. "Block 1", "Component 2" or "Component 1.2". */
+function componentCardLabel(row: SchemeComponentDraftRow): string {
+  const topIdx = topLevelComponentCards.value.findIndex((r) => r.id === row.id);
+  if (topIdx >= 0) return `${isGroupingBlockCard(row) ? 'Block' : 'Component'} ${topIdx + 1}`;
+  const parentKey = normalizeParentKey(row.parent_id);
+  const parentIdx = topLevelComponentCards.value.findIndex((r) => String(r.id) === parentKey);
+  const childIdx = getBlockChildrenForParent(parentKey).findIndex((r) => r.id === row.id);
+  return `Component ${parentIdx + 1}.${childIdx + 1}`;
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
+  });
+  const add = (id: string, text: string, ...targets: string[]) =>
+    problems.push({
+      id,
+      text,
+      go: () => {
+        activeTab.value = 'components';
+        focusProblemTarget(...targets, '[data-problem="components"]');
+      }
+    });
 
   if (filledComponents.value.length === 0) {
-    activeTab.value = 'components';
-    toast.error('Add at least one evaluation scheme component.');
-    return false;
+    add('components', 'Add at least one component.');
+    return problems;
   }
 
   for (const row of filledComponents.value) {
-    if (
-      getCompTypeError(row) ||
-      getCompSourceError(row) ||
-      getCompCriteriaSetError(row) ||
-      getCompWeightError(row) ||
-      getCompMinEvaluatorsError(row)
-    ) {
-      activeTab.value = 'components';
-      toast.error('Please fix the highlighted errors in Components.');
-      return false;
-    }
+    const bad = (
+      [
+        ['type', getCompTypeError(row)],
+        ['source', getCompSourceError(row)],
+        ['criteria', getCompCriteriaSetError(row)],
+        ['weight', getCompWeightError(row)],
+        ['min', getCompMinEvaluatorsError(row)],
+        ['missing-rule', getCompMissingRuleError(row)]
+      ] as Array<[string, string | undefined]>
+    ).filter((entry): entry is [string, string] => Boolean(entry[1]));
+    if (bad.length === 0) continue;
+    const details = bad
+      .map(([key, text]) => {
+        if (key === 'weight' && text.startsWith('Enter')) return 'enter a weight above 0';
+        if (key === 'min') return 'min evaluators must be a whole number of 1 or more';
+        return text.charAt(0).toLowerCase() + text.slice(1);
+      })
+      .join('; ');
+    add(
+      `component-${row.id}`,
+      `${componentCardLabel(row)}: ${details}.`,
+      ...bad.map(([key]) => `[data-problem="component-${row.id}-${key}"]`)
+    );
   }
 
   for (const block of topLevelActiveComponents.value) {
@@ -701,21 +745,38 @@ function validate(): boolean {
       (k) => normalizeParentKey(k.parent_id) === String(block.id)
     );
     if (activeKids.length < 2) {
-      activeTab.value = 'components';
-      toast.error('Each grouping block must contain at least 2 child components.');
-      return false;
+      add(
+        `block-${block.id}`,
+        `${componentCardLabel(block)}: add at least 2 child components.`,
+        `[data-problem="component-${block.id}-type"]`
+      );
     }
   }
 
   if (Math.abs(topLevelWeightTotal.value - targetScoreMax.value) >= 0.01) {
-    activeTab.value = 'components';
-    toast.error(
-      `Top-level component weights must sum to ${targetScoreMax.value.toFixed(2)}%.`
+    add(
+      'components-total',
+      `Top-level weights must total ${targetScoreMax.value.toFixed(2)}%, now ${topLevelWeightTotal.value.toFixed(2)}%.`
     );
-    return false;
   }
+  return problems;
+}
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+function validate(): boolean {
+  hasAttemptedSave.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'components';
+  return false;
 }
 
 function handleSave() {
@@ -874,6 +935,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -904,6 +974,7 @@ function handleSave() {
             required
             :disabled="isLockedScheme"
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -915,6 +986,7 @@ function handleSave() {
             required
             :disabled="isLockedScheme"
             :error="fieldErrors.framework"
+            data-problem="framework"
             :teleport="true"
             @update:model-value="clearFieldError('framework')"
           />
@@ -927,6 +999,7 @@ function handleSave() {
             required
             :disabled="isLockedScheme"
             :error="fieldErrors.subject"
+            data-problem="subject"
             :teleport="true"
             @update:model-value="clearFieldError('subject')"
           />
@@ -972,7 +1045,7 @@ function handleSave() {
     </div>
 
     <!-- Tab 2: Components — Clean HR EmployeeCreate Stacked Card Repeater -->
-    <section v-else class="repeater-section-card">
+    <section v-else class="repeater-section-card" data-problem="components">
       <div class="repeater-section-header">
         <div class="repeater-heading-group">
           <h3 class="repeater-section-title">Components</h3>
@@ -1073,6 +1146,7 @@ function handleSave() {
               required
               :disabled="isLockedScheme"
               :error="getCompTypeError(topCard)"
+              :data-problem="`component-${topCard.id}-type`"
               :teleport="true"
             />
 
@@ -1085,6 +1159,7 @@ function handleSave() {
               required
               :disabled="isLockedScheme"
               :error="getCompSourceError(topCard)"
+              :data-problem="`component-${topCard.id}-source`"
               :teleport="true"
             />
 
@@ -1097,6 +1172,7 @@ function handleSave() {
               :required="!isGroupingBlockCard(topCard)"
               :disabled="isLockedScheme"
               :error="getCompCriteriaSetError(topCard)"
+              :data-problem="`component-${topCard.id}-criteria`"
               :teleport="true"
             />
 
@@ -1111,6 +1187,7 @@ function handleSave() {
               required
               :disabled="isLockedScheme"
               :error="getCompWeightError(topCard)"
+              :data-problem="`component-${topCard.id}-weight`"
             />
 
             <FormInput
@@ -1124,6 +1201,7 @@ function handleSave() {
               placeholder=""
               :disabled="isLockedScheme"
               :error="getCompMinEvaluatorsError(topCard)"
+              :data-problem="`component-${topCard.id}-min`"
             />
 
             <FormSelect
@@ -1133,6 +1211,8 @@ function handleSave() {
               placeholder="Select Rule"
               :options="componentMissingRuleOptions"
               :required="String(topCard.min_evaluators ?? '').trim() !== ''"
+              :error="getCompMissingRuleError(topCard)"
+              :data-problem="`component-${topCard.id}-missing-rule`"
               :hint="
                 String(topCard.min_evaluators ?? '').trim() !== ''
                   ? `Fallback if fewer than ${topCard.min_evaluators} rater(s) submit`
@@ -1212,6 +1292,7 @@ function handleSave() {
                   required
                   :disabled="isLockedScheme"
                   :error="getCompTypeError(childCard)"
+                  :data-problem="`component-${childCard.id}-type`"
                   :teleport="true"
                 />
 
@@ -1223,6 +1304,7 @@ function handleSave() {
                   required
                   :disabled="isLockedScheme"
                   :error="getCompSourceError(childCard)"
+                  :data-problem="`component-${childCard.id}-source`"
                   :teleport="true"
                 />
 
@@ -1235,6 +1317,7 @@ function handleSave() {
                   required
                   :disabled="isLockedScheme"
                   :error="getCompCriteriaSetError(childCard)"
+                  :data-problem="`component-${childCard.id}-criteria`"
                   :teleport="true"
                 />
 
@@ -1249,6 +1332,7 @@ function handleSave() {
                   required
                   :disabled="isLockedScheme"
                   :error="getCompWeightError(childCard)"
+                  :data-problem="`component-${childCard.id}-weight`"
                 />
 
                 <FormInput
@@ -1262,6 +1346,7 @@ function handleSave() {
                   placeholder=""
                   :disabled="isLockedScheme"
                   :error="getCompMinEvaluatorsError(childCard)"
+                  :data-problem="`component-${childCard.id}-min`"
                 />
 
                 <FormSelect
@@ -1271,6 +1356,8 @@ function handleSave() {
                   placeholder="Select Rule"
                   :options="componentMissingRuleOptions"
                   :required="String(childCard.min_evaluators ?? '').trim() !== ''"
+                  :error="getCompMissingRuleError(childCard)"
+                  :data-problem="`component-${childCard.id}-missing-rule`"
                   :hint="
                     String(childCard.min_evaluators ?? '').trim() !== ''
                       ? `Fallback if fewer than ${childCard.min_evaluators} rater(s) submit`

@@ -23,7 +23,7 @@
 | Need | Use (Canonical) | Do NOT Use / Alias Note | Key Props |
 | --- | --- | --- | --- |
 | Single-line text, email, url, tel, password, number, date | **`FormInput`** | Never raw `<input>` | `size="sm\|md\|lg"` (`md` default), `type`, `required`, `optional`, `requiredIndicator`, `readonly`, `loading`, `stepper="chevrons\|split"` (number), `helpIcon`, `hint`, `error` |
-| Closed enum / lookup / FK dropdown (single or multi) | **`FormSelect`** | Never raw `<select>` or for Entity selection | `size`, `options`, `multiple`, `searchable`, `clearable`, `readonly`, `loading`, `variant="default\|cell"` |
+| Closed enum / lookup / FK dropdown (single or multi) | **`FormSelect`** | Never raw `<select>` or for Entity selection | `size`, `options`, `multiple`, `searchable`, `clearable`, `readonly`, `loading`, `hint`, `hintTone="info"` (info icon, same grey: what this choice opened elsewhere), `variant="default\|cell"` |
 | Operating entity / branch / outlet selector (Slot 1) | **`FormEntitySelect`** | Never flat `FormSelect` for entities; always Slot 1 | `size`, `multiple`, `options` / `data`, `clearable`, `permissionMode`, `allowedEntities`, `ignorePermissionLock` |
 | Hierarchical tree selector (Group → Entity → Branch → Outlet) | **`FormTreeSelect`** | Use `FormEntitySelect` when picking operating entities | `data`, `selectionMode="single\|multiple"`, `presentation="dropdown\|popover\|panel"`, `cascade`, `confirm`, `searchable` |
 | Searchable selector with inline create / server search | **`FormCombobox`** | Not for closed enums (use `FormSelect`) | `size`, `options`, `filter` (`false` for server search), `loading`, `readonly`, `@create`, `@search` |
@@ -57,6 +57,7 @@
 | Tooltip | **`BaseTooltip`** | Never native `title` or bespoke `.th-dark-tooltip` | Figma `3345:33314` / `3345:33475`: `theme="dark\|light"`, `supportingText`, `placement`, `arrow`, `arrowAlign="center\|start\|end"`, `showButton`, `block`, `@action` |
 | Column-visibility icon | **`IconColumnSolid`** | No arbitrary UI SVGs | — |
 | Insights carousel / parked draft / star rating | **`InsightsCarouselCard`**, **`ParkedDraftBanner`**, **`StarRating`** | — | — |
+| Read-only progress bar (tables, detail pages) | **`ProgressBar`** | Never hand-made track and fill divs | `value` (0 to 100), `caption`, `ariaLabel` |
 | Stacked 100% / `score_max` weight & block effective-share bar | **`WeightAllocationBar`** | Never ad-hoc percentage progress divs | `segments`, `targetTotal`, `unit`, `helperNote` |
 
 ### 3. Tables (`tables/`)
@@ -90,7 +91,7 @@
 | Confirmations & transitions | **`DeleteConfirmModal`**, **`UnsavedChangesModal`**, **`StatusTransitionModal`**, **`PrintPreviewDrawer`** | Use `await confirmDelete({ entityType, entityName, count })` |
 
 ### 6. Feedback (`feedback/`), Workflow (`workflow/`), Charts (`charts/`)
-- **Feedback:** `BaseToast`, `BaseToaster` (always via `useToast()` — never inline `.toast-bar`), `AppLoadingOverlay`, `HaletaLoader`, `FloatingHelpButton`, `NewFeatureHint`, `RouteErrorBoundary`.
+- **Feedback:** `BaseToast`, `BaseToaster` (always via `useToast()` — never inline `.toast-bar`), `AppLoadingOverlay`, `HaletaLoader`, `FloatingHelpButton`, `ProblemChecklist` (problems found on Save or Submit, as links to their inputs; use with `useProblemChecklist()`), `NewFeatureHint`, `RouteErrorBoundary`.
 - **Help (`help/`):** `HelpBottomDrawer` (contextual slide-up bottom help drawer mounted once in `DashboardLayout.vue`, driven by `useHelpCenter()`), `HelpCenterContent` (shared RFQ-spotlight-style hero banner, sliding tips, inline SVG illustrations, walkthrough, shortcuts, and FAQ accordions reused on `/help`).
 - **Workflow:** `ApprovalWorkflowRail` (Archetype 1 right rail, `PanelLeft` collapse icon), `BaseStepper`.
 - **Charts:** `BarChart`, `LineChart`, `PieChart`, `ChartLegend`, `ChartTooltip` (also exported from `charts/index.ts`).

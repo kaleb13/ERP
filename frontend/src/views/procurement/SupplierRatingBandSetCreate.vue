@@ -20,6 +20,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { entityOptions } from './purchaseRequisitionData';
 import {
   ratingBandsStore,
@@ -279,27 +281,87 @@ const clearForm = () => {
   };
   bandRows.value = [];
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = () => {
   const e: Record<string, string> = {};
   if (!scopeForm.value.entity_id) e.entity_id = 'Entity is required.';
   if (!scopeForm.value.effective_from) e.effective_from = 'Effective From date is required.';
   if (scopeForm.value.effective_to && scopeForm.value.effective_to < scopeForm.value.effective_from) {
     e.effective_to = 'Effective To cannot be earlier than Effective From.';
   }
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
-    toast.error('Please fix the highlighted scope fields.');
-    return;
-  }
+  return e;
+};
 
-  if (!coverageCheck.value.valid) {
-    toast.error(coverageCheck.value.title, coverageCheck.value.description);
-    return;
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors());
+  const seenGrades = new Set<string>();
+  let hasBadBand = false;
+
+  bandRows.value.forEach((row, idx) => {
+    const found: { key: string; text: string }[] = [];
+    const grade = row.grade_lookup_value_id;
+    if (!grade) found.push({ key: 'grade_lookup_value_id', text: 'select a rating grade' });
+    else if (seenGrades.has(grade)) {
+      found.push({
+        key: 'grade_lookup_value_id',
+        text: `select a different rating grade, ${getScorecardGradeLabel(grade)} is already used`
+      });
+    }
+    if (grade) seenGrades.add(grade);
+
+    const min = Number(row.minimum_score);
+    const max = Number(row.maximum_score);
+    if (Number.isNaN(min) || Number.isNaN(max) || min < 0 || max > 100 || max <= min) {
+      found.push({ key: 'minimum_score', text: 'enter a min score below the max score, both from 0 to 100' });
+    }
+    if (found.length === 0) return;
+    hasBadBand = true;
+    problems.push({
+      id: `band-${row.id}`,
+      text: `Rating band ${idx + 1}: ${found.map((f) => f.text).join('; ')}.`,
+      go: () => focusProblemTarget(...rowTargets('bands', idx, found[0].key))
+    });
+  });
+
+  // Gaps and overlaps can only be judged once every band has a valid range
+  if (!hasBadBand && !coverageCheck.value.valid) {
+    problems.push({
+      id: 'bands-coverage',
+      text: coverageCheck.value.description,
+      go: () => focusProblemTarget('[data-problem="bands"]')
+    });
   }
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  scopeForm,
+  () => {
+    const left = collectErrors();
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  errors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const targetEntity = scopeForm.value.entity_id;
   const targetFrom = scopeForm.value.effective_from;
@@ -366,6 +428,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Card 1: Shared Scope & Effective Window -->
     <div class="form-card">
       <div class="form-grid-3">
@@ -375,6 +446,7 @@ const handleSave = () => {
           placeholder="Select Entity"
           :options="entityOptions"
           :error="errors.entity_id"
+          data-problem="entity_id"
           required
         />
         <FormInput
@@ -382,6 +454,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="errors.effective_from"
+          data-problem="effective_from"
           required
         />
         <FormInput
@@ -389,6 +462,7 @@ const handleSave = () => {
           type="date"
           label="Effective To"
           :error="errors.effective_to"
+          data-problem="effective_to"
         />
       </div>
 
@@ -408,7 +482,7 @@ const handleSave = () => {
     </div>
 
     <!-- Card 2: Rating Band Set DynamicSubTable -->
-    <div class="subtable-card">
+    <div class="subtable-card" data-problem="bands">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Rating Bands</h3>

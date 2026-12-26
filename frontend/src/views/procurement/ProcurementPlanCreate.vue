@@ -19,6 +19,8 @@ import DynamicSubTable, { type DynamicTableColumn } from '../../components/commo
 import PullPlanningNeedsModal from './PullPlanningNeedsModal.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { purchaseRequisitionsStore } from './purchaseRequisitionData';
 import {
   getEligiblePlanningNeedLines,
@@ -84,14 +86,7 @@ const tabs = computed<BaseTabItem<TabId>[]>(() => [
   { id: 'lines', label: 'Planned Items', icon: Layers, count: planLines.value.length }
 ]);
 
-const fieldErrors = ref<{
-  plan_number?: string;
-  name?: string;
-  fiscal_year_id?: string;
-  period_start?: string;
-  period_end?: string;
-  revision_reason?: string;
-}>({});
+const fieldErrors = ref<Record<string, string>>({});
 
 const form = ref({
   plan_number: generatePlanNumber(procurementPlansStore.value.map((p) => p.plan_number)),
@@ -109,8 +104,12 @@ const form = ref({
   revision_reason: ''
 });
 
+/** Tells lines apart on screen before they have a stored id. */
+const newRowKey = () => `row-${Date.now()}-${Math.random()}`;
+
 interface PlanLineDraft {
   id?: number;
+  row_key: string;
   carried_from_line_id: number | null;
   source_planning_need_line_id?: number | null;
   product_id: string;
@@ -131,6 +130,7 @@ interface PlanLineDraft {
 }
 
 const createDefaultLine = (): PlanLineDraft => ({
+  row_key: newRowKey(),
   carried_from_line_id: null,
   source_planning_need_line_id: null,
   product_id: '',
@@ -172,6 +172,7 @@ const eligibleNeedCount = computed(
 const handleImportPlanningNeeds = (imported: ImportedPlanLinePayload[]) => {
   if (imported.length === 0) return;
   const mappedDrafts: PlanLineDraft[] = imported.map((item) => ({
+    row_key: newRowKey(),
     carried_from_line_id: null,
     source_planning_need_line_id: item.source_planning_need_line_id,
     product_id: item.product_id,
@@ -219,7 +220,19 @@ const lineColumns: DynamicTableColumn[] = [
     placeholder: 'Select Product',
     minWidth: '220px',
     tooltipTitle: 'Catalogued Product',
-    tooltipDesc: 'Select a product from the catalog or choose Free-Text and enter a description in the row modal.'
+    tooltipDesc: 'Select a product from the catalog or choose Free-Text and enter an item description.'
+  },
+  {
+    key: 'description',
+    label: 'Item Description',
+    type: 'text',
+    minWidth: '220px'
+  },
+  {
+    key: 'entity_id',
+    label: 'Entity Planned For',
+    type: 'custom',
+    minWidth: '210px'
   },
   {
     key: 'organization_unit_id',
@@ -376,6 +389,7 @@ const loadPlanIntoForm = (planId: number, asRevision: boolean) => {
     const existingLines = getVersionLines(currentVer.id);
     if (existingLines.length > 0) {
       planLines.value = existingLines.map((l) => ({
+        row_key: newRowKey(),
         id: asRevision ? undefined : l.id,
         carried_from_line_id: asRevision ? l.id : l.carried_from_line_id,
         product_id: l.product_id || '',
@@ -472,46 +486,104 @@ const clearForm = () => {
   };
   planLines.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const validateForm = (): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) {
-    fieldErrors.value.name = 'Plan name is required.';
-  }
-  if (!form.value.fiscal_year_id) {
-    fieldErrors.value.fiscal_year_id = 'Fiscal Year is required.';
-  }
-  if (!form.value.period_start) {
-    fieldErrors.value.period_start = 'Period start date is required.';
-  }
-  if (!form.value.period_end) {
-    fieldErrors.value.period_end = 'Period end date is required.';
-  } else if (form.value.period_start && form.value.period_end < form.value.period_start) {
-    fieldErrors.value.period_end = 'Period end must be on or after period start.';
-  }
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (isReviseMode.value && !form.value.revision_reason.trim()) {
-    fieldErrors.value.revision_reason = 'Revision reason is required when raising a new version.';
+    errors.revision_reason = 'Revision reason is required when raising a new version.';
   }
-  if (Object.keys(fieldErrors.value).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted required fields.');
-    return false;
+  if (!asDraft && !form.value.entity_id) errors.entity_id = 'Owning entity is required.';
+  if (!form.value.name.trim()) errors.name = 'Plan name is required.';
+  if (!form.value.fiscal_year_id) errors.fiscal_year_id = 'Fiscal year is required.';
+  if (!asDraft && !form.value.currency_id) errors.currency_id = 'Currency is required.';
+  if (!asDraft && !form.value.period_type_lookup_value_id) {
+    errors.period_type_lookup_value_id = 'Period type is required.';
   }
+  if (!form.value.period_start) errors.period_start = 'Effective period start is required.';
+  if (!form.value.period_end) {
+    errors.period_end = 'Effective period end is required.';
+  } else if (form.value.period_start && form.value.period_end < form.value.period_start) {
+    errors.period_end = 'Effective period end must be on or after its start.';
+  }
+  return errors;
+};
+
+const goToLine = (index: number, key: string) => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (asDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(asDraft), () => (activeTab.value = 'details'));
   if (planLines.value.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('At least one planned item line is required.');
-    return false;
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one planned item.',
+      go: () => {
+        activeTab.value = 'lines';
+        focusProblemTarget('[data-problem="lines"]');
+      }
+    });
   }
-  const missingFreeText = planLines.value.some((l) => !l.product_id && !l.description.trim());
-  if (missingFreeText) {
-    activeTab.value = 'lines';
-    toast.error('Free-text items without a catalogued product require a description.');
-    return false;
-  }
-  return true;
+  planLines.value.forEach((line, idx) => {
+    const missing: { key: string; label: string }[] = [];
+    if (!line.product_id && !line.description.trim()) {
+      missing.push({ key: 'description', label: 'a product or an item description' });
+    }
+    if (!asDraft) {
+      if (!line.entity_id) missing.push({ key: 'entity_id', label: 'the entity planned for' });
+      if (!line.procurement_category_id) {
+        missing.push({ key: 'procurement_category_id', label: 'a category' });
+      }
+      if (!(Number(line.planned_quantity) > 0)) {
+        missing.push({ key: 'planned_quantity', label: 'a planned quantity' });
+      }
+      if (String(line.estimated_unit_price ?? '') === '') {
+        missing.push({ key: 'estimated_unit_price', label: 'an estimated unit price' });
+      }
+    }
+    if (missing.length === 0) return;
+    const labels = missing.map((m) => m.label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+    problems.push({
+      id: `line-${line.id ?? line.row_key}`,
+      text: `Line ${idx + 1}: enter ${labels}.`,
+      go: () => goToLine(idx, missing[0].key)
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  if (checkProblems(asDraft)) return true;
+  activeTab.value = Object.keys(fieldErrors.value).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const persistLinesForVersion = (versionId: number) => {
@@ -597,7 +669,7 @@ const persistLinesForVersion = (versionId: number) => {
 };
 
 const handleSave = (targetStatus: PlanStatus = 'submitted') => {
-  if (!validateForm()) return;
+  if (!validateForm(targetStatus === 'draft')) return;
   form.value.plan_status_lookup_value_id = isReviseMode.value ? 'revised' : targetStatus;
 
   const unitLabel =
@@ -779,6 +851,15 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft ? 'draft' : 'submitted')"
+      @close="clearProblems"
+    />
+
     <!-- Primary Pill Capsule Tabs -->
     <div class="tabs-header-wrap" data-tour="plan-tabs">
       <BaseTabs v-model="activeTab" :tabs="tabs" />
@@ -793,6 +874,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             v-model="form.revision_reason"
             label="Revision Reason"
             :error="fieldErrors.revision_reason"
+            data-problem="revision_reason"
             required
           />
         </div>
@@ -804,6 +886,8 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <FormEntitySelect
             v-model="form.entity_id"
             label="Owning Entity"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :options="entityOptions"
             placeholder="Select Entity"
             required
@@ -812,6 +896,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             v-model="form.name"
             label="Plan Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
           <FormSelect
@@ -828,6 +913,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <FormSelect
             v-model="form.fiscal_year_id"
             :error="fieldErrors.fiscal_year_id"
+            data-problem="fiscal_year_id"
             label="Fiscal Year"
             :options="fiscalYearOptions"
             placeholder="Select Year"
@@ -842,6 +928,8 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
             :options="currencyOptions"
             placeholder="Select Currency"
             required
@@ -854,6 +942,8 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
           <FormSelect
             v-model="form.period_type_lookup_value_id"
             label="Period Type"
+            :error="fieldErrors.period_type_lookup_value_id"
+            data-problem="period_type_lookup_value_id"
             :options="planPeriodTypeOptions"
             placeholder="Select Type"
             required
@@ -863,6 +953,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             type="date"
             label="Effective Period Start"
             :error="fieldErrors.period_start"
+            data-problem="period_start"
             required
           />
           <FormInput
@@ -870,6 +961,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
             type="date"
             label="Effective Period End"
             :error="fieldErrors.period_end"
+            data-problem="period_end"
             required
           />
         </div>
@@ -898,7 +990,7 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
     <!-- TAB 2: PLANNED ITEMS (ProcurementPlanVersionLine) -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="lines">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Planned Items</h3>
@@ -979,6 +1071,18 @@ const handleSave = (targetStatus: PlanStatus = 'submitted') => {
 
           :newRowFactory="createDefaultLine"
         >
+          <template #cell-entity_id="{ row, index }">
+            <FormEntitySelect
+              v-model="row.entity_id"
+              variant="cell"
+              :options="entityOptions"
+              placeholder="Select Entity"
+              :ignore-permission-lock="true"
+              :data-cell-row="index"
+              data-cell-key="entity_id"
+            />
+          </template>
+
           <template #expand-modal="{ row }">
             <div class="modal-expand-grid">
               <div class="form-grid-2">

@@ -30,6 +30,8 @@ import {
   computeDerivedMonthlyScore,
   type PerformanceMonthlyResultRecord
 } from './monthlyResultData';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -279,6 +281,7 @@ function stripRichHtml(raw: string): string {
 
 function clearForm() {
   if (isLockedConfirmed.value) return;
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isHydrating.value = true;
   form.entity_id = '';
@@ -299,18 +302,19 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validateForm(): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.entity_id) fieldErrors.entity_id = 'Select an entity.';
-  if (!form.performance_period_id) fieldErrors.performance_period_id = 'Select a period.';
-  if (!form.employee_id) fieldErrors.employee_id = 'Select an employee.';
-  if (!form.organization_unit_id) fieldErrors.organization_unit_id = 'Select a unit.';
-  if (!form.month_start) fieldErrors.month_start = 'Select a month.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Select an entity.';
+  if (!form.performance_period_id) errors.performance_period_id = 'Select a period.';
+  if (!form.employee_id) errors.employee_id = 'Select an employee.';
+  if (!form.organization_unit_id) errors.organization_unit_id = 'Select a unit.';
+  if (!form.month_start) errors.month_start = 'Select a month.';
 
   if (form.score !== '') {
     const num = Number(form.score);
     if (Number.isNaN(num) || num < 0 || num > 100) {
-      fieldErrors.score = 'Score must be between 0 and 100.';
+      errors.score = 'Score must be between 0 and 100.';
     }
   }
 
@@ -324,15 +328,37 @@ function validateForm(): boolean {
         r.month_start === form.month_start
     );
     if (dup) {
-      fieldErrors.month_start = 'A monthly result already exists for this employee and month.';
+      errors.month_start = 'A monthly result already exists for this employee and month.';
     }
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
-    toast.error('Please complete all required monthly result fields.');
-    return false;
-  }
-  return true;
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validateForm(): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
 }
 
 function handleSave() {
@@ -413,6 +439,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Main Form Card (Zero section title or description) -->
     <section class="form-card">
       <BaseAlert
@@ -436,6 +471,7 @@ function handleSave() {
           required
           :disabled="isLockedConfirmed"
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           :teleport="true"
           @update:model-value="onEntityChanged"
         />
@@ -448,6 +484,7 @@ function handleSave() {
           required
           :disabled="isLockedConfirmed"
           :error="fieldErrors.performance_period_id"
+          data-problem="performance_period_id"
           :teleport="true"
           @update:model-value="onPeriodChanged"
         />
@@ -460,6 +497,7 @@ function handleSave() {
           required
           :disabled="isLockedConfirmed"
           :error="fieldErrors.employee_id"
+          data-problem="employee_id"
           :teleport="true"
           @update:model-value="onEmployeeChanged"
         />
@@ -472,6 +510,7 @@ function handleSave() {
           required
           :disabled="isLockedConfirmed"
           :error="fieldErrors.organization_unit_id"
+          data-problem="organization_unit_id"
           :teleport="true"
           @update:model-value="clearFieldError('organization_unit_id')"
         />
@@ -503,6 +542,7 @@ function handleSave() {
           required
           :disabled="isLockedConfirmed"
           :error="fieldErrors.month_start"
+          data-problem="month_start"
           @update:model-value="onMonthChanged"
         />
 
@@ -514,6 +554,7 @@ function handleSave() {
           :max="100"
           :disabled="isLockedConfirmed"
           :error="fieldErrors.score"
+          data-problem="score"
           @update:model-value="clearFieldError('score')"
         />
 

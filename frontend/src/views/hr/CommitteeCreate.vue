@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next';
 import IconColumnSolid from '../../components/common/ui/IconColumnSolid.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -15,6 +16,13 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -256,31 +264,75 @@ const handleClearForm = () => {
   members.value = [];
   selectedMemberIds.value = [];
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
-const handleSaveCommittee = () => {
-  if (!form.value.name.trim()) {
-    showToast('Please enter a Committee Name.');
-    activeTab.value = 'details';
-    return;
-  }
-  if (!form.value.start_date) {
-    showToast('Please specify the Constituted Date.');
-    activeTab.value = 'details';
-    return;
-  }
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
 
-  if (!form.value.entity_id) {
-    showToast('Please select an Owning Entity.');
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!form.value.name.trim()) errors.name = 'Committee Name is required.';
+  if (!form.value.start_date) errors.start_date = 'Constituted Date is required.';
+  return errors;
+};
+
+// One problem per incomplete member row
+const collectMemberProblems = (): ChecklistProblem[] =>
+  members.value.flatMap((row, idx) => {
+    const missing: { key: string; text: string }[] = [];
+    if (!row.employee_id) missing.push({ key: 'employee_id', text: 'select a staff member' });
+    if (!row.role) missing.push({ key: 'role', text: 'select a role' });
+    if (!row.start_date) missing.push({ key: 'start_date', text: 'enter the appointment date' });
+    if (missing.length === 0) return [];
+    return [
+      {
+        id: `member-${row.id}`,
+        text: `Line ${idx + 1}: ${missing.map((m) => m.text).join(', ')}.`,
+        go: () => {
+          activeTab.value = 'members';
+          focusProblemTarget(...rowTargets('members', idx, missing[0].key));
+        }
+      }
+    ];
+  });
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => [
+  ...fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    return;
-  }
-  if (members.value.some(m => !m.employee_id)) {
-    showToast('Please select an employee for every member row.');
-    activeTab.value = 'members';
-    return;
-  }
+  }),
+  ...collectMemberProblems()
+]);
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
+const handleSaveCommittee = () => {
+  if (!validateForm()) return;
 
   isSaved.value = true;
   showToast(`Committee "${form.value.name}" and ${members.value.length} appointed members saved successfully.`);
@@ -324,6 +376,15 @@ const handleSaveCommittee = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSaveCommittee"
+      @close="clearProblems"
+    />
+
     <!-- ═══ TOP TABS: <BaseTabs /> (Rule 1: Primary Tab Standard) ═══ -->
     <div class="tabs-header-wrap">
       <BaseTabs 
@@ -350,6 +411,8 @@ const handleSaveCommittee = () => {
             <FormEntitySelect 
               label="Owning Entity" 
               v-model="form.entity_id" 
+              :error="fieldErrors.entity_id"
+              data-problem="entity_id"
               :options="entityOptions" 
               placeholder="Select Owning Entity"
               required 
@@ -361,6 +424,8 @@ const handleSaveCommittee = () => {
             <FormInput 
               label="Committee Name" 
               v-model="form.name" 
+              :error="fieldErrors.name"
+              data-problem="name"
               required 
             />
           </div>
@@ -378,6 +443,8 @@ const handleSaveCommittee = () => {
           <div class="field-item">
             <FormInput
               v-model="form.start_date"
+              :error="fieldErrors.start_date"
+              data-problem="start_date"
               label="Constituted Date"
               type="date"
               required
@@ -427,7 +494,7 @@ const handleSaveCommittee = () => {
         </p>
 
         <!-- Dynamic Child Sub-Table (Canonical Haleta ERP Standard: Rule 11) -->
-        <div class="child-table-wrapper">
+        <div class="child-table-wrapper" data-problem="members">
           <table class="child-table">
             <thead>
               <tr class="child-table-header">
@@ -451,6 +518,7 @@ const handleSaveCommittee = () => {
               <tr 
                 v-for="(row, idx) in members" 
                 :key="row.id"
+                :data-row-index="idx"
                 class="child-tr"
                 :class="{ 'child-row-selected': selectedMemberIds.includes(row.id) }"
               >
@@ -463,7 +531,7 @@ const handleSaveCommittee = () => {
                 <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
                 <!-- Employee Inline Select -->
-                <td class="child-td">
+                <td class="child-td" :data-cell-row="idx" data-cell-key="employee_id">
                   <FormSelect
                     v-model="row.employee_id"
                     :options="employeeOptions"
@@ -473,7 +541,7 @@ const handleSaveCommittee = () => {
                 </td>
 
                 <!-- Committee Role Inline Select -->
-                <td class="child-td">
+                <td class="child-td" :data-cell-row="idx" data-cell-key="role">
                   <FormSelect
                     v-model="row.role"
                     :options="committeeRoleOptions"
@@ -483,7 +551,7 @@ const handleSaveCommittee = () => {
                 </td>
 
                 <!-- Appointment Date Inline Input -->
-                <td class="child-td">
+                <td class="child-td" :data-cell-row="idx" data-cell-key="start_date">
                   <input 
                     type="date" 
                     v-model="row.start_date" 

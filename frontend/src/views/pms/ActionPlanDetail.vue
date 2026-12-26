@@ -699,7 +699,7 @@ const filteredActivityLogs = computed(() => {
           <span class="kv-value">{{ getMeasureRefName(activity.scorecard_measure_id) }}</span>
         </div>
         <div class="kv-item">
-          <span class="kv-label">Parent</span>
+          <span class="kv-label">Parent Activity</span>
           <span class="kv-value">
             <router-link
               v-if="parentActivity"

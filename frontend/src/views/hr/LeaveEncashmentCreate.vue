@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { MoreVertical, FileText } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -13,6 +13,8 @@ import FormSelect, { type SelectOption } from '../../components/common/forms/For
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { 
   staffList, 
   createEncashment, 
@@ -115,6 +117,11 @@ const { toast } = useToast();
 const isSaved = ref(false);
 const isDraft = ref(false);
 const showMoreDropdown = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -139,6 +146,8 @@ const handleClearForm = () => {
   form.value.reason = '';
   isSaved.value = false;
   isDraft.value = false;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   showToast('Form cleared.');
 };
 
@@ -156,19 +165,44 @@ const handleSaveDraft = () => {
   router.push('/hr/leave-encashments');
 };
 
-const handleSave = () => {
-  if (!form.value.leave_type_id) {
-    toast.warning('Please select a leave type.');
-    return;
-  }
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (submitOnBehalf.value && !form.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.value.leave_type_id) errors.leave_type_id = 'Leave Type is required.';
   if (!form.value.requested_days || form.value.requested_days <= 0) {
-    toast.warning('Please enter a valid number of days to encash.');
-    return;
+    errors.requested_days = 'Days to Encash must be greater than zero.';
+  } else if (isExceedingQuota.value) {
+    errors.requested_days = `Days to Encash cannot exceed the ${selectedStaff.value.available_days} available days.`;
   }
-  if (isExceedingQuota.value) {
-    toast.warning(`Requested days (${form.value.requested_days}) exceed available quota (${selectedStaff.value.available_days} days).`);
-    return;
-  }
+  return errors;
+};
+
+/** The employee select sits inside the "submit on behalf" card, after its toggle. */
+const goToEmployee = () => {
+  focusProblemTarget('[data-problem="employee_id"] .behalf-select-wrap', '[data-problem="employee_id"]');
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors()).map((p) =>
+    p.id === 'employee_id' ? { ...p, go: goToEmployee } : p
+  )
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
+const handleSave = () => {
+  if (!validateForm()) return;
 
   const newRecord = createEncashment({
     employee_id: Number(form.value.employee_id || CURRENT_USER_STAFF_ID),
@@ -228,7 +262,6 @@ const formatCurrency = (val: number) => {
         <AppButton
           variant="primary"
           size="md"
-          :disabled="isExceedingQuota"
           @click="handleSave"
         >
           Request
@@ -236,12 +269,22 @@ const formatCurrency = (val: number) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Request"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ─── SUBMIT ON BEHALF + QUOTA SNAPSHOT (Figma 8949:92097) ─── -->
     <SubmitOnBehalfCard
       v-model:enabled="submitOnBehalf"
       :employee-id="form.employee_id"
       :options="staffSelectOptions"
       :employee="behalfEmployeePreview"
+      data-problem="employee_id"
       @update:employee-id="form.employee_id = Number($event)"
     >
       <template #metrics>
@@ -282,6 +325,9 @@ const formatCurrency = (val: number) => {
             placeholder="Select Type"
             :options="leaveTypeOptions"
             required
+            :error="fieldErrors.leave_type_id"
+            data-problem="leave_type_id"
+            @update:model-value="clearFieldError('leave_type_id')"
             :teleport="true"
           />
 
@@ -293,6 +339,9 @@ const formatCurrency = (val: number) => {
             :max="selectedStaff.available_days"
             :step="0.5"
             required
+            :error="fieldErrors.requested_days"
+            data-problem="requested_days"
+            @update:model-value="clearFieldError('requested_days')"
             :class="{ 'input-field-error': isExceedingQuota }"
           />
 

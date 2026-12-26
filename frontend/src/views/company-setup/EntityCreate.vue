@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Info, MoreVertical, Settings } from 'lucide-vue-next';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
@@ -14,6 +15,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 import {
   costingRuleOptions,
@@ -218,20 +220,52 @@ const clearForm = () => {
     longitude: ''
   };
   fieldErrors.value = {};
+  clearProblems();
 };
 
-const handleSave = (saveAsInactive = false) => {
-  const errs: Record<string, string> = {};
-  if (!form.value.name.trim()) errs.name = 'Name is required.';
+// ─── Problems to fix before saving ───
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Name is required.';
   if (levelMeta.value.parentLevel && !form.value.parent_id) {
-    errs.parent_id = `Parent ${levelMeta.value.parentLabel} is required.`;
+    errors.parent_id = `Parent ${levelMeta.value.parentLabel} is required.`;
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsInactive,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => {
     activeTab.value = 'identity';
-    toast.error('Please resolve the highlighted required fields.');
-    return;
-  }
+  })
+);
+
+const validateForm = (asInactive: boolean): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems(asInactive);
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
+const handleSave = (saveAsInactive = false) => {
+  if (!validateForm(saveAsInactive)) return;
 
   const trimmedName = form.value.name.trim();
   const seq =
@@ -381,6 +415,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsInactive ? 'Save as Inactive' : 'Save'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsInactive)"
+      @close="clearProblems"
+    />
+
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" size="sm" />
     </div>
@@ -396,6 +439,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="parentOptions"
             :placeholder="`Select ${levelMeta.parentLabel}`"
             :error="fieldErrors.parent_id"
+            data-problem="parent_id"
             :ignore-permission-lock="true"
             required
           />
@@ -403,6 +447,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             v-model="form.name"
             label="Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
           <FormInput

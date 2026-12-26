@@ -2,11 +2,13 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { X, Save, MapPin, Navigation } from 'lucide-vue-next';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -110,28 +112,57 @@ const handleClearForm = () => {
     geo_lng: '',
     geo_radius: ''
   };
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Assigned Location is required.';
+  if (!form.value.code) errors.code = 'Device Code is required.';
+  if (!form.value.name) errors.name = 'Terminal Name is required.';
+  if (!form.value.device_type) errors.device_type = 'Device Type is required.';
+  if (isMobileGps.value) {
+    if (form.value.geo_lat === '') errors.geo_lat = 'Latitude is required.';
+    if (form.value.geo_lng === '') errors.geo_lng = 'Longitude is required.';
+    if (!form.value.geo_radius) errors.geo_radius = 'Allowed Distance is required.';
+  }
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 // ─── Save Device (Rule 4 Standard) ───
 const executeSave = () => {
-  if (!form.value.entity_id) {
-    toast.warning('Please select an assigned location.');
-    return;
-  }
-  if (!form.value.code) {
-    toast.warning('Please enter a device code.');
-    return;
-  }
-  if (!form.value.name) {
-    toast.warning('Please enter a terminal name.');
-    return;
-  }
-
-  if (isMobileGps.value && (form.value.geo_lat === '' || form.value.geo_lng === '' || !form.value.geo_radius)) {
-    toast.warning('Please enter the latitude, longitude and allowed distance.');
-    return;
-  }
+  if (!validateForm()) return;
 
   isSaved.value = true;
   showToast(`Terminal ${form.value.code} registered.`);
@@ -166,6 +197,15 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="executeSave"
+      @close="clearProblems"
+    />
+
     <div class="form-layout-container">
       <!-- ═══ CARD 1: GENERAL DEVICE IDENTIFIERS ═══ -->
       <div class="clean-card">
@@ -183,6 +223,8 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
           <div class="form-2col-row">
             <FormEntitySelect
               v-model="form.entity_id"
+              :error="fieldErrors.entity_id"
+              data-problem="entity_id"
               label="Assigned Location"
               :options="entityOptions"
               placeholder="Select"
@@ -191,6 +233,8 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
             <FormInput
               v-model="form.code"
+              :error="fieldErrors.code"
+              data-problem="code"
               label="Device Code"
               required
             />
@@ -200,12 +244,16 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
           <div class="form-2col-row">
             <FormInput
               v-model="form.name"
+              :error="fieldErrors.name"
+              data-problem="name"
               label="Terminal Name"
               required
             />
 
             <FormSelect
               v-model="form.device_type"
+              :error="fieldErrors.device_type"
+              data-problem="device_type"
               label="Device Type"
               :options="deviceTypeOptions"
               placeholder="Select"
@@ -284,6 +332,8 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
           <div class="form-3col-row">
             <FormInput
               v-model.number="form.geo_lat"
+              :error="fieldErrors.geo_lat"
+              data-problem="geo_lat"
               type="number"
               step="0.000001"
               label="Latitude"
@@ -292,13 +342,15 @@ const radiusOptions = [50, 100, 150, 250, 500, 1000];
 
             <FormInput
               v-model.number="form.geo_lng"
+              :error="fieldErrors.geo_lng"
+              data-problem="geo_lng"
               type="number"
               step="0.000001"
               label="Longitude"
               required
             />
 
-            <div>
+            <div data-problem="geo_radius">
               <label class="form-custom-label">Allowed Distance: {{ form.geo_radius || '—' }} meters</label>
               <div class="radius-chips-row">
                 <button

@@ -34,6 +34,8 @@ import {
   type FormPurposeType
 } from './monitoringSetupData';
 import type { ScorecardSubjectType } from './scorecardData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -331,6 +333,7 @@ function startNewVersionFromCurrent() {
 
 function clearForm() {
   if (isLockedInUse.value) return;
+  clearProblems();
   form.name = '';
   if (!cloneSourceTemplate.value) form.code = '';
   form.performance_framework_id = '';
@@ -350,32 +353,109 @@ function clearForm() {
   isSaved.value = false;
 }
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.name.trim()) errors.name = 'Name is required.';
+  if (!form.code.trim()) errors.code = 'Code is required.';
+  if (!form.purpose) errors.purpose = 'Purpose is required.';
+  if (!form.effective_from) errors.effective_from = 'Effective From is required.';
+  if (form.effective_to && form.effective_from && form.effective_to < form.effective_from) {
+    errors.effective_to = 'Effective To must not precede Effective From.';
+  }
+
+  return errors;
+}
+
+/** A column row the user started without a code or heading; saving would drop it. */
+function isColumnStarted(row: ColumnDraftRow): boolean {
+  return [
+    row.code,
+    row.label,
+    row.parent_code,
+    row.data_element,
+    row.value_expression,
+    row.visible_scorecard_level_id,
+    row.width_percent,
+    row.order
+  ].some((value) => String(value ?? '').trim() !== '');
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'columns',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  columnRows.value.forEach((row, idx) => {
+    if (!isColumnStarted(row)) return;
+    problems.push(
+      ...rowProblem(
+        'columns',
+        row.id,
+        idx,
+        [
+          [!row.code.trim(), 'code', 'Code'],
+          [!row.label.trim(), 'label', 'Heading']
+        ],
+        [['code', getColumnCodeError(row) ? 'code is already used by another column' : undefined]]
+      )
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
 function validate(): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
-  if (!form.code.trim()) fieldErrors.code = 'Code is required.';
-  if (!form.purpose) fieldErrors.purpose = 'Purpose is required.';
-  if (!form.effective_from) fieldErrors.effective_from = 'Effective From is required.';
-  if (form.effective_to && form.effective_from && form.effective_to < form.effective_from) {
-    fieldErrors.effective_to = 'Effective To must not precede Effective From.';
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
-
-  for (const row of filledColumns.value) {
-    if (getColumnCodeError(row) || getColumnLabelError(row)) {
-      activeTab.value = 'columns';
-      toast.error('Please resolve column errors before saving.');
-      return false;
-    }
-  }
-
-  return true;
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'columns';
+  return false;
 }
 
 function handleSave() {
@@ -482,6 +562,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -518,6 +607,7 @@ function handleSave() {
             required
             :disabled="isLockedInUse"
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -528,6 +618,7 @@ function handleSave() {
             required
             :disabled="isLockedInUse || Boolean(cloneSourceTemplate)"
             :error="fieldErrors.code"
+            data-problem="code"
             @update:model-value="clearFieldError('code')"
           />
 
@@ -549,6 +640,7 @@ function handleSave() {
             required
             :disabled="isLockedInUse"
             :error="fieldErrors.purpose"
+            data-problem="purpose"
             :teleport="true"
             @update:model-value="clearFieldError('purpose')"
           />
@@ -597,6 +689,7 @@ function handleSave() {
             required
             :disabled="isLockedInUse"
             :error="fieldErrors.effective_from"
+            data-problem="effective_from"
             @update:model-value="clearFieldError('effective_from')"
           />
 
@@ -606,6 +699,7 @@ function handleSave() {
             label="Effective To"
             :disabled="isLockedInUse"
             :error="fieldErrors.effective_to"
+            data-problem="effective_to"
             @update:model-value="clearFieldError('effective_to')"
           />
         </div>
@@ -630,7 +724,7 @@ function handleSave() {
       </BaseCollapsible>
     </div>
 
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="columns">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Template Columns</h3>

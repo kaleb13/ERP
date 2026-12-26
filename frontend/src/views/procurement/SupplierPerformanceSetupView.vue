@@ -142,7 +142,7 @@ const criteriaSortOptions: SortOption[] = [
 ];
 
 const criteriaColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'KPI Group', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'KPI Group Name', visible: true, sortable: true, hideable: false },
   { key: 'category', label: 'Recommended Category', visible: true, sortable: false },
   { key: 'lines', label: 'KPIs & Weight', visible: true, sortable: false },
   { key: 'suppliers', label: 'Assigned Suppliers', visible: true, sortable: true },
@@ -677,7 +677,7 @@ const categoryFilterOptions = [
             <th class="th-lead">
               <div class="lead-cell-wrap">
 
-                <span>KPI Group</span>
+                <span>KPI Group Name</span>
               </div>
             </th>
             <th v-if="isCriteriaColVisible('category')">Recommended Category</th>

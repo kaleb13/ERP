@@ -149,11 +149,11 @@ const handlePDF = () => {
 
               <!-- Always-Visible Standard Toggle 2: Document Title -->
               <div v-if="showTitleToggle" class="setting-row">
-                <span class="setting-label">Document Title</span>
+                <span class="setting-label">Document Name</span>
                 <FormToggle 
                   v-model="showDocumentTitle" 
                   size="sm" 
-                  aria-label="Document Title"
+                  aria-label="Document Name"
                   @change="(val) => emit('toggle-change', 'documentTitle', val)" 
                 />
               </div>

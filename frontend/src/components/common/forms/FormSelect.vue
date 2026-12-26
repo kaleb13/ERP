@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots } from 'vue';
-import { AlertCircle, Check, ChevronDown, HelpCircle, Loader2, Search, X } from 'lucide-vue-next';
+import { AlertCircle, Check, ChevronDown, HelpCircle, Info, Loader2, Plus, Search, X } from 'lucide-vue-next';
 import BaseAvatar from '../ui/BaseAvatar.vue';
 import BaseTooltip from '../ui/BaseTooltip.vue';
 import { useFormFieldSync } from '../../../composables/useUnsavedFormGuard';
@@ -49,6 +49,8 @@ interface Props {
   helperText?: string;
   hint?: string;
   hintText?: boolean;
+  /** `info` marks a hint that says what this choice just opened or filled elsewhere. */
+  hintTone?: 'default' | 'info';
   helpIcon?: boolean;
   helpText?: string;
   searchable?: boolean;
@@ -57,6 +59,11 @@ interface Props {
   clearable?: boolean;
   clearValue?: string | number | boolean | null;
   emptyText?: string;
+  /**
+   * Lets the user add what they searched for: a search without an exact match offers
+   * `<createLabel> "<search>"` and emits `create`. Needs `searchable`.
+   */
+  createLabel?: string;
   icon?: Component;
   id?: string;
   teleport?: boolean;
@@ -80,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   helperText: '',
   hint: '',
   hintText: true,
+  hintTone: 'default',
   helpIcon: false,
   helpText: '',
   searchable: false,
@@ -88,6 +96,7 @@ const props = withDefaults(defineProps<Props>(), {
   clearable: false,
   clearValue: undefined,
   emptyText: 'No results found',
+  createLabel: '',
   icon: undefined,
   id: undefined,
   teleport: true,
@@ -98,6 +107,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: any): void;
   (e: 'change', event: Event): void;
   (e: 'search', query: string): void;
+  (e: 'create', query: string): void;
 }>();
 
 const slots = useSlots();
@@ -342,6 +352,24 @@ const selectOption = (opt: SelectOption) => {
   }
 };
 
+/** The search text that can be added, or empty when it already matches an option. */
+const creatableText = computed(() => {
+  const text = searchQuery.value.trim();
+  if (!props.createLabel || !props.searchable || !text) return '';
+  const exists = normalizedOptions.value.some(
+    (o) => String(o.label ?? '').trim().toLowerCase() === text.toLowerCase()
+  );
+  return exists ? '' : text;
+});
+
+const createFromSearch = () => {
+  if (!creatableText.value) return;
+  emit('create', creatableText.value);
+  notifyUserEdit(creatableText.value);
+  closeMenu();
+  triggerRef.value?.focus();
+};
+
 const clearSelection = () => {
   if (props.disabled || props.readonly) return;
   const emptyVal = props.multiple ? [] : (props.clearValue !== undefined ? props.clearValue : '');
@@ -462,6 +490,8 @@ const handleKeyDown = (e: KeyboardEvent) => {
     const target = filteredOptions.value[highlightedIndex.value];
     if (target && !target.disabled) {
       selectOption(target);
+    } else {
+      createFromSearch();
     }
   } else if (e.key === 'Tab') {
     closeMenu();
@@ -695,6 +725,11 @@ onBeforeUnmount(() => {
             </template>
           </div>
 
+          <button v-if="creatableText" type="button" class="qmt-select-create" @click="createFromSearch">
+            <Plus :size="14" aria-hidden="true" />
+            <span>{{ createLabel }} "{{ creatableText }}"</span>
+          </button>
+
           <div v-if="slots['popover-footer']" class="qmt-select-footer">
             <slot name="popover-footer" :search-query="searchQuery" :close="closeMenu" />
           </div>
@@ -704,11 +739,42 @@ onBeforeUnmount(() => {
 
     <!-- Error Message or Helper Text -->
     <p v-if="error" class="error-text">{{ error }}</p>
+    <p v-else-if="displayHelper && hintTone === 'info'" class="helper-text helper-text--info" role="status">
+      <Info :size="14" aria-hidden="true" />
+      <span>{{ displayHelper }}</span>
+    </p>
     <p v-else-if="displayHelper" class="helper-text">{{ displayHelper }}</p>
   </div>
 </template>
 
 <style scoped>
+.qmt-select-create {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--alias-radius-md, 8px);
+  background: transparent;
+  color: var(--alias-color-text-brand-primary, #0b529c);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qmt-select-create svg {
+  flex-shrink: 0;
+}
+
+.qmt-select-create:hover,
+.qmt-select-create:focus-visible {
+  background-color: var(--alias-color-background-brand-blue-surface, #f1f7fe);
+}
+
 .form-control-wrapper {
   --_input-height: var(--qmt-input-md-height, 44px);
   --_input-padding-x: var(--qmt-input-md-padding-x, 14px);
@@ -1122,6 +1188,17 @@ onBeforeUnmount(() => {
   line-height: var(--qmt-input-hint-line-height, 18px);
   color: var(--qmt-input-hint, #737373);
   margin: 0;
+}
+
+.helper-text--info {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.helper-text--info svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 /* DISABLED STATE */

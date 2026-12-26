@@ -698,6 +698,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <template #button>
           <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/ap-handovers')">
             Open AP Handovers
+            <template #icon-right><ExternalLink :size="14" /></template>
           </AppButton>
         </template>
       </BaseAlert>

@@ -18,11 +18,13 @@ import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 
 import {
   approvalDelegationsStore,
@@ -185,59 +187,52 @@ const clearForm = () => {
     note: ''
   };
   fieldErrors.value = {};
+  clearProblems();
   isDraft.value = false;
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const validate = (): boolean => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
   const errors: Record<string, string> = {};
-  let isValid = true;
 
-  if (!form.value.delegator_user_id) {
-    errors.delegator_user_id = 'Absent approver is required.';
-    isValid = false;
-  }
+  if (!form.value.delegator_user_id) errors.delegator_user_id = 'Absent approver is required.';
   if (!form.value.delegate_user_id) {
     errors.delegate_user_id = 'Acting delegate is required.';
-    isValid = false;
   } else if (form.value.delegator_user_id && form.value.delegator_user_id === form.value.delegate_user_id) {
     errors.delegate_user_id = 'Delegate cannot be the same user as the absent approver.';
-    isValid = false;
   }
-
-  if (!form.value.valid_from) {
-    errors.valid_from = 'Start date is required.';
-    isValid = false;
-  }
+  if (!form.value.type_lookup_value_id) errors.type_lookup_value_id = 'Delegation reason is required.';
+  if (!form.value.valid_from) errors.valid_from = 'Start date is required.';
   if (!form.value.valid_to) {
     errors.valid_to = 'End date is required.';
-    isValid = false;
   } else if (form.value.valid_from && form.value.valid_to < form.value.valid_from) {
     errors.valid_to = 'End date cannot precede start date.';
-    isValid = false;
   }
-
-  if (!form.value.type_lookup_value_id) {
-    errors.type_lookup_value_id = 'Delegation reason is required.';
-    isValid = false;
-  }
-
   const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
   if (hasMax && Number(form.value.maximum_amount) < 0) {
     errors.maximum_amount = 'Maximum approval ceiling cannot be negative.';
-    isValid = false;
   }
+  return errors;
+};
 
-  fieldErrors.value = errors;
-  if (!isValid) {
-    toast.error('Validation failed. Please correct the highlighted fields.');
-  }
-  return isValid;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validate = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems(asDraft);
 };
 
 const handleSave = (asDraft = false) => {
-  if (!validate()) return;
+  if (!validate(asDraft)) return;
 
   const targetStatus: DelegationStatus = asDraft
     ? 'draft'
@@ -359,6 +354,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Request'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER CONFIGURATION CARD (Strict 3-Column Form Grid) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Row 1: Absent Approver, Acting Delegate & Delegation Reason -->
@@ -369,6 +373,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :options="delegatorUserOptions"
           placeholder="Select Approver"
           :error="fieldErrors.delegator_user_id"
+          data-problem="delegator_user_id"
           required
         />
 
@@ -378,6 +383,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :options="filteredDelegateOptions"
           placeholder="Select Delegate"
           :error="fieldErrors.delegate_user_id"
+          data-problem="delegate_user_id"
           required
         />
 
@@ -387,6 +393,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           :options="delegationTypeOptions"
           placeholder="Select Type"
           :error="fieldErrors.type_lookup_value_id"
+          data-problem="type_lookup_value_id"
           required
         />
       </div>
@@ -406,6 +413,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           type="datetime-local"
           label="Effective From"
           :error="fieldErrors.valid_from"
+          data-problem="valid_from"
           required
         />
 
@@ -414,6 +422,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           type="datetime-local"
           label="Effective To"
           :error="fieldErrors.valid_to"
+          data-problem="valid_to"
           required
         />
       </div>
@@ -426,6 +435,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           label="Maximum Approval Ceiling (ETB)"
           :min="0"
           :error="fieldErrors.maximum_amount"
+          data-problem="maximum_amount"
         />
       </div>
     </div>

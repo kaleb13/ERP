@@ -24,6 +24,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { entityOptions } from './purchaseRequisitionData';
 import {
   supplierKpiGroupsStore,
@@ -392,6 +394,7 @@ const clearForm = () => {
   kpiRows.value = [];
   supplierRows.value = [];
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -407,7 +410,8 @@ const toCode = (name: string, index: number, existingCode?: string) => {
   return base || `KPI_${index + 1}`;
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = () => {
   const e: Record<string, string> = {};
   if (!scopeForm.value.name.trim()) e.name = 'KPI Group name is required.';
   if (!scopeForm.value.entity_id) e.entity_id = 'Entity is required.';
@@ -415,47 +419,99 @@ const handleSave = () => {
   if (scopeForm.value.effective_to && scopeForm.value.effective_to < scopeForm.value.effective_from) {
     e.effective_to = 'Effective To cannot be earlier than Effective From.';
   }
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the highlighted KPI Group fields.');
-    return;
-  }
+  return e;
+};
+
+const goToTable = (tab: typeof activeTab.value, ...selectors: string[]) => {
+  activeTab.value = tab;
+  focusProblemTarget(...selectors);
+};
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'details'));
 
   if (kpiRows.value.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Add at least one KPI line before saving.');
-    return;
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one KPI line.',
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
   }
-
-  for (let i = 0; i < kpiRows.value.length; i++) {
-    const row = kpiRows.value[i];
-    if (!row.name.trim()) {
-      activeTab.value = 'lines';
-      toast.error(`Row #${i + 1}: KPI Name is required.`);
-      return;
-    }
-    if (!row.source_lookup_value_id) {
-      activeTab.value = 'lines';
-      toast.error(`Row #${i + 1}: Data Source is required.`);
-      return;
-    }
-    if (!Number(row.weight_percent) || Number(row.weight_percent) <= 0) {
-      activeTab.value = 'lines';
-      toast.error(`Row #${i + 1}: Weight (%) must be greater than 0.`);
-      return;
-    }
-    const boundErr = validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error;
-    if (boundErr) {
-      activeTab.value = 'lines';
-      toast.error(`Row #${i + 1}: ${boundErr}`);
-      return;
-    }
+  kpiRows.value.forEach((row, idx) => {
+    const boundsError = validateKpiBounds(row.source_lookup_value_id, row.target_value, row.floor_value).error;
+    problems.push(
+      ...rowProblem(
+        `line-${row.id}`,
+        `KPI line ${idx + 1}`,
+        [
+          [!row.name.trim(), 'name', 'a KPI name'],
+          [!row.source_lookup_value_id, 'source_lookup_value_id', 'a data source'],
+          [!(Number(row.weight_percent) > 0), 'weight_percent', 'a weight above 0'],
+          [Boolean(boundsError), 'target_value', 'different target and floor values']
+        ],
+        (key) => goToTable('lines', ...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  if (kpiRows.value.length > 0 && !isWeightBalanced.value) {
+    problems.push({
+      id: 'lines-total',
+      text: `KPI line weights total ${totalWeight.value}%, not 100%.`,
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
   }
+  supplierRows.value.forEach((row, idx) => {
+    problems.push(
+      ...rowProblem(
+        `supplier-${row.id}`,
+        `Assigned supplier ${idx + 1}`,
+        [[!row.supplier_id, 'supplier_id', 'a supplier']],
+        (key) => goToTable('suppliers', ...rowTargets('suppliers', idx, key))
+      )
+    );
+  });
+  return problems;
+};
 
-  if (!isWeightBalanced.value) {
-    activeTab.value = 'lines';
-    toast.error(`KPI Group weights must total exactly 100% (currently ${totalWeight.value}%).`);
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  scopeForm,
+  () => {
+    const left = collectErrors();
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  errors.value = collectErrors();
+  if (!checkProblems()) {
+    if (Object.keys(errors.value).length > 0) activeTab.value = 'details';
+    else if (problemItems.value.every((p) => p.id.startsWith('supplier-'))) activeTab.value = 'suppliers';
+    else activeTab.value = 'lines';
     return;
   }
 
@@ -573,6 +629,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
     </div>
@@ -588,12 +653,14 @@ const handleSave = () => {
             placeholder="Select Entity"
             :options="entityOptions"
             :error="errors.entity_id"
+            data-problem="entity_id"
             required
           />
           <FormInput
             v-model="scopeForm.name"
             label="KPI Group Name"
             :error="errors.name"
+            data-problem="name"
             required
           />
           <FormSelect
@@ -607,6 +674,7 @@ const handleSave = () => {
             type="date"
             label="Effective From"
             :error="errors.effective_from"
+            data-problem="effective_from"
             required
           />
           <FormInput
@@ -614,6 +682,7 @@ const handleSave = () => {
             type="date"
             label="Effective To"
             :error="errors.effective_to"
+            data-problem="effective_to"
           />
         </div>
 
@@ -646,7 +715,7 @@ const handleSave = () => {
     </div>
 
     <!-- TAB 2: KPI Lines DynamicSubTable (SupplierKpiGroupLine) -->
-    <div v-else-if="activeTab === 'lines'" class="subtable-card">
+    <div v-else-if="activeTab === 'lines'" class="subtable-card" data-problem="lines">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">KPI Criteria Lines</h3>
@@ -744,7 +813,7 @@ const handleSave = () => {
     </div>
 
     <!-- TAB 3: Assigned Suppliers DynamicSubTable (SupplierQualification.supplier_kpi_group_id) -->
-    <div v-else-if="activeTab === 'suppliers'" class="subtable-card">
+    <div v-else-if="activeTab === 'suppliers'" class="subtable-card" data-problem="suppliers">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Assigned Suppliers</h3>

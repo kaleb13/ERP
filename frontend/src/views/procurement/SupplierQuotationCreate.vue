@@ -19,6 +19,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions, currencyOptions, productOptions, formatMoney } from './purchaseRequisitionData';
 import {
@@ -578,12 +580,15 @@ const clearForm = () => {
   };
   lineRows.value = [];
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = () => {
   const e: Record<string, string> = {};
+  if (!form.value.entity_id) e.entity_id = 'Entity is required.';
   if (!form.value.rfq_id) e.rfq_id = 'RFQ / Tender is required.';
   if (!form.value.rfq_supplier_id) e.rfq_supplier_id = 'Participating supplier is required.';
   if (!form.value.quoted_at) e.quoted_at = 'Quoted date is required.';
@@ -591,6 +596,7 @@ const handleSave = () => {
   if (form.value.quoted_at && form.value.valid_until && form.value.valid_until < form.value.quoted_at) {
     e.valid_until = 'Validity date cannot be earlier than the quoted date.';
   }
+  if (!form.value.currency_id) e.currency_id = 'Currency is required.';
   if (form.value.revised_from_id) {
     const parentRfqCheck = getRfqById(Number(form.value.rfq_id));
     if (parentRfqCheck?.quotations_finalized_at) {
@@ -599,9 +605,6 @@ const handleSave = () => {
   }
   if (isSealedTender.value && selectedBidSubmission.value?.bid_submission_status_lookup_value_id === 'received') {
     e.bid_submission_id = 'Cannot record a priced quotation for an unopened sealed envelope. Open it first.';
-  }
-  if (!allowsAlternativeOffer.value && form.value.is_alternative_offer) {
-    e.is_alternative_offer = 'This RFQ does not permit alternative offers.';
   }
   if (!isEditMode.value && form.value.rfq_id && form.value.rfq_supplier_id && !form.value.rfq_supplier_id.startsWith('new:') && !form.value.revised_from_id) {
     const duplicateBase = getRfqQuotations(Number(form.value.rfq_id)).some(
@@ -616,39 +619,102 @@ const handleSave = () => {
         : 'An active offer already exists for this bidder. Select it under "Supersedes Quotation" to submit a revision.';
     }
   }
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the highlighted fields in Quotation Details.');
-    return;
+  return e;
+};
+
+const goToTable = (tab: typeof activeTab.value, ...selectors: string[]) => {
+  activeTab.value = tab;
+  focusProblemTarget(...selectors);
+};
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => (activeTab.value = 'details'));
+
+  // The checkbox is hidden for such an RFQ, so this leads to the RFQ itself
+  if (selectedRfq.value && !allowsAlternativeOffer.value && form.value.is_alternative_offer) {
+    problems.push({
+      id: 'is_alternative_offer',
+      text: 'This RFQ does not permit alternative offers.',
+      go: () => goToTable('details', '[data-problem="rfq_id"]')
+    });
   }
+
   if (lineRows.value.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Add at least one quoted line item before saving.');
-    return;
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one quoted line.',
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
+  } else if (selectedRfq.value && !allowsPartialBid.value && unquotedRfqLines.value.length > 0) {
+    problems.push({
+      id: 'lines-missing',
+      text: `Quote every RFQ line. Missing: ${unquotedRfqLines.value.map((l) => `#${l.line_number}`).join(', ')}.`,
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
   }
-  // Enforce RFQ partial-bid, partial-quantity, and alternative-line rules
-  if (selectedRfq.value && !allowsPartialBid.value && unquotedRfqLines.value.length > 0) {
-    activeTab.value = 'lines';
-    toast.error(
-      `Partial bidding is disabled on this RFQ. Missing line(s): ${unquotedRfqLines.value.map((l) => `#${l.line_number}`).join(', ')}.`
-    );
-    return;
-  }
-  for (const r of lineRows.value) {
+
+  // Enforce the RFQ's partial-quantity rules on each line
+  lineRows.value.forEach((r, idx) => {
     const src = getRfqLineRecord(r.rfq_line_id);
-    if (!src) continue;
     const qty = Number(r.quoted_quantity || 0);
-    if (!src.allows_partial_quantity && qty !== Number(src.quantity)) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${src.line_number} requires the full quantity (${src.quantity}). Partial quantity is disabled.`);
-      return;
-    }
-    if (src.allows_partial_quantity && (qty <= 0 || qty > Number(src.quantity))) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${src.line_number} quoted quantity must be between 1 and ${src.quantity}.`);
-      return;
-    }
+    const isFullOnly = Boolean(src && !src.allows_partial_quantity);
+    problems.push(
+      ...rowProblem(
+        `line-${r.id}`,
+        `Line ${idx + 1}`,
+        [
+          [!r.rfq_line_id, 'rfq_line_id', 'an RFQ line'],
+          [isFullOnly && qty !== Number(src?.quantity), 'quoted_quantity', `the full quantity of ${src?.quantity}`],
+          [!isFullOnly && qty <= 0, 'quoted_quantity', 'a quoted quantity above 0'],
+          [!isFullOnly && Boolean(src) && qty > Number(src?.quantity), 'quoted_quantity', `a quoted quantity up to ${src?.quantity}`],
+          [String(r.unit_price ?? '').trim() === '', 'unit_price', 'a unit price']
+        ],
+        (key) => goToTable('lines', ...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  errors.value = collectErrors();
+  if (!checkProblems()) {
+    const hasDetailsProblem = problemItems.value.some((p) => !p.id.startsWith('line'));
+    activeTab.value = hasDetailsProblem ? 'details' : 'lines';
+    return;
   }
 
   // Auto-register walk-in supplier on public RFQs (invited_at = null per schema L1399)
@@ -848,6 +914,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
     </div>
@@ -856,13 +931,16 @@ const handleSave = () => {
     <div v-if="activeTab === 'details'" class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" :error="errors.entity_id" data-problem="entity_id" required />
           <FormSelect
             v-model="form.rfq_id"
             label="RFQ / Tender"
             placeholder="Select RFQ"
             :options="rfqOptions"
             :error="errors.rfq_id"
+            data-problem="rfq_id"
+            :hint="selectedRfqRequiredDocs.length > 0 ? 'This RFQ asks for files on the Required Documents tab.' : ''"
+            hint-tone="info"
             required
           />
           <FormSelect
@@ -872,6 +950,7 @@ const handleSave = () => {
             :options="rfqSupplierOptions"
             :hint="supplierSelectHint"
             :error="errors.rfq_supplier_id"
+            data-problem="rfq_supplier_id"
             searchable
             required
           />
@@ -881,6 +960,7 @@ const handleSave = () => {
             placeholder="Select Bid Envelope"
             :options="bidSubmissionOptions"
             :error="errors.bid_submission_id"
+            data-problem="bid_submission_id"
             :hint="isSealedTender ? 'Only opened sealed envelopes can be linked to priced quotations.' : undefined"
           />
           <FormInput v-model="form.supplier_reference" label="Supplier Reference Number" />
@@ -890,17 +970,19 @@ const handleSave = () => {
             placeholder="Select Quotation"
             :options="[{ value: '', label: 'None (Original Offer)' }, ...priorQuotationOptions]"
             :error="errors.revised_from_id"
+            data-problem="revised_from_id"
           />
-          <FormInput v-model="form.quoted_at" type="date" label="Quoted Date" :error="errors.quoted_at" required />
+          <FormInput v-model="form.quoted_at" type="date" label="Quoted Date" :error="errors.quoted_at" data-problem="quoted_at" required />
           <FormInput
             v-model="form.valid_until"
             type="date"
             label="Valid Until"
             :hint="selectedRfq?.validity_days ? `Auto-defaulted to ${selectedRfq.validity_days} days after closing.` : undefined"
             :error="errors.valid_until"
+            data-problem="valid_until"
             required
           />
-          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" required />
+          <FormSelect v-model="form.currency_id" label="Currency" placeholder="Select Currency" :options="currencyOptions" :error="errors.currency_id" data-problem="currency_id" required />
           <FormSelect v-model="form.incoterm_lookup_value_id" label="Incoterm" placeholder="Select Incoterm" :options="incotermOptions" />
           <FormSelect v-model="form.payment_term_id" label="Payment Term" placeholder="Select Payment Term" :options="paymentTermOptions" />
           <FormInput v-model="form.lead_time_days" type="number" label="Committed Lead Time (Days)" :min="0" />
@@ -1010,7 +1092,7 @@ const handleSave = () => {
     </div>
 
     <!-- TAB 2: Quoted Lines (DynamicSubTable with RFQ Rule Gating) -->
-    <div v-else-if="activeTab === 'lines'" class="subtable-card subtable-card--stacked">
+    <div v-else-if="activeTab === 'lines'" class="subtable-card subtable-card--stacked" data-problem="lines">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Quoted Line Items</h3>

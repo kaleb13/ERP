@@ -32,6 +32,8 @@ import {
   generateAgreementCode,
   type PerformanceAgreementRecord
 } from './performanceAgreementData';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -305,6 +307,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 });
 
 function clearForm() {
+  clearProblems();
   Object.keys(errors).forEach((k) => delete errors[k]);
   form.entity_id = '';
   form.scorecard_id = '';
@@ -321,8 +324,9 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validate(asDraft: boolean): boolean {
-  Object.keys(errors).forEach((k) => delete errors[k]);
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
   if (!form.entity_id) errors.entity_id = 'Select an entity.';
   if (!form.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
   if (!form.performance_period_id) errors.performance_period_id = 'Select a performance period.';
@@ -335,7 +339,34 @@ function validate(asDraft: boolean): boolean {
       errors.due_date = 'Select the agreement due date.';
     }
   }
-  return Object.keys(errors).length === 0;
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => fieldProblems(collectErrors(asDraft)));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors(problemsAsDraft.value);
+    Object.keys(errors).forEach((key) => {
+      if (!left[key]) delete errors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asDraft: boolean): boolean {
+  Object.keys(errors).forEach((k) => delete errors[k]);
+  Object.assign(errors, collectErrors(asDraft));
+  return checkProblems(asDraft);
 }
 
 function todayIso(): string {
@@ -343,10 +374,7 @@ function todayIso(): string {
 }
 
 function persistAgreement(asDraft: boolean) {
-  if (!validate(asDraft)) {
-    toast.warning('Complete all required fields highlighted below.');
-    return;
-  }
+  if (!validate(asDraft)) return;
 
   const stamp = todayIso();
   const targetState = asDraft ? 'draft' : 'awaiting_subject';
@@ -515,6 +543,15 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistAgreement(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- CARD 1: Titleless 3-Column Master Form Card -->
     <section class="form-card">
       <BaseAlert
@@ -540,6 +577,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           placeholder="Select Entity"
           :options="entityOptions"
           :error="errors.entity_id"
+          data-problem="entity_id"
           required
           :teleport="true"
         />
@@ -550,6 +588,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           placeholder="Select Scorecard"
           :options="scorecardOptions"
           :error="errors.scorecard_id"
+          data-problem="scorecard_id"
           required
           :teleport="true"
         />
@@ -560,6 +599,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           placeholder="Select Period"
           :options="periodOptions"
           :error="errors.performance_period_id"
+          data-problem="performance_period_id"
           required
           :teleport="true"
         />
@@ -570,6 +610,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           placeholder="Select Employee"
           :options="employeeOptions"
           :error="errors.subject_employee_id"
+          data-problem="subject_employee_id"
           required
           :teleport="true"
         />
@@ -580,6 +621,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           placeholder="Select Supervisor"
           :options="employeeOptions"
           :error="errors.supervisor_employee_id"
+          data-problem="supervisor_employee_id"
           required
           :teleport="true"
         />
@@ -598,6 +640,7 @@ const moreActionItems = computed<DropdownMenuItem[]>(() => [
           type="date"
           label="Due Date"
           :error="errors.due_date"
+          data-problem="due_date"
           required
         />
 

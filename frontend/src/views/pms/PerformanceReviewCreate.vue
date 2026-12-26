@@ -60,6 +60,8 @@ import {
   type ReviewActionStateType,
   type PerformanceReviewRecord
 } from './performanceReviewData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -678,6 +680,7 @@ function stripRichHtml(raw: string): string {
 }
 
 function clearForm() {
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isHydrating.value = true;
   form.entity_id = '';
@@ -711,35 +714,114 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Select an entity.';
+  if (!form.performance_period_id) errors.performance_period_id = 'Select a period.';
+  if (!form.review_level) errors.review_level = 'Select a review level.';
+  if (!form.cadence) errors.cadence = 'Select a cadence.';
+  if (!form.covers_from) errors.covers_from = 'Select From Date.';
+  if (!form.covers_to) errors.covers_to = 'Select To Date.';
+  if (form.covers_from && form.covers_to && form.covers_to < form.covers_from) {
+    errors.covers_to = 'To Date must be on or after From Date.';
+  }
+  if (!form.scheduled_at) errors.scheduled_at = 'Select Meeting Date.';
+
+  return errors;
+}
+
+/** Saving keeps only rows with an employee, so a row with other details needs one. */
+function isEmployeeRowStarted(row: EmployeeReviewDraftRow): boolean {
+  return Object.entries(row).some(([key, value]) => key !== 'id' && String(value ?? '').trim() !== '');
+}
+
+/** Saving keeps only rows with an action; the prefilled status does not count as a detail. */
+function isActionRowStarted(row: ReviewActionDraftRow): boolean {
+  return Object.entries(row).some(
+    ([key, value]) =>
+      key !== 'id' && key !== 'action_state' && String(value ?? '').trim() !== ''
+  );
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'employees' | 'actions',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  employeeRows.value.forEach((r, idx) => {
+    if (!isEmployeeRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('employees', r.id, idx, [[!r.employee_id, 'employee_id', 'Employee']])
+    );
+  });
+  actionRows.value.forEach((r, idx) => {
+    if (!isActionRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('actions', r.id, idx, [
+        [!r.description.trim(), 'description', 'Action'],
+        [!r.responsible_employee_id, 'responsible_employee_id', 'Owner'],
+        [!r.due_date, 'due_date', 'Due Date']
+      ])
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
 function validateForm(): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  if (!form.entity_id) fieldErrors.entity_id = 'Select an entity.';
-  if (!form.performance_period_id) fieldErrors.performance_period_id = 'Select a period.';
-  if (!form.review_level) fieldErrors.review_level = 'Select a review level.';
-  if (!form.cadence) fieldErrors.cadence = 'Select a cadence.';
-  if (!form.covers_from) fieldErrors.covers_from = 'Select From Date.';
-  if (!form.covers_to) fieldErrors.covers_to = 'Select To Date.';
-  if (form.covers_from && form.covers_to && form.covers_to < form.covers_from) {
-    fieldErrors.covers_to = 'To Date must be on or after From Date.';
-  }
-  if (!form.scheduled_at) fieldErrors.scheduled_at = 'Select Meeting Date.';
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please complete the required review details.');
-    return false;
-  }
-
-  for (const act of filledActions.value) {
-    if (!act.responsible_employee_id || !act.due_date) {
-      activeTab.value = 'actions';
-      toast.warning('Every follow-up action requires an owner and a due date.');
-      return false;
-    }
-  }
-
-  return true;
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  if (Object.keys(fieldErrors).length > 0) activeTab.value = 'details';
+  else if (problemItems.value[0]?.id.startsWith('employees-')) activeTab.value = 'employees';
+  else activeTab.value = 'actions';
+  return false;
 }
 
 function handleSave() {
@@ -940,6 +1022,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Pill Tabs -->
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
@@ -955,6 +1046,7 @@ function handleSave() {
             :options="entityOptions"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :teleport="true"
             @update:model-value="onEntityChanged"
           />
@@ -966,6 +1058,7 @@ function handleSave() {
             :options="periodOptions"
             required
             :error="fieldErrors.performance_period_id"
+            data-problem="performance_period_id"
             :teleport="true"
             @update:model-value="onPeriodChanged"
           />
@@ -987,6 +1080,7 @@ function handleSave() {
             :options="reviewLevelOptions"
             required
             :error="fieldErrors.review_level"
+            data-problem="review_level"
             :teleport="true"
             @update:model-value="clearFieldError('review_level')"
           />
@@ -999,6 +1093,7 @@ function handleSave() {
             required
             :disabled="Boolean(form.review_cadence_rule_id)"
             :error="fieldErrors.cadence"
+            data-problem="cadence"
             :teleport="true"
             @update:model-value="clearFieldError('cadence')"
           />
@@ -1018,6 +1113,7 @@ function handleSave() {
             label="From Date"
             required
             :error="fieldErrors.covers_from"
+            data-problem="covers_from"
             @update:model-value="clearFieldError('covers_from')"
           />
 
@@ -1027,6 +1123,7 @@ function handleSave() {
             label="To Date"
             required
             :error="fieldErrors.covers_to"
+            data-problem="covers_to"
             @update:model-value="clearFieldError('covers_to')"
           />
 
@@ -1036,6 +1133,7 @@ function handleSave() {
             label="Meeting Date"
             required
             :error="fieldErrors.scheduled_at"
+            data-problem="scheduled_at"
             @update:model-value="clearFieldError('scheduled_at')"
           />
         </div>
@@ -1187,7 +1285,7 @@ function handleSave() {
     </section>
 
     <!-- TAB 3: EMPLOYEES (PerformanceReviewEmployee) -->
-    <section v-else-if="activeTab === 'employees'" class="subtable-card">
+    <section v-else-if="activeTab === 'employees'" class="subtable-card" data-problem="employees">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Employee Reviews</h3>
@@ -1269,7 +1367,7 @@ function handleSave() {
     </section>
 
     <!-- TAB 4: ACTIONS (PerformanceReviewAction) -->
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="actions">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Review Actions</h3>

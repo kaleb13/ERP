@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Users, UserCheck, Target, ClipboardCheck, MoreVertical, ArrowLeftRight, Power, Printer, Filter, Copy, Plus, XCircle, Edit2
@@ -25,9 +25,9 @@ import {
   scorecardObjectivesStore,
   getScorecardStateLabel,
   getScorecardStateColor,
-  getPeriodRefById,
-  getScorecardTotalWeight
+  getPeriodRefById
 } from './scorecardData';
+import { scorecardWeightLabel } from './scorecardWeights';
 import {
   performanceReviewsStore,
   getReviewCadenceLabel,
@@ -291,6 +291,13 @@ const addMemberModal = reactive({
   errorEmployee: '',
   errorRole: '',
   errorStart: ''
+});
+
+// The Performance Teams table's Add Member action opens the popup straight away
+onMounted(() => {
+  if (route.query.action !== 'add-member' || team.value?.state !== 'active') return;
+  openAddMemberModal();
+  router.replace({ path: route.path });
 });
 
 /** Latest ended membership of the selected employee, so a rejoin is explained up front. */
@@ -757,7 +764,7 @@ function countObjectives(scorecardId: number): number {
                 </td>
                 <td>{{ getPeriodRefById(sc.performance_period_id)?.name ?? '—' }}</td>
                 <td class="tabular-nums">{{ countObjectives(sc.id) }}</td>
-                <td class="tabular-nums">{{ getScorecardTotalWeight(sc.id) }}%</td>
+                <td class="tabular-nums">{{ scorecardWeightLabel(sc.id) }}</td>
                 <td>
                   <BaseBadge
                     :color="getScorecardStateColor(sc.scorecard_state)"

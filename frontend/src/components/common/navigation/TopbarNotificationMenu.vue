@@ -334,7 +334,7 @@ const buildSortMenuItems = (sortRef: Ref<SortOptionKey>): DropdownMenuItem[] => 
   },
   {
     key: 'sort-title',
-    label: 'Title (A–Z)',
+    label: 'Name (A–Z)',
     selected: sortRef.value === 'title',
     onClick: () => {
       sortRef.value = 'title';

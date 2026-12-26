@@ -289,3 +289,7 @@ Before reporting completion:
 - Design-system search results are candidates, not proof of reuse. Verify that the component can be imported and that the final node links to its source.
 - `$fig` handles are plan nodes until `await $fig.done()` materializes them. Do not read `.node` or pass a plan node to raw Plugin API methods before materialization.
 - **Zero Background on Text & Text-Wrapper Frames (`fills = []`)**: Texts and inner text-grouping auto-layout frames (e.g. bank name + account wrappers inside a `#FAFAFA` pill, label/value stacks, title rows) MUST NEVER carry their own background fill. Because `figma.createFrame()` and `figma.createAutoLayout()` default to a white `#FFFFFF` fill, ALWAYS explicitly set `fills = []` immediately on every non-surface layout/text wrapper frame.
+
+## Frame sidebar
+
+**Figma frame sidebar:** show only the frame's own page: module header, its section title and that one item, selected, with the web's icon for it (plus the footer).

@@ -15,8 +15,16 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import {
   deliveryNoticesStore,
   findImportShipmentForPo,
@@ -249,32 +257,64 @@ function clearForm() {
   uploadedFiles.value = [];
   linesList.value = [];
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   activeTab.value = 'details';
   isSaved.value = false;
   toast.info('Form cleared.');
 }
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.purchase_order_id) errors.purchase_order_id = 'Purchase order is required.';
+  if (!form.location_id) errors.location_id = 'Receiving store is required.';
+  if (!form.expected_at) errors.expected_at = 'Expected arrival date and time is required.';
+  return errors;
+}
+
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  if (linesList.value.length === 0) {
+    problems.push({ id: 'lines', text: 'Add at least one announced line.', go: goToLine(0) });
+  }
+  linesList.value.forEach((l, idx) => {
+    if (!l.purchase_order_line_id) {
+      problems.push({
+        id: `line-${l.id}-po-line`,
+        text: `Line ${idx + 1}: select a purchase order line.`,
+        go: goToLine(idx, 'purchase_order_line_id')
+      });
+    }
+    if (!(Number(l.announced_quantity || 0) > 0)) {
+      problems.push({
+        id: `line-${l.id}-quantity`,
+        text: `Line ${idx + 1}: enter an announced quantity greater than zero.`,
+        go: goToLine(idx, 'announced_quantity')
+      });
+    }
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
 function validate(): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.purchase_order_id) fieldErrors.purchase_order_id = 'Purchase order is required.';
-  if (!form.location_id) fieldErrors.location_id = 'Receiving store is required.';
-  if (!form.expected_at) fieldErrors.expected_at = 'Expected arrival date and time is required.';
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please complete the highlighted required fields in Notice Details.');
-    return false;
-  }
-
-  const validLines = linesList.value.filter(
-    (l) => l.purchase_order_line_id && Number(l.announced_quantity || 0) > 0
-  );
-  if (validLines.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Enter at least one announced line with a positive quantity.');
-    return false;
-  }
-  return true;
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
 }
 
 function handleSave() {
@@ -477,6 +517,15 @@ watch([form, linesList, uploadedFiles], () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Primary Capsule Tabs with Native Count Badge -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="createTabs" />
@@ -506,6 +555,7 @@ watch([form, linesList, uploadedFiles], () => {
             placeholder="Select Purchase Order"
             :options="poOptions"
             :error="fieldErrors.purchase_order_id"
+            data-problem="purchase_order_id"
             :disabled="isLockedTerminal || isEditMode"
             searchable
             :teleport="true"
@@ -518,6 +568,7 @@ watch([form, linesList, uploadedFiles], () => {
             placeholder="Select Store"
             :options="storeLocationOptions"
             :error="fieldErrors.location_id"
+            data-problem="location_id"
             :disabled="isLockedTerminal"
             :teleport="true"
             required
@@ -530,6 +581,7 @@ watch([form, linesList, uploadedFiles], () => {
             label="Expected Arrival"
             type="datetime-local"
             :error="fieldErrors.expected_at"
+            data-problem="expected_at"
             :disabled="isLockedTerminal"
             required
             @update:model-value="clearError('expected_at')"
@@ -606,7 +658,7 @@ watch([form, linesList, uploadedFiles], () => {
     </template>
 
     <!-- TAB 2: 1:N ANNOUNCED LINES (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="lines">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Announced Lines</h2>

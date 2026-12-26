@@ -103,7 +103,7 @@ const drawerReferenceInfo = computed(() =>
 );
 
 const columns = ref<ColumnDef[]>([
-  { key: 'scale', label: 'Scale', visible: true, sortable: true, hideable: false },
+  { key: 'scale', label: 'Scale Name', visible: true, sortable: true, hideable: false },
   { key: 'use', label: 'Use', visible: true, sortable: true },
   { key: 'scope', label: 'Scope', visible: true, sortable: true },
   { key: 'points', label: 'Points', visible: true, sortable: true },
@@ -114,7 +114,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Scale' },
+  { key: 'name', label: 'Scale Name' },
   { key: 'use', label: 'Use' },
   { key: 'scope', label: 'Scope' },
   { key: 'points', label: 'Points' },
@@ -729,7 +729,7 @@ function formatNumber(value: number | null): string {
                   />
                 </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Scale</span>
+                  <span>Scale Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                 </button>

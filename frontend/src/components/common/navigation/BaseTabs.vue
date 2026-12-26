@@ -109,6 +109,27 @@ const pillRect = ref<{ left: number; top: number; width: number; height: number 
 const pillReady = ref(false);
 let pillResizeObserver: ResizeObserver | null = null;
 
+/** Keeps the active tab visible inside a bar that is narrower than its tabs. Never scrolls the page. */
+const revealActiveTab = () => {
+  const bar = tabsBarRef.value;
+  const active = bar?.querySelector<HTMLElement>('.qmt-tab.active');
+  if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+  const start = active.offsetLeft - 3;
+  const end = active.offsetLeft + active.offsetWidth + 3;
+  if (start < bar.scrollLeft) bar.scrollLeft = start;
+  else if (end > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end - bar.clientWidth;
+};
+
+/** There is no scrollbar, so a mouse wheel moves the tabs sideways. */
+const onTabsWheel = (event: WheelEvent) => {
+  const bar = tabsBarRef.value;
+  if (!bar || props.type === 'underline' || props.orientation !== 'horizontal') return;
+  if (bar.scrollWidth <= bar.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  const before = bar.scrollLeft;
+  bar.scrollLeft += event.deltaY;
+  if (bar.scrollLeft !== before) event.preventDefault();
+};
+
 const measureSlidingPill = () => {
   const container = tabsBarRef.value;
   if (!container || props.type !== 'rounded') {
@@ -149,7 +170,10 @@ onMounted(() => {
     pillResizeObserver = new ResizeObserver(measureSlidingPill);
     pillResizeObserver.observe(tabsBarRef.value);
   }
-  nextTick(measureSlidingPill);
+  nextTick(() => {
+    measureSlidingPill();
+    revealActiveTab();
+  });
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     document.fonts.ready.then(measureSlidingPill).catch(() => {});
   }
@@ -169,7 +193,10 @@ onUnmounted(() => {
 watch(
   () => [props.modelValue, props.tabs, props.size, props.type, props.fullWidth, props.orientation],
   () => {
-    nextTick(measureSlidingPill);
+    nextTick(() => {
+      measureSlidingPill();
+      revealActiveTab();
+    });
   },
   { deep: true }
 );
@@ -208,6 +235,7 @@ const hasCount = (count?: number | string) => count !== undefined && count !== 0
     <!-- Main Tab Bar -->
     <div
       ref="tabsBarRef"
+      @wheel="onTabsWheel"
       :class="[
         'qmt-tabs',
         `qmt-tabs--${type}`,
@@ -907,6 +935,29 @@ const hasCount = (count?: number | string) => count !== undefined && count !== 0
 .badge-variant-info {
   background-color: var(--alias-color-background-info-surface, #f0f9ff);
   color: var(--alias-color-text-info, #0069a8);
+}
+
+/* Pill bars keep their background and scroll their tabs inside it, with no scrollbar */
+.qmt-tabs-wrapper {
+  max-width: 100%;
+  min-width: 0;
+}
+.qmt-tabs--rounded.qmt-tabs--horizontal,
+.qmt-tabs--segmented.qmt-tabs--horizontal {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.qmt-tabs--rounded.qmt-tabs--horizontal::-webkit-scrollbar,
+.qmt-tabs--segmented.qmt-tabs--horizontal::-webkit-scrollbar {
+  display: none;
+}
+.qmt-tabs--rounded.qmt-tabs--horizontal > .qmt-tab,
+.qmt-tabs--segmented.qmt-tabs--horizontal > .qmt-tab {
+  flex-shrink: 0;
 }
 
 @media (max-width: 768px) {

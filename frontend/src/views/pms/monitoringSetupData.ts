@@ -298,7 +298,7 @@ export function getPositionCategoryBadgeColor(cat: PositionCategoryType): BadgeC
 export const formDataElementOptions = [
   { value: 'ScorecardPerspective.perspective_id', label: 'Perspective Name' },
   { value: 'ScorecardPerspective.weight_percent', label: 'Perspective Weight' },
-  { value: 'ScorecardObjective.name', label: 'Objective Title' },
+  { value: 'ScorecardObjective.name', label: 'Objective Name' },
   { value: 'ScorecardObjective.weight_percent', label: 'Objective Weight' },
   { value: 'ScorecardMeasure.name', label: 'Measure Name' },
   { value: 'ScorecardMeasure.weight_percent', label: 'Measure Weight' },
@@ -812,7 +812,7 @@ export const performanceFormColumnsStore = ref<PerformanceFormColumnRecord[]>([
     performance_form_template_id: 5,
     parent_code: null,
     code: 'ACTIVITY',
-    label: 'Activity Title',
+    label: 'Activity Name',
     data_element: 'ScorecardActivity.name',
     value_expression: null,
     is_custom: false,

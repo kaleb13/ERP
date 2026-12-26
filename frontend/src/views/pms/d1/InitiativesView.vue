@@ -82,7 +82,7 @@ watch(
 );
 
 const columns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Initiative', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Initiative Name', visible: true, sortable: true, hideable: false },
   { key: 'plan', label: 'Strategic Plan', visible: true, sortable: false },
   { key: 'type', label: 'Type', visible: true, sortable: true },
   { key: 'priority', label: 'Priority', visible: true, sortable: true },
@@ -96,7 +96,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'priority', label: 'Priority Score' },
-  { key: 'name', label: 'Initiative' },
+  { key: 'name', label: 'Initiative Name' },
   { key: 'type', label: 'Type' },
   { key: 'progress', label: 'Progress (%)' },
   { key: 'budget', label: 'Requested Budget' },
@@ -394,7 +394,7 @@ function getActions(row: StrategicInitiativeRecord): DropdownMenuItem[] {
                     <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
                   </div>
                   <span class="d1-th-inner">
-                    Initiative
+                    Initiative Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                   </span>

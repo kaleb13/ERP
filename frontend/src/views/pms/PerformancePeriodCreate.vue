@@ -15,6 +15,8 @@ import { formatDisplayDate } from '../../utils/dateFormat';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   performancePeriodsStore,
   pmsEntitiesCatalog,
@@ -340,6 +342,7 @@ function clearForm() {
   form.agreement_due_date = '';
   form.evaluation_start_date = '';
   form.evaluation_due_date = '';
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = false;
   isDraft.value = false;
@@ -349,56 +352,72 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validateForm(): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
 
-  if (!form.name.trim()) fieldErrors.name = 'Period name is required.';
-  if (!form.entity_id) fieldErrors.entity_id = 'Operating entity is required.';
-  if (!form.period_type) fieldErrors.period_type = 'Period type is required.';
+  if (!form.name.trim()) errors.name = 'Period name is required.';
+  if (!form.entity_id) errors.entity_id = 'Operating entity is required.';
+  if (!form.period_type) errors.period_type = 'Period type is required.';
   if (!form.performance_framework_id) {
-    fieldErrors.performance_framework_id = 'Performance framework is required.';
+    errors.performance_framework_id = 'Performance framework is required.';
   }
   if (form.period_type === 'strategic' && !form.strategic_plan_id) {
-    fieldErrors.strategic_plan_id = 'Strategic plan is required for a strategic period.';
+    errors.strategic_plan_id = 'Strategic plan is required for a strategic period.';
   }
-  if (!form.period_start) fieldErrors.period_start = 'Period Start is required.';
+  if (!form.period_start) errors.period_start = 'Period Start is required.';
   if (!form.period_end) {
-    fieldErrors.period_end = 'Period End is required.';
+    errors.period_end = 'Period End is required.';
   } else if (form.period_start && form.period_end < form.period_start) {
-    fieldErrors.period_end = 'Period End must be on or after Period Start.';
+    errors.period_end = 'Period End must be on or after Period Start.';
   }
   if (
     form.planning_due_date &&
     form.plan_lock_date &&
     form.plan_lock_date < form.planning_due_date
   ) {
-    fieldErrors.plan_lock_date = 'Plan Lock Date must be on or after Planning Due Date.';
+    errors.plan_lock_date = 'Plan Lock Date must be on or after Planning Due Date.';
   }
   if (
     form.evaluation_start_date &&
     form.evaluation_due_date &&
     form.evaluation_due_date < form.evaluation_start_date
   ) {
-    fieldErrors.evaluation_due_date = 'Evaluation Due Date must be on or after Evaluation Start Date.';
+    errors.evaluation_due_date = 'Evaluation Due Date must be on or after Evaluation Start Date.';
   }
 
   // Dates are only checked while they can still change.
   if (!isStructureLocked.value && form.period_start && form.period_end) {
     const parent = selectedParentPeriod.value;
     if (parent && form.period_start < parent.period_start) {
-      fieldErrors.period_start = `${parent.code} starts on ${formatDisplayDate(parent.period_start)}.`;
+      errors.period_start = `${parent.code} starts on ${formatDisplayDate(parent.period_start)}.`;
     }
     if (parent && form.period_end > parent.period_end) {
-      fieldErrors.period_end = `${parent.code} ends on ${formatDisplayDate(parent.period_end)}.`;
+      errors.period_end = `${parent.code} ends on ${formatDisplayDate(parent.period_end)}.`;
     }
     const children = performancePeriodsStore.value.filter((p) => p.parent_id === editId.value);
     const early = children.find((c) => c.period_start < form.period_start);
     const late = children.find((c) => c.period_end > form.period_end);
-    if (early) fieldErrors.period_start = `${early.code} would start before this period.`;
-    if (late) fieldErrors.period_end = `${late.code} would end after this period.`;
+    if (early) errors.period_start = `${early.code} would start before this period.`;
+    if (late) errors.period_end = `${late.code} would end after this period.`;
   }
 
-  return Object.keys(fieldErrors).length === 0;
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+function validateForm(asDraft: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems(asDraft);
 }
 
 async function submitForm(asDraft = false) {
@@ -406,10 +425,7 @@ async function submitForm(asDraft = false) {
     toast.error('Closed performance periods cannot be modified.');
     return;
   }
-  if (!validateForm()) {
-    toast.error('Please review the highlighted required fields.');
-    return;
-  }
+  if (!validateForm(asDraft)) return;
 
   const fwId = Number(form.performance_framework_id);
   const fw = getPeriodFramework(fwId);
@@ -577,6 +593,15 @@ async function submitForm(asDraft = false) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : canSaveAsDraft ? 'Submit' : 'Save'"
+      @select="goToProblem"
+      @action="submitForm(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Card 1: Core Identity, Entity, Hierarchy & Pinned Framework (Zero Section Titles) -->
     <section class="form-card">
       <BaseAlert
@@ -607,7 +632,7 @@ async function submitForm(asDraft = false) {
         description="Submitting opens Planning and locks this framework version permanently. Use Save as Draft from the 3-dot menu if rulebook edits are still pending."
       >
         <template #title-badge>
-          <BaseBadge color="warning" size="sm">Rulebook Lock</BaseBadge>
+          <BaseBadge color="blue" size="sm">Rulebook Lock</BaseBadge>
         </template>
       </BaseAlert>
 
@@ -620,6 +645,7 @@ async function submitForm(asDraft = false) {
           :options="entitySelectOptions"
           :disabled="isStructureLocked"
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           :teleport="true"
           required
           @update:model-value="onEntityChanged"
@@ -630,6 +656,7 @@ async function submitForm(asDraft = false) {
           label="Name"
           :disabled="isClosedPeriod"
           :error="fieldErrors.name"
+          data-problem="name"
           required
           @update:model-value="clearFieldError('name')"
         />
@@ -641,6 +668,7 @@ async function submitForm(asDraft = false) {
           :options="periodTypeOptions"
           :disabled="isStructureLocked"
           :error="fieldErrors.period_type"
+          data-problem="period_type"
           :teleport="true"
           required
           @update:model-value="onPeriodTypeChanged"
@@ -649,7 +677,7 @@ async function submitForm(asDraft = false) {
         <!-- Row 2: Hierarchy, Pinned Framework & Strategic Plan -->
         <FormSelect
           v-model="form.parent_id"
-          label="Parent"
+          label="Parent Period"
           placeholder="Select Period"
           :options="parentPeriodOptions"
           :disabled="isStructureLocked || !isSubPeriod"
@@ -674,6 +702,7 @@ async function submitForm(asDraft = false) {
           :options="frameworkSelectOptions"
           :disabled="isStructureLocked"
           :error="fieldErrors.performance_framework_id"
+          data-problem="performance_framework_id"
           :teleport="true"
           required
           @update:model-value="clearFieldError('performance_framework_id'); applyDefaultDeadlines()"
@@ -686,6 +715,7 @@ async function submitForm(asDraft = false) {
           :options="strategicPlanOptions"
           :disabled="isStructureLocked"
           :error="fieldErrors.strategic_plan_id"
+          data-problem="strategic_plan_id"
           :required="form.period_type === 'strategic'"
           :clearable="true"
           :teleport="true"
@@ -704,6 +734,7 @@ async function submitForm(asDraft = false) {
           :disabled="isStructureLocked || hasInheritedStrategicDates"
           :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_start"
+          data-problem="period_start"
           required
           @update:model-value="onPeriodDatesChanged; applyDefaultDeadlines()"
         />
@@ -715,6 +746,7 @@ async function submitForm(asDraft = false) {
           :disabled="isStructureLocked || hasInheritedStrategicDates"
           :hint="hasInheritedStrategicDates && selectedStrategicPlan ? `Inherited from ${selectedStrategicPlan.code}.` : ''"
           :error="fieldErrors.period_end"
+          data-problem="period_end"
           required
           @update:model-value="onPeriodDatesChanged; applyDefaultDeadlines()"
         />
@@ -733,6 +765,7 @@ async function submitForm(asDraft = false) {
           type="date"
           :disabled="isClosedPeriod"
           :error="fieldErrors.plan_lock_date"
+          data-problem="plan_lock_date"
           @update:model-value="clearFieldError('plan_lock_date')"
         />
 
@@ -757,6 +790,7 @@ async function submitForm(asDraft = false) {
           type="date"
           :disabled="isClosedPeriod"
           :error="fieldErrors.evaluation_due_date"
+          data-problem="evaluation_due_date"
           @update:model-value="clearFieldError('evaluation_due_date')"
         />
       </div>

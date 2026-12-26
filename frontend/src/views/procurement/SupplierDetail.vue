@@ -10,7 +10,7 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Hash, FileText, MapPin, Edit2, Plus, Filter, Copy, RotateCcw, ExternalLink,
@@ -39,6 +39,9 @@ import StarRating from '../../components/common/ui/StarRating.vue';
 import { BarChart, LineChart } from '../../components/common/charts';
 import ImprovementActionCreateDrawer from './ImprovementActionCreateDrawer.vue';
 import {
+  getPendingChangeRequests,
+  approveChangeRequest,
+  applyDueChangeRequests,
   suppliersStore,
   supplierCatalogProductOptions,
   type SupplierRiskEventItem,
@@ -96,8 +99,7 @@ const tabs = computed<BaseTabItem<DetailTabId>[]>(() => {
   const openImprovements = s?.improvement_actions.filter((a) => a.status !== 'verified').length ?? 0;
   const openRisks =
     s?.risk.events.filter((e) => e.status === 'open' || e.status === 'under_review').length ?? 0;
-  const pendingChanges =
-    s?.change_requests.filter((c) => ['submitted', 'draft'].includes(c.status)).length ?? 0;
+  const pendingChanges = getPendingChangeRequests(s).length;
   return [
     {
       id: 'performance',
@@ -657,40 +659,46 @@ const openUpdateSupplier = () => {
   router.push(`/procurement/suppliers/${supplier.value.id}/update`);
 };
 
-const pendingChangeRequests = computed(() =>
-  supplier.value?.change_requests.filter((c) => ['submitted', 'draft'].includes(c.status)) ?? []
-);
+const pendingChangeRequests = computed(() => getPendingChangeRequests(supplier.value));
 
 const previewChangeReq = ref<SupplierDetailChangeReq | null>(null);
 
 const applyChangeRequest = (req: SupplierDetailChangeReq) => {
   const s = supplier.value;
   if (!s) return;
-  const today = new Date().toISOString().split('T')[0];
-  // Write proposed_values onto Supplier master fields per Designer 1 schema (#3 SupplierChangeRequest)
-  for (const [key, rawVal] of Object.entries(req.proposed_values)) {
-    const val = rawVal === '—' ? '' : rawVal;
-    const norm = key.toLowerCase();
-    if (norm === 'bank account') s.bank_summary = val;
-    else if (norm === 'tin') s.tin = val;
-    else if (norm === 'vat registration') s.vat_registration_number = val;
-    else if (norm === 'contact person') s.contact_person = val;
-    else if (norm === 'email') s.email = val;
-    else if (norm === 'phone') s.phone = val;
-    else if (norm === 'address') s.address = val;
-    else if (norm === 'legal name') s.legal_name = val;
-  }
-  req.status = 'applied';
-  req.supplier_change_status_lookup_value_id = 'applied';
-  req.applied_at = today;
-  toast.success(`${req.request_number} approved and applied to supplier master.`);
+  const result = approveChangeRequest(s, req, 'Procurement Officer');
+  if (result.error) toast.error(`${req.request_number} cannot be applied: ${result.error}.`);
+  else if (result.scheduled) toast.success(`${req.request_number} approved. It takes effect on ${formatDisplayDate(req.effective_from!)}.`);
+  else toast.success(`${req.request_number} approved and applied to supplier master.`);
 };
 
+const rejectTarget = ref<SupplierDetailChangeReq | null>(null);
+const rejectReason = ref('');
+const rejectReasonError = ref('');
+
 const rejectChangeRequest = (req: SupplierDetailChangeReq) => {
+  rejectTarget.value = req;
+  rejectReason.value = '';
+  rejectReasonError.value = '';
+};
+
+const confirmRejectChangeRequest = () => {
+  const req = rejectTarget.value;
+  if (!req || req.status !== 'submitted') return;
+  if (!rejectReason.value.trim()) {
+    rejectReasonError.value = 'A reason is required to reject a change request.';
+    return;
+  }
   req.status = 'rejected';
   req.supplier_change_status_lookup_value_id = 'rejected';
+  req.decided_by = 'Procurement Officer';
+  req.decided_at = new Date().toISOString().split('T')[0];
+  req.decision_note = rejectReason.value.trim();
+  rejectTarget.value = null;
   toast.warning(`${req.request_number} rejected — existing master values preserved.`);
 };
+
+watch(supplier, (s) => s && applyDueChangeRequests(s), { immediate: true });
 
 const setPendingDocReview = (docId: number, result: 'compliant' | 'non_compliant' | 'waived') => {
   const pq = supplier.value?.pending_qualification;
@@ -807,12 +815,12 @@ const lifecycleActivityLogs = computed<LifecycleActivityEntry[]>(() => {
 
   for (const cr of s.change_requests) {
     const statusLabel = formatAppType(cr.supplier_change_status_lookup_value_id ?? cr.status).toLowerCase();
-    const dateVal = cr.applied_at || cr.effective_from || s.qualification.decided_at;
+    const dateVal = cr.applied_at || cr.decided_at || cr.effective_from || s.qualification.decided_at;
     entries.push({
       id: `cr-${cr.id}`,
       category: 'changes',
       actor: cr.channel === 'supplier_portal' ? s.contact_person : 'Procurement Officer',
-      action: `${statusLabel} ${cr.request_number} (${formatAppType(cr.scope)} update) — ${cr.reason}`,
+      action: `${statusLabel} ${cr.request_number} (${formatAppType(cr.scope)} update) — ${cr.reason}${cr.decision_note ? ` Rejection reason: ${cr.decision_note}` : ''}`,
       timestamp: formatDisplayDate(dateVal),
       sortDate: dateVal,
       changeReq: cr
@@ -2251,6 +2259,24 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
       <!-- ═════════ OPERATIONAL QUICK CREATE MODALS ═════════ -->
 
       <!-- Risk Event Full Detail & Review Decision Modal (#7) -->
+      <QuickCreateModal
+        :show="Boolean(rejectTarget)"
+        :title="`Reject ${rejectTarget?.request_number ?? ''}`"
+        :showExpandButton="false"
+        save-label="Reject"
+        @update:show="(open: boolean) => { if (!open) rejectTarget = null; }"
+        @save="confirmRejectChangeRequest"
+      >
+        <FormTextarea
+          v-model="rejectReason"
+          label="Reason"
+          :rows="3"
+          :error="rejectReasonError"
+          required
+          @update:model-value="rejectReasonError = ''"
+        />
+      </QuickCreateModal>
+
       <QuickCreateModal
         v-model="showRiskReviewModal"
         title="Risk Event Review & Decision"

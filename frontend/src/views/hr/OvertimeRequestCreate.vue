@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, Save, MoreVertical, Clock,
@@ -13,6 +13,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { useConfirmModal } from '../../composables/useConfirmDelete';
 import { 
   createOvertimeRequest, 
@@ -35,6 +37,11 @@ const { toast } = useToast();
 const { confirmAction } = useConfirmModal();
 const isSaved = ref(false);
 const showDraftMenu = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -166,23 +173,58 @@ const handleClearForm = async () => {
       requested_minutes: 0,
       reason: ''
     };
+    Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+    clearProblems();
   }
 };
 
 // ─── Save Action (Rule 4 Standard) ───
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  const hasDuration = form.value.requested_minutes > 0;
+  if (!form.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.value.date) errors.date = 'Work Date is required.';
+  if (!asDraft && !form.value.overtime_type) errors.overtime_type = 'Overtime Type is required.';
+  if (!asDraft && !form.value.compensation) errors.compensation = 'Compensation Method is required.';
+  if (!asDraft || !hasDuration) {
+    if (!form.value.start_time) errors.start_time = 'Start Time is required.';
+    if (!form.value.end_time) {
+      errors.end_time = 'End Time is required.';
+    } else if (form.value.start_time && !hasDuration) {
+      errors.end_time = 'End Time must be different from Start Time.';
+    }
+  }
+  if (!asDraft && !form.value.reason.trim()) errors.reason = 'Operational Reason is required.';
+  return errors;
+};
+
+/** The employee select sits inside the "submit on behalf" card, after its toggle. */
+const goToEmployee = () => {
+  focusProblemTarget('[data-problem="employee_id"] .behalf-select-wrap', '[data-problem="employee_id"]');
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) =>
+  fieldProblems(collectErrors(asDraft)).map((p) =>
+    p.id === 'employee_id' ? { ...p, go: goToEmployee } : p
+  )
+);
+
+const validateForm = (asDraft: boolean): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors(asDraft));
+  return checkProblems(asDraft);
+};
+
 const executeSave = (state: OvertimeRequestState = 'pending') => {
-  if (!form.value.employee_id) {
-    toast.warning('Please select an employee.');
-    return;
-  }
-  if (!form.value.date) {
-    toast.warning('Please select a work date.');
-    return;
-  }
-  if (form.value.requested_minutes <= 0) {
-    toast.warning('Please specify a valid start and end time with positive overtime duration.');
-    return;
-  }
+  if (!validateForm(state === 'draft')) return;
 
   const chosenEmp = employeeOptions.find(e => e.value === form.value.employee_id);
   const empParts = chosenEmp?.label.split('—') || [];
@@ -268,12 +310,22 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Request'"
+      @select="goToProblem"
+      @action="executeSave(problemsAsDraft ? 'draft' : 'pending')"
+      @close="clearProblems"
+    />
+
     <!-- ═══ SUBMIT ON BEHALF CARD (Figma 8949:92097) ═══ -->
     <SubmitOnBehalfCard
       v-model:enabled="submitOnBehalf"
       :employee-id="form.employee_id"
       :options="employeeOptions"
       :employee="behalfEmployeePreview"
+      data-problem="employee_id"
       @update:employee-id="form.employee_id = Number($event)"
     />
 
@@ -309,6 +361,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             type="date"
             v-model="form.date"
             required
+            :error="fieldErrors.date"
+            data-problem="date"
+            @update:model-value="clearFieldError('date')"
           />
         </div>
 
@@ -320,6 +375,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             :options="overtimeTypeOptions"
             placeholder="Select"
             required
+            :error="fieldErrors.overtime_type"
+            data-problem="overtime_type"
+            @update:model-value="clearFieldError('overtime_type')"
           />
         </div>
 
@@ -331,6 +389,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             :options="compensationOptions"
             placeholder="Select"
             required
+            :error="fieldErrors.compensation"
+            data-problem="compensation"
+            @update:model-value="clearFieldError('compensation')"
           />
         </div>
 
@@ -342,6 +403,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             v-model="form.start_time"
             @change="calculateDuration"
             required
+            :error="fieldErrors.start_time"
+            data-problem="start_time"
+            @update:model-value="() => { clearFieldError('start_time'); clearFieldError('end_time'); }"
           />
         </div>
 
@@ -353,6 +417,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             v-model="form.end_time"
             @change="calculateDuration"
             required
+            :error="fieldErrors.end_time"
+            data-problem="end_time"
+            @update:model-value="clearFieldError('end_time')"
           />
         </div>
 
@@ -384,6 +451,9 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
             :rows="3"
             hint="Describe the operational urgency or task (e.g. inventory audit, month-end closing, emergency repairs)."
             required
+            :error="fieldErrors.reason"
+            data-problem="reason"
+            @update:model-value="clearFieldError('reason')"
           />
         </div>
       </div>

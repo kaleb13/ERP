@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   MoreVertical, Calendar, CalendarDays, List, Save, FileText
@@ -18,6 +18,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import SubmitOnBehalfCard, { type BehalfEmployeePreview } from '../../components/hr/SubmitOnBehalfCard.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -335,6 +337,11 @@ const computedRequestedDays = computed(() => {
 const { toast } = useToast();
 const isSaved = ref(false);
 const showMoreDropdown = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 const showToast = (msg: string) => {
   toast.success(msg);
@@ -355,6 +362,8 @@ const handleClearForm = () => {
     schedule: []
   };
   rebuildSchedule();
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -366,15 +375,61 @@ const handleSaveDraft = () => {
   router.push('/hr/leave-requests');
 };
 
+/** Sick and maternity leave carry a required supporting document. */
+const needsSupportingDocument = computed(() => [2, 3].includes(Number(form.value.leave_type_id)));
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (submitOnBehalf.value && !form.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.value.leave_type_id) errors.leave_type_id = 'Leave Type is required.';
+  if (!form.value.start_date) errors.start_date = 'Start Date is required.';
+  if (!form.value.end_date) errors.end_date = 'End Date is required.';
+  if (form.value.start_date && form.value.end_date && computedRequestedDays.value <= 0) {
+    if (form.value.end_date < form.value.start_date) {
+      errors.end_date = 'End Date must be on or after Start Date.';
+    } else {
+      errors.schedule = 'Include at least one day in the Daily Breakdown Schedule.';
+    }
+  }
+  if (needsSupportingDocument.value && form.value.attachments.length === 0) {
+    errors.attachments = 'Supporting Document is required.';
+  }
+  return errors;
+};
+
+/** Shows the tab and section that hold a field before the checklist scrolls to it. */
+const showField = (field: string) => {
+  activeTab.value = field === 'schedule' ? 'schedule' : 'details';
+  if (field === 'attachments') isReasonOpen.value = true;
+};
+
+/** The employee select sits inside the "submit on behalf" card, after its toggle. */
+const goToEmployee = () => {
+  activeTab.value = 'details';
+  focusProblemTarget('[data-problem="employee_id"] .behalf-select-wrap', '[data-problem="employee_id"]');
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), showField).map((p) =>
+    p.id === 'employee_id' ? { ...p, go: goToEmployee } : p
+  )
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
 const handleSubmit = () => {
-  if (!form.value.leave_type_id || !form.value.start_date || !form.value.end_date) {
-    toast.warning('Please select Leave Type, Start Date, and End Date.');
-    return;
-  }
-  if (computedRequestedDays.value <= 0) {
-    toast.warning('At least one day must be included in the request.');
-    return;
-  }
+  if (!validateForm()) return;
   isSaved.value = true;
   toast.success('Leave request submitted.');
   router.push('/hr/leave-requests');
@@ -452,6 +507,15 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Request"
+      @select="goToProblem"
+      @action="handleSubmit"
+      @close="clearProblems"
+    />
+
     <!-- ─── TOP TABS: <BaseTabs /> Capsule Standard (Rule 1) ─── -->
     <div class="tabs-container">
       <BaseTabs 
@@ -468,6 +532,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
         :employee-id="form.employee_id"
         :options="employeeOptions"
         :employee="behalfEmployeePreview"
+        data-problem="employee_id"
         @update:employee-id="form.employee_id = Number($event)"
       >
         <template #metrics>
@@ -507,6 +572,9 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             :options="leaveTypeOptions"
             placeholder="Select Type"
             :required="true"
+            :error="fieldErrors.leave_type_id"
+            data-problem="leave_type_id"
+            @update:model-value="clearFieldError('leave_type_id')"
             :teleport="true"
           />
 
@@ -515,6 +583,9 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             type="date"
             label="Start Date"
             :required="true"
+            :error="fieldErrors.start_date"
+            data-problem="start_date"
+            @update:model-value="() => { clearFieldError('start_date'); clearFieldError('end_date'); }"
           />
 
           <FormInput
@@ -522,6 +593,9 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
             type="date"
             label="End Date"
             :required="true"
+            :error="fieldErrors.end_date"
+            data-problem="end_date"
+            @update:model-value="clearFieldError('end_date')"
           />
         </div>
 
@@ -557,13 +631,16 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
       </div>
 
       <!-- ════ CARD 2: COLLAPSIBLE LEAVE DESCRIPTION / REASON (Figma 7009:113954) ════ -->
-      <BaseCollapsible title="Leave Description / Reason" :default-open="false" radius="lg">
+      <BaseCollapsible v-model="isReasonOpen" title="Leave Description / Reason" radius="lg">
         <div class="collapsible-reason-stack">
           <FormFileUpload
             v-if="Number(form.leave_type_id) === 2 || Number(form.leave_type_id) === 3 || uploadedAttachments.length > 0"
             v-model="uploadedAttachments"
             label="Supporting Document Required"
             required
+            :error="fieldErrors.attachments"
+            data-problem="attachments"
+            @update:model-value="clearFieldError('attachments')"
             size="md"
             accept=".pdf,.doc,.docx,image/*"
             formats="PDF, DOC, DOCX, PNG, JPG up to 10 MB"
@@ -580,7 +657,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
 
     <!-- ─── TAB 2: DAILY BREAKDOWN SCHEDULE (Figma Node 7009:114091) ─── -->
     <div v-show="activeTab === 'schedule'" class="tab-content-stack">
-      <div class="clean-card">
+      <div class="clean-card" data-problem="schedule">
         <div class="schedule-header-box">
           <h4 class="schedule-title">Daily Breakdown Schedule</h4>
           <p class="schedule-subtitle">Configure day-by-day portions and attendance debit values for each requested day.</p>

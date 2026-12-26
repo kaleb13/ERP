@@ -346,7 +346,7 @@ const mapLanes = computed(() => {
 
 // Table column definitions
 const objColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Objective', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Objective Name', visible: true, sortable: true, hideable: false },
   { key: 'perspective', label: 'Perspective', visible: true, sortable: true },
   { key: 'theme', label: 'Primary Theme', visible: true, sortable: false },
   { key: 'scope', label: 'Scope', visible: true, sortable: true },
@@ -404,7 +404,7 @@ const activeSortOptions = computed<SortOption[]>(() => {
   if (activeTab.value === 'objectives') {
     return [
       { key: 'order', label: 'Display Order' },
-      { key: 'name', label: 'Objective' },
+      { key: 'name', label: 'Objective Name' },
       { key: 'perspective', label: 'Perspective' },
       { key: 'scope', label: 'Scope' },
       { key: 'weight', label: 'Weight' },
@@ -1404,7 +1404,7 @@ const tableSubtitle = computed(() => {
                     <FormCheckbox :modelValue="isAllObjSelected" :indeterminate="isObjPartial" size="sm" @update:modelValue="(v) => toggleAllObj(Boolean(v))" />
                   </div>
                   <span class="d1-th-inner">
-                    Objective
+                    Objective Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                   </span>

@@ -165,3 +165,20 @@ Used for structural, policy, or budgetary master plans where an authorized direc
     * System notifications, action confirmations, copy-to-clipboard feedback, and operational toggles (such as Focus mode enabling/disabling) MUST NEVER render as inline `.toast-bar` banners or pills inside the page body.
     * ALWAYS dispatch feedback via the centralized `useToast()` composable (`import { useToast } from '@/composables/useToast'; const { toast } = useToast();`).
     * Notifications display exclusively in the global fixed top-right `<BaseToaster />` / `<BaseToast />` container, preventing layout shifts, visual clutter, or content displacement.
+
+## Alerts that ask for a fix
+
+- **Fix it here:** when an alert names a problem that a few inputs can settle, its button opens a popup (`QuickCreateModal`) on the same page, with the facts needed beside the input. The popup's bottom-left button opens the full form. Never send the user to another record to work out what to change. Reference: `ScorecardRealignModal.vue`.
+- **Locked records:** when the record can only change through a new version, the button says `Create Version` and the text says why.
+- **Open icon:** an alert button that opens a page, popup or drawer (`Open`, `View`, `Edit`, `Compare`, `Update`) ends with `ExternalLink` in `#icon-right`. It replaces any left icon. `Create` buttons keep `Plus`.
+- **Badges in alerts:** title badges match the alert: warning on warning, error on error, success on success, `blue` on info. Never a white badge. `BaseAlert` keeps the info badge one shade darker than its banner.
+
+## Plan and hierarchy tables on detail pages
+
+- Read-only parent and child records show in one tree table: indent each child, make parents open and close, and draw no branch lines (those belong to the create form's table). Reference: the Objectives tab in `ScorecardDetail.vue`.
+- **Same tabs as the create form:** a detail page has the create form's tabs, names, order and main columns, so people find what they typed where they typed it. Connections to other records sit on the row they belong to (a column, then the side panel), never in a tab of their own. Never schema words such as Cascading, Rollup Sources or Bucket.
+- **Rows decided after creation:** A record's rows that need someone's approval after it is created, such as shares of a scorecard measure, get their own section on the tab they belong to, never only a side panel: a one-line purpose with an example, a `primary` button that opens a popup, a badge with how many wait, and visible `Approve` / `Reject` buttons on each proposed row (the one exception to the 3-dot menu). Rejecting asks for a reason; a changed row must be approved again. They can also be entered on the create form as an optional, closed section beside Targets; approving stays on the detail page. The parent row shows a small count link (`2 shares`) that jumps to its rows and marks them briefly. Reference: Shared With in `ScorecardDetail.vue`.
+
+**A decision records its real result:** when an approval also stores a check (Plan Adequacy), the approver picks the result in the rail's `#resolution-extra` slot, right after Resolution; results that need a reason show a required note. Never save a result nobody chose.
+
+**Weights follow the framework:** read `scorecardWeights.ts`, never a fixed 100%. Share of Parent: children total 100% in their parent and measures total 100% in their objective. Share of Total: they add up to their parent's points. Weights off: no weight inputs, show `Equal`.

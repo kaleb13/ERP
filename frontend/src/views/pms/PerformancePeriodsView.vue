@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   Plus, Eye, Edit2, Check, X, Trash2, MoreVertical,
   CalendarRange, Target, ClipboardCheck, CheckCircle2,
-  ArrowRight, ArrowUp, ArrowDown
+  ArrowRight, ArrowUp, ArrowDown, ChevronDown, ChevronRight
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -21,6 +21,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import ProgressBar from '../../components/common/ui/ProgressBar.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import { matchesEntityFilterSelection } from '../../components/common/forms/treeSelectModel';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
@@ -38,11 +39,13 @@ import {
   getPeriodStateBadgeColor,
   getTransitionActionLabel,
   isEvaluationWindow,
+  getPeriodTimePassed,
   resolveNextPeriodDeadline,
   transitionPerformancePeriodState,
   type PerformancePeriodRecord,
   type PerformancePeriodState
 } from './performancePeriodData';
+import { buildPeriodFamilies } from './performancePeriodTree';
 import { scorecardsStore } from './scorecardData';
 
 const router = useRouter();
@@ -158,19 +161,22 @@ const sortOrder = ref<'asc' | 'desc'>('desc');
 const currentPage = ref(1);
 const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
+const collapsedIds = ref<Set<number>>(new Set());
 
 watch([searchQuery, filterEntity, filterType, filterFramework, filterStatus, filterState], () => {
   currentPage.value = 1;
+  // Open every year again, so a match is never hidden
+  collapsedIds.value = new Set();
 });
 
 const columns = ref<ColumnDef[]>([
-  { key: 'period', label: 'Period', visible: true, hideable: false },
+  { key: 'period', label: 'Period Name', visible: true, hideable: false },
   { key: 'period_type', label: 'Type', visible: true },
   { key: 'window', label: 'Window', visible: true },
+  { key: 'time_passed', label: 'Time Passed', visible: true },
   { key: 'framework', label: 'Framework', visible: true },
   { key: 'next_deadline', label: 'Deadline', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'parent', label: 'Parent', visible: false },
   { key: 'entity', label: 'Entity', visible: false },
   { key: 'plan_lock_date', label: 'Plan Lock', visible: false },
   { key: 'evaluation_window', label: 'Evaluation', visible: false },
@@ -214,11 +220,6 @@ const resetFilters = () => {
   currentPage.value = 1;
 };
 
-const getParentCode = (parentId: number | null) => {
-  if (!parentId) return '—';
-  return performancePeriodsStore.value.find((p) => p.id === parentId)?.code || '—';
-};
-
 const filteredPeriods = computed(() => {
   let list = [...performancePeriodsStore.value];
   if (searchQuery.value.trim()) {
@@ -252,21 +253,56 @@ const filteredPeriods = computed(() => {
     list = list.filter((p) => p.state === filterState.value);
   }
 
-  list.sort((a, b) => {
-    const dir = sortOrder.value === 'asc' ? 1 : -1;
-    if (sortKey.value === 'name') return a.name.localeCompare(b.name) * dir;
-    if (sortKey.value === 'period_type') return a.period_type.localeCompare(b.period_type) * dir;
-    if (sortKey.value === 'status') return a.period_state.localeCompare(b.period_state) * dir;
-    return a.period_start.localeCompare(b.period_start) * dir;
-  });
-
   return list;
 });
 
-const paginatedPeriods = computed(() => {
+const comparePeriods = (a: PerformancePeriodRecord, b: PerformancePeriodRecord) => {
+  const dir = sortOrder.value === 'asc' ? 1 : -1;
+  if (sortKey.value === 'name') return a.name.localeCompare(b.name) * dir;
+  if (sortKey.value === 'period_type') return a.period_type.localeCompare(b.period_type) * dir;
+  if (sortKey.value === 'status') return a.period_state.localeCompare(b.period_state) * dir;
+  return a.period_start.localeCompare(b.period_start) * dir;
+};
+
+// Sorting by window orders the years; inside a year, sub-periods stay in date order
+const periodFamilies = computed(() =>
+  buildPeriodFamilies(
+    performancePeriodsStore.value,
+    filteredPeriods.value,
+    comparePeriods,
+    sortKey.value === 'period_start' ? undefined : comparePeriods
+  )
+);
+
+/** Pages count years, so a year and its sub-periods always stay on one page. */
+const pageRows = computed(() => {
   const start = (currentPage.value - 1) * perPage.value;
-  return filteredPeriods.value.slice(start, start + perPage.value);
+  return periodFamilies.value.slice(start, start + perPage.value).flatMap((family, i) => {
+    const number = start + i + 1;
+    const childCount = family.children.length;
+    const parent = { row: family.period, matched: family.matched, depth: 0, childCount, number: `${number}` };
+    if (collapsedIds.value.has(family.period.id)) return [parent];
+    return [
+      parent,
+      ...family.children.map((row, n) => ({
+        row,
+        matched: true,
+        depth: 1,
+        childCount: 0,
+        number: `${number}.${n + 1}`
+      }))
+    ];
+  });
 });
+
+// A year shown only to hold a match is not part of "select all"
+const selectableRows = computed(() => pageRows.value.filter((r) => r.matched).map((r) => r.row));
+
+function togglePeriod(id: number) {
+  const next = new Set(collapsedIds.value);
+  if (!next.delete(id)) next.add(id);
+  collapsedIds.value = next;
+}
 
 const visibleColCount = computed(() => columns.value.filter((c) => c.visible !== false).length);
 
@@ -282,18 +318,18 @@ const handleToggleColumn = (key: string) => {
 
 const isAllSelected = computed(
   () =>
-    paginatedPeriods.value.length > 0 &&
-    paginatedPeriods.value.every((p) => selectedRowIds.value.includes(p.id))
+    selectableRows.value.length > 0 &&
+    selectableRows.value.every((p) => selectedRowIds.value.includes(p.id))
 );
 
 const isPartiallySelected = computed(
   () =>
-    paginatedPeriods.value.some((p) => selectedRowIds.value.includes(p.id)) &&
+    selectableRows.value.some((p) => selectedRowIds.value.includes(p.id)) &&
     !isAllSelected.value
 );
 
 const toggleSelectAll = (checked: boolean) => {
-  const ids = paginatedPeriods.value.map((p) => p.id);
+  const ids = selectableRows.value.map((p) => p.id);
   selectedRowIds.value = checked ? Array.from(new Set([...selectedRowIds.value, ...ids])) : [];
 };
 
@@ -492,6 +528,15 @@ const getRowActionItems = (p: PerformancePeriodRecord): DropdownMenuItem[] => {
     });
   }
 
+  if (isActive && ['planning', 'agreement', 'in_progress'].includes(p.period_state)) {
+    items.push({
+      key: 'create-scorecard',
+      label: 'Create Scorecard',
+      icon: Plus,
+      onClick: () => router.push(`/pms/scorecards/create?periodId=${p.id}`)
+    });
+  }
+
   items.push(
     { key: 'div-state', divider: true },
     {
@@ -584,7 +629,7 @@ const frameworkFilterOptions = computed(() =>
       :showFullscreen="true"
       cellDensity="compact"
       headerColor="gray"
-      :totalEntries="filteredPeriods.length"
+      :totalEntries="periodFamilies.length"
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
       :showPagination="true"
@@ -670,7 +715,7 @@ const frameworkFilterOptions = computed(() =>
               <div class="lead-cell-wrap">
 
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Period</span>
+                  <span>Period Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                 </button>
@@ -690,6 +735,7 @@ const frameworkFilterOptions = computed(() =>
                 <ArrowDown v-else-if="sortKey === 'period_start' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
               </button>
             </th>
+            <th v-if="isColVisible('time_passed')">Time Passed</th>
             <th v-if="isColVisible('framework')">Framework</th>
             <th v-if="isColVisible('next_deadline')">Deadline</th>
             <th v-if="isColVisible('status')">
@@ -699,7 +745,6 @@ const frameworkFilterOptions = computed(() =>
                 <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
               </button>
             </th>
-            <th v-if="isColVisible('parent')">Parent</th>
             <th v-if="isColVisible('entity')">Entity</th>
             <th v-if="isColVisible('plan_lock_date')">Plan Lock</th>
             <th v-if="isColVisible('evaluation_window')">Evaluation</th>
@@ -708,7 +753,7 @@ const frameworkFilterOptions = computed(() =>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="paginatedPeriods.length === 0">
+          <tr v-if="pageRows.length === 0">
             <td :colspan="visibleColCount + 2" class="empty-row-cell">
               <div class="empty-state-box">
                 <CalendarRange :size="30" class="empty-state-icon" />
@@ -721,10 +766,10 @@ const frameworkFilterOptions = computed(() =>
           </tr>
 
           <tr
-            v-for="(row, _rowIdx) in paginatedPeriods"
+            v-for="{ row, matched, depth, childCount, number } in pageRows"
             :key="row.id"
             class="erp-row"
-            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
+            :class="{ 'row-selected': selectedRowIds.includes(row.id), 'row-context': !matched }"
             @click="router.push(`/pms/periods/${row.id}`)"
           >
             <td class="td-checkbox" @click.stop>
@@ -734,10 +779,21 @@ const frameworkFilterOptions = computed(() =>
                   @update:modelValue="toggleSelectRow(row.id)"
                 />
             </td>
-            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
+            <td class="td-row-num tabular-nums">{{ number }}</td>
             <td v-if="isColVisible('period')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-
+              <div class="lead-cell-wrap period-lead" :style="{ '--depth': depth }">
+                <button
+                  v-if="childCount"
+                  type="button"
+                  class="tree-toggle"
+                  :aria-expanded="!collapsedIds.has(row.id)"
+                  :aria-label="`${collapsedIds.has(row.id) ? 'Show' : 'Hide'} periods under ${row.name}`"
+                  @click.stop="togglePeriod(row.id)"
+                >
+                  <ChevronRight v-if="collapsedIds.has(row.id)" :size="14" />
+                  <ChevronDown v-else :size="14" />
+                </button>
+                <span v-else class="tree-toggle-space" aria-hidden="true"></span>
                 <div class="lead-text-stack" @click="router.push(`/pms/periods/${row.id}`)">
                   <span class="cell-primary-title">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -751,6 +807,13 @@ const frameworkFilterOptions = computed(() =>
               <span class="tertiary-plain-text">
                 {{ formatDisplayDateRange(row.period_start, row.period_end) }}
               </span>
+            </td>
+            <td v-if="isColVisible('time_passed')">
+              <ProgressBar
+                :value="getPeriodTimePassed(row).percent"
+                :caption="getPeriodTimePassed(row).caption"
+                :ariaLabel="`Time passed in ${row.name}`"
+              />
             </td>
             <td v-if="isColVisible('framework')">
               <span class="tertiary-plain-text tabular-nums">
@@ -776,9 +839,6 @@ const frameworkFilterOptions = computed(() =>
               >
                 {{ getPeriodStateLabel(row.period_state) }}
               </BaseBadge>
-            </td>
-            <td v-if="isColVisible('parent')">
-              <span class="tertiary-plain-text tabular-nums">{{ getParentCode(row.parent_id) }}</span>
             </td>
             <td v-if="isColVisible('entity')">
               <span class="tertiary-plain-text">{{ getEntityById(row.entity_id)?.name || '—' }}</span>
@@ -1139,5 +1199,32 @@ const frameworkFilterOptions = computed(() =>
   .modal-grid-2 {
     grid-template-columns: 1fr;
   }
+}
+
+/* Sub-periods are indented under their year */
+.period-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: calc(var(--depth) * 22px);
+}
+
+.tree-toggle-space {
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.tree-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-text-tertiary, #737373);
+  cursor: pointer;
+}
+
+.row-context .cell-primary-title {
+  color: var(--alias-color-text-tertiary, #737373);
 }
 </style>

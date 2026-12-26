@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Calendar, MoreVertical, X } from 'lucide-vue-next';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
@@ -10,6 +11,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 import { 
   addSeparationRecord, 
@@ -100,26 +102,64 @@ const handleClearForm = () => {
   };
   isSaved.value = false;
   isDraft.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!formData.value.employee_id) errors.employee_id = 'Employee is required.';
+  if (asDraft) return errors;
+
+  if (!formData.value.separation_type) errors.separation_type = 'Separation Type is required.';
+  if (!formData.value.notice_date) errors.notice_date = 'Notice Date is required.';
+  if (!formData.value.last_working_date) errors.last_working_date = 'Last Working Date is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) =>
+  fieldProblems(collectErrors(asDraft), () => {
+    activeTab.value = 'details';
+  })
+);
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  return checkProblems(asDraft);
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  formData,
+  () => {
+    const current = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 const handleSaveAsDraft = () => {
-  if (!formData.value.employee_id) {
-    showToast('Please select an employee.');
-    return;
-  }
+  showDraftMenu.value = false;
+  if (!validateForm(true)) return;
   saveRecord('draft');
 };
 
 const handleSave = () => {
-  if (!formData.value.employee_id) {
-    showToast('Please select an employee.');
-    return;
-  }
-  if (!formData.value.last_working_date) {
-    showToast('Please select the last working date.');
-    return;
-  }
+  if (!validateForm(false)) return;
   saveRecord('pending');
 };
 
@@ -214,6 +254,15 @@ const saveRecord = (status: SeparationStatus) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="problemsAsDraft ? handleSaveAsDraft() : handleSave()"
+      @close="clearProblems"
+    />
+
     <!-- Capsule Tabs across top (AGENTS.md Rule 1: BaseTabs) -->
     <div class="tabs-header-wrapper">
       <BaseTabs 
@@ -236,6 +285,8 @@ const saveRecord = (status: SeparationStatus) => {
         <div class="form-grid-3col">
           <FormSelect
             v-model="formData.employee_id"
+            :error="fieldErrors.employee_id"
+            data-problem="employee_id"
             label="Employee"
             :options="employeeOptions"
             placeholder="Select"
@@ -244,6 +295,8 @@ const saveRecord = (status: SeparationStatus) => {
 
           <FormSelect
             v-model="formData.separation_type"
+            :error="fieldErrors.separation_type"
+            data-problem="separation_type"
             label="Separation Type"
             :options="separationTypeOptions"
             placeholder="Select"
@@ -267,6 +320,8 @@ const saveRecord = (status: SeparationStatus) => {
         <div class="form-grid-2col">
           <FormInput
             v-model="formData.notice_date"
+            :error="fieldErrors.notice_date"
+            data-problem="notice_date"
             label="Notice Date"
             type="date"
             required
@@ -274,6 +329,8 @@ const saveRecord = (status: SeparationStatus) => {
 
           <FormInput
             v-model="formData.last_working_date"
+            :error="fieldErrors.last_working_date"
+            data-problem="last_working_date"
             label="Last Working Date"
             type="date"
             required

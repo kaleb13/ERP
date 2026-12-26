@@ -156,6 +156,15 @@ const defaultIconComponent = computed(() => {
   flex-wrap: wrap;
 }
 
+/* The info badge shares the info banner's exact surface, so here it steps one shade darker, as warning does. */
+.qmt-alert--status-info {
+  --qmt-badge-blue-bg: var(--primitive-color-sky-100, #dff2fe);
+}
+
+:global([data-theme='dark'] .qmt-alert--status-info) {
+  --qmt-badge-blue-bg: var(--primitive-color-sky-900, #024a70);
+}
+
 .qmt-alert__title {
   font-size: var(--qmt-font-size-sm, 13px);
   line-height: var(--qmt-line-height-sm, 18px);

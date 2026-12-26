@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, Briefcase, Search, UserCheck,
@@ -13,9 +13,11 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -138,15 +140,46 @@ const showToast = (msg: string) => {
 };
 
 // â”€â”€â”€ Actions â”€â”€â”€
+// Problems to fix before saving
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!form.value.name.trim()) errors.name = 'Job Title Name is required.';
+  if (!form.value.category) errors.category = 'Position Category is required.';
+  if (!form.value.status) errors.status = 'Governance Approval Scope is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 const handleSave = () => {
-  if (!form.value.name.trim()) {
-    showToast('Please provide a Job Title Name.');
-    return;
-  }
-  if (!form.value.entity_id) {
-    showToast('Please select an Owning Entity.');
-    return;
-  }
+  if (!validateForm()) return;
 
   isSaved.value = true;
   showToast(`Job Title "${form.value.name.trim()}" created successfully.`);
@@ -167,6 +200,8 @@ const clearForm = () => {
     description: ''
   };
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
@@ -212,6 +247,15 @@ onMounted(() => {
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <!-- MASTER CARD: JOB TITLE FULL SPECIFICATIONS (Schema 1110â€“1131) -->
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="create-content-container">
       <div class="clean-card">
         <div class="section-title-box">
@@ -267,6 +311,8 @@ onMounted(() => {
           <FormEntitySelect
             label="Owning Entity"
             v-model="form.entity_id"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :options="entityOptions"
             placeholder="Select Entity"
             required
@@ -276,6 +322,8 @@ onMounted(() => {
           <FormInput
             label="Job Title Name"
             v-model="form.name"
+            :error="fieldErrors.name"
+            data-problem="name"
             required
           />
 
@@ -283,6 +331,8 @@ onMounted(() => {
           <FormSelect
             label="Position Category"
             v-model="form.category"
+            :error="fieldErrors.category"
+            data-problem="category"
             :options="categoryOptions"
             placeholder="Select Category"
             required
@@ -292,6 +342,8 @@ onMounted(() => {
           <FormSelect
             label="Governance Approval Scope"
             v-model="form.status"
+            :error="fieldErrors.status"
+            data-problem="status"
             :options="statusOptions"
             placeholder="Select Scope"
             required

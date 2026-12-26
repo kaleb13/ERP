@@ -15,7 +15,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Layers,
+  ClipboardList,
+  Share2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -40,13 +43,15 @@ import {
   getPeriodRefById,
   getEmployeeRefById,
   resolveScorecardSubjectDisplay,
-  getScorecardTotalWeight,
   hasScorecardRealignmentFlag,
   type ScorecardRecord,
   SCORECARD_MANUAL_TRANSITIONS,
   SCORECARD_WORKFLOW_NEXT,
-  type ScorecardState
+  type ScorecardState,
+  getScorecardMeasures
 } from './scorecardData';
+import { scorecardWeightLabel } from './scorecardWeights';
+import { canShareMeasures, sharePath } from './measureShares';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -158,13 +163,13 @@ watch([searchQuery, filterPeriod, filterSubject, filterStatus, filterState], () 
 });
 
 const columns = ref<ColumnDef[]>([
-  { key: 'scorecard', label: 'Scorecard', visible: true, hideable: false },
+  { key: 'scorecard', label: 'Scorecard Name', visible: true, hideable: false },
   { key: 'subject', label: 'Subject', visible: true },
   { key: 'level', label: 'Level', visible: true },
   { key: 'period', label: 'Period', visible: true },
   { key: 'weight', label: 'Weight', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'parent', label: 'Parent', visible: false },
+  { key: 'parent', label: 'Parent Scorecard', visible: false },
   { key: 'supervisor', label: 'Supervisor', visible: false },
   { key: 'realignment', label: 'Realignment', visible: false },
   { key: 'state', label: 'State', visible: false },
@@ -173,7 +178,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'code', label: 'Code' },
-  { key: 'name', label: 'Title' },
+  { key: 'name', label: 'Name' },
   { key: 'level', label: 'Level' },
   { key: 'status', label: 'Status' }
 ];
@@ -408,6 +413,33 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
     }
   ];
 
+  if (isEditableScorecard(s)) {
+    items.push(
+      { key: 'div-add', divider: true },
+      {
+        key: 'add-objective',
+        label: 'Add Objective',
+        icon: Layers,
+        onClick: () => router.push(`/pms/scorecards/${s.id}/edit?add=objective`)
+      },
+      {
+        key: 'add-measure',
+        label: 'Add Measure',
+        icon: ClipboardList,
+        onClick: () => router.push(`/pms/scorecards/${s.id}/edit?add=measure`)
+      }
+    );
+  }
+
+  if (s.state === 'active' && canShareMeasures(s.scorecard_state) && getScorecardMeasures(s.id).length) {
+    items.push({
+      key: 'share-measure',
+      label: 'Share Measure',
+      icon: Share2,
+      onClick: () => router.push(sharePath(s))
+    });
+  }
+
   if (canRaiseRevision(s)) {
     items.push({
       key: 'revise',
@@ -573,7 +605,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
               <div class="lead-cell-wrap">
 
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Scorecard</span>
+                  <span>Scorecard Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                 </button>
@@ -596,7 +628,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
                 <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
               </button>
             </th>
-            <th v-if="isColVisible('parent')">Parent</th>
+            <th v-if="isColVisible('parent')">Parent Scorecard</th>
             <th v-if="isColVisible('supervisor')">Supervisor</th>
             <th v-if="isColVisible('realignment')">Realignment</th>
             <th v-if="isColVisible('state')">State</th>
@@ -657,7 +689,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
             </td>
             <td v-if="isColVisible('weight')">
               <span class="tertiary-plain-text tabular-nums">
-                {{ getScorecardTotalWeight(row.id) }}%
+                {{ scorecardWeightLabel(row.id) }}
               </span>
             </td>
             <td v-if="isColVisible('status')">

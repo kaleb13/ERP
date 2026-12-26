@@ -14,6 +14,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   procurementPeriodLocksStore,
   periodLockTypeOptions,
@@ -21,6 +23,7 @@ import {
   fiscalYearOptions,
   accountingPeriodCatalog,
   createProcurementPeriodLock,
+  getDocumentTypeLabel,
   type PeriodLockType
 } from './periodControlData';
 
@@ -109,10 +112,60 @@ function clearForm() {
   form.lock_type = 'hard';
   form.allows_backdated_receipt = false;
   form.notes = '';
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = false;
   toast.info('Form cleared.');
 }
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!hasPeriodLock.value && !form.fiscal_year_id) errors.fiscal_year_id = 'Fiscal year is required.';
+  if (!form.period_from) errors.period_from = 'Period From date is required.';
+  if (!form.period_to) {
+    errors.period_to = 'Period To date is required.';
+  } else if (form.period_from && form.period_to < form.period_from) {
+    errors.period_to = 'Period To must be on or after Period From.';
+  }
+  if (!form.lock_type) errors.lock_type = 'Lock enforcement type is required.';
+
+  // One lock per document type and window (same rule as the store)
+  const isDuplicate =
+    Boolean(form.period_from && form.period_to) &&
+    procurementPeriodLocksStore.value.some(
+      (l) =>
+        l.id !== editId.value &&
+        l.entity_id === 1 &&
+        (l.document_type_id || null) === (form.document_type_id || null) &&
+        l.period_from === form.period_from &&
+        l.period_to === form.period_to
+    );
+  if (isDuplicate) {
+    errors.document_type_id = `A period lock already exists for ${getDocumentTypeLabel(form.document_type_id || null)} on these dates.`;
+  }
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    Object.keys(fieldErrors).forEach((k) => {
+      if (!left[k]) delete fieldErrors[k];
+    });
+  },
+  { deep: true }
+);
 
 function submitForm() {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
@@ -121,16 +174,8 @@ function submitForm() {
     return;
   }
 
-  if (!form.period_from) fieldErrors.period_from = 'Period From date is required.';
-  if (!form.period_to) {
-    fieldErrors.period_to = 'Period To date is required.';
-  } else if (form.period_from && form.period_to < form.period_from) {
-    fieldErrors.period_to = 'Period To must be on or after Period From.';
-  }
-  if (Object.keys(fieldErrors).length > 0) {
-    toast.error('Please review the highlighted required fields.');
-    return;
-  }
+  Object.assign(fieldErrors, collectErrors());
+  if (!checkProblems()) return;
 
   const res = createProcurementPeriodLock({
     accountingPeriodId: form.accounting_period_id ? Number(form.accounting_period_id) : null,
@@ -242,6 +287,15 @@ watch(
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="submitForm"
+      @close="clearProblems"
+    />
+
     <!-- Main Configuration Card (Entity-First 3-Column Grid + Nested Contextual Alerts) -->
     <section class="form-card">
       <BaseAlert
@@ -299,6 +353,8 @@ watch(
           :options="fiscalYearOptions"
           :disabled="isLockedPermanent"
           :teleport="true"
+          :error="fieldErrors.fiscal_year_id"
+          data-problem="fiscal_year_id"
           required
         />
 
@@ -309,6 +365,7 @@ watch(
           type="date"
           :disabled="isLockedPermanent || hasPeriodLock"
           :error="fieldErrors.period_from"
+          data-problem="period_from"
           required
           @update:model-value="clearFieldError('period_from')"
         />
@@ -318,6 +375,7 @@ watch(
           type="date"
           :disabled="isLockedPermanent || hasPeriodLock"
           :error="fieldErrors.period_to"
+          data-problem="period_to"
           required
           @update:model-value="clearFieldError('period_to')"
         />
@@ -332,6 +390,8 @@ watch(
           :disabled="isLockedPermanent"
           :searchable="true"
           :teleport="true"
+          :error="fieldErrors.document_type_id"
+          data-problem="document_type_id"
         />
 
         <!-- Row 3: Enforcement -->
@@ -342,6 +402,8 @@ watch(
           :options="periodLockTypeOptions"
           :disabled="isLockedPermanent"
           :teleport="true"
+          :error="fieldErrors.lock_type"
+          data-problem="lock_type"
           required
         />
       </div>

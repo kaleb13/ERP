@@ -200,7 +200,7 @@ function formatKeyValueSummary(data: Record<string, string> | null): string {
 }
 
 const batchColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Batch', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Batch Name', visible: true, sortable: true, hideable: false },
   { key: 'entity', label: 'Entity', visible: true, sortable: false },
   { key: 'record_type', label: 'Record Type', visible: true, sortable: true },
   { key: 'period', label: 'Period', visible: true, sortable: false },
@@ -214,7 +214,7 @@ const batchColumns = ref<ColumnDef[]>([
 ]);
 
 const mappingColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Mapping', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Mapping Name', visible: true, sortable: true, hideable: false },
   { key: 'record_type', label: 'Record Type', visible: true, sortable: true },
   { key: 'form_template', label: 'Form Template', visible: true, sortable: false },
   { key: 'sheet', label: 'Sheet', visible: true, sortable: true },
@@ -958,7 +958,7 @@ const mapEntityFilterOptions = computed(() => [
             <tr>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <span class="d1-th-inner">
-                  Batch
+                  Batch Name
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                 </span>
@@ -1058,7 +1058,7 @@ const mapEntityFilterOptions = computed(() => [
             <tr>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <span class="d1-th-inner">
-                  Mapping
+                  Mapping Name
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                 </span>

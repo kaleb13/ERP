@@ -680,6 +680,7 @@ const getDispositionBadgeColor = (disp: string): BadgeColor => {
               <template #button>
                 <AppButton variant="secondary-gray" size="md" @click="attendanceOpen = true">
                   Open Attendance
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>

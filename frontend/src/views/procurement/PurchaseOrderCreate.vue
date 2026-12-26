@@ -19,6 +19,8 @@ import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   purchaseOrdersStore,
   frameworkAgreementsStore,
@@ -503,43 +505,93 @@ function clearForm() {
   form.notes = '';
   orderLines.value = [];
   deliverySchedules.value = [];
+  clearProblems();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
   toast.info('Form cleared.');
 }
 
-function validate(): boolean {
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!asDraft && !form.order_basis) errors.order_basis = 'Order basis is required.';
+  if (!form.supplier_id) errors.supplier_id = 'Supplier is required.';
+  if (!form.procurement_unit_id) errors.procurement_unit_id = 'Procurement unit is required.';
+  if (!form.procurement_category_id) errors.procurement_category_id = 'Procurement category is required.';
+  if (!form.purchase_method_id) errors.purchase_method_id = 'Purchase method is required.';
+  if (!asDraft && !form.origin) errors.origin = 'Procurement origin is required.';
+  if (!form.order_date) errors.order_date = 'Order date is required.';
+  if (!asDraft && !form.currency_code) errors.currency_code = 'Currency is required.';
+  // A draft only needs the rate on foreign orders
+  if (form.currency_code !== 'ETB' && !form.exchange_rate && (!asDraft || form.origin === 'foreign')) {
+    errors.exchange_rate = 'Exchange rate is required for foreign currency orders.';
+  }
+  return errors;
+}
+
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asDraft), () => (activeTab.value = 'details'));
+  const goToLines = (...selectors: string[]) => {
+    activeTab.value = 'lines';
+    focusProblemTarget(...selectors);
+  };
+  const hasItem = (l: EditableLineRow) =>
+    Boolean(l.description.trim()) && Number(l.ordered_quantity) > 0;
+
+  // On submit an incomplete row is listed on its own below
+  if (orderLines.value.length === 0 || (asDraft && !orderLines.value.some(hasItem))) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one order line with a description and quantity.',
+      go: () => goToLines('[data-problem="lines"]')
+    });
+  }
+  orderLines.value.forEach((line, idx) => {
+    // A draft may keep rows that are not filled in yet
+    if (asDraft && !hasItem(line)) return;
+    const missing: { key: string; label: string }[] = [];
+    if (!line.description.trim()) missing.push({ key: 'description', label: 'a description' });
+    if (!(Number(line.ordered_quantity) > 0)) missing.push({ key: 'ordered_quantity', label: 'a quantity' });
+    if (!line.measurement_unit) missing.push({ key: 'measurement_unit', label: 'a UOM' });
+    if (missing.length === 0) return;
+    const labels = missing.map((m) => m.label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+    problems.push({
+      id: `line-${line.id}`,
+      text: `Line ${idx + 1}: enter ${labels}.`,
+      go: () => goToLines(...rowTargets('lines', idx, missing[0].key))
+    });
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors).forEach((k) => {
+      if (!left[k]) delete fieldErrors[k];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asDraft: boolean): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.supplier_id) fieldErrors.supplier_id = 'Supplier is required.';
-  if (!form.procurement_unit_id) fieldErrors.procurement_unit_id = 'Procurement unit is required.';
-  if (!form.procurement_category_id) fieldErrors.procurement_category_id = 'Category is required.';
-  if (!form.purchase_method_id) fieldErrors.purchase_method_id = 'Purchase method is required.';
-  if (!form.order_date) fieldErrors.order_date = 'Order date is required.';
-  if (form.origin === 'foreign' && form.currency_code !== 'ETB' && !form.exchange_rate) {
-    fieldErrors.exchange_rate = 'Exchange rate is required for foreign currency orders.';
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please complete the highlighted required fields in Order Details.');
-    return false;
-  }
-
-  const validLines = orderLines.value.filter(
-    (l) => l.description.trim() && Number(l.ordered_quantity) > 0
-  );
-  if (validLines.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Enter at least one order line with an item description and positive quantity.');
-    return false;
-  }
-  if (validLines.some((l) => !l.measurement_unit)) {
-    activeTab.value = 'lines';
-    toast.error('Select a unit of measure on every order line.');
-    return false;
-  }
-  return true;
+  Object.assign(fieldErrors, collectErrors(asDraft));
+  if (checkProblems(asDraft)) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'lines';
+  return false;
 }
 
 function handleSave(asDraft = false) {
@@ -547,7 +599,7 @@ function handleSave(asDraft = false) {
     toast.error('Only Draft purchase orders can be edited directly.');
     return;
   }
-  if (!validate()) return;
+  if (!validate(asDraft)) return;
 
   const supMeta = getSupplierMetadata(Number(form.supplier_id));
   const unitLabel =
@@ -906,6 +958,15 @@ watch([form, orderLines, deliverySchedules], () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Capsule Tabs (Tabular 1:N Separation) -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="createTabs" />
@@ -931,7 +992,7 @@ watch([form, orderLines, deliverySchedules], () => {
           :description="`Remaining ceiling: ${agreementUtil.remainingAmount !== null ? formatCurrency(agreementUtil.remainingAmount, selectedAgreement.currency_code) : 'Open rate contract'}.`"
         >
           <template #title-badge>
-            <BaseBadge color="blue" size="sm">{{ agreementUtil.primaryPercent }}% Used</BaseBadge>
+            <BaseBadge color="warning" size="sm">{{ agreementUtil.primaryPercent }}% Used</BaseBadge>
           </template>
         </BaseAlert>
 
@@ -952,6 +1013,8 @@ watch([form, orderLines, deliverySchedules], () => {
           <FormSelect
             v-model="form.order_basis"
             label="Order Basis"
+            :error="fieldErrors.order_basis"
+            data-problem="order_basis"
             placeholder="Select Basis"
             :options="orderBasisOptions"
             :disabled="isLockedNonDraft"
@@ -1019,6 +1082,7 @@ watch([form, orderLines, deliverySchedules], () => {
             placeholder="Select Supplier"
             :options="supplierOptions"
             :error="fieldErrors.supplier_id"
+            data-problem="supplier_id"
             :disabled="isLockedNonDraft"
             searchable
             :teleport="true"
@@ -1031,6 +1095,7 @@ watch([form, orderLines, deliverySchedules], () => {
             placeholder="Select Unit"
             :options="unitOptions"
             :error="fieldErrors.procurement_unit_id"
+            data-problem="procurement_unit_id"
             :disabled="isLockedNonDraft"
             :teleport="true"
             required
@@ -1042,6 +1107,7 @@ watch([form, orderLines, deliverySchedules], () => {
             placeholder="Select Category"
             :options="categoryOptions"
             :error="fieldErrors.procurement_category_id"
+            data-problem="procurement_category_id"
             :disabled="isLockedNonDraft"
             searchable
             :teleport="true"
@@ -1055,6 +1121,7 @@ watch([form, orderLines, deliverySchedules], () => {
             placeholder="Select Method"
             :options="methodOptions"
             :error="fieldErrors.purchase_method_id"
+            data-problem="purchase_method_id"
             :disabled="isLockedNonDraft"
             :teleport="true"
             required
@@ -1063,6 +1130,8 @@ watch([form, orderLines, deliverySchedules], () => {
           <FormSelect
             v-model="form.origin"
             label="Procurement Origin"
+            :error="fieldErrors.origin"
+            data-problem="origin"
             placeholder="Select Origin"
             :options="originOptions"
             :disabled="isLockedNonDraft"
@@ -1084,6 +1153,7 @@ watch([form, orderLines, deliverySchedules], () => {
             label="Order Date"
             type="date"
             :error="fieldErrors.order_date"
+            data-problem="order_date"
             :disabled="isLockedNonDraft"
             required
             @update:model-value="clearError('order_date')"
@@ -1121,6 +1191,8 @@ watch([form, orderLines, deliverySchedules], () => {
           <FormSelect
             v-model="form.currency_code"
             label="Currency"
+            :error="fieldErrors.currency_code"
+            data-problem="currency_code"
             placeholder="Select Currency"
             :options="currencyOptions"
             :disabled="isLockedNonDraft"
@@ -1133,6 +1205,7 @@ watch([form, orderLines, deliverySchedules], () => {
             label="Exchange Rate (to ETB)"
             type="number"
             :error="fieldErrors.exchange_rate"
+            data-problem="exchange_rate"
             :disabled="isLockedNonDraft"
             required
             @update:model-value="clearError('exchange_rate')"
@@ -1238,7 +1311,7 @@ watch([form, orderLines, deliverySchedules], () => {
     </template>
 
     <!-- TAB 2: 1:N ORDER LINES (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else-if="activeTab === 'lines'" class="form-card">
+    <section v-else-if="activeTab === 'lines'" class="form-card" data-problem="lines">
       <div class="card-head-row">
         <div class="card-head">
           <h2 class="card-title">Order Lines</h2>

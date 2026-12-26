@@ -92,7 +92,7 @@ function stripRichHtml(html: string | null | undefined): string {
 }
 
 const columns = ref<ColumnDef[]>([
-  { key: 'set', label: 'Criteria Set', visible: true, sortable: true, hideable: false },
+  { key: 'set', label: 'Criteria Set Name', visible: true, sortable: true, hideable: false },
   { key: 'use', label: 'Use', visible: true, sortable: true },
   { key: 'scale', label: 'Scale', visible: true, sortable: true },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
@@ -105,7 +105,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Criteria Set' },
+  { key: 'name', label: 'Criteria Set Name' },
   { key: 'use', label: 'Use' },
   { key: 'scale', label: 'Scale' },
   { key: 'framework', label: 'Framework' },
@@ -792,7 +792,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
                   />
                 </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Criteria Set</span>
+                  <span>Criteria Set Name</span>
                   <ArrowUp
                     v-if="sortKey === 'name' && sortOrder === 'asc'"
                     :size="16"

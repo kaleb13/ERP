@@ -146,7 +146,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 
 // ─── Atomic Columns & Column Hider (AGENTS.md Table Architecture) ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Purchase Method', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Method Name', visible: true, sortable: true, hideable: false },
   { key: 'minimum_quotations', label: 'Quotation Rule', visible: true, sortable: true },
   { key: 'requires_committee', label: 'Committee Mandate', visible: true, sortable: true },
   { key: 'requires_sealed_bid', label: 'Sealed Bids', visible: false, sortable: true },
@@ -988,7 +988,7 @@ onUnmounted(() => {
               >
                 <div class="th-content name-header-content">
 
-                  <span>Purchase Method</span>
+                  <span>Method Name</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>

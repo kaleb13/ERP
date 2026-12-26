@@ -178,7 +178,7 @@ const selectedTplIds = ref<number[]>([]);
 const inspectedTemplateId = ref<number | null>(null);
 
 const tplColumns = ref<ColumnDef[]>([
-  { key: 'template', label: 'Template', visible: true, sortable: true, hideable: false },
+  { key: 'template', label: 'Template Name', visible: true, sortable: true, hideable: false },
   { key: 'purpose', label: 'Purpose', visible: true, sortable: true },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
   { key: 'tier', label: 'Tier', visible: true, sortable: false },
@@ -190,7 +190,7 @@ const tplColumns = ref<ColumnDef[]>([
 ]);
 
 const tplSortOptions: SortOption[] = [
-  { key: 'name', label: 'Template' },
+  { key: 'name', label: 'Template Name' },
   { key: 'purpose', label: 'Purpose' },
   { key: 'framework', label: 'Framework' },
   { key: 'effective', label: 'Effective' },
@@ -841,7 +841,7 @@ async function handleActiveBulkDelete() {
               <th v-if="isColVisible(tplColumns, 'template')" class="th-lead">
                 <div class="lead-cell-wrap">
 
-                  <span>Template</span>
+                  <span>Template Name</span>
                 </div>
               </th>
               <th v-if="isColVisible(tplColumns, 'purpose')">Purpose</th>

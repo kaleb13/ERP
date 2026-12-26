@@ -289,6 +289,9 @@ onUnmounted(() => {
               @update:modelValue="(val) => emit('update:resolution', String(val ?? ''))"
             />
 
+            <!-- Fields that belong to the chosen resolution -->
+            <slot name="resolution-extra" />
+
             <FormTextarea
               :modelValue="remark"
               label="Remark"

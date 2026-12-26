@@ -322,7 +322,7 @@ defineExpose({
       description="Period scorecards already exist for this framework version. Achievement bands are read-only — create a new framework version to modify thresholds."
     >
       <template #title-badge>
-        <BaseBadge color="indigo" size="sm">
+        <BaseBadge color="blue" size="sm">
           <Lock :size="12" />
           Locked
         </BaseBadge>

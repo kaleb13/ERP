@@ -37,6 +37,8 @@ import {
   type PerformanceTeamType,
   type PerformanceTeamRole
 } from './performanceTeamData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -295,6 +297,7 @@ const formTabs = computed<TabItem<FormTabId>[]>(() => [
 ]);
 
 function clearForm() {
+  clearProblems();
   form.name = '';
   form.entity_id = '';
   form.organization_unit_id = '';
@@ -307,33 +310,106 @@ function clearForm() {
   isSaved.value = false;
 }
 
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.name.trim()) errors.name = 'Name is required.';
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.organization_unit_id) errors.organization_unit_id = 'Unit is required.';
+  if (!form.team_type) errors.team_type = 'Type is required.';
+  if (!form.start_date) errors.start_date = 'Start date is required.';
+  if (form.end_date && form.start_date && form.end_date < form.start_date) {
+    errors.end_date = 'End date must not precede start date.';
+  }
+
+  return errors;
+}
+
+/** A move ends the old membership on this row's start date, so it cannot start before that one did. */
+function getMemberMoveError(row: MemberDraftRow): string | undefined {
+  const early = getRowMoves(row).find((move) => row.start_date < move.member.start_date);
+  return early
+    ? `start date is before the current membership in ${early.team.name} began`
+    : undefined;
+}
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'members',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  memberRows.value.forEach((r, idx) => {
+    if (!r.employee_id) return;
+    problems.push(
+      ...rowProblem(
+        'members',
+        r.id,
+        idx,
+        [[!r.start_date, 'start_date', 'Start Date']],
+        [
+          ['employee_id', getMemberConflictError(r)?.replace(/^A/, 'a')],
+          ['start_date', getMemberStartError(r) ? 'start date is before the team started' : undefined],
+          ['end_date', getMemberEndError(r) ? 'end date is before the start date' : undefined],
+          ['start_date', getMemberMoveError(r)]
+        ]
+      )
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
 function validate(): boolean {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
-  if (!form.name.trim()) fieldErrors.name = 'Name is required.';
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.organization_unit_id) fieldErrors.organization_unit_id = 'Unit is required.';
-  if (!form.team_type) fieldErrors.team_type = 'Type is required.';
-  if (!form.start_date) fieldErrors.start_date = 'Start date is required.';
-  if (form.end_date && form.start_date && form.end_date < form.start_date) {
-    fieldErrors.end_date = 'End date must not precede start date.';
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
-
-  for (const row of filledMembers.value) {
-    if (getMemberConflictError(row) || getMemberStartError(row) || getMemberEndError(row)) {
-      activeTab.value = 'members';
-      toast.error('Please resolve member assignment errors before saving.');
-      return false;
-    }
-  }
-
-  return true;
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'members';
+  return false;
 }
 
 /** Saved memberships that are no longer in the table (row removed or given to someone else). */
@@ -368,12 +444,6 @@ async function handleSave() {
   const moves = filledMembers.value.flatMap((row) =>
     getRowMoves(row).map((move) => ({ ...move, date: row.start_date }))
   );
-  const early = moves.find((m) => m.date < m.member.start_date);
-  if (early) {
-    activeTab.value = 'members';
-    toast.error(`Start date is before the current membership in ${early.team.name} began.`);
-    return;
-  }
   if (moves.length > 0) {
     const ok = await confirmAction({
       tone: 'warning',
@@ -507,6 +577,15 @@ async function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <section v-if="activeTab === 'details'" class="form-card">
@@ -520,6 +599,7 @@ async function handleSave() {
           :options="entityOptions"
           required
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           :teleport="true"
           @update:model-value="onEntityChanged"
         />
@@ -530,6 +610,7 @@ async function handleSave() {
           placeholder=""
           required
           :error="fieldErrors.name"
+          data-problem="name"
           @update:model-value="clearFieldError('name')"
         />
 
@@ -540,6 +621,7 @@ async function handleSave() {
           :options="unitOptions"
           required
           :error="fieldErrors.organization_unit_id"
+          data-problem="organization_unit_id"
           :teleport="true"
           @update:model-value="clearFieldError('organization_unit_id')"
         />
@@ -553,6 +635,7 @@ async function handleSave() {
           :options="performanceTeamTypeOptions"
           required
           :error="fieldErrors.team_type"
+          data-problem="team_type"
           :teleport="true"
           @update:model-value="clearFieldError('team_type')"
         />
@@ -563,6 +646,7 @@ async function handleSave() {
           label="Start Date"
           required
           :error="fieldErrors.start_date"
+          data-problem="start_date"
           @update:model-value="clearFieldError('start_date')"
         />
 
@@ -571,12 +655,13 @@ async function handleSave() {
           type="date"
           label="End Date"
           :error="fieldErrors.end_date"
+          data-problem="end_date"
           @update:model-value="clearFieldError('end_date')"
         />
       </div>
     </section>
 
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="members">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Team Members</h3>

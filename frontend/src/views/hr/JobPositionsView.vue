@@ -88,7 +88,7 @@ const { toast } = useToast();
 
 // ─── Table Columns (Strict Single-Information & Name-First Hierarchy) ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Position Seat', visible: true, sortable: true },
+  { key: 'name', label: 'Position Name', visible: true, sortable: true },
   { key: 'org_unit', label: 'Organization Unit', visible: true, sortable: true },
   { key: 'job_grade', label: 'Pay Grade', visible: true, sortable: true },
   { key: 'headcount', label: 'Authorized Headcount', visible: true, sortable: true },
@@ -608,7 +608,7 @@ const paginatedJobPositions = computed(() => {
               <!-- Name Column (Secondary color) with Code as sub-text in tertiary color -->
               <th v-if="isColumnVisible('name')" class="col-name sortable" @click="currentSort = 'title_name'; sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'">
                 <div class="th-content">
-                  <span>Position Seat</span>
+                  <span>Position Name</span>
                   <component :is="sortOrder === 'asc' ? ArrowUp : ArrowDown" v-if="currentSort === 'title_name'" :size="16" class="sort-icon active-sort" />
                 </div>
               </th>

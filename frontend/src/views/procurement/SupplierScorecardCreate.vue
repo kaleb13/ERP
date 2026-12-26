@@ -18,6 +18,8 @@ import DynamicSubTable, { type DynamicTableColumn } from '../../components/commo
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions } from './purchaseRequisitionData';
 import {
@@ -477,9 +479,12 @@ watch(
 
 watch([form, lineRows], () => { isSaved.value = false; }, { deep: true });
 
-const persistScorecard = (targetStatus: ScorecardStatus) => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean) => {
   const e: Record<string, string> = {};
+  if (!isDraft && !form.value.entity_id) e.entity_id = 'Entity is required.';
   if (!form.value.supplier_id) e.supplier_id = 'Supplier is required.';
+  if (!isDraft && !form.value.period_type_lookup_value_id) e.period_type_lookup_value_id = 'Period type is required.';
   if (!form.value.evaluation_period_start) e.evaluation_period_start = 'Evaluation start date is required.';
   if (!form.value.evaluation_period_end) e.evaluation_period_end = 'Evaluation end date is required.';
   if (
@@ -489,25 +494,88 @@ const persistScorecard = (targetStatus: ScorecardStatus) => {
   ) {
     e.evaluation_period_end = 'Period end date must be on or after the start date.';
   }
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the highlighted fields in Scorecard Details.');
-    return;
+  return e;
+};
+
+const goToTable = (tab: typeof activeTab.value, ...selectors: string[]) => {
+  activeTab.value = tab;
+  focusProblemTarget(...selectors);
+};
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), () => (activeTab.value = 'details'));
+  if (lineRows.value.length === 0) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Link a KPI group so the scorecard has KPI lines.',
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
+    return problems;
   }
-  if (lineRows.value.length === 0 || lineRows.value.some((r) => !r.supplier_kpi_group_line_id)) {
-    activeTab.value = 'lines';
-    toast.error('Select a valid KPI criterion from the supplier’s assigned KPI group on every line.');
-    return;
+  lineRows.value.forEach((row, idx) => {
+    const isManual = !isDraft && isManualLine(row);
+    problems.push(
+      ...rowProblem(
+        `line-${row.id}`,
+        `KPI line ${idx + 1}`,
+        [
+          [!row.supplier_kpi_group_line_id, 'supplier_kpi_group_line_id', 'a KPI criterion'],
+          [isManual && !Number(row.score), 'score', 'a score'],
+          [isManual && !row.evaluator_employee_id, 'evaluator_employee_id', 'an evaluator']
+        ],
+        (key) => goToTable('lines', ...rowTargets('lines', idx, key))
+      )
+    );
+  });
+  if (!isDraft && totalCriteriaWeight.value !== 100) {
+    problems.push({
+      id: 'lines-total',
+      text: `KPI line weights total ${totalCriteriaWeight.value}%, not 100%.`,
+      go: () => goToTable('lines', '[data-problem="lines"]')
+    });
   }
-  if (targetStatus !== 'draft' && lineRows.value.some((r) => isManualLine(r) && (!r.evaluator_employee_id || !Number(r.score)))) {
-    activeTab.value = 'lines';
-    toast.error('Enter a score and select an evaluator on every manual KPI line.');
-    return;
-  }
-  if (targetStatus !== 'draft' && totalCriteriaWeight.value !== 100) {
-    activeTab.value = 'lines';
-    toast.error(`All KPI lines from the assigned group must be included so total weight equals 100% (currently ${totalCriteriaWeight.value}%).`);
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const persistScorecard = (targetStatus: ScorecardStatus) => {
+  const isDraft = targetStatus === 'draft';
+  errors.value = collectErrors(isDraft);
+  if (!checkProblems(isDraft)) {
+    activeTab.value = Object.keys(errors.value).length > 0 ? 'details' : 'lines';
     return;
   }
 
@@ -592,6 +660,7 @@ const clearForm = () => {
   lineRows.value = [];
   syncMeasuredTracker([]);
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -635,6 +704,15 @@ const topMoreMenu: DropdownMenuItem[] = [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistScorecard(problemsAsDraft ? 'draft' : 'reviewed')"
+      @close="clearProblems"
+    />
+
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" :showCount="true" />
     </div>
@@ -643,18 +721,21 @@ const topMoreMenu: DropdownMenuItem[] = [
     <div v-if="activeTab === 'details'" class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" :error="errors.entity_id" data-problem="entity_id" required />
           <FormSelect
             v-model="form.supplier_id"
             label="Supplier"
             placeholder="Select Supplier"
             :options="performanceSupplierOptions"
             :error="errors.supplier_id"
+            data-problem="supplier_id"
             required
           />
           <FormSelect
             v-model="form.period_type_lookup_value_id"
             label="Period Type"
+            :error="errors.period_type_lookup_value_id"
+            data-problem="period_type_lookup_value_id"
             placeholder="Select Period"
             :options="scorecardPeriodTypeOptions"
             required
@@ -670,6 +751,7 @@ const topMoreMenu: DropdownMenuItem[] = [
             type="date"
             label="Evaluation Period Start"
             :error="errors.evaluation_period_start"
+            data-problem="evaluation_period_start"
             required
           />
           <FormInput
@@ -677,6 +759,7 @@ const topMoreMenu: DropdownMenuItem[] = [
             type="date"
             label="Evaluation Period End"
             :error="errors.evaluation_period_end"
+            data-problem="evaluation_period_end"
             required
           />
         </div>
@@ -708,7 +791,7 @@ const topMoreMenu: DropdownMenuItem[] = [
     </div>
 
     <!-- TAB 2: KPI Lines (SupplierScorecardLine DynamicSubTable) -->
-    <div v-else-if="activeTab === 'lines'" class="subtable-card">
+    <div v-else-if="activeTab === 'lines'" class="subtable-card" data-problem="lines">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">
@@ -834,7 +917,7 @@ const topMoreMenu: DropdownMenuItem[] = [
           </div>
         </template>
 
-        <template #cell-score="{ row }">
+        <template #cell-score="{ row, index }">
           <div v-if="isScoreReadOnly(row as ScorecardLineDraft)" class="cell-readonly-stack">
             <span class="cell-score-readonly tabular-nums" :class="{ 'is-below-floor': isBelowFloor(row as ScorecardLineDraft) }">
               {{ Number(row.score || 0).toFixed(1) }}
@@ -850,6 +933,8 @@ const topMoreMenu: DropdownMenuItem[] = [
             max="100"
             step="0.5"
             class="cell-score-input tabular-nums"
+            :data-cell-row="index"
+            data-cell-key="score"
             placeholder="0–100"
           />
         </template>

@@ -31,6 +31,8 @@ import {
   type FeedbackAudienceType,
   type FeedbackType
 } from './performanceFeedbackData';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const { toast } = useToast();
@@ -160,6 +162,7 @@ const previewRecipients = computed(() =>
 );
 
 function clearForm() {
+  clearProblems();
   form.subject = '';
   form.entity_id = '';
   form.performance_period_id = '';
@@ -178,33 +181,45 @@ function clearForm() {
   isDraft.value = false;
 }
 
-function validate(): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.performance_period_id) fieldErrors.performance_period_id = 'Period is required.';
-  if (!form.from_employee_id) fieldErrors.from_employee_id = 'Sender is required.';
-  if (!form.audience) fieldErrors.audience = 'Audience is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.performance_period_id) errors.performance_period_id = 'Period is required.';
+  if (!form.from_employee_id) errors.from_employee_id = 'Sender is required.';
+  if (!form.audience) errors.audience = 'Audience is required.';
   if (form.audience === 'employee' && !form.to_employee_id) {
-    fieldErrors.to_employee_id = 'Recipient is required.';
+    errors.to_employee_id = 'Recipient is required.';
   }
   if (form.audience === 'performance_team' && !form.to_performance_team_id) {
-    fieldErrors.to_performance_team_id = 'Team is required.';
+    errors.to_performance_team_id = 'Team is required.';
   }
   if (form.audience === 'organization_unit' && !form.to_organization_unit_id) {
-    fieldErrors.to_organization_unit_id = 'Unit is required.';
+    errors.to_organization_unit_id = 'Unit is required.';
   }
-  if (!form.feedback_type) fieldErrors.feedback_type = 'Type is required.';
-  if (!form.occurred_at) fieldErrors.occurred_at = 'Date is required.';
-  if (!stripHtml(form.message)) fieldErrors.message = 'Message is required.';
+  if (!form.feedback_type) errors.feedback_type = 'Type is required.';
+  if (!form.occurred_at) errors.occurred_at = 'Date is required.';
+  if (!stripHtml(form.message)) errors.message = 'Message is required.';
 
-  return Object.keys(fieldErrors).length === 0;
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+function validate(): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
 }
 
 function handleSubmit() {
-  if (!validate()) {
-    toast.error('Please fill in all required fields.');
-    return;
-  }
+  if (!validate()) return;
 
   const newId = nextFeedbackId();
   const audience = form.audience as FeedbackAudienceType;
@@ -273,6 +288,15 @@ function handleSubmit() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Submit"
+      @select="goToProblem"
+      @action="handleSubmit"
+      @close="clearProblems"
+    />
+
     <section class="form-card">
       <div class="form-grid-3">
         <FormEntitySelect
@@ -282,6 +306,7 @@ function handleSubmit() {
           :options="entityOptions"
           required
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           :teleport="true"
           @update:model-value="onEntityChanged"
         />
@@ -299,6 +324,7 @@ function handleSubmit() {
           :options="periodOptions"
           required
           :error="fieldErrors.performance_period_id"
+          data-problem="performance_period_id"
           :teleport="true"
           @update:model-value="clearFieldError('performance_period_id')"
         />
@@ -310,6 +336,7 @@ function handleSubmit() {
           :options="employeeOptions"
           required
           :error="fieldErrors.from_employee_id"
+          data-problem="from_employee_id"
           :teleport="true"
           @update:model-value="clearFieldError('from_employee_id')"
         />
@@ -321,6 +348,7 @@ function handleSubmit() {
           :options="feedbackAudienceOptions"
           required
           :error="fieldErrors.audience"
+          data-problem="audience"
           :teleport="true"
           @update:model-value="onAudienceChanged"
         />
@@ -333,6 +361,7 @@ function handleSubmit() {
           :options="employeeOptions"
           required
           :error="fieldErrors.to_employee_id"
+          data-problem="to_employee_id"
           :teleport="true"
           @update:model-value="clearFieldError('to_employee_id')"
         />
@@ -345,6 +374,7 @@ function handleSubmit() {
           :options="teamOptions"
           required
           :error="fieldErrors.to_performance_team_id"
+          data-problem="to_performance_team_id"
           :teleport="true"
           @update:model-value="clearFieldError('to_performance_team_id')"
         />
@@ -357,6 +387,7 @@ function handleSubmit() {
           :options="unitOptions"
           required
           :error="fieldErrors.to_organization_unit_id"
+          data-problem="to_organization_unit_id"
           :teleport="true"
           @update:model-value="clearFieldError('to_organization_unit_id')"
         />
@@ -368,6 +399,7 @@ function handleSubmit() {
           :options="feedbackTypeOptions"
           required
           :error="fieldErrors.feedback_type"
+          data-problem="feedback_type"
           :teleport="true"
           @update:model-value="clearFieldError('feedback_type')"
         />
@@ -387,6 +419,7 @@ function handleSubmit() {
           label="Date"
           required
           :error="fieldErrors.occurred_at"
+          data-problem="occurred_at"
           @update:model-value="clearFieldError('occurred_at')"
         />
       </div>
@@ -406,6 +439,7 @@ function handleSubmit() {
         label="Message"
         required
         :error="fieldErrors.message"
+        data-problem="message"
         placeholder=""
         :max-length="5000"
         @update:model-value="clearFieldError('message')"

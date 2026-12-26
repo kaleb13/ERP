@@ -11,9 +11,28 @@
   ══════════════════════════════════════════════════════════════════════════════
 -->
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import {
-  Plus, Maximize2, Copy, FileDown, FileUp, X, Search, Info, Percent, AlertCircle, TableProperties, ChevronUp, ChevronDown
+  ref,
+  computed,
+  watch,
+  onMounted,
+  onUnmounted,
+  nextTick } from 'vue';
+import {
+  Plus,
+  Maximize2,
+  Copy,
+  FileDown,
+  FileUp,
+  X,
+  Search,
+  Info,
+  Percent,
+  AlertCircle,
+  TableProperties,
+  ChevronUp,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-vue-next';
 import TableFloatingBar from './TableFloatingBar.vue';
 import BaseBadge from '../ui/BaseBadge.vue';
@@ -41,7 +60,7 @@ export interface DynamicTableColumn {
   tooltipDesc?: string;
   type?: 'text' | 'number' | 'select' | 'switch' | 'badge' | 'avatar' | 'readonly' | 'date' | 'checkbox' | 'custom';
   options?: Array<any>;
-  placeholder?: string;
+  placeholder?: string | ((row: Record<string, any>) => string);
   visible?: boolean;
   subtitleKey?: string;
   searchable?: boolean;
@@ -50,11 +69,16 @@ export interface DynamicTableColumn {
   step?: number | ((row: Record<string, any>) => number);
   unit?: string | ((row: Record<string, any>) => string);
   subtitle?: (row: Record<string, any>) => string;
+  /** Tree mode: turns this column's line amber, with this text on an info icon. */
+  subtitleWarning?: (row: Record<string, any>) => string;
   disabled?: boolean | ((row: Record<string, any>) => boolean);
   disabledTitle?: string | ((row: Record<string, any>) => string | undefined);
   rowOptions?: (row: Record<string, any>) => Array<any>;
   /** When true on a `select` column, excludes values already chosen in other rows so duplicates cannot be picked. */
   unique?: boolean;
+  /** On a `select` column: a search without a match offers `Add "<search>"` and calls this with the text. */
+  onCreate?: (row: Record<string, any>, text: string) => void;
+  searchPlaceholder?: string;
   /** Optional inline row-level validation error shown directly on this cell (never as a table-top alert banner). */
   error?: (row: Record<string, any>) => string | undefined;
   /** Optional inline row-level soft warning shown directly on this cell (e.g. unqualified supplier). */
@@ -78,6 +102,8 @@ interface Props {
   entityNamePlural?: string;
   emptyText?: string;
   canAddRow?: boolean;
+  /** When set, Add Row is disabled and this short reason shows beside it. */
+  addRowDisabledText?: string;
   canAddMultiple?: boolean;
   canExport?: boolean;
   canImport?: boolean;
@@ -92,6 +118,16 @@ interface Props {
   isRowLocked?: (row: any, index: number) => boolean;
   /** Optional tooltip shown when a row's selection checkbox is locked. */
   rowLockedTitle?: string;
+  /**
+   * Opt-in two-level tree. Rows stay one flat list in which each child row follows its parent.
+   * Setting `childRowFactory` + `isChildRow` adds numbering (1, 1.1), expand/collapse,
+   * an add-sub-row button on parents, and block selection (a parent takes its children).
+   */
+  isChildRow?: (row: any) => boolean;
+  childRowFactory?: (parent: any, siblings: any[]) => any;
+  childLabel?: string;
+  /** The rows are given, such as one per rating level: no tick boxes, adding, copying or deleting. */
+  fixedRows?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -101,6 +137,7 @@ const props = withDefaults(defineProps<Props>(), {
   entityNamePlural: 'Items',
   emptyText: 'No rows',
   canAddRow: true,
+  addRowDisabledText: '',
   canAddMultiple: false,
   canExport: false,
   canImport: false,
@@ -112,7 +149,11 @@ const props = withDefaults(defineProps<Props>(), {
   newRowFactory: undefined,
   defaultInitialRow: false,
   isRowLocked: undefined,
-  rowLockedTitle: undefined
+  rowLockedTitle: undefined,
+  fixedRows: false,
+  isChildRow: undefined,
+  childRowFactory: undefined,
+  childLabel: 'Sub-row'
 });
 
 const emit = defineEmits<{
@@ -126,6 +167,85 @@ const emit = defineEmits<{
   (e: 'createCatalogItem'): void;
   (e: 'expandRow', index: number, row: any): void;
 }>();
+
+// ─── Optional Two-Level Tree ────────────────────────────────────────────────
+const isTree = computed(() => Boolean(props.isChildRow && props.childRowFactory));
+const isChild = (row: any): boolean => isTree.value && Boolean(props.isChildRow?.(row));
+const collapsedIds = ref(new Set<string | number>());
+
+/** Indices of a parent's children: the child rows that directly follow it. */
+const childIndicesOf = (index: number): number[] => {
+  const out: number[] = [];
+  if (!isTree.value || isChild(props.modelValue[index])) return out;
+  for (let i = index + 1; i < props.modelValue.length && isChild(props.modelValue[i]); i++) out.push(i);
+  return out;
+};
+
+const rowMeta = computed(() => {
+  let parentNo = 0;
+  let childNo = 0;
+  let parentId: string | number | null = null;
+  return props.modelValue.map((row, i) => {
+    if (isChild(row)) {
+      childNo += 1;
+      return { no: `${parentNo}.${childNo}`, child: true, last: !isChild(props.modelValue[i + 1]), hidden: parentId !== null && collapsedIds.value.has(parentId), childCount: 0 };
+    }
+    parentNo = isTree.value ? parentNo + 1 : i + 1;
+    childNo = 0;
+    parentId = row.id;
+    return { no: `${parentNo}`, child: false, hidden: false, childCount: childIndicesOf(i).length };
+  });
+});
+
+const toggleCollapse = (id: string | number) => {
+  const next = new Set(collapsedIds.value);
+  if (!next.delete(id)) next.add(id);
+  collapsedIds.value = next;
+};
+
+/** The column whose cell carries a parent's sub-row line: the one with a subtitle, else the first. */
+const treeInfoKey = computed(() => {
+  const visible = props.columns.filter((c) => isColumnVisible(c.key));
+  return (visible.find((c) => c.subtitle || c.subtitleKey) ?? visible[0])?.key;
+});
+
+/** Any column may carry a line when it has text; a parent's name column always does, for the sub-row link. */
+const showsTreeInfo = (col: DynamicTableColumn, index: number): boolean => {
+  if (!isTree.value) return false;
+  if (resolveCellSubtitle(col, props.modelValue[index])) return true;
+  return col.key === treeInfoKey.value && !rowMeta.value[index]?.child;
+};
+
+/** The expand link shows once, in the name column. */
+const showsSubLink = (col: DynamicTableColumn, index: number): boolean =>
+  col.key === treeInfoKey.value && Boolean(rowMeta.value[index]?.childCount);
+
+const handleAddChild = (index: number) => {
+  if (!props.childRowFactory) return;
+  const parent = props.modelValue[index];
+  const siblingIndices = childIndicesOf(index);
+  const row = props.childRowFactory(parent, siblingIndices.map((i) => props.modelValue[i]));
+  const next = [...props.modelValue];
+  next.splice(index + siblingIndices.length + 1, 0, row);
+  selectedIndices.value = [];
+  if (collapsedIds.value.has(parent.id)) toggleCollapse(parent.id);
+  emit('update:modelValue', next);
+  emit('addRow', row);
+  markSubtableDirty();
+};
+
+/** Ticking a parent ticks its children; unticking a child unticks its parent. */
+const setTreeSelection = (index: number, checked: boolean) => {
+  const chosen = new Set(selectedIndices.value);
+  const block = [index, ...childIndicesOf(index)];
+  block.forEach((i) => (checked ? chosen.add(i) : chosen.delete(i)));
+  if (!checked && isChild(props.modelValue[index])) {
+    let p = index - 1;
+    while (p >= 0 && isChild(props.modelValue[p])) p -= 1;
+    chosen.delete(p);
+  }
+  selectedIndices.value = [...chosen];
+};
 
 // ─── Selection State ────────────────────────────────────────────────────────
 const selectedIndices = ref<number[]>([]);
@@ -177,6 +297,10 @@ const handleSelectAllChange = (checked: boolean | (string | number)[]) => {
 const toggleRowSelection = (index: number) => {
   if (isRowSelectionLocked(props.modelValue[index], index)) return;
   const pos = selectedIndices.value.indexOf(index);
+  if (isTree.value) {
+    setTreeSelection(index, pos < 0);
+    return;
+  }
   if (pos >= 0) {
     selectedIndices.value.splice(pos, 1);
   } else {
@@ -186,6 +310,10 @@ const toggleRowSelection = (index: number) => {
 
 const handleRowCheckboxChange = (index: number, checked: boolean) => {
   if (isRowSelectionLocked(props.modelValue[index], index)) return;
+  if (isTree.value) {
+    setTreeSelection(index, checked);
+    return;
+  }
   const pos = selectedIndices.value.indexOf(index);
   if (checked && pos === -1) {
     selectedIndices.value.push(index);
@@ -550,6 +678,9 @@ const resolveSelectOptions = (col: DynamicTableColumn, row: Record<string, any>)
   });
 };
 
+const resolvePlaceholder = (col: DynamicTableColumn, row: Record<string, any>): string =>
+  (typeof col.placeholder === 'function' ? col.placeholder(row) : col.placeholder) ?? '';
+
 const resolveSelectOptionsByKey = (colKey: string, row: Record<string, any>): Array<any> => {
   const col = props.columns.find((c) => c.key === colKey);
   if (!col) return [];
@@ -575,7 +706,29 @@ const createDefaultRow = (): any => {
 };
 
 // ─── Add Row Action ────────────────────────────────────────────────────────
+const isBlankValue = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
+
+/** A `unique` picker with every option taken leaves a new row nothing to choose. */
+const uniquePickerFullText = computed(() => {
+  for (const col of props.columns) {
+    if (!col.unique || col.type !== 'select' || typeof col.rowOptions === 'function') continue;
+    const values = (col.options || []).map(extractOptionValue).filter((v) => v !== '');
+    if (values.length === 0) continue;
+    const used = new Set(
+      props.modelValue.map((r) => r?.[col.key]).filter((v) => !isBlankValue(v)).map(String)
+    );
+    const free = values.filter((v) => !used.has(v)).length;
+    const blankRows = props.modelValue.filter((r) => isBlankValue(r?.[col.key])).length;
+    if (free === 0) return `All ${props.entityNamePlural.toLowerCase()} are already added.`;
+    if (free <= blankRows) return 'Complete the empty row first.';
+  }
+  return '';
+});
+
+const addRowBlockedText = computed(() => props.addRowDisabledText || uniquePickerFullText.value);
+
 const handleAddRow = () => {
+  if (addRowBlockedText.value) return;
   const row = createDefaultRow();
   const next = [...props.modelValue, row];
   emit('update:modelValue', next);
@@ -590,7 +743,7 @@ const handleCellEnter = (rowIndex: number, columnKey: string) => {
       const nextInput = document.querySelector(`[data-cell-row="${rowIndex + 1}"][data-cell-key="${columnKey}"]`) as HTMLInputElement;
       nextInput?.focus();
     });
-  } else if (props.canAddRow) {
+  } else if (props.canAddRow && !addRowBlockedText.value) {
     handleAddRow();
     nextTick(() => {
       const nextInput = document.querySelector(`[data-cell-row="${rowIndex + 1}"][data-cell-key="${columnKey}"]`) as HTMLInputElement;
@@ -608,7 +761,7 @@ const handleBatchDelete = async () => {
   const count = deletableIndices.length;
   const ok = await confirmDelete({
     entityType: count === 1 ? 'Table Row' : 'Table Rows',
-    entityName: count === 1 ? `Row #${deletableIndices[0] + 1}` : `${count} selected rows`,
+    entityName: count === 1 ? `Row #${rowMeta.value[deletableIndices[0]].no}` : `${count} selected rows`,
     count
   });
   if (!ok) return;
@@ -636,6 +789,9 @@ const openExpandModal = (index: number) => {
     isExpandModalOpen.value = true;
   }
 };
+
+/** Lets a page open a row's details popup, e.g. from a problem checklist. */
+defineExpose({ openRow: openExpandModal });
 
 const handleSaveExpandModal = () => {
   if (activeRowIndex.value >= 0 && activeRowIndex.value < props.modelValue.length) {
@@ -744,15 +900,18 @@ const handleModalInsertBelow = () => {
 const handleModalDeleteRow = async () => {
   if (activeRowIndex.value < 0) return;
   if (isRowSelectionLocked(props.modelValue[activeRowIndex.value], activeRowIndex.value)) return;
+  const childCount = childIndicesOf(activeRowIndex.value).length;
   const ok = await confirmDelete({
     entityType: 'Table Row',
-    entityName: `Row #${activeRowIndex.value + 1}`
+    entityName: childCount
+      ? `Row #${rowMeta.value[activeRowIndex.value].no} and its ${childCount} ${props.childLabel.toLowerCase()}${childCount === 1 ? '' : 's'}`
+      : `Row #${rowMeta.value[activeRowIndex.value].no}`
   });
   if (!ok) return;
   const deletedIndex = activeRowIndex.value;
   const deletedRow = props.modelValue[deletedIndex];
   const next = [...props.modelValue];
-  next.splice(deletedIndex, 1);
+  next.splice(deletedIndex, 1 + childIndicesOf(deletedIndex).length);
   emit('update:modelValue', next);
   emit('deleteRow', deletedIndex, deletedRow);
 
@@ -919,7 +1078,7 @@ const parseAndImportCsv = (text: string) => {
 <template>
   <div ref="subtableRootRef" class="dynamic-subtable-root" @input.capture="markSubtableDirty" @change.capture="markSubtableDirty">
     <!-- ─── Table Container (Card Box with subtle border) ─── -->
-    <div class="table-container-card">
+    <div class="table-container-card" :class="{ 'is-tree': isTree }">
       <div class="table-scroll-wrap">
         <table class="dynamic-table">
           <thead>
@@ -928,6 +1087,7 @@ const parseAndImportCsv = (text: string) => {
               <th class="th-cell th-lead" @click.stop="toggleSelectAll">
                 <div class="lead-th-content">
                   <FormCheckbox
+                    v-if="!fixedRows"
                     :model-value="isAllSelected"
                     :indeterminate="selectedIndices.length > 0 && !isAllSelected"
                     size="sm"
@@ -1019,14 +1179,28 @@ const parseAndImportCsv = (text: string) => {
               v-else
               v-for="(row, idx) in modelValue"
               :key="row.id || idx"
+              v-show="!rowMeta[idx]?.hidden"
               class="table-body-row"
-              :class="{ 'row-selected': selectedIndices.includes(idx) }"
+              :data-row-index="idx"
+              :class="{ 'row-selected': selectedIndices.includes(idx), 'row-child': rowMeta[idx]?.child }"
             >
               <!-- Lead Checkbox + Sequence Cell (Figma 7009:114120) -->
               <td
                 class="td-cell td-lead"
-                @click.stop="toggleRowSelection(idx)"
+                @click.stop="!fixedRows && toggleRowSelection(idx)"
               >
+                <!-- Branch lines from a parent to its children, drawn like the sidebar's -->
+                <span
+                  v-if="rowMeta[idx]?.child"
+                  class="tree-line"
+                  :class="{ 'is-last': rowMeta[idx].last }"
+                  aria-hidden="true"
+                ></span>
+                <span
+                  v-else-if="rowMeta[idx]?.childCount && !collapsedIds.has(row.id)"
+                  class="tree-stem"
+                  aria-hidden="true"
+                ></span>
                 <div class="lead-td-content">
                   <BaseTooltip
                     v-if="isRowSelectionLocked(row, idx) && props.rowLockedTitle"
@@ -1045,14 +1219,29 @@ const parseAndImportCsv = (text: string) => {
                     </span>
                   </BaseTooltip>
                   <FormCheckbox
-                    v-else
+                    v-else-if="!fixedRows"
                     :model-value="selectedIndices.includes(idx)"
                     size="sm"
                     @click.stop
                     @change="(val) => handleRowCheckboxChange(idx, Boolean(val))"
                     aria-label="Select row"
                   />
-                  <span class="lead-td-num">{{ idx + 1 }}</span>
+                  <template v-if="isTree">
+                    <button
+                      v-if="!rowMeta[idx]?.child && rowMeta[idx]?.childCount"
+                      type="button"
+                      class="tree-toggle"
+                      :aria-expanded="!collapsedIds.has(row.id)"
+                      :aria-label="`${collapsedIds.has(row.id) ? 'Show' : 'Hide'} ${rowMeta[idx].childCount} sub-rows`"
+                      :title="`${rowMeta[idx].childCount} sub-rows`"
+                      @click.stop="toggleCollapse(row.id)"
+                    >
+                      <ChevronRight v-if="collapsedIds.has(row.id)" :size="14" />
+                      <ChevronDown v-else :size="14" />
+                    </button>
+                    <span v-else-if="!rowMeta[idx]?.child" class="tree-toggle-space"></span>
+                  </template>
+                  <span class="lead-td-num">{{ rowMeta[idx]?.no }}</span>
                 </div>
               </td>
 
@@ -1067,7 +1256,8 @@ const parseAndImportCsv = (text: string) => {
                       'td-editable': !col.type || col.type === 'text' || col.type === 'number' || col.type === 'select' || col.type === 'date' || col.type === 'custom',
                       'td-readonly': col.type === 'readonly',
                       'td-badge-cell': col.type === 'badge',
-                      'td-checkbox-cell': col.type === 'checkbox' || col.type === 'switch'
+                      'td-checkbox-cell': col.type === 'checkbox' || col.type === 'switch',
+                      'td-tree-info': showsTreeInfo(col, idx)
                     }
                   ]"
                   :style="{ textAlign: resolveColumnAlign(col) }"
@@ -1102,7 +1292,7 @@ const parseAndImportCsv = (text: string) => {
                           class="cell-grid-input"
                           :data-cell-row="idx"
                           :data-cell-key="col.key"
-                          :placeholder="col.placeholder || ''"
+                          :placeholder="resolvePlaceholder(col, row) || ''"
                           @keydown.enter="handleCellEnter(idx, col.key)"
                         />
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
@@ -1111,8 +1301,11 @@ const parseAndImportCsv = (text: string) => {
                         <span v-else-if="getCellWarning(row, col)" class="cell-inline-feedback cell-inline-feedback--warning">
                           {{ getCellWarning(row, col) }}
                         </span>
-                        <span v-else-if="col.subtitleKey && row[col.subtitleKey]" class="cell-supporting-text">
-                          {{ row[col.subtitleKey] }}
+                        <span
+                          v-else-if="resolveCellSubtitle(col, row) && !showsTreeInfo(col, idx)"
+                          class="cell-supporting-text"
+                        >
+                          {{ resolveCellSubtitle(col, row) }}
                         </span>
                       </div>
 
@@ -1142,7 +1335,7 @@ const parseAndImportCsv = (text: string) => {
                             }"
                             :data-cell-row="idx"
                             :data-cell-key="col.key"
-                            :placeholder="col.placeholder ?? ''"
+                            :placeholder="resolvePlaceholder(col, row)"
                             @keydown.enter="handleCellEnter(idx, col.key)"
                           />
                           <span
@@ -1189,7 +1382,10 @@ const parseAndImportCsv = (text: string) => {
                         <span v-else-if="getCellWarning(row, col)" class="cell-inline-feedback cell-inline-feedback--warning">
                           {{ getCellWarning(row, col) }}
                         </span>
-                        <span v-else-if="resolveCellSubtitle(col, row)" class="cell-supporting-text">
+                        <span
+                          v-else-if="resolveCellSubtitle(col, row) && !showsTreeInfo(col, idx)"
+                          class="cell-supporting-text"
+                        >
                           {{ resolveCellSubtitle(col, row) }}
                         </span>
                       </div>
@@ -1207,12 +1403,17 @@ const parseAndImportCsv = (text: string) => {
                         <FormSelect
                           v-model="row[col.key]"
                           :options="resolveSelectOptions(col, row)"
-                          :placeholder="col.placeholder || `Select ${col.label}`"
+                          :placeholder="resolvePlaceholder(col, row) || `Select ${col.label}`"
                           :searchable="col.searchable ?? ((resolveSelectOptions(col, row)?.length || 0) > 6)"
                           :disabled="isCellDisabled(col, row)"
                           variant="cell"
                           :teleport="true"
                           class="cell-grid-select"
+                          :data-cell-row="idx"
+                          :data-cell-key="col.key"
+                          :search-placeholder="col.searchPlaceholder"
+                          :create-label="col.onCreate ? 'Add' : ''"
+                          @create="(text: string) => { col.onCreate?.(row, text); markSubtableDirty(); }"
                           @update:model-value="markSubtableDirty"
                         />
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
@@ -1240,7 +1441,7 @@ const parseAndImportCsv = (text: string) => {
                           class="cell-grid-input cell-grid-date"
                           :data-cell-row="idx"
                           :data-cell-key="col.key"
-                          :placeholder="col.placeholder || ''"
+                          :placeholder="resolvePlaceholder(col, row) || ''"
                           @keydown.enter="handleCellEnter(idx, col.key)"
                         />
                         <span v-if="getCellError(row, col)" class="cell-inline-feedback cell-inline-feedback--error">
@@ -1288,11 +1489,60 @@ const parseAndImportCsv = (text: string) => {
                       </div>
                     </slot>
                   </slot>
+                  <!-- Under a row's name: plain text; on a parent, the sub-row count is the expand link -->
+                  <div
+                    v-if="showsTreeInfo(col, idx) && (resolveCellSubtitle(col, row) || showsSubLink(col, idx))"
+                    class="tree-info"
+                    @click.stop
+                  >
+                    <span
+                      v-if="resolveCellSubtitle(col, row)"
+                      :class="{ 'tree-info-warning': col.subtitleWarning?.(row) }"
+                    >{{ resolveCellSubtitle(col, row) }}</span>
+                    <BaseTooltip
+                      v-if="col.subtitleWarning?.(row)"
+                      :text="col.subtitleWarning(row)"
+                      placement="top"
+                      theme="dark"
+                      :arrow="true"
+                    >
+                      <button type="button" class="tree-warning-icon" :aria-label="col.subtitleWarning(row)">
+                        <Info :size="13" />
+                      </button>
+                    </BaseTooltip>
+                    <span v-if="resolveCellSubtitle(col, row) && showsSubLink(col, idx)" aria-hidden="true">-</span>
+                    <button
+                      v-if="showsSubLink(col, idx)"
+                      type="button"
+                      class="tree-link"
+                      :aria-expanded="!collapsedIds.has(row.id)"
+                      @click="toggleCollapse(row.id)"
+                    >
+                      {{ rowMeta[idx].childCount }} sub
+                    </button>
+                  </div>
                 </td>
               </template>
 
               <!-- Expand Row Action Icon (↗) -->
               <td class="td-cell td-expand">
+                <BaseTooltip
+                  v-if="isTree && !rowMeta[idx]?.child"
+                  :text="`Add ${childLabel.toLowerCase()}`"
+                  placement="top"
+                  theme="dark"
+                  :arrow="true"
+                >
+                  <button
+                    type="button"
+                    class="btn-expand-row"
+                    :aria-label="`Add ${childLabel.toLowerCase()}`"
+                    @click="handleAddChild(idx)"
+                  >
+                    <Plus :size="14" />
+                  </button>
+                </BaseTooltip>
+                <span v-else-if="isTree" class="tree-action-space"></span>
                 <button
                   v-if="canExpand"
                   type="button"
@@ -1310,13 +1560,14 @@ const parseAndImportCsv = (text: string) => {
     </div>
 
     <!-- ─── Action Strip Directly Below Table ─── -->
-    <div v-if="canAddRow || canAddMultiple || canExport || canImport" class="table-bottom-bar">
+    <div v-if="!fixedRows && canAddRow || canAddMultiple || canExport || canImport" class="table-bottom-bar">
       <!-- Left Group: + Add Row & + Add Multiple -->
       <div class="bottom-bar-left">
         <BaseButton
-          v-if="canAddRow"
+          v-if="!fixedRows && canAddRow"
           variant="secondary-gray"
           size="md"
+          :disabled="Boolean(addRowBlockedText)"
           @click="handleAddRow"
         >
           <template #icon-left>
@@ -1336,6 +1587,7 @@ const parseAndImportCsv = (text: string) => {
           </template>
           Add Multiple
         </BaseButton>
+        <span v-if="!fixedRows && canAddRow && addRowBlockedText" class="add-row-note">{{ addRowBlockedText }}</span>
       </div>
 
       <!-- Right Group: Export & Import in CSV format (Dynamically shown only when enabled) -->
@@ -1401,12 +1653,12 @@ const parseAndImportCsv = (text: string) => {
       :title="`Create ${entityName}`"
       :row-index="activeRowIndex"
       :total-rows="modelValue.length"
-      :can-delete="canDelete && activeRowIndex >= 0 && !isRowSelectionLocked(modelValue[activeRowIndex], activeRowIndex)"
+      :can-delete="canDelete && !fixedRows && activeRowIndex >= 0 && !isRowSelectionLocked(modelValue[activeRowIndex], activeRowIndex)"
       :can-navigate-down="canNavigateDown"
       :can-navigate-up="canNavigateUp"
-      :can-duplicate="canDuplicate"
-      :can-insert-above="canAddRow"
-      :can-insert-below="canAddRow"
+      :can-duplicate="canDuplicate && !fixedRows && !isTree && !addRowBlockedText"
+      :can-insert-above="canAddRow && !isTree && !addRowBlockedText"
+      :can-insert-below="canAddRow && !isTree && !addRowBlockedText"
       @delete="handleModalDeleteRow"
       @navigateDown="handleNavigateDown"
       @navigateUp="handleNavigateUp"
@@ -1454,11 +1706,14 @@ const parseAndImportCsv = (text: string) => {
               v-else-if="col.type === 'select'"
               v-model="activeRowData[col.key]"
               :options="resolveSelectOptions(col, activeRowData)"
-              :placeholder="col.placeholder || `Select ${col.label}`"
+              :placeholder="resolvePlaceholder(col, activeRowData) || `Select ${col.label}`"
               :searchable="col.searchable ?? ((resolveSelectOptions(col, activeRowData)?.length || 0) > 6)"
               :disabled="isCellDisabled(col, activeRowData)"
               :error="getCellError(activeRowData, col)"
+              :search-placeholder="col.searchPlaceholder"
+              :create-label="col.onCreate ? 'Add' : ''"
               :teleport="true"
+              @create="(text: string) => activeRowData && col.onCreate?.(activeRowData, text)"
             />
             <!-- Expanded row modal boolean rule: ALWAYS FormCheckbox with concise Title + Description -->
             <div v-else-if="col.type === 'switch' || col.type === 'checkbox'" class="modal-checkbox-field">
@@ -1639,7 +1894,9 @@ const parseAndImportCsv = (text: string) => {
 
 .dynamic-table {
   width: 100%;
-  border-collapse: collapse;
+  /* Separate, not collapsed: positioned cells with a background paint over collapsed borders */
+  border-collapse: separate;
+  border-spacing: 0;
   text-align: left;
   font-family: inherit;
   font-size: var(--qmt-font-size-sm, 13px);
@@ -1648,7 +1905,15 @@ const parseAndImportCsv = (text: string) => {
 /* ─── Header Styling ──────────────────────────────────────────────────────── */
 .table-header-row {
   background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.table-header-row > th,
+.table-body-row > td {
   border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.table-body-row:last-child > td {
+  border-bottom: none;
 }
 
 .th-cell {
@@ -1747,6 +2012,123 @@ const parseAndImportCsv = (text: string) => {
   min-width: 18px;
   display: inline-block;
   user-select: none;
+}
+
+.is-tree .dynamic-table th.th-lead,
+.is-tree .dynamic-table td.td-lead {
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+
+.tree-toggle,
+.tree-toggle-space {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.is-tree .td-expand {
+  white-space: nowrap;
+  width: 76px;
+}
+
+.tree-action-space {
+  display: inline-block;
+  width: 24px;
+}
+
+.tree-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 6px;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-size: var(--qmt-font-size-xs, 11px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.tree-info-warning {
+  color: var(--alias-color-text-warning, #e17100);
+}
+
+.tree-warning-icon {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-text-warning, #e17100);
+  cursor: help;
+}
+
+.tree-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--alias-color-brand-default, #0b529c);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.td-tree-info .cell-grid-wrap,
+.td-tree-info .cell-grid-input {
+  height: auto;
+  min-height: 32px;
+}
+
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--alias-color-text-tertiary, #737373);
+  cursor: pointer;
+}
+
+/* Trunk sits under the parent's checkbox centre (11px cell padding + half of 16px). */
+.tree-line,
+.tree-stem {
+  position: absolute;
+  left: 19px;
+  pointer-events: none;
+}
+
+.tree-stem {
+  top: calc(50% + 10px);
+  bottom: -1px;
+  border-left: 1px solid var(--alias-color-border-primary, #d4d4d4);
+}
+
+.tree-line {
+  top: -1px;
+  height: calc(50% + 1.5px);
+  width: 15px;
+  box-sizing: border-box;
+  border-left: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  border-bottom: 1px solid var(--alias-color-border-primary, #d4d4d4);
+}
+
+.tree-line.is-last {
+  border-bottom-left-radius: 9px;
+}
+
+.row-child:has(.tree-line:not(.is-last)) > td.td-lead::after {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 50%;
+  bottom: -1px;
+  border-left: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  pointer-events: none;
+}
+
+.row-child .lead-td-content {
+  padding-left: 26px;
 }
 
 .lead-td-num {
@@ -1919,12 +2301,7 @@ const parseAndImportCsv = (text: string) => {
 /* ─── Body Rows Styling ───────────────────────────────────────────────────── */
 .table-body-row {
   background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   transition: background-color 0.12s ease;
-}
-
-.table-body-row:last-child {
-  border-bottom: none;
 }
 
 .table-body-row:hover {
@@ -2315,6 +2692,11 @@ const parseAndImportCsv = (text: string) => {
   align-items: center;
   justify-content: space-between;
   width: 100%;
+}
+
+.add-row-note {
+  font-size: var(--qmt-font-size-sm, 13px);
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .bottom-bar-left,

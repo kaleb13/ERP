@@ -5,6 +5,7 @@ import {
   Building2, Briefcase, FileText, DollarSign, MoreVertical
 } from 'lucide-vue-next';
 
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -13,6 +14,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 import {
@@ -203,25 +205,69 @@ onMounted(() => {
   });
 });
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!formData.value.provider_entity_id) errors.provider_entity_id = 'Provider Entity is required.';
+  if (!formData.value.client_party_id) errors.client_party_id = 'Client Party is required.';
+  if (!formData.value.start_date) errors.start_date = 'Effective Start Date is required.';
+  if (asDraft) return errors;
+
+  if (!formData.value.agreement_type_lookup_value_id) errors.agreement_type_lookup_value_id = 'Agreement Operational Type is required.';
+  if (!formData.value.payroll_responsibility_lookup_value_id) errors.payroll_responsibility_lookup_value_id = 'Payroll Governance Flow is required.';
+  if (!formData.value.service_fee_type_lookup_value_id) errors.service_fee_type_lookup_value_id = 'Service Fee Calculation Model is required.';
+  if (String(formData.value.service_fee_value ?? '').trim() === '') {
+    errors.service_fee_value = 'Fee Value / Rate is required.';
+  }
+  if (!formData.value.billing_currency_id) errors.billing_currency_id = 'Settlement Currency is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => fieldProblems(collectErrors(asDraft)));
+
+const validateForm = (asDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(asDraft);
+  return checkProblems(asDraft);
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  formData,
+  () => {
+    const current = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 // ─── SAVE HANDLER (Rule 27: Plain text Save button) ───────────────────────
 const handleSave = (stateOverride?: AgreementState) => {
-  if (!formData.value.provider_entity_id || !formData.value.client_party_id) {
-    toast.warning('Please select both the Provider Entity and the Client Party.');
-    return;
-  }
-  if (!formData.value.start_date) {
-    toast.warning('Please specify the agreement effective start date.');
-    return;
-  }
+  if (!validateForm(stateOverride === 'draft')) return;
+  // The checks above guarantee both; this narrows their types
+  const providerId = formData.value.provider_entity_id;
+  const clientPartyId = formData.value.client_party_id;
+  if (!providerId || !clientPartyId) return;
 
   const finalState = stateOverride || formData.value.agreement_state_lookup_value_id;
   const clientEntityVal = formData.value.client_entity_id === 0 ? null : formData.value.client_entity_id;
 
   if (isEditMode.value && editId.value) {
     updateServiceAgreement(editId.value, {
-      provider_entity_id: formData.value.provider_entity_id,
+      provider_entity_id: providerId,
       provider_name: selectedProviderName.value,
-      client_party_id: formData.value.client_party_id,
+      client_party_id: clientPartyId,
       client_party_name: selectedClientPartyName.value,
       client_entity_id: clientEntityVal,
       client_entity_name: clientEntityVal ? 'Haleta Corporate Headquarters' : null,
@@ -242,9 +288,9 @@ const handleSave = (stateOverride?: AgreementState) => {
   } else {
     createServiceAgreement({
       tenant_id: 1,
-      provider_entity_id: formData.value.provider_entity_id,
+      provider_entity_id: providerId,
       provider_name: selectedProviderName.value,
-      client_party_id: formData.value.client_party_id,
+      client_party_id: clientPartyId,
       client_party_name: selectedClientPartyName.value,
       client_entity_id: clientEntityVal,
       client_entity_name: clientEntityVal ? 'Haleta Corporate Headquarters' : null,
@@ -293,6 +339,8 @@ const handleClear = () => {
     notes: ''
   };
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   toast.info('Form cleared.');
 };
 </script>
@@ -353,6 +401,15 @@ const handleClear = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="problemsAsDraft ? handleSaveDraft() : handleSave()"
+      @close="clearProblems"
+    />
+
     <!-- Master Form Cards Container (Single Page Stacked Flow) -->
     <div class="form-cards-layout">
       <!-- Card 1: Contracting Entities & Multi-Entity Tenancy -->
@@ -371,6 +428,8 @@ const handleClear = () => {
           <!-- Provider Entity -->
           <FormEntitySelect
             v-model="formData.provider_entity_id"
+            :error="fieldErrors.provider_entity_id"
+            data-problem="provider_entity_id"
             label="Provider Entity (Legal Employer)"
             :options="providerOptions"
             required
@@ -379,6 +438,8 @@ const handleClear = () => {
           <!-- Client Party -->
           <FormSelect
             v-model="formData.client_party_id"
+            :error="fieldErrors.client_party_id"
+            data-problem="client_party_id"
             label="Client Party (Commercial Counterparty)"
             :options="clientPartyOptions"
             required
@@ -412,6 +473,8 @@ const handleClear = () => {
           <!-- Agreement Type -->
           <FormSelect
             v-model="formData.agreement_type_lookup_value_id"
+            :error="fieldErrors.agreement_type_lookup_value_id"
+            data-problem="agreement_type_lookup_value_id"
             label="Agreement Operational Type"
             :options="agreementTypeOptions"
             required
@@ -420,6 +483,8 @@ const handleClear = () => {
           <!-- Start Date -->
           <FormInput
             v-model="formData.start_date"
+            :error="fieldErrors.start_date"
+            data-problem="start_date"
             type="date"
             label="Effective Start Date"
             required
@@ -458,6 +523,8 @@ const handleClear = () => {
           <!-- Payroll Responsibility -->
           <FormSelect
             v-model="formData.payroll_responsibility_lookup_value_id"
+            :error="fieldErrors.payroll_responsibility_lookup_value_id"
+            data-problem="payroll_responsibility_lookup_value_id"
             label="Payroll Governance Flow"
             :options="payrollRespOptions"
             required
@@ -466,6 +533,8 @@ const handleClear = () => {
           <!-- Service Fee Model -->
           <FormSelect
             v-model="formData.service_fee_type_lookup_value_id"
+            :error="fieldErrors.service_fee_type_lookup_value_id"
+            data-problem="service_fee_type_lookup_value_id"
             label="Service Fee Calculation Model"
             :options="feeTypeOptions"
             required
@@ -474,6 +543,8 @@ const handleClear = () => {
           <!-- Service Fee Value -->
           <FormInput
             v-model="formData.service_fee_value"
+            :error="fieldErrors.service_fee_value"
+            data-problem="service_fee_value"
             type="number"
             label="Fee Value / Rate (% or Amount)"
             hint="Percentage rate (e.g. 8.0%) or monetary figure depending on fee model."
@@ -483,6 +554,8 @@ const handleClear = () => {
           <!-- Billing Currency -->
           <FormSelect
             v-model="formData.billing_currency_id"
+            :error="fieldErrors.billing_currency_id"
+            data-problem="billing_currency_id"
             label="Settlement Currency"
             :options="currencyOptions"
             required

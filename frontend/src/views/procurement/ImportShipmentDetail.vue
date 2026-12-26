@@ -813,8 +813,8 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
                   size="md"
                   @click="router.push(`/procurement/import-shipments/${shipment.id}/edit`)"
                 >
-                  <template #icon-left><Edit2 :size="14" /></template>
                   Edit Shipment
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>
@@ -1551,6 +1551,7 @@ const activityMoreMenuItems: DropdownMenuItem[] = [
         <template #button>
           <AppButton variant="secondary-gray" size="md" @click="router.push('/procurement/import-shipments')">
             Open Import Shipments
+            <template #icon-right><ExternalLink :size="14" /></template>
           </AppButton>
         </template>
       </BaseAlert>

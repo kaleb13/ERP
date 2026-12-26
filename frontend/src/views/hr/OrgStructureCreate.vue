@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, GitBranch, FolderTree, Calendar,
@@ -15,6 +15,8 @@ import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue'
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -198,11 +200,38 @@ const handleBatchDeleteUnits = () => {
 };
 
 // ─── Global Save & Clear ───
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Structure Name is required.';
+  if (!form.value.effective_from) errors.effective_from = 'Effective From Date is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => (activeTab.value = 'structures'))
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
 const handleSave = () => {
-  if (!form.value.name.trim()) {
-    showToast('Please enter Structure Name.');
-    return;
-  }
+  if (!validateForm()) return;
 
   isSaved.value = true;
   showToast(`Organization Structure "${form.value.name}" saved successfully.`);
@@ -223,6 +252,8 @@ const clearForm = () => {
   };
   unitsList.value = [];
   selectedUnitIds.value = [];
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   showToast('Form cleared.');
 };
@@ -317,6 +348,15 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Capsule Tabs Navigation Standard (<BaseTabs /> Matching Image 1 & 2) -->
     <div class="create-tabs-wrapper">
       <BaseTabs 
@@ -353,6 +393,9 @@ onUnmounted(() => {
             label="Structure Name" 
             v-model="form.name" 
             required 
+            :error="fieldErrors.name"
+            data-problem="name"
+            @update:model-value="clearFieldError('name')"
           />
 
           <!-- Effective From Date -->
@@ -361,6 +404,9 @@ onUnmounted(() => {
             label="Effective From Date"
             type="date"
             required
+            :error="fieldErrors.effective_from"
+            data-problem="effective_from"
+            @update:model-value="clearFieldError('effective_from')"
           />
 
           <!-- Effective To Date -->
@@ -368,7 +414,10 @@ onUnmounted(() => {
             v-model="form.effective_to"
             label="Effective To Date"
             type="date"
-            required
+            hint="Leave empty while the structure is current."
+            :error="fieldErrors.effective_to"
+            data-problem="effective_to"
+            @update:model-value="clearFieldError('effective_to')"
           />
         </div>
 

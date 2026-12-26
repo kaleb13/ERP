@@ -80,7 +80,7 @@ const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
 const columns = ref<ColumnDef[]>([
-  { key: 'group', label: 'Group', visible: true, sortable: true, hideable: false },
+  { key: 'group', label: 'Group Name', visible: true, sortable: true, hideable: false },
   { key: 'group_type', label: 'Type', visible: true, sortable: true },
   { key: 'segment', label: 'Segment', visible: true, sortable: true },
   { key: 'chair', label: 'Chair', visible: true, sortable: true },
@@ -92,7 +92,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Group' },
+  { key: 'name', label: 'Group Name' },
   { key: 'group_type', label: 'Type' },
   { key: 'segment', label: 'Segment' },
   { key: 'chair', label: 'Chair' },
@@ -540,7 +540,7 @@ function getRowActionItems(row: StakeholderGroupRecord): DropdownMenuItem[] {
                 <div class="lead-cell-wrap">
 
                   <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                    <span>Group</span>
+                    <span>Group Name</span>
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                   </button>

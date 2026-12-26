@@ -75,12 +75,12 @@ const selectedIds = ref<number[]>([]);
 const sortOptions: SortOption[] = [
   { key: 'required_date', label: 'Required Date' },
   { key: 'requisition_number', label: 'Requisition Number' },
-  { key: 'title', label: 'Title' },
+  { key: 'title', label: 'Name' },
   { key: 'estimated_total', label: 'Estimated Total' }
 ];
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'title', label: 'Requisition', visible: true, sortable: true, hideable: false },
+  { key: 'title', label: 'Requisition Name', visible: true, sortable: true, hideable: false },
   { key: 'type', label: 'Type', visible: true, sortable: false },
   { key: 'urgency', label: 'Urgency', visible: true, sortable: false },
   { key: 'department', label: 'Department', visible: true, sortable: false },
@@ -509,7 +509,7 @@ const getRowActions = (row: PurchaseRequisitionRecord): DropdownMenuItem[] => {
             <th v-if="isColVisible('title')" class="th-lead">
               <div class="lead-cell-wrap">
 
-                <span>Requisition</span>
+                <span>Requisition Name</span>
               </div>
             </th>
             <th v-if="isColVisible('type')">Type</th>

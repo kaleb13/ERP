@@ -390,7 +390,11 @@ export function getFrameworkIdForScorecard(scorecardId: number): number {
   return fw?.id || 1;
 }
 
-export function formatMeasureNumeric(value: number | null, unit: MeasureUnitType): string {
+export function formatMeasureNumeric(
+  value: number | null,
+  unit: MeasureUnitType,
+  currency?: string | null
+): string {
   if (value === null || Number.isNaN(value)) return '—';
   const formatted = Number.isInteger(value)
     ? value.toLocaleString()
@@ -398,7 +402,7 @@ export function formatMeasureNumeric(value: number | null, unit: MeasureUnitType
   if (unit === 'percent') return `${formatted}%`;
   if (unit === 'days') return `${formatted} d`;
   if (unit === 'hours') return `${formatted} h`;
-  if (unit === 'currency') return `ETB ${formatted}`;
+  if (unit === 'currency') return `${currency || 'ETB'} ${formatted}`;
   return formatted;
 }
 
@@ -414,6 +418,7 @@ export function resolveActualMeasureMeta(record: ScorecardMeasureActualRecord) {
     scorecard,
     measureName: measure?.name || 'Measure',
     unit: (measure?.unit || 'number') as MeasureUnitType,
+    currency: measure?.currency_id ?? null,
     polarity: (measure?.polarity || 'higher_is_better') as MeasurePolarity,
     collectorName: record.entered_by_employee_id
       ? getEmployeeRefById(record.entered_by_employee_id)?.name || '—'

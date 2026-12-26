@@ -103,7 +103,7 @@ const boolOptions = [
 ];
 
 const epColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Endpoint', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Endpoint Name', visible: true, sortable: true, hideable: false },
   { key: 'entity', label: 'Entity', visible: true, sortable: false },
   { key: 'target', label: 'Target', visible: true, sortable: true },
   { key: 'direction', label: 'Direction', visible: true, sortable: true },
@@ -133,7 +133,7 @@ const visibleColCount = computed(() => activeColumns.value.filter((c) => c.visib
 const activeSortOptions = computed<SortOption[]>(() =>
   activeTab.value === 'endpoints'
     ? [
-        { key: 'name', label: 'Endpoint' },
+        { key: 'name', label: 'Endpoint Name' },
         { key: 'target', label: 'Target System' },
         { key: 'direction', label: 'Direction' },
         { key: 'tested', label: 'Last Tested' },
@@ -522,7 +522,7 @@ function getMessageActions(row: IntegrationMessageRecord): DropdownMenuItem[] {
             <tr>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <span class="d1-th-inner">
-                  Endpoint
+                  Endpoint Name
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                 </span>

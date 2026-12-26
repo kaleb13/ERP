@@ -661,12 +661,12 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
             </td>
             <td v-if="isColVisible('target')">
               <span class="tabular-nums">
-                {{ formatMeasureNumeric(row.target_value, resolveActualMeasureMeta(row).unit) }}
+                {{ formatMeasureNumeric(row.target_value, resolveActualMeasureMeta(row).unit, resolveActualMeasureMeta(row).currency) }}
               </span>
             </td>
             <td v-if="isColVisible('actual')">
               <span class="tabular-nums">
-                {{ formatMeasureNumeric(row.actual_value, resolveActualMeasureMeta(row).unit) }}
+                {{ formatMeasureNumeric(row.actual_value, resolveActualMeasureMeta(row).unit, resolveActualMeasureMeta(row).currency) }}
               </span>
             </td>
             <td v-if="isColVisible('achievement')">

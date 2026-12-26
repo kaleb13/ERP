@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Save, X, Info } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -10,6 +10,8 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -49,6 +51,11 @@ const form = ref({
 
 const isSaved = ref(false);
 const isSubmitting = ref(false);
+const fieldErrors = reactive<Record<string, string>>({});
+
+const clearFieldError = (key: string) => {
+  if (fieldErrors[key]) delete fieldErrors[key];
+};
 
 // ─── Pre-fill from query (Expand Full Form Flow) ───
 onMounted(() => {
@@ -102,10 +109,38 @@ const handleClearForm = () => {
     night_hours_to: '06:00',
     description: ''
   };
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
+};
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.name_en) errors.name_en = 'Shift Name (English) is required.';
+  if (!form.value.code) errors.code = 'Shift Code is required.';
+  if (!form.value.start_time) errors.start_time = 'Start Time is required.';
+  if (!form.value.end_time) errors.end_time = 'End Time is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() =>
+  fieldProblems(collectErrors(), () => (activeTab.value = 'details'))
+);
+
+const validateForm = (): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
 };
 
 const handleSave = () => {
-  if (!form.value.name_en || !form.value.code) return;
+  if (!validateForm()) return;
   isSubmitting.value = true;
   setTimeout(() => {
     isSubmitting.value = false;
@@ -151,6 +186,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Top Tabs (Capsule/Pill BaseTabs Standard) -->
     <div class="tabs-wrapper">
       <BaseTabs 
@@ -186,6 +230,9 @@ const handleSave = () => {
               v-model="form.name_en"
               label="Shift Name (English)"
               required
+              :error="fieldErrors.name_en"
+              data-problem="name_en"
+              @update:model-value="clearFieldError('name_en')"
             />
 
             <FormInput
@@ -199,6 +246,9 @@ const handleSave = () => {
               v-model="form.code"
               label="Shift Code"
               required
+              :error="fieldErrors.code"
+              data-problem="code"
+              @update:model-value="clearFieldError('code')"
             />
 
             <FormSelect
@@ -231,6 +281,9 @@ const handleSave = () => {
                 label="Start Time"
                 type="time"
                 required
+                :error="fieldErrors.start_time"
+                data-problem="start_time"
+                @update:model-value="clearFieldError('start_time')"
               />
 
               <FormInput
@@ -238,6 +291,9 @@ const handleSave = () => {
                 label="End Time"
                 type="time"
                 required
+                :error="fieldErrors.end_time"
+                data-problem="end_time"
+                @update:model-value="clearFieldError('end_time')"
               />
 
               <div class="checkbox-align-container">

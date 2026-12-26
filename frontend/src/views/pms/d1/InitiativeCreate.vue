@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch, unref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Briefcase,
@@ -76,6 +76,8 @@ import {
   type MilestoneState,
   type StrategicInitiativeRecord
 } from './measuresData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -129,6 +131,7 @@ function defaultForm() {
 const form = reactive(defaultForm());
 
 const makeBudgetRow = () => ({
+  id: Date.now() + Math.random(),
   fiscal_year_start: '',
   budget_nature: '',
   requested_amount: '',
@@ -140,6 +143,7 @@ const makeBudgetRow = () => ({
 });
 
 const makeObjectiveRow = () => ({
+  id: Date.now() + Math.random(),
   strategic_objective_id: '',
   measure_id: '',
   impact_rating_scale_point_id: '',
@@ -149,6 +153,7 @@ const makeObjectiveRow = () => ({
 });
 
 const makeMilestoneRow = (order = 1) => ({
+  id: Date.now() + Math.random(),
   name: '',
   due_date: '',
   weight_percent: '',
@@ -160,6 +165,7 @@ const makeMilestoneRow = (order = 1) => ({
 });
 
 const makeRequirementRow = (order = 1) => ({
+  id: Date.now() + Math.random(),
   requirement_type: '',
   name: '',
   needed_by: '',
@@ -182,6 +188,7 @@ const makeRequirementRow = (order = 1) => ({
 });
 
 const makeResponsibilityRow = () => ({
+  id: Date.now() + Math.random(),
   role: 'implementing',
   holder_type: 'organization_unit',
   organization_unit_id: '',
@@ -199,6 +206,7 @@ const makeResponsibilityRow = () => ({
 });
 
 const makeScoreRow = () => ({
+  id: Date.now() + Math.random(),
   initiative_criterion_id: '',
   points: '',
   note: '',
@@ -285,25 +293,37 @@ const objectiveCols = computed<DynamicTableColumn[]>(() => [
 ]);
 
 const milestoneCols = computed<DynamicTableColumn[]>(() => [
-  { key: 'name', label: 'Milestone', type: 'text', minWidth: '240px' },
+  { key: 'name', label: 'Milestone Name', type: 'text', minWidth: '240px' },
   { key: 'weight_percent', label: 'Weight', type: 'number', unit: '%', min: 0, max: 100, width: '120px' },
   { key: 'due_date', label: 'Due Date', type: 'date', width: '160px' },
   { key: 'milestone_state', label: 'Status', type: 'select', options: milestoneStateOptions, width: '140px' }
 ]);
 
 const requirementCols: DynamicTableColumn[] = [
-  { key: 'name', label: 'Requirement', type: 'text', minWidth: '220px' },
+  { key: 'name', label: 'Requirement Name', type: 'text', minWidth: '220px' },
   { key: 'requirement_type', label: 'Type', type: 'select', options: requirementTypeOptions, width: '170px' },
   { key: 'needed_by', label: 'Needed By', type: 'date', width: '160px' },
   { key: 'is_secured', label: 'Secured', type: 'checkbox', width: '110px' }
 ];
 
-const responsibilityCols: DynamicTableColumn[] = [
+const responsibilityCols = computed<DynamicTableColumn[]>(() => [
   { key: 'role', label: 'Role', type: 'select', options: responsibilityRoleOptions, width: '180px' },
   { key: 'holder_type', label: 'Holder Type', type: 'select', options: responsibilityHolderTypeOptions, width: '180px' },
+  { key: 'holder', label: 'Holder', type: 'custom', minWidth: '220px' },
+  ...(responsibilityRows.value.some((r) => r.holder_type === 'party')
+    ? [
+        {
+          key: 'party_name',
+          label: 'External Party Name',
+          type: 'text' as const,
+          minWidth: '200px',
+          disabled: (row: Record<string, any>) => row.holder_type !== 'party'
+        }
+      ]
+    : []),
   { key: 'is_primary', label: 'Primary', type: 'checkbox', width: '110px' },
   { key: 'assignment_state', label: 'Status', type: 'select', options: assignStateOptions, width: '130px' }
-];
+]);
 
 const scoreCols = computed<DynamicTableColumn[]>(() => [
   { key: 'initiative_criterion_id', label: 'Criterion', type: 'select', options: criterionOptions.value, unique: true, minWidth: '260px' },
@@ -395,7 +415,7 @@ if (existing.value) {
 
   const o = initiativeObjectiveLinksStore.value.filter((r) => r.strategic_initiative_id === i.id);
   objectiveRows.value = o.length
-    ? o.map((r) => ({ strategic_objective_id: String(r.strategic_objective_id), measure_id: r.measure_id ? String(r.measure_id) : '', impact_rating_scale_point_id: r.impact_rating_scale_point_id ? String(r.impact_rating_scale_point_id) : '', budget_share_percent: r.budget_share_percent !== null ? String(r.budget_share_percent) : '', impact_note: r.impact_note || '', state: r.state }))
+    ? o.map((r) => ({ id: r.id, strategic_objective_id: String(r.strategic_objective_id), measure_id: r.measure_id ? String(r.measure_id) : '', impact_rating_scale_point_id: r.impact_rating_scale_point_id ? String(r.impact_rating_scale_point_id) : '', budget_share_percent: r.budget_share_percent !== null ? String(r.budget_share_percent) : '', impact_note: r.impact_note || '', state: r.state }))
     : [];
 
   const m = initiativeMilestonesStore.value.filter((r) => r.strategic_initiative_id === i.id);
@@ -415,7 +435,7 @@ if (existing.value) {
 
   const sc = initiativeScoresStore.value.filter((r) => r.strategic_initiative_id === i.id);
   scoreRows.value = sc.length
-    ? sc.map((r) => ({ initiative_criterion_id: String(r.initiative_criterion_id), points: String(r.points), note: r.note || '', state: r.state }))
+    ? sc.map((r) => ({ id: r.id, initiative_criterion_id: String(r.initiative_criterion_id), points: String(r.points), note: r.note || '', state: r.state }))
     : [];
 
   captureBaseline();
@@ -428,6 +448,7 @@ function clearError(field: string) {
 }
 
 function clearForm() {
+  clearProblems();
   Object.assign(form, defaultForm());
   budgetRows.value = [];
   objectiveRows.value = [];
@@ -438,28 +459,182 @@ function clearForm() {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
-function validate(asProposed: boolean): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.name.trim()) fieldErrors.name = 'Initiative name is required.';
-  if (!form.strategic_plan_id) fieldErrors.strategic_plan_id = 'Strategic plan is required.';
-  if (!form.initiative_type) fieldErrors.initiative_type = 'Initiative type is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asProposed: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.name.trim()) errors.name = 'Initiative name is required.';
+  if (!form.strategic_plan_id) errors.strategic_plan_id = 'Strategic plan is required.';
+  if (!form.initiative_type) errors.initiative_type = 'Initiative type is required.';
   if (!asProposed && form.start_date && form.end_date && form.end_date < form.start_date) {
-    fieldErrors.end_date = 'End date must follow start date.';
+    errors.end_date = 'End date must follow start date.';
   }
   if (totalRequestedBudget.value > 0 && !form.currency) {
-    fieldErrors.currency = 'Currency is required when a budget exists.';
+    errors.currency = 'Currency is required when a budget exists.';
   }
-  if (requirementRows.value.some((r) => String(r.name || '').trim() && !r.requirement_type)) {
-    toast.error('Choose a type for every requirement.');
-    return false;
-  }
-  if (Object.keys(fieldErrors).length > 0) {
+  return errors;
+}
+
+const isBlank = (value: unknown) => String(value ?? '').trim() === '';
+
+/** Values a new row starts with; a row holding only these has not been filled in yet. */
+const prefilledKeys = ['id', 'state', 'currency', 'order', 'milestone_state'];
+function isRowStarted(row: Record<string, any>): boolean {
+  return Object.entries(row).some(
+    ([key, value]) => !prefilledKeys.includes(key) && value !== false && !isBlank(value)
+  );
+}
+
+/** The one input that names who holds a responsibility, by holder type. */
+const holderFields: Record<string, [key: string, label: string]> = {
+  organization_unit: ['organization_unit_id', 'Organization Unit'],
+  employee: ['employee_id', 'Employee'],
+  job_position: ['job_position_id', 'Job Position'],
+  committee: ['committee_id', 'Committee']
+};
+
+/** Choices for the Holder cell, by holder type. */
+const holderOptions = computed<Record<string, any[]>>(() => ({
+  organization_unit: unref(unitOptions),
+  employee: unref(employeeOptions),
+  job_position: unref(positionOptions),
+  committee: unref(committeeOptions)
+}));
+const holderKeyOf = (row: Record<string, any>) => holderFields[row.holder_type]?.[0] ?? 'party_name';
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: Exclude<TabKey, 'details'>,
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asProposed: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asProposed), () => {
     activeTab.value = 'details';
-    toast.error('Please review required fields before saving.');
-    return false;
+  });
+
+  if (!asProposed) {
+    budgetRows.value.forEach((r, idx) => {
+      if (!isRowStarted(r)) return;
+      problems.push(
+        ...rowProblem('budget', r.id, idx, [
+          [isBlank(r.requested_amount), 'requested_amount', 'Requested']
+        ])
+      );
+    });
+    objectiveRows.value.forEach((r, idx) => {
+      if (!isRowStarted(r)) return;
+      problems.push(
+        ...rowProblem('objectives', r.id, idx, [
+          [isBlank(r.strategic_objective_id), 'strategic_objective_id', 'Objective']
+        ])
+      );
+    });
+    milestoneRows.value.forEach((r, idx) => {
+      if (!isRowStarted(r)) return;
+      problems.push(
+        ...rowProblem('milestones', r.id, idx, [[isBlank(r.name), 'name', 'Milestone Name']])
+      );
+    });
   }
-  return true;
+
+  requirementRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r) || (asProposed && isBlank(r.name))) return;
+    problems.push(
+      ...rowProblem('requirements', r.id, idx, [
+        [isBlank(r.name), 'name', 'Requirement Name'],
+        [isBlank(r.requirement_type), 'requirement_type', 'Type']
+      ])
+    );
+  });
+
+  if (!asProposed) {
+    responsibilityRows.value.forEach((r, idx) => {
+      const inTable = rowProblem('responsibilities', r.id, idx, [
+        [isBlank(r.role), 'role', 'Role'],
+        [isBlank(r.holder_type), 'holder_type', 'Holder Type']
+      ]);
+      const [holderKey, holderLabel] = holderFields[r.holder_type] ?? [
+        'party_name',
+        'External Party Name'
+      ];
+      if (inTable.length > 0) {
+        problems.push(...inTable);
+      } else if (isBlank(r[holderKey])) {
+        problems.push({
+          id: `responsibilities-${r.id}`,
+          text: `Line ${idx + 1}: fill in ${holderLabel}.`,
+          go: () => {
+            activeTab.value = 'responsibilities';
+            focusProblemTarget(...rowTargets('responsibilities', idx, holderKey === 'party_name' ? 'party_name' : 'holder'));
+          }
+        });
+      }
+    });
+    scoreRows.value.forEach((r, idx) => {
+      if (!isRowStarted(r)) return;
+      problems.push(
+        ...rowProblem('scores', r.id, idx, [
+          [isBlank(r.initiative_criterion_id), 'initiative_criterion_id', 'Criterion'],
+          [isBlank(r.points), 'points', 'Points']
+        ])
+      );
+    });
+  }
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asProposed) => collectProblems(asProposed));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  [form, budgetRows],
+  () => {
+    const left: Record<string, string> = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asProposed: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors(asProposed));
+  if (checkProblems(asProposed)) return true;
+  activeTab.value =
+    Object.keys(fieldErrors).length > 0
+      ? 'details'
+      : (problemItems.value[0].id.split('-')[0] as TabKey);
+  return false;
 }
 
 function save(asProposed: boolean) {
@@ -685,6 +860,15 @@ function save(asProposed: boolean) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Proposed' : 'Save'"
+      @select="goToProblem"
+      @action="save(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Create Form (no metrics) -> primary BaseTabs OUTSIDE card on canvas -->
     <div class="d1-tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" :showCount="true" />
@@ -706,21 +890,21 @@ function save(asProposed: boolean) {
     <template v-if="activeTab === 'details'">
       <section class="d1-card">
         <div class="d1-form-grid">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="getD1EntityOptions()" :ignore-permission-lock="true" required :error="fieldErrors.entity_id" :disabled="isTerminal" @update:modelValue="clearError('entity_id')" />
-          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" :disabled="isTerminal" @update:modelValue="clearError('name')" />
-          <FormSelect v-model="form.strategic_plan_id" label="Strategic Plan" placeholder="Select Plan" :options="planOptions" required :error="fieldErrors.strategic_plan_id" :disabled="isTerminal" @update:modelValue="clearError('strategic_plan_id')" />
-          <FormSelect v-model="form.initiative_type" label="Initiative Type" placeholder="Select Type" :options="initiativeTypeOptions" required :error="fieldErrors.initiative_type" :disabled="isTerminal" @update:modelValue="clearError('initiative_type')" />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="getD1EntityOptions()" :ignore-permission-lock="true" required :error="fieldErrors.entity_id" data-problem="entity_id" :disabled="isTerminal" @update:modelValue="clearError('entity_id')" />
+          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" :disabled="isTerminal" @update:modelValue="clearError('name')" />
+          <FormSelect v-model="form.strategic_plan_id" label="Strategic Plan" placeholder="Select Plan" :options="planOptions" required :error="fieldErrors.strategic_plan_id" data-problem="strategic_plan_id" :disabled="isTerminal" @update:modelValue="clearError('strategic_plan_id')" />
+          <FormSelect v-model="form.initiative_type" label="Initiative Type" placeholder="Select Type" :options="initiativeTypeOptions" required :error="fieldErrors.initiative_type" data-problem="initiative_type" :disabled="isTerminal" @update:modelValue="clearError('initiative_type')" />
           <FormSelect v-model="form.origin" label="Origin" placeholder="Select Origin" :options="initiativeOriginOptions" clearable :disabled="isTerminal" />
           <FormSelect v-model="form.assessment_item_id" label="Assessment Finding" placeholder="Select Finding" :options="assessmentOptions" clearable :disabled="isTerminal" />
           <FormSelect v-model="form.parent_id" label="Parent Programme" placeholder="Select Programme" :options="parentInitiativeOptions" clearable :disabled="isTerminal" />
           <FormInput v-model="form.start_date" type="date" label="Start Date" :disabled="isTerminal" />
-          <FormInput v-model="form.end_date" type="date" label="End Date" :error="fieldErrors.end_date" :disabled="isTerminal" @update:modelValue="clearError('end_date')" />
+          <FormInput v-model="form.end_date" type="date" label="End Date" :error="fieldErrors.end_date" data-problem="end_date" :disabled="isTerminal" @update:modelValue="clearError('end_date')" />
         </div>
       </section>
 
       <section class="d1-card">
         <div class="d1-form-grid">
-          <FormSelect v-model="form.currency" label="Currency" placeholder="Select Currency" :options="currencyOptions" :error="fieldErrors.currency" :disabled="isTerminal" @update:modelValue="clearError('currency')" />
+          <FormSelect v-model="form.currency" label="Currency" placeholder="Select Currency" :options="currencyOptions" :error="fieldErrors.currency" data-problem="currency" :disabled="isTerminal" @update:modelValue="clearError('currency')" />
           <FormInput v-model="form.net_present_value" type="number" label="NPV" :disabled="isTerminal" />
           <FormInput v-model="form.internal_rate_of_return" type="number" label="IRR (%)" :disabled="isTerminal" />
           <FormInput v-model="form.payback_months" type="number" label="Payback (Months)" :disabled="isTerminal" />
@@ -749,7 +933,7 @@ function save(asProposed: boolean) {
     </template>
 
     <!-- TAB 2: BUDGET LINES -->
-    <section v-else-if="activeTab === 'budget'" class="d1-card">
+    <section v-else-if="activeTab === 'budget'" class="d1-card" data-problem="budget">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Budget Lines</h2>
@@ -790,7 +974,7 @@ function save(asProposed: boolean) {
         </template>
       </BaseAlert>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="objectives">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Objective x Initiative Matrix</h2>
@@ -817,7 +1001,7 @@ function save(asProposed: boolean) {
     </template>
 
     <!-- TAB 4: MILESTONES -->
-    <section v-else-if="activeTab === 'milestones'" class="d1-card">
+    <section v-else-if="activeTab === 'milestones'" class="d1-card" data-problem="milestones">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Milestones</h2>
@@ -845,7 +1029,7 @@ function save(asProposed: boolean) {
     </section>
 
     <!-- TAB 5: REQUIREMENTS -->
-    <section v-else-if="activeTab === 'requirements'" class="d1-card">
+    <section v-else-if="activeTab === 'requirements'" class="d1-card" data-problem="requirements">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Resource Requirements</h2>
@@ -886,7 +1070,7 @@ function save(asProposed: boolean) {
     </section>
 
     <!-- TAB 6: RESPONSIBILITIES -->
-    <section v-else-if="activeTab === 'responsibilities'" class="d1-card">
+    <section v-else-if="activeTab === 'responsibilities'" class="d1-card" data-problem="responsibilities">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Responsibilities</h2>
@@ -898,6 +1082,19 @@ function save(asProposed: boolean) {
         </div>
       </div>
       <DynamicSubTable v-model="responsibilityRows" :columns="responsibilityCols" entityName="Responsibility" entityNamePlural="Responsibilities" :newRowFactory="makeResponsibilityRow">
+        <template #cell-holder="{ row, index }">
+          <FormSelect
+            v-model="row[holderKeyOf(row)]"
+            variant="cell"
+            placeholder="Select Holder"
+            :options="holderOptions[row.holder_type] ?? []"
+            :searchable="true"
+            :disabled="!row.holder_type || row.holder_type === 'party'"
+            :teleport="true"
+            :data-cell-row="index"
+            data-cell-key="holder"
+          />
+        </template>
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormSelect v-model="row.role" label="Role" placeholder="Select Role" :options="responsibilityRoleOptions" :teleport="true" required />
@@ -919,7 +1116,7 @@ function save(asProposed: boolean) {
     </section>
 
     <!-- TAB 7: RANKING SCORES -->
-    <section v-else class="d1-card">
+    <section v-else class="d1-card" data-problem="scores">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Weighted Ranking Scores</h2>

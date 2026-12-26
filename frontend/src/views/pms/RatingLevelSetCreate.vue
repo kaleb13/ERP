@@ -36,6 +36,8 @@ import {
   isFrameworkVersionLocked
 } from './performanceFrameworkData';
 import { getRatingLevelSetLockInfo } from './pmsReferenceGuards';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -122,6 +124,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
+    clearProblems();
     Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   }
 });
@@ -516,6 +519,7 @@ function mintSlugCode(rawName: string, fallbackPrefix: string, taken: Set<string
 
 function clearForm() {
   if (isLockedSet.value) return;
+  clearProblems();
   form.name = '';
   form.entity_id = '';
   form.performance_framework_id = '';
@@ -530,21 +534,20 @@ function clearForm() {
   isSaved.value = false;
 }
 
-function validate(): boolean {
-  hasAttemptedSave.value = true;
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
   const cleanName = form.name.trim();
 
-  if (!cleanName) fieldErrors.name = 'Name is required.';
+  if (!cleanName) errors.name = 'Name is required.';
 
   if (!form.performance_framework_id) {
-    fieldErrors.performance_framework_id = 'Framework is required.';
+    errors.performance_framework_id = 'Framework is required.';
   } else {
     const fwId = Number(form.performance_framework_id);
     const fwRec = performanceFrameworksStore.value.find((f) => f.id === fwId);
     if (!isEditMode.value && fwRec && isFrameworkVersionLocked(fwRec)) {
-      fieldErrors.performance_framework_id =
+      errors.performance_framework_id =
         'Selected framework version is locked. Choose a draft version.';
     } else if (cleanName) {
       const duplicate = ratingLevelSetsStore.value.some(
@@ -554,54 +557,112 @@ function validate(): boolean {
           s.name.trim().toLowerCase() === cleanName.toLowerCase()
       );
       if (duplicate) {
-        fieldErrors.name = 'A set with this name already exists for this framework.';
+        errors.name = 'A set with this name already exists for this framework.';
       }
     }
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please fix the required fields in Details.');
-    return false;
-  }
+  return errors;
+}
 
-  if (filledLevels.value.length === 0) {
-    activeTab.value = 'levels';
-    toast.error('Add at least 2 rating level bands.');
-    return false;
-  }
-
-  for (const row of filledLevels.value) {
-    if (
-      getLevelNameError(row) ||
-      getLevelMinScoreError(row) ||
-      getLevelGuideError(row)
-    ) {
-      activeTab.value = 'levels';
-      toast.error('Please fix the highlighted errors in Rating Levels.');
-      return false;
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'levels',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
     }
-  }
+  ];
+}
 
-  if (filledLevels.value.length < 2) {
-    activeTab.value = 'levels';
-    toast.error('Add at least 2 rating level bands.');
-    return false;
-  }
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(), () => {
+    activeTab.value = 'details';
+  });
+  const add = (id: string, text: string) =>
+    problems.push({
+      id,
+      text,
+      go: () => {
+        activeTab.value = 'levels';
+        focusProblemTarget('[data-problem="levels"]');
+      }
+    });
+  const isEmpty = (value: unknown) => String(value ?? '').trim() === '';
 
-  if (!hasZeroFloor.value) {
-    activeTab.value = 'levels';
-    toast.error('Include one rating level band with Min Score = 0.');
-    return false;
-  }
+  if (filledLevels.value.length < 2) add('levels-count', 'Add at least 2 rating levels.');
 
-  if (guideStats.value.mode === 'partial' || guideStats.value.mode === 'mismatch') {
-    activeTab.value = 'levels';
-    toast.error('Guide (%) must be blank on every band or sum to 100% across all bands.');
-    return false;
-  }
+  levelRows.value.forEach((row, idx) => {
+    if (isRowBlank(row)) return;
+    problems.push(
+      ...rowProblem(
+        'levels',
+        row.id,
+        idx,
+        [
+          [isEmpty(row.name), 'name', 'Name'],
+          [isEmpty(row.min_score), 'min_score', 'Min Score'],
+          [useDistributionGuide.value && isEmpty(row.guide_percent), 'guide_percent', 'Guide (%)']
+        ],
+        [
+          ['name', getLevelNameError(row) ? 'another level already has this name' : undefined],
+          [
+            'min_score',
+            getLevelMinScoreError(row)
+              ?.replace('Enter', 'min score must be')
+              .replace('Duplicate min score', 'another level already has this min score')
+          ],
+          ['guide_percent', getLevelGuideError(row) ? 'guide must be 0–100%' : undefined]
+        ]
+      )
+    );
+  });
 
-  return true;
+  if (filledLevels.value.length > 0 && !hasZeroFloor.value) {
+    add('levels-floor', 'Include one level with a Min Score of 0.');
+  }
+  if (
+    useDistributionGuide.value &&
+    filledLevels.value.length > 0 &&
+    guideStats.value.total !== 100
+  ) {
+    add('levels-guide', `Guide (%) must total 100%, now ${guideStats.value.total.toFixed(2)}%.`);
+  }
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => collectProblems());
+
+function validate(): boolean {
+  hasAttemptedSave.value = true;
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors());
+  if (checkProblems()) return true;
+  activeTab.value = Object.keys(fieldErrors).length > 0 ? 'details' : 'levels';
+  return false;
 }
 
 function handleSave() {
@@ -737,6 +798,15 @@ function handleSave() {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <div v-if="activeTab === 'details'" class="tab-stack">
@@ -767,6 +837,7 @@ function handleSave() {
             required
             :disabled="isLockedSet"
             :error="fieldErrors.name"
+            data-problem="name"
             @update:model-value="clearFieldError('name')"
           />
 
@@ -779,6 +850,7 @@ function handleSave() {
             :disabled="isLockedSet"
             :hint="form.performance_framework_id ? `Score scale ceiling: ${targetScoreMax.toFixed(2)}` : ''"
             :error="fieldErrors.performance_framework_id"
+            data-problem="performance_framework_id"
             :teleport="true"
             @update:model-value="clearFieldError('performance_framework_id')"
           />
@@ -805,7 +877,7 @@ function handleSave() {
       </BaseCollapsible>
     </div>
 
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="levels">
       <BaseAlert
         v-if="isLockedSet"
         type="subtle"

@@ -1,5 +1,108 @@
 # QMT Figma Skill Changelog (`/qmt-figma`)
 
+## [1.16.0] - 2026-12-26
+
+- **Figma frame sidebar:** show only the frame's own page: module header, its section title and that one item, selected, with the web's icon for it (plus the footer).
+
+## [1.15.0] - 2026-12-26
+
+- **Figma metric cards:** use the library `Metric card` (linked instance, `Size=Small`, trailing icon tile), never the old `ERP Metric Card`. Four cards use icon tones `Brand`, `Info`, `Orange`, `Purple`, left to right (the component has no green or amber).
+
+## [1.14.0] - 2026-12-25
+
+- Mandatory objectives reach every scorecard at their level once approved; minimum counts block Submit, maximum counts only warn.
+- Weights follow the framework (share of parent, share of total, or off); amounts use the measure's own currency; an approval check such as Plan Adequacy is picked by the approver.
+- Alert buttons that open something end with `ExternalLink`; small problems are fixed in a popup on the same page.
+- Alert title badges match the alert: warning on warning, error on error, success on success, `blue` on info; never white.
+- Detail pages keep the create form's tabs, names, order and main columns.
+- Every link a detail page shows has a place to enter it on the create form, beside the record it belongs to.
+- `Share Measure` opens the edit page on Shared With while a scorecard is editable.
+- One dropdown lists one kind of record: type first, then name.
+- Rows approved after creation (measure shares) get their own section on the tab, with visible actions.
+- Directory row menus offer the record's next actions, opening the right tab ready to fill.
+- Fixed rows per parent (rating levels) get one collapsible section per parent.
+- Main lists with parent and child records are tree tables.
+- New shared `ProgressBar` for read-only progress; its label says what it measures.
+- Detail pages show parent and child records in one indented tree table without branch lines.
+
+## [1.13.0] - 2026-12-25
+
+- Every required line value is a column, including ones another choice makes required; the row popup holds optional inputs only.
+- Dropdown search can add a new record (`Add "name"`); a picked record's required settings stay visible as filled columns.
+- Ask only what the system cannot know: catalog pickers fill settings, calculated dates are one pick, overlapping fields share one input.
+
+## [1.12.0] - 2026-12-25
+
+- `ProblemChecklist` is mandatory on every full-page create form.
+- Always-required line inputs are columns, never only in the row popup.
+- A table opened by a choice in another table gets its own tab.
+
+## [1.11.0] - 2026-12-25
+
+- New `ProblemChecklist`: a failed Save or Submit lists every problem as a link to its input, struck through once fixed.
+- Long row popups fold rarely used inputs under a collapsed `Advanced` section.
+
+## [1.10.2] - 2026-12-25
+
+- Every hint stays in the normal grey, including one that says what a choice opened; that one keeps its info icon.
+
+## [1.10.1] - 2026-12-25
+
+- A hint that says what a choice opened uses the info colour and info icon; ordinary hints stay grey.
+
+## [1.10.0] - 2026-12-25
+
+- A choice that opens or fills something elsewhere says so in its input's hint.
+- Name columns and inputs read `Measure Name`, never the bare noun.
+
+## [1.9.2] - 2026-12-25
+
+- The children total and its warning sit under the parent's weight, not its name.
+
+## [1.9.1] - 2026-12-25
+
+- A choice that reveals four or more inputs, or a table, gets its own block directly under the trigger's row; one to three stay inline.
+
+## [1.9.0] - 2026-12-25
+
+- An input shown by another field renders right after that field.
+
+## [1.8.0] - 2026-12-25
+
+- `+ Add Row` is disabled, with a reason, once a no-duplicates picker has no option left.
+
+## [1.7.1] - 2026-12-25
+
+- A tree row without children can show its own subtitle line (`2 measures`), amber with a tooltip on warning.
+
+## [1.7.0] - 2026-12-25
+
+- Parent fields and columns name their noun.
+
+## [1.6.0] - 2026-12-25
+
+- Record name labels read `Name`, not `Title`.
+
+## [1.5.3] - 2026-12-24
+
+- Sub-row line is plain text with a `N sub` expand link; no chips or filled add button.
+
+## [1.5.2] - 2026-12-24
+
+- Sub-row count and add button sit under the parent's name; sub-table cell borders are always visible.
+
+## [1.5.1] - 2026-12-24
+
+- Parent/child lines show the sub-row count on the expand toggle, keeping the number column narrow.
+
+## [1.5.0] - 2026-12-24
+
+- Parent/child lines use the dynamic table's tree rows; no separate child tables or per-row delete.
+
+## [1.4.1] - 2026-12-24
+
+- Table + card views: view tabs moved to the title row, `Create` back in the toolbar.
+
 ## [1.4.0] - 2026-12-24
 
 - Popups, drawers and action dialogs also open empty.

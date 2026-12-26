@@ -22,6 +22,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import type { SupplierPriceListItemRow } from './supplierData';
 import {
   activePortalSupplier,
@@ -82,12 +84,7 @@ const form = ref({
   includes_delivery: true
 });
 
-const fieldErrors = ref<{
-  name?: string;
-  valid_from?: string;
-  valid_to?: string;
-  lines?: string;
-}>({});
+const fieldErrors = ref<Record<string, string>>({});
 
 const createLineRow = (count = 0): SupplierPriceListItemRow => ({
   id: Date.now() + Math.floor(Math.random() * 10000),
@@ -165,6 +162,7 @@ const topMoreMenuItems = computed<DropdownMenuItem[]>(() => [
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     name: '',
     source: 'catalogue',
@@ -181,34 +179,96 @@ const clearForm = () => {
   toast.info('Form cleared.');
 };
 
-const validateForm = (targetStatus: 'draft' | 'active'): boolean => {
-  fieldErrors.value = {};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (!form.value.name.trim()) {
-    fieldErrors.value.name = 'Enter a price list name.';
+    errors.name = 'Price list name is required.';
   }
+  if (!isDraft && !form.value.source) errors.source = 'Source is required.';
+  if (!isDraft && !form.value.currency_id) errors.currency_id = 'Currency is required.';
   if (!form.value.valid_from) {
-    fieldErrors.value.valid_from = 'Select a valid from date.';
+    errors.valid_from = 'Valid From date is required.';
   }
   if (form.value.valid_to && form.value.valid_from && form.value.valid_to < form.value.valid_from) {
-    fieldErrors.value.valid_to = 'Valid to date cannot be earlier than valid from date.';
+    errors.valid_to = 'Valid To date cannot be earlier than Valid From date.';
   }
-  if (fieldErrors.value.name || fieldErrors.value.valid_from || fieldErrors.value.valid_to) {
-    activeTab.value = 'details';
-    return false;
-  }
+  return errors;
+};
 
-  if (targetStatus === 'active') {
-    const validRows = items.value.filter(
-      (r) => ((r.product_name || '').trim() || (r.description || '').trim()) && Number(r.unit_price) > 0
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectLineProblems = (): ChecklistProblem[] => {
+  const goToLines = (...selectors: string[]) => {
+    activeTab.value = 'lines';
+    focusProblemTarget(...selectors);
+  };
+  if (items.value.length === 0) {
+    return [
+      { id: 'lines-none', text: 'Add at least one price list line.', go: () => goToLines('[data-problem="lines"]') }
+    ];
+  }
+  return items.value.flatMap((r, idx) =>
+    rowProblem(
+      `line-${r.id}`,
+      `Line ${idx + 1}`,
+      [
+        [!(r.product_name || '').trim(), 'product_name', 'an item or service name'],
+        [!(Number(r.unit_price) > 0), 'unit_price', 'a unit price above 0'],
+        [!(r.measurement_id || '').trim(), 'measurement_id', 'a unit']
+      ],
+      (key) => goToLines(...rowTargets('lines', idx, key))
+    )
+  );
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => [
+  ...fieldProblems(collectErrors(isDraft), () => (activeTab.value = 'details')),
+  ...(isDraft ? [] : collectLineProblems())
+];
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  [form, items],
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    const linesLeft = collectLineProblems().length > 0;
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => (key === 'lines' ? linesLeft : left[key]))
     );
-    if (validRows.length === 0) {
-      fieldErrors.value.lines = 'Add at least one line with an item name and unit price above 0.';
-      activeTab.value = 'lines';
-      return false;
-    }
-  }
+  },
+  { deep: true }
+);
 
-  return true;
+const validateForm = (targetStatus: 'draft' | 'active'): boolean => {
+  const isDraft = targetStatus === 'draft';
+  const headerErrors = collectErrors(isDraft);
+  fieldErrors.value = { ...headerErrors };
+  if (checkProblems(isDraft)) return true;
+  // `lines` turns on the table's own cell errors
+  if (!isDraft && collectLineProblems().length > 0) fieldErrors.value.lines = 'Complete the price list lines.';
+  activeTab.value = Object.keys(headerErrors).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
@@ -296,6 +356,15 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft ? 'draft' : 'active')"
+      @close="clearProblems"
+    />
+
     <!-- Primary Rounded Capsule Tabs -->
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" size="sm" />
@@ -309,11 +378,14 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
             v-model="form.name"
             label="Price List Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
           <FormSelect
             v-model="form.source"
             label="Source"
+            :error="fieldErrors.source"
+            data-problem="source"
             :options="sourceOptions"
             placeholder="Select Source"
             required
@@ -321,6 +393,8 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
           <FormSelect
             v-model="form.currency_id"
             label="Currency"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
             :options="currencyOptions"
             placeholder="Select Currency"
             required
@@ -335,6 +409,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
             label="Valid From"
             type="date"
             :error="fieldErrors.valid_from"
+            data-problem="valid_from"
             required
           />
           <FormInput
@@ -342,6 +417,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
             label="Valid To"
             type="date"
             :error="fieldErrors.valid_to"
+            data-problem="valid_to"
           />
           <FormSelect
             v-model="form.procurement_contract_id"
@@ -371,7 +447,7 @@ const handleSave = (targetStatus: 'draft' | 'active' = 'active') => {
 
     <!-- TAB 2: PRICE LIST LINES -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card lines-card-body">
+      <div class="clean-card lines-card-body" data-problem="lines">
         <div class="subtable-header-row">
           <div class="subtable-heading">
             <h3 class="subtable-title">Price List Items</h3>

@@ -18,12 +18,14 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navi
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import {
   procurementCategoriesStore,
   type SpendClass,
@@ -181,6 +183,7 @@ onMounted(() => {
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     name: '',
     class_code: '',
@@ -197,32 +200,26 @@ const clearForm = () => {
   isSaved.value = false;
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): typeof fieldErrors.value => {
   const errors: typeof fieldErrors.value = {};
-  const missingLabels: string[] = [];
+  if (!form.value.name.trim()) errors.name = 'Category Name is required.';
+  if (!form.value.class_code) errors.class_code = 'Spend Class is required.';
+  if (!form.value.receipt_mode) errors.receipt_mode = 'Receipt Mode is required.';
+  return errors;
+};
 
-  if (!form.value.name.trim()) {
-    errors.name = 'Category Name is required.';
-    missingLabels.push('Category Name');
-  }
-  if (!form.value.class_code) {
-    errors.class_code = 'Spend Class is required.';
-    missingLabels.push('Spend Class');
-  }
-  if (!form.value.receipt_mode) {
-    errors.receipt_mode = 'Receipt Mode is required.';
-    missingLabels.push('Receipt Mode');
-  }
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
 
-  fieldErrors.value = errors;
-
-  if (missingLabels.length > 0) {
-    toast.error(
-      'Please fill in all required fields',
-      `Missing: ${missingLabels.join(', ')}.`
-    );
-    return;
-  }
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const parentId = form.value.parent_id ? Number(form.value.parent_id) : null;
   const entityId = form.value.entity_id === 'shared' || !form.value.entity_id ? null : Number(form.value.entity_id);
@@ -304,6 +301,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER FORM CARD (No Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
@@ -319,6 +325,7 @@ const handleSave = () => {
           v-model="form.name"
           label="Category Name"
           :error="fieldErrors.name"
+          data-problem="name"
           required
         />
 
@@ -328,6 +335,7 @@ const handleSave = () => {
           :options="spendClassOptions"
           placeholder="Select Class"
           :error="fieldErrors.class_code"
+          data-problem="class_code"
           required
         />
       </div>
@@ -340,6 +348,7 @@ const handleSave = () => {
           placeholder="Select Mode"
           :disabled="isReceiptModeLocked"
           :error="fieldErrors.receipt_mode"
+          data-problem="receipt_mode"
           required
         />
 

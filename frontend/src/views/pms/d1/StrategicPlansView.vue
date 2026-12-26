@@ -74,7 +74,7 @@ watch([searchQuery, filterEntity, filterFramework, filterDiscipline, filterPlanS
 });
 
 const columns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Plan', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Plan Name', visible: true, sortable: true, hideable: false },
   { key: 'entity', label: 'Entity', visible: true, sortable: true },
   { key: 'framework', label: 'Framework', visible: true, sortable: false },
   { key: 'period', label: 'Period', visible: true, sortable: true },
@@ -86,7 +86,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Plan' },
+  { key: 'name', label: 'Plan Name' },
   { key: 'entity', label: 'Entity' },
   { key: 'period', label: 'Period Start' },
   { key: 'budget', label: 'Budget Ceiling' },
@@ -450,7 +450,7 @@ function getRowActions(row: StrategicPlanRecord): DropdownMenuItem[] {
                     />
                   </div>
                   <span class="d1-th-inner">
-                    Plan
+                    Plan Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
                     <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="d1-sort-icon" />
                   </span>

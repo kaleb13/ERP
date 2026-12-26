@@ -2,7 +2,15 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Edit2, Eye, ExternalLink, Download, Trash2, Filter, MoreVertical, Printer, Receipt, SlidersHorizontal
+  Eye,
+  ExternalLink,
+  Download,
+  Trash2,
+  Filter,
+  MoreVertical,
+  Printer,
+  Receipt,
+  SlidersHorizontal
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -954,8 +962,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   size="md"
                   @click="router.push(`/procurement/returns/${rtv.id}/edit`)"
                 >
-                  <template #icon-left><Edit2 :size="14" /></template>
                   Edit Draft
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>

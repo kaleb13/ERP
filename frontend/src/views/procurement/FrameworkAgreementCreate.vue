@@ -16,8 +16,16 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { todayIso } from '../../utils/dateFormat';
 import {
   agreementTypeOptions,
@@ -322,49 +330,101 @@ function clearForm() {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   activeTab.value = 'details';
   isSaved.value = false;
+  clearProblems();
   toast.info('Form cleared.');
 }
 
-function validate(): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.title.trim()) fieldErrors.title = 'Agreement title is required.';
-  if (!form.agreement_type) fieldErrors.agreement_type = 'Agreement type is required.';
-  if (!form.supplier_id) fieldErrors.supplier_id = 'Supplier is required.';
-  if (!form.procurement_unit_id) fieldErrors.procurement_unit_id = 'Procurement unit is required.';
-  if (!form.procurement_category_id) fieldErrors.procurement_category_id = 'Category is required.';
-  if (!form.valid_from) fieldErrors.valid_from = 'Valid from date is required.';
-  if (!form.valid_to) fieldErrors.valid_to = 'Valid to date is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.title.trim()) errors.title = 'Agreement name is required.';
+  if (!form.agreement_type) errors.agreement_type = 'Agreement type is required.';
+  if (!form.supplier_id) errors.supplier_id = 'Supplier is required.';
+  if (!form.procurement_unit_id) errors.procurement_unit_id = 'Procurement unit is required.';
+  if (!form.procurement_category_id) errors.procurement_category_id = 'Category is required.';
+  if (!asDraft && !form.currency_id) errors.currency_id = 'Currency is required.';
+  if (!form.valid_from) errors.valid_from = 'Valid from date is required.';
+  if (!form.valid_to) errors.valid_to = 'Valid to date is required.';
   if (form.valid_from && form.valid_to && form.valid_to < form.valid_from) {
-    fieldErrors.valid_to = 'Valid to date must be on or after valid from date.';
+    errors.valid_to = 'Valid to date must be on or after valid from date.';
   }
   if (form.agreement_type === 'value_contract' && Number(form.ceiling_amount || 0) <= 0) {
-    fieldErrors.ceiling_amount = 'Value contracts require a positive ceiling amount.';
+    errors.ceiling_amount = 'Value contracts require a positive ceiling amount.';
   }
   if (form.agreement_type === 'quantity_contract' && Number(form.ceiling_quantity || 0) <= 0) {
-    fieldErrors.ceiling_quantity = 'Quantity contracts require a positive ceiling quantity.';
+    errors.ceiling_quantity = 'Quantity contracts require a positive ceiling quantity.';
   }
+  return errors;
+}
 
-  if (Object.keys(fieldErrors).length > 0) {
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asDraft), () => {
     activeTab.value = 'details';
-    toast.error('Please complete the highlighted required fields in Agreement Details.');
-    return false;
-  }
+  });
 
-  const validLines = lines.value.filter(
-    (l) => l.description.trim() && Number(l.agreed_unit_price || 0) > 0
-  );
-  if (validLines.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Add at least one price book line with a description and agreed unit price.');
-    return false;
+  const isPriced = (l: EditableAgreementLine) =>
+    Boolean(l.description.trim()) && Number(l.agreed_unit_price || 0) > 0;
+  if (lines.value.length === 0 || (asDraft && !lines.value.some(isPriced))) {
+    problems.push({
+      id: 'lines',
+      text: 'Add at least one price book line with a description and agreed unit price.',
+      go: goToLine(0)
+    });
   }
-  if (validLines.some((l) => !l.measurement_id)) {
-    activeTab.value = 'lines';
-    toast.error('Select a unit of measure on every price book line.');
-    return false;
-  }
+  lines.value.forEach((l, idx) => {
+    if (!asDraft && !l.description.trim()) {
+      problems.push({
+        id: `line-${l.id}-description`,
+        text: `Line ${idx + 1}: enter an item description.`,
+        go: goToLine(idx, 'description')
+      });
+    }
+    if (!l.measurement_id && (!asDraft || isPriced(l))) {
+      problems.push({
+        id: `line-${l.id}-uom`,
+        text: `Line ${idx + 1}: select a unit of measure.`,
+        go: goToLine(idx, 'measurement_id')
+      });
+    }
+    if (!asDraft && !(Number(l.agreed_unit_price || 0) > 0)) {
+      problems.push({
+        id: `line-${l.id}-price`,
+        text: `Line ${idx + 1}: enter an agreed price greater than zero.`,
+        go: goToLine(idx, 'agreed_unit_price')
+      });
+    }
+  });
+  return problems;
+}
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!live[key]) delete fieldErrors[key];
+    });
+  }
+);
+
+function validate(asDraft: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors(asDraft));
+  return checkProblems(asDraft);
 }
 
 function handleSave(asDraft = false) {
@@ -372,7 +432,7 @@ function handleSave(asDraft = false) {
     toast.error('Only Draft framework agreements can be edited directly.');
     return;
   }
-  if (!validate()) return;
+  if (!validate(asDraft)) return;
 
   const supMeta = getSupplierMetadata(Number(form.supplier_id));
   const unitLabel =
@@ -662,6 +722,15 @@ watch([form, lines], () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Tabular 1:N Separation -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="createTabs" />
@@ -686,8 +755,9 @@ watch([form, lines], () => {
           <!-- Row 1: Entity-First Order (Title -> Operating Entity -> Agreement Type) -->
           <FormInput
             v-model="form.title"
-            label="Agreement Title"
+            label="Agreement Name"
             :error="fieldErrors.title"
+            data-problem="title"
             :disabled="isLockedNonDraft"
             required
             @update:model-value="clearError('title')"
@@ -699,6 +769,7 @@ watch([form, lines], () => {
             placeholder="Select Agreement Type"
             :options="agreementTypeOptions"
             :error="fieldErrors.agreement_type"
+            data-problem="agreement_type"
             :disabled="isLockedNonDraft"
             :teleport="true"
             required
@@ -742,6 +813,7 @@ watch([form, lines], () => {
             placeholder="Select Supplier"
             :options="supplierOptions"
             :error="fieldErrors.supplier_id"
+            data-problem="supplier_id"
             :disabled="isLockedNonDraft"
             searchable
             :teleport="true"
@@ -756,6 +828,7 @@ watch([form, lines], () => {
             placeholder="Select Unit"
             :options="unitOptions"
             :error="fieldErrors.procurement_unit_id"
+            data-problem="procurement_unit_id"
             :disabled="isLockedNonDraft"
             :teleport="true"
             required
@@ -767,6 +840,7 @@ watch([form, lines], () => {
             placeholder="Select Category"
             :options="categoryOptions"
             :error="fieldErrors.procurement_category_id"
+            data-problem="procurement_category_id"
             :disabled="isLockedNonDraft"
             searchable
             :teleport="true"
@@ -775,6 +849,9 @@ watch([form, lines], () => {
           />
           <FormSelect
             v-model="form.currency_id"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
+            @update:model-value="clearError('currency_id')"
             label="Currency"
             placeholder="Select Currency"
             :options="currencyOptions"
@@ -792,6 +869,7 @@ watch([form, lines], () => {
             label="Valid From"
             type="date"
             :error="fieldErrors.valid_from"
+            data-problem="valid_from"
             :disabled="isLockedNonDraft"
             required
             @update:model-value="clearError('valid_from')"
@@ -801,6 +879,7 @@ watch([form, lines], () => {
             label="Valid To"
             type="date"
             :error="fieldErrors.valid_to"
+            data-problem="valid_to"
             :disabled="isLockedNonDraft"
             required
             @update:model-value="clearError('valid_to')"
@@ -822,6 +901,7 @@ watch([form, lines], () => {
             min="0"
             step="0.01"
             :error="fieldErrors.ceiling_amount"
+            data-problem="ceiling_amount"
             :required="form.agreement_type === 'value_contract'"
             :disabled="isLockedNonDraft"
             @update:model-value="clearError('ceiling_amount')"
@@ -834,6 +914,7 @@ watch([form, lines], () => {
             min="0"
             step="0.01"
             :error="fieldErrors.ceiling_quantity"
+            data-problem="ceiling_quantity"
             :required="form.agreement_type === 'quantity_contract'"
             :disabled="isLockedNonDraft"
             @update:model-value="clearError('ceiling_quantity')"
@@ -902,7 +983,7 @@ watch([form, lines], () => {
     </template>
 
     <!-- TAB 2: 1:N PRICE BOOK LINES (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="lines">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Price Book Lines</h2>

@@ -102,7 +102,7 @@ const sortOptions: SortOption[] = [
 ];
 
 const worksheetColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Worksheet', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Worksheet Name', visible: true, sortable: true, hideable: false },
   { key: 'basis', label: 'Basis', visible: true, sortable: false },
   { key: 'unit', label: 'Procurement Unit', visible: true, sortable: false },
   { key: 'window', label: 'Required Window', visible: true, sortable: true },
@@ -529,7 +529,7 @@ const getWorksheetActions = (row: DemandConsolidationRecord): DropdownMenuItem[]
             <th v-if="isColVisible('name')" class="th-lead">
               <div class="lead-cell-wrap">
 
-                <span>Worksheet</span>
+                <span>Worksheet Name</span>
               </div>
             </th>
             <th v-if="isColVisible('basis')">Basis</th>

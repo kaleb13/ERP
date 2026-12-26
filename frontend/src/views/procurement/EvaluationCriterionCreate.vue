@@ -6,12 +6,14 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navi
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { categoryOptions, entityOptions } from './purchaseRequisitionData';
 import {
   evaluationCriteriaStore,
@@ -91,35 +93,58 @@ const clearForm = () => {
     description: ''
   };
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = () => {
+const hasMinPassScore = () =>
+  form.value.minimum_pass_score !== '' &&
+  form.value.minimum_pass_score !== null &&
+  form.value.minimum_pass_score !== undefined;
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
   const errs: Record<string, string> = {};
+  if (!form.value.entity_id) errs.entity = 'Entity is required.';
   if (!form.value.name.trim()) errs.name = 'Criterion name is required.';
   if (!form.value.criterion_type_lookup_value_id) errs.type = 'Criterion type is required.';
   if (!form.value.scoring_method_lookup_value_id) errs.method = 'Scoring method is required.';
-  if (!form.value.entity_id) errs.entity = 'Entity is required.';
   if (String(form.value.weight_percent) === '') errs.weight_percent = 'Suggested weight is required.';
-  const hasMinPass =
-    form.value.minimum_pass_score !== '' &&
-    form.value.minimum_pass_score !== null &&
-    form.value.minimum_pass_score !== undefined;
+  if (String(form.value.maximum_score ?? '') === '') errs.maximum_score = 'Maximum score is required.';
   if (
-    hasMinPass &&
+    hasMinPassScore() &&
     (Number(form.value.minimum_pass_score) < 0 ||
       Number(form.value.minimum_pass_score) > Number(form.value.maximum_score))
   ) {
     errs.min_pass = 'Minimum pass score must be between 0 and maximum score.';
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
-    toast.error('Please resolve the highlighted required fields.');
-    return;
-  }
+  return errs;
+};
 
-  const resolvedMinPass = hasMinPass ? Number(form.value.minimum_pass_score) : null;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
+  }
+);
+
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
+
+  const resolvedMinPass = hasMinPassScore() ? Number(form.value.minimum_pass_score) : null;
 
   if (existing.value) {
     Object.assign(existing.value, {
@@ -186,6 +211,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="clean-card form-card-body">
       <div class="form-grid-3">
         <FormEntitySelect
@@ -194,15 +228,17 @@ const handleSave = () => {
           placeholder="Select Entity"
           :options="entityOptions"
           :error="fieldErrors.entity"
+          data-problem="entity"
           required
         />
-        <FormInput v-model="form.name" label="Criterion Name" :error="fieldErrors.name" required />
+        <FormInput v-model="form.name" label="Criterion Name" :error="fieldErrors.name" data-problem="name" required />
         <FormSelect
           v-model="form.criterion_type_lookup_value_id"
           label="Criterion Type"
           placeholder="Select Type"
           :options="criterionTypeOptions"
           :error="fieldErrors.type"
+          data-problem="type"
           required
         />
       </div>
@@ -214,6 +250,7 @@ const handleSave = () => {
           placeholder="Select Method"
           :options="scoringMethodOptions"
           :error="fieldErrors.method"
+          data-problem="method"
           required
         />
         <FormSelect
@@ -226,8 +263,8 @@ const handleSave = () => {
       </div>
 
       <div class="form-grid-3">
-        <FormInput v-model.number="form.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" :error="fieldErrors.weight_percent" required />
-        <FormInput v-model.number="form.maximum_score" type="number" label="Maximum Score" :min="1" required />
+        <FormInput v-model.number="form.weight_percent" type="number" label="Suggested Weight (%)" :min="0" :max="100" :error="fieldErrors.weight_percent" data-problem="weight_percent" required />
+        <FormInput v-model.number="form.maximum_score" type="number" label="Maximum Score" :min="1" :error="fieldErrors.maximum_score" data-problem="maximum_score" required />
         <FormInput
           v-model="form.minimum_pass_score"
           type="number"
@@ -235,6 +272,7 @@ const handleSave = () => {
           :min="0"
           :max="form.maximum_score"
           :error="fieldErrors.min_pass"
+          data-problem="min_pass"
         />
       </div>
 

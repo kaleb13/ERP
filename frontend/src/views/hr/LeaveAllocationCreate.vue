@@ -11,6 +11,8 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect, { type SelectOption } from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   staffMembers,
   createAllocation,
@@ -153,16 +155,46 @@ const handleClearForm = () => {
   form.carried_forward_days = 0;
   form.notes = '';
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (asDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.employee_id) errors.employee_id = 'Employee is required.';
+  if (!form.leave_type_id) errors.leave_type_id = 'Leave Type is required.';
+  if (asDraft) return errors;
+
+  if (!form.leave_policy_rule_id) {
+    errors.leave_policy_rule_id = 'Applicable Leave Policy Rule is required.';
+  }
+  if (!form.period_start) errors.period_start = 'Fiscal Period Start is required.';
+  if (form.allocated_days === '' || Number(form.allocated_days) <= 0) {
+    errors.allocated_days = 'Base Allocated Days must be greater than zero.';
+  }
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => fieldProblems(collectErrors(asDraft)));
+
+const validateForm = (asDraft: boolean): boolean => {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors(asDraft));
+  return checkProblems(asDraft);
+};
+
 const handleSaveDraft = () => {
   showMoreDropdown.value = false;
-  if (!form.employee_id || !form.leave_type_id) {
-    toast.warning('Please select an employee and a leave type.');
-    return;
-  }
+  if (!validateForm(true)) return;
   const empId = Number(form.employee_id);
   const ltId = Number(form.leave_type_id);
   const chosenRule = availablePolicyRules.value.find((r) => r.value === Number(form.leave_policy_rule_id));
@@ -185,34 +217,7 @@ const handleSaveDraft = () => {
 };
 
 const handleSubmit = () => {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  let valid = true;
-
-  if (!form.employee_id) {
-    fieldErrors.employee_id = 'Employee is required.';
-    valid = false;
-  }
-  if (!form.leave_type_id) {
-    fieldErrors.leave_type_id = 'Leave type is required.';
-    valid = false;
-  }
-  if (!form.leave_policy_rule_id) {
-    fieldErrors.leave_policy_rule_id = 'Applicable leave policy rule is required.';
-    valid = false;
-  }
-  if (!form.period_start) {
-    fieldErrors.period_start = 'Fiscal period start is required.';
-    valid = false;
-  }
-  if (form.allocated_days === '' || Number(form.allocated_days) <= 0) {
-    fieldErrors.allocated_days = 'Base allocated days must be greater than zero.';
-    valid = false;
-  }
-
-  if (!valid) {
-    toast.warning('Please complete all required allocation fields.');
-    return;
-  }
+  if (!validateForm(false)) return;
 
   const chosenRule = availablePolicyRules.value.find((r) => r.value === Number(form.leave_policy_rule_id));
   const record = createAllocation({
@@ -275,6 +280,15 @@ const handleSubmit = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="problemsAsDraft ? handleSaveDraft() : handleSubmit()"
+      @close="clearProblems"
+    />
+
     <!-- Card 1: Core Allocation Fields (Figma 7009:113679) -->
     <section class="form-card">
       <div class="form-grid-3">
@@ -286,6 +300,7 @@ const handleSubmit = () => {
           :searchable="true"
           required
           :error="fieldErrors.employee_id"
+          data-problem="employee_id"
           :teleport="true"
         />
 
@@ -296,6 +311,7 @@ const handleSubmit = () => {
           :options="leaveTypeOptions"
           required
           :error="fieldErrors.leave_type_id"
+          data-problem="leave_type_id"
           :teleport="true"
         />
 
@@ -306,6 +322,7 @@ const handleSubmit = () => {
           :options="policyRuleSelectOptions"
           required
           :error="fieldErrors.leave_policy_rule_id"
+          data-problem="leave_policy_rule_id"
           :teleport="true"
         />
 
@@ -315,6 +332,7 @@ const handleSubmit = () => {
           label="Fiscal Period Start"
           required
           :error="fieldErrors.period_start"
+          data-problem="period_start"
           @update:model-value="clearFieldError('period_start')"
         />
 
@@ -332,6 +350,7 @@ const handleSubmit = () => {
           :step="0.5"
           required
           :error="fieldErrors.allocated_days"
+          data-problem="allocated_days"
           @update:model-value="clearFieldError('allocated_days')"
         />
 

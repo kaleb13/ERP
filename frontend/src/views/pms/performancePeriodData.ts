@@ -277,6 +277,10 @@ export function getTransitionActionLabel(target: PerformancePeriodState): string
 
 export interface PeriodFramework extends PmsFrameworkRef {
   uses_perspectives: boolean;
+  uses_weights: boolean;
+  weight_mode_value: 'share_of_parent' | 'share_of_total';
+  weight_total: number;
+  uses_capacity_check: boolean;
 }
 
 type SharedFramework = (typeof frameworksStore)[number];
@@ -295,7 +299,11 @@ function toPeriodFramework(f: SharedFramework): PeriodFramework {
       trackingDepthOptions.find((o) => o.value === f.tracking_depth_lookup_value_id)?.label ?? '',
     weight_mode: weightModeOptions.find((o) => o.value === f.weight_mode_lookup_value_id)?.label ?? '',
     locked_at: f.locked_at ? f.locked_at.slice(0, 10) : null,
-    uses_perspectives: f.uses_perspectives
+    uses_perspectives: f.uses_perspectives,
+    uses_weights: f.uses_weights,
+    weight_mode_value: f.weight_mode_lookup_value_id,
+    weight_total: f.weight_total,
+    uses_capacity_check: f.uses_capacity_check
   };
 }
 
@@ -367,6 +375,25 @@ export function addDaysIso(isoDate: string, days: number): string {
   const m = String(dt.getMonth() + 1).padStart(2, '0');
   const d = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/** How much of the period's time has passed. It says nothing about how much work is done. */
+export function getPeriodTimePassed(
+  period: Pick<PerformancePeriodRecord, 'period_start' | 'period_end'>,
+  today = new Date().toISOString().slice(0, 10)
+): { percent: number; caption: string } {
+  const day = (iso: string) => Math.round(Date.parse(iso) / 86_400_000);
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const start = day(period.period_start);
+  const end = day(period.period_end);
+  const now = day(today);
+  if (now < start) return { percent: 0, caption: `Starts in ${days(start - now)}` };
+  if (now > end) return { percent: 100, caption: 'Ended' };
+  const left = end - now;
+  return {
+    percent: ((now - start + 1) / (end - start + 1)) * 100,
+    caption: left ? `${days(left)} left` : 'Last day'
+  };
 }
 
 export function resolveNextPeriodDeadline(record: PerformancePeriodRecord): {

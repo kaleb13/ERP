@@ -4,10 +4,12 @@ import { useRouter, useRoute } from 'vue-router';
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -150,6 +152,7 @@ const clearForm = () => {
     supplier_id: ''
   };
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -160,45 +163,57 @@ const isValidNonNegative = (val: unknown): boolean => {
   return !Number.isNaN(num) && num >= 0;
 };
 
-const validate = (): boolean => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
   const errors: Record<string, string> = {};
-  const missing: string[] = [];
 
-  if (!form.value.entity_id) {
-    errors.entity_id = 'Owning Legal Entity is required.';
-    missing.push('Owning Legal Entity');
+  if (!form.value.entity_id) errors.entity_id = 'Owning Legal Entity is required.';
+  if (!form.value.match_type_lookup_value_id) {
+    errors.match_type_lookup_value_id = 'Match type is required.';
+  }
+  if (!form.value.exception_action_lookup_value_id) {
+    errors.exception_action_lookup_value_id = 'Exception action is required.';
   }
   if (!isValidNonNegative(form.value.price_variance_percent)) {
     errors.price_variance_percent = 'Enter a valid non-negative price variance %.';
-    missing.push('Valid Price Variance %');
   }
   if (!isValidNonNegative(form.value.price_variance_amount)) {
     errors.price_variance_amount = 'Enter a valid non-negative price variance cap.';
-    missing.push('Valid Price Cap');
-  }
-  if (showsQuantityVariance.value && !isValidNonNegative(form.value.quantity_variance_percent)) {
-    errors.quantity_variance_percent = 'Enter a valid non-negative quantity variance %.';
-    missing.push('Valid Quantity Variance %');
   }
   if (!isValidNonNegative(form.value.total_variance_amount)) {
     errors.total_variance_amount = 'Enter a valid non-negative total variance cap.';
-    missing.push('Valid Total Cap');
   }
-  if (!form.value.effective_from) {
-    errors.effective_from = 'Effective From date is required.';
-    missing.push('Effective From');
+  if (showsQuantityVariance.value && !isValidNonNegative(form.value.quantity_variance_percent)) {
+    errors.quantity_variance_percent = 'Enter a valid non-negative quantity variance %.';
   }
+  if (!form.value.effective_from) errors.effective_from = 'Effective From date is required.';
   if (form.value.effective_to && form.value.effective_to < form.value.effective_from) {
     errors.effective_to = 'Effective To cannot precede Effective From.';
-    missing.push('Valid Date Window');
   }
+  return errors;
+};
 
-  fieldErrors.value = errors;
-  if (missing.length > 0) {
-    toast.error('Please review the form errors', `Missing/Invalid: ${missing.join(', ')}.`);
-    return false;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
   }
-  return true;
+);
+
+const validate = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
 };
 
 const handleSave = () => {
@@ -291,6 +306,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER CONFIGURATION CARD (Divider Lines Only — Zero Section Titles) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Group 1: Owning Entity & Match Strategy -->
@@ -301,11 +325,14 @@ const handleSave = () => {
           :options="matchingEntityOptions"
           placeholder="Select Entity"
           :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           required
         />
 
         <FormSelect
           v-model="form.match_type_lookup_value_id"
+          :error="fieldErrors.match_type_lookup_value_id"
+          data-problem="match_type_lookup_value_id"
           label="Match Type"
           :options="matchTypeOptions"
           placeholder="Select Match Type"
@@ -314,6 +341,8 @@ const handleSave = () => {
 
         <FormSelect
           v-model="form.exception_action_lookup_value_id"
+          :error="fieldErrors.exception_action_lookup_value_id"
+          data-problem="exception_action_lookup_value_id"
           label="Exception Action"
           :options="exceptionActionOptions"
           placeholder="Select Action"
@@ -332,6 +361,7 @@ const handleSave = () => {
           :step="0.01"
           label="Price Variance Allowed (%)"
           :error="fieldErrors.price_variance_percent"
+          data-problem="price_variance_percent"
           required
         />
 
@@ -342,6 +372,7 @@ const handleSave = () => {
           :step="0.01"
           label="Price Variance Cap (ETB)"
           :error="fieldErrors.price_variance_amount"
+          data-problem="price_variance_amount"
           helper-text="The lower of percentage or absolute cap governs"
           required
         />
@@ -353,6 +384,7 @@ const handleSave = () => {
           :step="0.01"
           label="Total Invoice Variance Cap (ETB)"
           :error="fieldErrors.total_variance_amount"
+          data-problem="total_variance_amount"
           required
         />
 
@@ -364,6 +396,7 @@ const handleSave = () => {
           :step="0.01"
           label="Quantity Variance Allowed (%)"
           :error="fieldErrors.quantity_variance_percent"
+          data-problem="quantity_variance_percent"
           helper-text="Automatically shown for 3-Way & 4-Way Match (PO vs. Goods Receipt / Inspection)"
           required
         />
@@ -373,6 +406,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
           required
         />
 
@@ -381,6 +415,7 @@ const handleSave = () => {
           type="date"
           label="Effective To"
           :error="fieldErrors.effective_to"
+          data-problem="effective_to"
           helper-text="Leave blank if in force indefinitely"
         />
       </div>

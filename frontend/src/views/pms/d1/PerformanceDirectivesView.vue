@@ -182,7 +182,7 @@ const quickForm = ref({
 });
 
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Directive', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Directive Name', visible: true, sortable: true, hideable: false },
   { key: 'instrument_type', label: 'Type', visible: true, sortable: true },
   { key: 'directive_number', label: 'Number', visible: true, sortable: true },
   { key: 'issuing_body', label: 'Issuing Body', visible: true, sortable: true },
@@ -513,7 +513,7 @@ const linkedFrameworksFor = (directiveId: number) =>
                   @update:model-value="toggleSelectAll"
                 />
                 <span class="th-sort-wrap">
-                  Directive
+                  Directive Name
                   <ArrowUp v-if="currentSort === 'name' && sortOrder === 'asc'" :size="14" />
                   <ArrowDown v-if="currentSort === 'name' && sortOrder === 'desc'" :size="14" />
                 </span>

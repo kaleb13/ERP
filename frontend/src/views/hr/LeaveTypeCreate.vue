@@ -15,6 +15,8 @@ import FormSelect, { type SelectOption } from '../../components/common/forms/For
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { createLeaveType } from './leavePolicyData';
 
 const router = useRouter();
@@ -127,25 +129,35 @@ const handleClearForm = () => {
   form.requires_allocation = false;
   form.description = '';
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.name.trim()) errors.name = 'Leave Type Name is required.';
+  if (!form.code.trim()) errors.code = 'Leave Type Code is required.';
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  let valid = true;
-  if (!form.name.trim()) {
-    fieldErrors.name = 'Leave type name is required.';
-    valid = false;
-  }
-  if (!form.code.trim()) {
-    fieldErrors.code = 'Leave type code is required.';
-    valid = false;
-  }
-  if (!valid) {
-    toast.warning('Please enter both Leave Type Name and Code.');
-    return;
-  }
+  Object.assign(fieldErrors, collectErrors());
+  return checkProblems();
+};
+
+const handleSave = () => {
+  if (!validateForm()) return;
 
   const chosenEnt = entityOptions.find((e) => e.value === form.entity_id);
   const newRec = createLeaveType({
@@ -185,6 +197,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Card 1: Leave Type Fields, Icon Picker & 2x2 Governance Checkboxes (Figma 7009:113467) -->
     <section class="form-card">
       <div class="form-grid-3">
@@ -202,6 +223,7 @@ const handleSave = () => {
           label="Leave Type Name"
           required
           :error="fieldErrors.name"
+          data-problem="name"
           @blur="handleNameBlur"
           @update:model-value="clearFieldError('name')"
         />
@@ -211,6 +233,7 @@ const handleSave = () => {
           label="Leave Type Code"
           required
           :error="fieldErrors.code"
+          data-problem="code"
           @update:model-value="clearFieldError('code')"
         />
       </div>

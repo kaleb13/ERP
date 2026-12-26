@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   X, Briefcase, GraduationCap, Plus,
@@ -13,9 +13,17 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseModal from '../../components/common/overlays/BaseModal.vue';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -383,24 +391,89 @@ const totalWeight = computed(() => {
   return requirementsList.value.reduce((sum, r) => sum + (Number(r.weight) || 0), 0);
 });
 
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!form.value.job_title_id) errors.job_title_id = 'Job Title is required.';
+  if (!form.value.job_level_id) errors.job_level_id = 'Seniority Level is required.';
+  if (!form.value.organization_unit_id) errors.organization_unit_id = 'Organization Unit is required.';
+  if (!form.value.job_grade_id) errors.job_grade_id = 'Job Grade is required.';
+  if (!Number(form.value.authorized_headcount)) {
+    errors.authorized_headcount = 'Authorized Headcount is required.';
+  }
+  return errors;
+};
+
+// Requirement types whose value comes from a catalogue, picked in the row popup
+const CATALOGUE_TYPES = ['skill', 'certification', 'driving_license', 'language'];
+
+// One problem per incomplete requirement row
+const collectRequirementProblems = (): ChecklistProblem[] =>
+  requirementsList.value.flatMap((row, idx) => {
+    const missing: { key: string; text: string }[] = [];
+    if (!row.requirement_type) {
+      missing.push({ key: 'requirement_type', text: 'select a requirement type' });
+    }
+    if (CATALOGUE_TYPES.includes(row.requirement_type) && !row.required_lookup_value_id) {
+      missing.push({ key: 'catalogue', text: 'select a catalogue value' });
+    }
+    if (!row.description.trim()) missing.push({ key: 'description', text: 'enter a description' });
+    if (missing.length === 0) return [];
+    return [
+      {
+        id: `requirement-${row.id}`,
+        text: `Line ${idx + 1}: ${missing.map((m) => m.text).join(', ')}.`,
+        go: () => {
+          activeTab.value = 'requirements';
+          isRequirementsOpen.value = true;
+          if (missing[0].key === 'catalogue') {
+            openReqModal(row);
+            focusProblemTarget('[data-problem="requirement-catalogue"]');
+          } else {
+            focusProblemTarget(...rowTargets('requirements', idx, missing[0].key));
+          }
+        }
+      }
+    ];
+  });
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => [
+  ...fieldProblems(collectErrors(), () => {
+    activeTab.value = 'position';
+  }),
+  ...collectRequirementProblems()
+]);
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
 // ─── Global Save & Clear ───
 const handleSave = () => {
-  if (!form.value.job_title_id) {
-    showToast('Please select Job Title.');
-    activeTab.value = 'position';
-    return;
-  }
-  if (!form.value.organization_unit_id) {
-    showToast('Please select Organization Unit.');
-    activeTab.value = 'position';
-    return;
-  }
-
-  if (!form.value.entity_id || !Number(form.value.authorized_headcount)) {
-    showToast('Please select an Owning Entity and enter the Authorized Headcount.');
-    activeTab.value = 'position';
-    return;
-  }
+  if (!validateForm()) return;
 
   const selectedTitle = jobTitleOptions.find(t => t.value === form.value.job_title_id);
   const selectedLevel = jobLevelOptions.find(l => l.value === form.value.job_level_id);
@@ -431,6 +504,8 @@ const clearForm = () => {
   requirementsList.value = [];
   selectedReqIds.value = [];
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
@@ -481,6 +556,15 @@ onMounted(() => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Capsule Tabs Navigation Standard (<BaseTabs />) -->
     <div class="create-tabs-wrapper">
       <BaseTabs 
@@ -501,6 +585,8 @@ onMounted(() => {
           <FormEntitySelect
             label="Owning Entity"
             v-model="form.entity_id"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             placeholder="Select Entity"
             :options="entityOptions"
             required
@@ -510,6 +596,8 @@ onMounted(() => {
           <FormSelect
             label="Job Title"
             v-model="form.job_title_id"
+            :error="fieldErrors.job_title_id"
+            data-problem="job_title_id"
             placeholder="Select Title"
             :options="jobTitleOptions"
             required
@@ -519,6 +607,8 @@ onMounted(() => {
           <FormSelect
             label="Seniority Level"
             v-model="form.job_level_id"
+            :error="fieldErrors.job_level_id"
+            data-problem="job_level_id"
             placeholder="Select Level"
             :options="jobLevelOptions"
             required
@@ -531,6 +621,8 @@ onMounted(() => {
           <FormSelect
             label="Organization Unit"
             v-model="form.organization_unit_id"
+            :error="fieldErrors.organization_unit_id"
+            data-problem="organization_unit_id"
             placeholder="Select Unit"
             :options="orgUnitOptions"
             required
@@ -540,6 +632,8 @@ onMounted(() => {
           <FormSelect
             label="Job Grade"
             v-model="form.job_grade_id"
+            :error="fieldErrors.job_grade_id"
+            data-problem="job_grade_id"
             placeholder="Select Grade"
             :options="jobGradeOptions"
             required
@@ -549,6 +643,8 @@ onMounted(() => {
           <FormInput
             label="Authorized Headcount"
             v-model="form.authorized_headcount"
+            :error="fieldErrors.authorized_headcount"
+            data-problem="authorized_headcount"
             type="number"
             required
           />
@@ -607,7 +703,7 @@ onMounted(() => {
 
         <div v-show="isRequirementsOpen" class="accordion-body-content mt-3">
           <!-- Dynamic Child Sub-Table -->
-          <div class="child-table-wrapper">
+          <div class="child-table-wrapper" data-problem="requirements">
             <table class="child-table">
               <thead>
                 <tr class="child-table-header">
@@ -629,6 +725,7 @@ onMounted(() => {
                 <tr 
                   v-for="(row, idx) in requirementsList" 
                   :key="row.id" 
+                  :data-row-index="idx"
                   class="child-table-row"
                   :class="{ 'child-row-selected': selectedReqIds.includes(row.id) }"
                 >
@@ -638,7 +735,7 @@ onMounted(() => {
                   <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
                   <!-- Requirement Type (all 9 options from Schema line 1181) -->
-                  <td class="child-td">
+                  <td class="child-td" :data-cell-row="idx" data-cell-key="requirement_type">
                     <FormSelect
                       v-model="row.requirement_type"
                       :options="requirementTypeOptions.map(opt => ({ value: opt.value, label: opt.label.split(' (')[0] }))"
@@ -649,7 +746,7 @@ onMounted(() => {
                   </td>
 
                   <!-- Description / Specification -->
-                  <td class="child-td">
+                  <td class="child-td" :data-cell-row="idx" data-cell-key="description">
                     <input 
                       type="text" 
                       v-model="row.description" 
@@ -770,6 +867,7 @@ onMounted(() => {
             <div v-if="activeReqRow.requirement_type === 'skill'" class="modal-form-group col-span-2">
               <FormSelect
                 v-model="activeReqRow.required_lookup_value_id"
+                data-problem="requirement-catalogue"
                 label="Catalogue Value (SKILL_CATALOG)"
                 required
                 :options="skillCatalogOptions"
@@ -783,6 +881,7 @@ onMounted(() => {
             <div v-else-if="activeReqRow.requirement_type === 'certification' || activeReqRow.requirement_type === 'driving_license'" class="modal-form-group col-span-2">
               <FormSelect
                 v-model="activeReqRow.required_lookup_value_id"
+                data-problem="requirement-catalogue"
                 label="Catalogue Value (CERTIFICATION_CATALOG)"
                 required
                 :options="certCatalogOptions"
@@ -796,6 +895,7 @@ onMounted(() => {
             <div v-else-if="activeReqRow.requirement_type === 'language'" class="modal-form-group col-span-2">
               <FormSelect
                 v-model="activeReqRow.required_lookup_value_id"
+                data-problem="requirement-catalogue"
                 label="Catalogue Value (LANGUAGE_CATALOG)"
                 required
                 :options="languageCatalogOptions"
@@ -821,7 +921,7 @@ onMounted(() => {
             <div class="modal-form-group col-span-2">
               <FormInput
                 v-model="activeReqRow.description"
-                label="Requirement Title / Specification (description jsonb)"
+                label="Requirement Name / Specification (description jsonb)"
                 type="text"
                 required
               />

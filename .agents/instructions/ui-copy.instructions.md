@@ -92,3 +92,11 @@ When the noun is longer than 17 characters, the button drops the leading qualifi
 
 ### 7.4 Buttons that keep their own names
 Approve/reject decisions; openers and navigation (`Edit`, `Continue to…`, `Convert to…`); destructive actions (`Delete`, `Discard`, `Rollback`, `Deactivate`); dismiss and tool buttons (`Close`, `Print`, `Download`, `Send`).
+
+## Name, not Title
+
+**Name, not Title:** a record's own name is labelled `Name` (`Clause Name`), in fields, columns, sort options and errors. `Title` stays only for a person's job title (`Job Title`, signatory title). The bare noun is not enough: the column or input holding the name reads `Measure Name`, never `Measure`; the bare noun is for picking or linking another record (`Measure` on a target).
+
+## Clear parent labels
+
+**Clear parent labels:** the label names what the link points to (`Parent Scorecard`, `Parent Period`), never a bare `Parent`; the placeholder stays two words (`Select Scorecard`).

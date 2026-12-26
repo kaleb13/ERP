@@ -23,6 +23,7 @@ import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -30,6 +31,13 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import {
   purchaseMethodsStore,
   thresholdBandsStore,
@@ -121,6 +129,20 @@ const enforcementOptions = [
 // Non-mandatory/scope attributes (Currency, Entity, Category, Buying Desk, Validity dates) are configured in the Expand Row Modal (↗)
 const bandTableColumns: DynamicTableColumn[] = [
   {
+    key: 'entity_id',
+    label: 'Entity',
+    minWidth: '210px',
+    type: 'custom'
+  },
+  {
+    key: 'currency_code',
+    label: 'Currency',
+    minWidth: '140px',
+    type: 'select',
+    options: currencyOptions,
+    placeholder: 'Select Currency'
+  },
+  {
     key: 'minimum_amount',
     label: 'Floor Amount',
     minWidth: '180px',
@@ -153,7 +175,13 @@ const bandTableColumns: DynamicTableColumn[] = [
     options: unitOptions,
     placeholder: 'Select Unit',
     searchable: true
-  }
+  },
+  {
+    key: 'effective_from',
+    label: 'Effective From',
+    minWidth: '170px',
+    type: 'date'
+  },
 ];
 
 // ─── Breadcrumb Navigation Standard (AGENTS.md Rule 3 & 29) ───
@@ -260,48 +288,93 @@ const clearForm = () => {
   };
   bandsList.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form Cleared', 'All fields have been reset to defaults.');
 };
 
 // ─── Save Execution ───
-const handleSave = () => {
+const hasValue = (value: unknown) => value !== '' && value !== null && value !== undefined;
+
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): typeof fieldErrors.value => {
   const errors: typeof fieldErrors.value = {};
   if (!form.value.name.trim()) errors.name = 'Method Name is required.';
-  if (String(form.value.minimum_quotations) === '' || form.value.minimum_quotations === undefined || form.value.minimum_quotations === null || form.value.minimum_quotations < 0) {
+  if (!hasValue(form.value.minimum_quotations) || form.value.minimum_quotations < 0) {
     errors.minimum_quotations = 'Minimum quotations must be 0 or greater.';
   }
+  return errors;
+};
 
-  fieldErrors.value = errors;
+const bandsTable = ref<{ openRow: (index: number) => void } | null>(null);
 
-  if (Object.keys(errors).length > 0) {
+const goToBand = (index: number, key?: string) => () => {
+  activeTab.value = 'bands';
+  focusProblemTarget(...rowTargets('bands', index, key));
+};
+
+/** For an input that only the row's details popup shows. */
+const openBandField = (index: number, field: string) => () => {
+  activeTab.value = 'bands';
+  nextTick(() => {
+    bandsTable.value?.openRow(index);
+    focusProblemTarget(`[data-problem="${field}"]`);
+  });
+};
+
+const collectProblems = (): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
-    toast.error('Validation Error', 'Please complete all required fields on the Method Details tab.');
-    return;
-  }
-
-  // Validate threshold bands
-  const hasInvalidBand = bandsList.value.some((band) => {
-    const min = Number(band.minimum_amount);
-    const max = band.maximum_amount !== null && band.maximum_amount !== undefined && band.maximum_amount !== ('' as any)
-      ? Number(band.maximum_amount)
-      : null;
-    if (min < 0) return true;
-    if (max !== null && max <= min) return true;
-    if (!band.currency_code || !band.entity_id) return true;
-    if (!band.effective_from) return true;
-    if (band.effective_to && band.effective_to < band.effective_from) return true;
-    return false;
   });
 
-  if (hasInvalidBand) {
-    activeTab.value = 'bands';
-    toast.error(
-      'Invalid Threshold Bands',
-      'Ensure ceiling amount is greater than floor amount, currency and entity are selected, and effective dates are valid.'
-    );
-    return;
+  bandsList.value.forEach((band, idx) => {
+    const add = (field: string, text: string, go: () => void) =>
+      problems.push({ id: `band-${band.id}-${field}`, text: `Band ${idx + 1}: ${text}`, go });
+    const min = Number(band.minimum_amount);
+    const max = hasValue(band.maximum_amount) ? Number(band.maximum_amount) : null;
+
+    if (!hasValue(band.minimum_amount)) {
+      add('minimum', 'enter a floor amount.', goToBand(idx, 'minimum_amount'));
+    } else if (min < 0) {
+      add('minimum', 'floor amount cannot be negative.', goToBand(idx, 'minimum_amount'));
+    }
+    if (max !== null && max <= min) {
+      add('maximum', 'ceiling amount must be greater than the floor amount.', goToBand(idx, 'maximum_amount'));
+    }
+    if (!hasValue(band.is_mandatory)) {
+      add('mode', 'select an enforcement mode.', goToBand(idx, 'is_mandatory'));
+    }
+    if (!band.entity_id) add('entity', 'select an entity.', goToBand(idx, 'entity_id'));
+    if (!band.currency_code) add('currency', 'select a currency.', goToBand(idx, 'currency_code'));
+    if (!band.effective_from) {
+      add('from', 'enter an effective from date.', goToBand(idx, 'effective_from'));
+    } else if (band.effective_to && band.effective_to < band.effective_from) {
+      add('to', 'effective to must be on or after effective from.', openBandField(idx, 'band-effective_to'));
+    }
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(),
+  (live) => {
+    if (!live.name) fieldErrors.value.name = undefined;
+    if (!live.minimum_quotations) fieldErrors.value.minimum_quotations = undefined;
   }
+);
+
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   let methodId: number;
   let methodCode: string;
@@ -429,6 +502,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ TOP TABS: <BaseTabs /> (Primary Capsule Tab Standard) ═══ -->
     <div class="tabs-header-wrap">
       <BaseTabs
@@ -457,6 +539,7 @@ const handleSave = () => {
             v-model="form.name"
             label="Method Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
 
@@ -465,6 +548,7 @@ const handleSave = () => {
             type="number"
             label="Minimum Quotations Required"
             :error="fieldErrors.minimum_quotations"
+            data-problem="minimum_quotations"
             required
           />
         </div>
@@ -525,7 +609,7 @@ const handleSave = () => {
     <!-- TAB 2: THRESHOLD BANDS (PurchaseMethodThreshold [DIST][INH])   -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'bands'" class="tab-pane">
-      <div class="clean-card subtable-card">
+      <div class="clean-card subtable-card" data-problem="bands">
         <div class="subtable-header-row">
           <div class="subtable-header-box">
             <h3 class="section-title">Threshold Bands</h3>
@@ -540,6 +624,7 @@ const handleSave = () => {
         </div>
 
         <DynamicSubTable
+          ref="bandsTable"
           v-model="bandsList"
           :columns="bandTableColumns"
           entity-name="Threshold Band"
@@ -550,6 +635,18 @@ const handleSave = () => {
           :new-row-factory="newBandFactory"
         >
           <!-- ─── Expand Row Modal Slot (Figma 6095:96370 Standard) ─── -->
+          <template #cell-entity_id="{ row, index }">
+            <FormEntitySelect
+              v-model="row.entity_id"
+              variant="cell"
+              :options="entityOptions"
+              placeholder="Select Entity"
+              :searchable="true"
+              :data-cell-row="index"
+              data-cell-key="entity_id"
+            />
+          </template>
+
           <template #expand-modal="{ row }">
             <div class="expand-modal-form">
               <div class="modal-grid-2">
@@ -624,6 +721,7 @@ const handleSave = () => {
               <div class="modal-grid-2">
                 <FormInput
                   v-model="row.effective_to"
+                  data-problem="band-effective_to"
                   type="date"
                   label="Effective To"
                 />

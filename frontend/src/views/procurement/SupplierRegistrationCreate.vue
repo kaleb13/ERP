@@ -51,7 +51,10 @@ import {
 } from '../../utils/coreUsersData';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
-import { suppliersStore } from './supplierData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
+import {
+  getOpenChangeRequest, suppliersStore } from './supplierData';
 import {
   supplierRegistrationsStore,
   supplierRegistrationCategoriesStore,
@@ -205,20 +208,11 @@ const createEmptyForm = (): RegistrationForm => ({
 
 const form = ref<RegistrationForm>(createEmptyForm());
 
-const fieldErrors = ref<{
-  legal_name?: string;
-  tin?: string;
-  business_type?: string;
-  origin?: string;
-  entity?: string;
-  contact_person_name?: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  categories?: string;
-  qualified_to?: string;
-  maximum_order_value?: string;
-}>({});
+const fieldErrors = ref<Record<string, string>>({});
+
+/** Identifies a new table row in the problem checklist until it has a saved `id`. */
+let lastRowKey = 0;
+const nextRowKey = () => `new-${++lastRowKey}`;
 
 // ─── Requested Categories (SupplierRegistrationCategory, inline Tab 1) ───────
 const selectedCategoryIds = ref<string[]>([]);
@@ -243,6 +237,7 @@ const setSelectedCategories = (
 // ─── Tab 3: Compliance Documents (SupplierQualificationDocument) ─────────────
 interface DocumentRow {
   id?: number;
+  row_key?: string;
   document_type_lookup_value_id: SupplierDocumentType | '';
   reference_number: string;
   issued_at: string;
@@ -252,6 +247,7 @@ interface DocumentRow {
 }
 
 const createDocumentRow = (): DocumentRow => ({
+  row_key: nextRowKey(),
   document_type_lookup_value_id: '',
   reference_number: '',
   issued_at: '',
@@ -301,6 +297,7 @@ const documentColumns: DynamicTableColumn[] = [
 // ─── Tab 4: Portal Users (SupplierUser -> Common Module User / UserDetail) ───
 interface PortalUserRow {
   id?: number;
+  row_key?: string;
   portal_user_id: number | null;
   email: string;
   first_name: string;
@@ -316,6 +313,7 @@ interface PortalUserRow {
 }
 
 const createPortalUserRow = (isFirst = false): PortalUserRow => ({
+  row_key: nextRowKey(),
   portal_user_id: null,
   email: '',
   first_name: '',
@@ -750,6 +748,7 @@ const clearForm = () => {
   portalUserRows.value = [];
   portalUserValidationActive.value = false;
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
@@ -768,31 +767,22 @@ const findDuplicate = (key: 'tin' | 'email', value: string) => {
   );
 };
 
-const validateDraft = (): boolean => {
-  fieldErrors.value = {};
-  if (!form.value.legal_name.trim()) {
-    fieldErrors.value.legal_name = 'Legal Name is required.';
-    activeTab.value = 'details';
-    toast.error('Legal Name is required to save a draft.');
-    return false;
-  }
-  return true;
-};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!isDraft && !form.value.entity_id) errors.entity = 'Applied-to entity is required.';
+  if (!form.value.legal_name.trim()) errors.legal_name = 'Legal name is required.';
+  if (isDraft) return errors;
 
-const validateSubmit = (): boolean => {
-  const errors: typeof fieldErrors.value = {};
-
-  if (!form.value.legal_name.trim()) errors.legal_name = 'Legal Name is required.';
   if (!form.value.tin.trim()) {
     errors.tin = 'TIN is required.';
   } else {
     const dup = findDuplicate('tin', form.value.tin);
     if (dup) errors.tin = `TIN already registered on ${dup.registration_number}.`;
   }
-  if (!form.value.business_type_lookup_value_id) errors.business_type = 'Business Type is required.';
+  if (!form.value.business_type_lookup_value_id) errors.business_type = 'Business type is required.';
   if (!form.value.origin_lookup_value_id) errors.origin = 'Origin is required.';
-  if (!form.value.entity_id) errors.entity = 'Applied-to entity is required.';
-  if (!form.value.contact_person_name.trim()) errors.contact_person_name = 'Contact Person is required.';
+  if (!form.value.contact_person_name.trim()) errors.contact_person_name = 'Contact person is required.';
   if (!form.value.email.trim()) {
     errors.email = 'Email is required.';
   } else if (!EMAIL_PATTERN.test(form.value.email.trim())) {
@@ -802,7 +792,7 @@ const validateSubmit = (): boolean => {
     if (dup) errors.email = `Email already registered on ${dup.registration_number}.`;
   }
   if (!form.value.phone.trim()) errors.phone = 'Phone is required.';
-  if (!form.value.address.trim()) errors.address = 'Head Office Address is required.';
+  if (!form.value.address.trim()) errors.address = 'Head office address is required.';
   if (selectedCategoryIds.value.filter(Boolean).length === 0) {
     errors.categories = 'Select at least one procurement category.';
   }
@@ -817,60 +807,101 @@ const validateSubmit = (): boolean => {
     errors.maximum_order_value = 'Enter a valid maximum order value.';
   }
 
-  fieldErrors.value = errors;
+  return errors;
+};
 
-  const hasDetailErrors = Boolean(
-    errors.legal_name ||
-      errors.tin ||
-      errors.business_type ||
-      errors.origin ||
-      errors.entity ||
-      errors.contact_person_name ||
-      errors.email ||
-      errors.phone ||
-      errors.address ||
-      errors.categories
-  );
-  if (hasDetailErrors) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted required fields.');
-    return false;
-  }
-  if (errors.qualified_to || errors.maximum_order_value) {
-    activeTab.value = 'documents';
-    toast.error('Please resolve the highlighted qualification fields.');
-    return false;
-  }
+const QUALIFICATION_FIELDS = ['qualified_to', 'maximum_order_value'];
 
-  const invalidDoc = documentRows.value.some(
-    (d) =>
-      d.document_type_lookup_value_id &&
-      d.issued_at &&
-      d.expires_at &&
-      d.expires_at < d.issued_at
-  );
-  if (invalidDoc) {
-    activeTab.value = 'documents';
-    toast.error('Document expiry date cannot be earlier than the issued date.');
-    return false;
-  }
+const openFieldSection = (key: string) => {
+  const isQualificationField = QUALIFICATION_FIELDS.includes(key);
+  activeTab.value = isQualificationField ? 'documents' : 'details';
+  if (isQualificationField) isQualificationOpen.value = true;
+};
 
-  portalUserValidationActive.value = true;
-  const hasPortalErrors = portalUserRows.value.some((row, idx) => {
-    if (isPortalRowEmpty(row)) return false;
-    return Boolean(
-      getPortalEmailError(row, idx) ||
-        getPortalNameError(row) ||
-        getPortalPhoneError(row, idx)
-    );
+const goToTable = (tab: TabId, index: number, key: string) => {
+  activeTab.value = tab;
+  focusProblemTarget(...rowTargets(tab, index, key));
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), openFieldSection);
+  if (isDraft) return problems;
+
+  documentRows.value.forEach((d, idx) => {
+    const id = `documents-${d.id ?? d.row_key}`;
+    if (!d.document_type_lookup_value_id) {
+      problems.push({
+        id,
+        text: `Compliance document ${idx + 1}: select a document type.`,
+        go: () => goToTable('documents', idx, 'document_type_lookup_value_id')
+      });
+    } else if (d.issued_at && d.expires_at && d.expires_at < d.issued_at) {
+      problems.push({
+        id,
+        text: `Compliance document ${idx + 1}: the expiry date cannot be earlier than the issued date.`,
+        go: () => goToTable('documents', idx, 'expires_at')
+      });
+    }
   });
-  if (hasPortalErrors) {
-    activeTab.value = 'portal_users';
-    toast.error('Please resolve the highlighted portal user fields.');
-    return false;
-  }
 
-  return true;
+  portalUserRows.value.forEach((row, idx) => {
+    const found = isPortalRowEmpty(row)
+      ? [{ key: 'email', text: 'Enter an email, full name and phone.' }]
+      : [
+          { key: 'email', text: getPortalEmailError(row, idx) },
+          { key: 'full_name', text: getPortalNameError(row) },
+          { key: 'phone', text: getPortalPhoneError(row, idx) }
+        ].filter((e) => e.text);
+    if (found.length === 0) return;
+    problems.push({
+      id: `portal_users-${row.id ?? row.row_key}`,
+      text: `Portal user ${idx + 1}: ${found.map((e) => e.text).join(' ')}`,
+      go: () => goToTable('portal_users', idx, found[0].key)
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  [form, selectedCategoryIds],
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateDraft = (): boolean => {
+  fieldErrors.value = collectErrors(true);
+  if (checkProblems(true)) return true;
+  activeTab.value = 'details';
+  return false;
+};
+
+const validateSubmit = (): boolean => {
+  fieldErrors.value = collectErrors(false);
+  portalUserValidationActive.value = true;
+  if (checkProblems()) return true;
+
+  const failedFields = Object.keys(fieldErrors.value);
+  if (failedFields.length > 0) {
+    openFieldSection(failedFields.find((key) => !QUALIFICATION_FIELDS.includes(key)) ?? failedFields[0]);
+  } else {
+    activeTab.value = problemItems.value.some((p) => p.id.startsWith('documents-')) ? 'documents' : 'portal_users';
+  }
+  return false;
 };
 
 // ─── Persistence ─────────────────────────────────────────────────────────────
@@ -1112,6 +1143,13 @@ const persistSupplierUpdate = () => {
     recordFieldDiff('identity', 'Legal Name', s.legal_name, form.value.legal_name.trim());
   }
 
+  // One open request per scope: stop before anything is created
+  const blocking = [...scopeBuckets.keys()].map((scope) => getOpenChangeRequest(s, scope)).find(Boolean);
+  if (blocking) {
+    toast.error(`${blocking.request_number} is still open for ${blocking.scope} changes. Decide it first.`);
+    return;
+  }
+
   let createdChangeReqCount = 0;
   scopeBuckets.forEach((diff, bucketScope) => {
     createdChangeReqCount += 1;
@@ -1311,6 +1349,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : isSupplierUpdateMode ? 'Request' : 'Submit'"
+      @select="goToProblem"
+      @action="problemsAsDraft ? handleSaveDraft() : handleSubmit()"
+      @close="clearProblems"
+    />
+
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="tabs" />
     </div>
@@ -1365,19 +1412,21 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="entityOptions"
             placeholder="Select Entity"
             :error="fieldErrors.entity"
+            data-problem="entity"
             required
           />
           <FormInput
             v-model="form.legal_name"
             label="Legal Name"
             :error="fieldErrors.legal_name"
+            data-problem="legal_name"
             required
           />
           <FormInput v-model="form.trade_name" label="Trade Name" />
         </div>
 
         <div class="form-grid-3">
-          <FormInput v-model="form.tin" label="TIN" :error="fieldErrors.tin" required />
+          <FormInput v-model="form.tin" label="TIN" :error="fieldErrors.tin" data-problem="tin" required />
           <FormInput v-model="form.vat_registration_number" label="VAT Registration Number" />
           <FormInput v-model="form.business_license_number" label="Business License Number" />
         </div>
@@ -1389,6 +1438,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="businessTypeOptions"
             placeholder="Select Type"
             :error="fieldErrors.business_type"
+            data-problem="business_type"
             required
           />
           <FormSelect
@@ -1397,6 +1447,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :options="originOptions"
             placeholder="Select Origin"
             :error="fieldErrors.origin"
+            data-problem="origin"
             required
           />
           <FormSelect
@@ -1414,6 +1465,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             v-model="form.contact_person_name"
             label="Contact Person"
             :error="fieldErrors.contact_person_name"
+            data-problem="contact_person_name"
             required
           />
           <FormInput
@@ -1421,9 +1473,10 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             type="email"
             label="Email"
             :error="fieldErrors.email"
+            data-problem="email"
             required
           />
-          <FormInput v-model="form.phone" type="tel" label="Phone" :error="fieldErrors.phone" required />
+          <FormInput v-model="form.phone" type="tel" label="Phone" :error="fieldErrors.phone" data-problem="phone" required />
         </div>
 
         <div class="form-grid-3">
@@ -1431,6 +1484,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             v-model="form.address"
             label="Head Office Address"
             :error="fieldErrors.address"
+            data-problem="address"
             required
           />
           <FormSelect
@@ -1442,6 +1496,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
             :searchable="true"
             :clearable="true"
             :error="fieldErrors.categories"
+            data-problem="categories"
             hint="Select one or more procurement categories to request qualification and bidding eligibility."
             required
           />
@@ -1494,6 +1549,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               type="date"
               label="Qualified To"
               :error="fieldErrors.qualified_to"
+              data-problem="qualified_to"
             />
             <FormInput
               v-model="form.maximum_order_value"
@@ -1501,6 +1557,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               label="Maximum Order Value"
               :min="0"
               :error="fieldErrors.maximum_order_value"
+              data-problem="maximum_order_value"
             />
           </div>
 
@@ -1523,7 +1580,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       </div>
 
       <!-- Compliance Documents (SupplierQualificationDocument) -->
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="documents">
         <div class="subtable-header-row">
           <div class="subtable-heading">
             <h3 class="subtable-title">Compliance Documents</h3>
@@ -1581,7 +1638,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
 
     <!-- TAB 4: PORTAL USERS (SupplierUser -> Common Module User / UserDetail) -->
     <div v-show="activeTab === 'portal_users'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="portal_users">
         <div class="subtable-header-row">
           <div class="subtable-heading">
             <h3 class="subtable-title">Portal Users</h3>
@@ -1611,6 +1668,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               :selected-user-id="row.portal_user_id"
               :exclude-user-ids="getExcludedPortalUserIds(index)"
               :error="getPortalEmailError(row, index)"
+              :data-cell-row="index"
+              data-cell-key="email"
               @select="(user) => onPortalUserSelected(row, user)"
               @clear="() => onPortalUserCleared(row)"
               @create-new="(email) => onPortalUserCreateNew(row, email)"
@@ -1618,7 +1677,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </template>
 
           <!-- Column 2: Full Name (autofilled & locked when existing User selected) -->
-          <template #cell-full_name="{ row }">
+          <template #cell-full_name="{ row, index }">
             <div
               class="portal-cell-wrap"
               :class="{
@@ -1631,6 +1690,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 v-else
                 type="text"
                 class="portal-cell-input"
+                :data-cell-row="index"
+                data-cell-key="full_name"
                 :value="row.full_name"
                 @input="(e) => onPortalFullNameInput(row, (e.target as HTMLInputElement).value)"
               />
@@ -1655,6 +1716,8 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 type="tel"
                 v-model="row.phone"
                 class="portal-cell-input tabular-nums"
+                :data-cell-row="index"
+                data-cell-key="phone"
               />
               <span v-if="getPortalPhoneError(row, index)" class="portal-cell-error">
                 {{ getPortalPhoneError(row, index) }}

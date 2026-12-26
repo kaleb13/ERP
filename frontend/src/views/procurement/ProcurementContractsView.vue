@@ -323,7 +323,7 @@ watch([clauseSearch, filterClauseType, filterClauseState], () => {
 });
 
 const clauseColumns = ref<ColumnDef[]>([
-  { key: 'title', label: 'Clause', visible: true, hideable: false },
+  { key: 'title', label: 'Clause Name', visible: true, hideable: false },
   { key: 'clause_type', label: 'Clause Type', visible: true },
   { key: 'contract_type', label: 'Contract Scope', visible: true },
   { key: 'is_mandatory', label: 'Mandatory', visible: true },
@@ -338,7 +338,7 @@ const clauseColumns = ref<ColumnDef[]>([
 const clauseSortOptions: SortOption[] = [
   { key: 'display_order', label: 'Display Order' },
   { key: 'code', label: 'Clause Code' },
-  { key: 'title', label: 'Clause Title' },
+  { key: 'title', label: 'Clause Name' },
   { key: 'version_number', label: 'Version' },
   { key: 'effective_from', label: 'Effective From' }
 ];
@@ -506,7 +506,7 @@ const handleSaveAmendment = () => {
     errs.reason = 'Amendment justification is required.';
   }
   if (amendForm.value.add_clause) {
-    if (!amendForm.value.clause_title.trim()) errs.clause_title = 'Addendum clause title is required.';
+    if (!amendForm.value.clause_title.trim()) errs.clause_title = 'Addendum clause name is required.';
     if (!amendForm.value.clause_body.trim()) errs.clause_body = 'Addendum clause body is required.';
   }
   amendErrors.value = errs;
@@ -1196,7 +1196,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
                     class="th-sort-btn"
                     @click="toggleClauseSort('title')"
                   >
-                    <span>Clause</span>
+                    <span>Clause Name</span>
                     <ArrowUp
                       v-if="clauseSortKey === 'title' && clauseSortOrder === 'asc'"
                       :size="16"
@@ -1532,7 +1532,7 @@ const getClauseRowActions = (cl: ProcurementClauseRecord): DropdownMenuItem[] =>
             <FormInput v-model="amendForm.clause_number" label="Clause Number" />
             <FormInput
               v-model="amendForm.clause_title"
-              label="Clause Title"
+              label="Clause Name"
               :error="amendErrors.clause_title"
               :required="amendForm.add_clause"
             />

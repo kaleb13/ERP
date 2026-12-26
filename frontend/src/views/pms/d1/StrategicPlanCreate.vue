@@ -80,6 +80,8 @@ import {
   type ValueAttribute,
   type StakeholderAttribute
 } from './strategyData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -349,13 +351,13 @@ const assessmentLinkCols = computed<DynamicTableColumn[]>(() => [
 
 const statementCols = computed<DynamicTableColumn[]>(() => [
   { key: 'statement_type', label: 'Type', type: 'select', options: planStatementTypeOptions, width: '180px' },
-  { key: 'title', label: 'Title', type: 'text', minWidth: '180px' },
+  { key: 'title', label: 'Name', type: 'text', minWidth: '180px' },
   { key: 'body', label: 'Statement', type: 'text', minWidth: '280px' },
   { key: 'order', label: 'Order', type: 'number', width: '100px', min: 1 }
 ]);
 
 const segmentCols = computed<DynamicTableColumn[]>(() => [
-  { key: 'name', label: 'Segment', type: 'text', minWidth: '220px' },
+  { key: 'name', label: 'Segment Name', type: 'text', minWidth: '220px' },
   { key: 'segment_type', label: 'Type', type: 'select', options: stakeholderSegmentTypeOptions, width: '160px' },
   { key: 'is_customer', label: 'Customer', type: 'checkbox', width: '110px' },
   { key: 'influence_rank', label: 'Influence Rank', type: 'number', width: '130px', min: 1 }
@@ -617,6 +619,7 @@ function clearError(field: string) {
 }
 
 function clearForm() {
+  clearProblems();
   Object.assign(form, defaultForm());
   perspectiveRows.value = [];
   themeRows.value = [];
@@ -629,30 +632,199 @@ function clearForm() {
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
 }
 
-function validate(asDraft: boolean): boolean {
-  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
-  if (!form.entity_id) fieldErrors.entity_id = 'Entity is required.';
-  if (!form.name.trim()) fieldErrors.name = 'Plan name is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.entity_id) errors.entity_id = 'Entity is required.';
+  if (!form.name.trim()) errors.name = 'Plan name is required.';
   if (!asDraft) {
-    if (!form.performance_framework_id) fieldErrors.performance_framework_id = 'Framework is required.';
-    if (!form.period_start) fieldErrors.period_start = 'Start date is required.';
-    if (!form.period_end) fieldErrors.period_end = 'End date is required.';
+    if (!form.performance_framework_id) errors.performance_framework_id = 'Framework is required.';
+    if (!form.period_start) errors.period_start = 'Start date is required.';
+    if (!form.period_end) errors.period_end = 'End date is required.';
     if (form.period_start && form.period_end && form.period_end < form.period_start) {
-      fieldErrors.period_end = 'End date must follow start date.';
+      errors.period_end = 'End date must follow start date.';
     }
     if (form.initiative_budget_ceiling && !form.initiative_budget_currency) {
-      fieldErrors.initiative_budget_currency = 'Currency is required with a budget ceiling.';
+      errors.initiative_budget_currency = 'Currency is required with a budget ceiling.';
     }
     if (form.revised_from_id && !form.revision_reason.trim()) {
-      fieldErrors.revision_reason = 'Revision reason is required.';
+      errors.revision_reason = 'Revision reason is required.';
     }
   }
-  const hasErrors = Object.keys(fieldErrors).length > 0;
-  if (hasErrors) {
+  return errors;
+}
+
+const isBlank = (value: unknown) => String(value ?? '').trim() === '';
+
+/** Values a new row starts with; a row holding only these has not been filled in yet. */
+const rowDefaults: Record<string, unknown> = {
+  colour: perspectiveColourOptions[0]?.value ?? '',
+  method: 'swot',
+  item_type: 'strength',
+  statement_type: 'mission',
+  segment_type: 'customer',
+  is_customer: true,
+  proposition_type: 'expectation'
+};
+function isRowStarted(row: Record<string, any>): boolean {
+  return Object.entries(row).some(
+    ([key, value]) =>
+      !['id', 'state', 'order'].includes(key) &&
+      value !== false &&
+      !isBlank(value) &&
+      value !== rowDefaults[key]
+  );
+}
+
+/** The tab each line table sits on. */
+const sectionTab = {
+  perspectives: 'perspectives',
+  themes: 'themes',
+  assessment: 'assessment',
+  links: 'assessment',
+  statements: 'statements',
+  segments: 'stakeholders',
+  propositions: 'stakeholders',
+  ratings: 'stakeholders'
+} as const;
+const revisionOpen = ref(false);
+
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: keyof typeof sectionTab,
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = sectionTab[section];
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asDraft), (field) => {
     activeTab.value = 'details';
-    toast.error('Please review the required fields before saving.');
-  }
-  return !hasErrors;
+    if (field === 'revision_reason') revisionOpen.value = true;
+  });
+  if (asDraft) return problems;
+
+  perspectiveRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('perspectives', r.id, idx, [
+        [isBlank(r.perspective_id), 'perspective_id', 'Perspective']
+      ])
+    );
+  });
+  themeRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('themes', r.id, idx, [
+        [isBlank(r.name), 'name', 'Name']
+      ])
+    );
+  });
+  assessmentRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('assessment', r.id, idx, [
+        [isBlank(r.title), 'title', 'Finding']
+      ])
+    );
+  });
+  assessmentLinkRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('links', r.id, idx, [
+        [isBlank(r.strategic_plan_assessment_id), 'strategic_plan_assessment_id', 'Composite Finding'],
+        [isBlank(r.source_assessment_id), 'source_assessment_id', 'Source Finding']
+      ])
+    );
+  });
+  statementRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('statements', r.id, idx, [
+        [isBlank(r.statement_type), 'statement_type', 'Type'],
+        [isBlank(r.body), 'body', 'Statement']
+      ])
+    );
+  });
+  segmentRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('segments', r.id, idx, [
+        [isBlank(r.name), 'name', 'Segment Name']
+      ])
+    );
+  });
+  propositionRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('propositions', r.id, idx, [
+        [isBlank(r.stakeholder_segment_id), 'stakeholder_segment_id', 'Segment'],
+        [isBlank(r.statement), 'statement', 'Statement']
+      ])
+    );
+  });
+  ratingRows.value.forEach((r, idx) => {
+    if (!isRowStarted(r)) return;
+    problems.push(
+      ...rowProblem('ratings', r.id, idx, [
+        [isBlank(r.stakeholder_segment_id), 'stakeholder_segment_id', 'Segment'],
+        [isBlank(r.attribute), 'attribute', 'Attribute'],
+        [isBlank(r.rating_scale_point_id), 'rating_scale_point_id', 'Rating']
+      ])
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => collectProblems(asDraft));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors(problemsAsDraft.value);
+    Object.keys(fieldErrors).forEach((key) => {
+      if (!left[key]) delete fieldErrors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asDraft: boolean): boolean {
+  Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
+  Object.assign(fieldErrors, collectErrors(asDraft));
+  if (checkProblems(asDraft)) return true;
+  activeTab.value =
+    Object.keys(fieldErrors).length > 0
+      ? 'details'
+      : sectionTab[problemItems.value[0].id.split('-')[0] as keyof typeof sectionTab];
+  return false;
 }
 
 function toCodeToken(name: string, fallback: string): string {
@@ -954,6 +1126,15 @@ function save(asDraft: boolean) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Save'"
+      @select="goToProblem"
+      @action="save(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <!-- Primary Tabs OUTSIDE the card on the page canvas -->
     <div class="d1-tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabs" type="rounded" :showCount="true" />
@@ -983,10 +1164,11 @@ function save(asDraft: boolean) {
             :ignore-permission-lock="true"
             required
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             :disabled="isImmutable"
             @update:modelValue="clearError('entity_id')"
           />
-          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" :disabled="isImmutable" @update:modelValue="clearError('name')" />
+          <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" :disabled="isImmutable" @update:modelValue="clearError('name')" />
           <FormSelect
             v-model="form.performance_framework_id"
             label="Framework"
@@ -994,11 +1176,12 @@ function save(asDraft: boolean) {
             :options="frameworkOptions"
             required
             :error="fieldErrors.performance_framework_id"
+            data-problem="performance_framework_id"
             :disabled="isImmutable"
             @update:modelValue="clearError('performance_framework_id')"
           />
-          <FormInput v-model="form.period_start" type="date" label="Period Start" required :error="fieldErrors.period_start" :disabled="isImmutable" @update:modelValue="clearError('period_start')" />
-          <FormInput v-model="form.period_end" type="date" label="Period End" required :error="fieldErrors.period_end" :disabled="isImmutable" @update:modelValue="clearError('period_end')" />
+          <FormInput v-model="form.period_start" type="date" label="Period Start" required :error="fieldErrors.period_start" data-problem="period_start" :disabled="isImmutable" @update:modelValue="clearError('period_start')" />
+          <FormInput v-model="form.period_end" type="date" label="Period End" required :error="fieldErrors.period_end" data-problem="period_end" :disabled="isImmutable" @update:modelValue="clearError('period_end')" />
           <FormSelect v-model="form.value_discipline" label="Value Discipline" placeholder="Select Discipline" :options="valueDisciplineOptions" clearable :disabled="isImmutable" />
           <FormSelect v-model="form.sponsor_employee_id" label="Executive Sponsor" placeholder="Select Sponsor" :options="employeeOptions" clearable :disabled="isImmutable" />
           <FormSelect v-model="form.owner_employee_id" label="Plan Owner" placeholder="Select Owner" :options="employeeOptions" clearable :disabled="isImmutable" />
@@ -1020,6 +1203,7 @@ function save(asDraft: boolean) {
             :options="currencyOptions"
             :required="Boolean(form.initiative_budget_ceiling)"
             :error="fieldErrors.initiative_budget_currency"
+            data-problem="initiative_budget_currency"
             :disabled="isImmutable"
             @update:modelValue="clearError('initiative_budget_currency')"
           />
@@ -1028,11 +1212,11 @@ function save(asDraft: boolean) {
         </div>
       </section>
 
-      <BaseCollapsible v-if="form.revised_from_id" title="Revision & Lineage" chevronPosition="inline" :default-open="false" radius="lg">
+      <BaseCollapsible v-if="form.revised_from_id" v-model="revisionOpen" title="Revision & Lineage" chevronPosition="inline" radius="lg">
         <div class="d1-form-grid">
           <FormInput v-model="form.revision_effective_from" type="date" label="Revision Effective From" :disabled="isImmutable" />
           <div class="d1-span-2">
-            <FormRichText v-model="form.revision_reason" placeholder="" :max-length="5000" :disabled="isImmutable" />
+            <FormRichText v-model="form.revision_reason" placeholder="" :max-length="5000" :error="fieldErrors.revision_reason" data-problem="revision_reason" :disabled="isImmutable" @update:modelValue="clearError('revision_reason')" />
           </div>
         </div>
       </BaseCollapsible>
@@ -1058,7 +1242,7 @@ function save(asDraft: boolean) {
         </template>
       </BaseAlert>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="perspectives">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Plan Perspectives</h2>
@@ -1089,7 +1273,7 @@ function save(asDraft: boolean) {
     </template>
 
     <!-- TAB 3: THEMES -->
-    <section v-else-if="activeTab === 'themes'" class="d1-card">
+    <section v-else-if="activeTab === 'themes'" class="d1-card" data-problem="themes">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Strategic Themes</h2>
@@ -1136,7 +1320,7 @@ function save(asDraft: boolean) {
         </template>
       </BaseAlert>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="assessment">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Assessment Findings</h2>
@@ -1156,7 +1340,7 @@ function save(asDraft: boolean) {
         >
           <template #expand-modal="{ row }">
             <div class="d1-modal-grid">
-              <FormInput v-model="row.title" label="Finding Title" required class="d1-span-2" />
+              <FormInput v-model="row.title" label="Finding Name" required class="d1-span-2" />
               <FormSelect v-model="row.method" label="Method" placeholder="Select Method" :options="assessmentMethodOptions" :teleport="true" />
               <FormSelect v-model="row.item_type" label="Item Type" placeholder="Select Type" :options="assessmentItemTypeOptions" :teleport="true" />
               <FormSelect v-if="row.method === 'pestle'" v-model="row.pestle_factor" label="PESTLE Factor" placeholder="Select Factor" :options="pestleFactorOptions" :teleport="true" clearable />
@@ -1182,7 +1366,7 @@ function save(asDraft: boolean) {
         </DynamicSubTable>
       </section>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="links">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Composite Finding Links</h2>
@@ -1213,7 +1397,7 @@ function save(asDraft: boolean) {
     </template>
 
     <!-- TAB 5: STATEMENTS -->
-    <section v-else-if="activeTab === 'statements'" class="d1-card">
+    <section v-else-if="activeTab === 'statements'" class="d1-card" data-problem="statements">
       <div class="d1-section-header">
         <div>
           <h2 class="d1-section-title">Guiding Statements</h2>
@@ -1234,7 +1418,7 @@ function save(asDraft: boolean) {
         <template #expand-modal="{ row }">
           <div class="d1-modal-grid">
             <FormSelect v-model="row.statement_type" label="Statement Type" placeholder="Select Type" :options="planStatementTypeOptions" :teleport="true" required />
-            <FormInput v-model="row.title" label="Title" />
+            <FormInput v-model="row.title" label="Name" />
             <FormInput v-model="row.company_value" label="HR Company Value" />
             <FormInput v-model="row.horizon_date" type="date" label="Horizon Date" />
             <FormInput v-model="row.order" type="number" label="Display Order" />
@@ -1247,7 +1431,7 @@ function save(asDraft: boolean) {
 
     <!-- TAB 6: STAKEHOLDERS -->
     <template v-else>
-      <section class="d1-card">
+      <section class="d1-card" data-problem="segments">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Stakeholder Segments</h2>
@@ -1281,7 +1465,7 @@ function save(asDraft: boolean) {
         </DynamicSubTable>
       </section>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="propositions">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Value Propositions</h2>
@@ -1319,7 +1503,7 @@ function save(asDraft: boolean) {
         </DynamicSubTable>
       </section>
 
-      <section class="d1-card">
+      <section class="d1-card" data-problem="ratings">
         <div class="d1-section-header">
           <div>
             <h2 class="d1-section-title">Segment Ratings</h2>

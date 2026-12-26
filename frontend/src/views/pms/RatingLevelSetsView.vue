@@ -145,7 +145,7 @@ const drawerBandsAlert = computed<{ title: string; description: string } | null>
 });
 
 const columns = ref<ColumnDef[]>([
-  { key: 'set', label: 'Level Set', visible: true, sortable: true, hideable: false },
+  { key: 'set', label: 'Level Set Name', visible: true, sortable: true, hideable: false },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
   { key: 'default', label: 'Default', visible: true, sortable: true },
   { key: 'bands', label: 'Bands', visible: true, sortable: true },
@@ -157,7 +157,7 @@ const columns = ref<ColumnDef[]>([
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Level Set' },
+  { key: 'name', label: 'Level Set Name' },
   { key: 'framework', label: 'Framework' },
   { key: 'default', label: 'Default' },
   { key: 'bands', label: 'Bands' },
@@ -872,7 +872,7 @@ function formatGuideTotal(setId: number): string {
                   />
                 </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Level Set</span>
+                  <span>Level Set Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                   <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
                 </button>

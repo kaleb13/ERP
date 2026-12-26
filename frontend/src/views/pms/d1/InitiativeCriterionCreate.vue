@@ -24,6 +24,8 @@ import {
   generateCode,
   type LookupValueStatus
 } from './pmsFrameworkData';
+import { fieldProblems, useProblemChecklist } from '../../../composables/useProblemChecklist';
+import ProblemChecklist from '../../../components/common/feedback/ProblemChecklist.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -78,6 +80,7 @@ watch(
 );
 
 const clearForm = () => {
+  clearProblems();
   form.value = createEmptyForm();
   fieldErrors.value = {};
   isSaved.value = false;
@@ -115,19 +118,42 @@ onMounted(async () => {
   isHydrating.value = false;
 });
 
-const handleSave = () => {
-  fieldErrors.value = {};
-  if (!form.value.name.trim()) fieldErrors.value.name = 'Name is required.';
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!form.value.name.trim()) errors.name = 'Name is required.';
   if (form.value.weight_percent === '' || Number(form.value.weight_percent) <= 0 || Number(form.value.weight_percent) > 100) {
-    fieldErrors.value.weight_percent = 'Weight must be between 0.01 and 100.';
+    errors.weight_percent = 'Weight must be between 0.01 and 100.';
   }
   if (form.value.max_points === '' || Number(form.value.max_points) <= 0) {
-    fieldErrors.value.max_points = 'Max points must be greater than 0.';
+    errors.max_points = 'Max points must be greater than 0.';
   }
-  if (Object.keys(fieldErrors.value).length > 0) {
-    toast.error('Validation Error', 'Please complete all required criterion fields.');
-    return;
-  }
+  return errors;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors();
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
   const nowDate = new Date().toISOString().split('T')[0];
   if (isEditMode.value && editingId.value) {
@@ -191,6 +217,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="form-card">
       <div class="form-grid-3">
         <FormEntitySelect
@@ -199,7 +234,7 @@ const handleSave = () => {
           :options="pmsEntityOptions"
           clearable
         />
-        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" />
+        <FormInput v-model="form.name" label="Name" required :error="fieldErrors.name" data-problem="name" />
         <FormSelect
           v-model="form.performance_framework_id"
           label="Framework"
@@ -213,6 +248,7 @@ const handleSave = () => {
           label="Weight (%)"
           required
           :error="fieldErrors.weight_percent"
+          data-problem="weight_percent"
         />
         <FormInput
           v-model="form.max_points"
@@ -220,6 +256,7 @@ const handleSave = () => {
           label="Max Points"
           required
           :error="fieldErrors.max_points"
+          data-problem="max_points"
         />
         <FormSelect
           v-model="form.status_lookup_value_id"

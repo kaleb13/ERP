@@ -11,6 +11,8 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import { entityOptions } from './purchaseRequisitionData';
 import {
@@ -104,23 +106,54 @@ const clearForm = () => {
     required_action: ''
   };
   errors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = () => {
   const e: Record<string, string> = {};
-  if (!form.value.title.trim()) e.title = 'Action title is required.';
+  if (!form.value.entity_id) e.entity_id = 'Entity is required.';
+  if (!form.value.title.trim()) e.title = 'Action name is required.';
   if (!form.value.supplier_id) e.supplier_id = 'Supplier is required.';
+  if (!form.value.action_type_lookup_value_id) e.action_type_lookup_value_id = 'Action type is required.';
   if (!form.value.owner_employee_id) e.owner_employee_id = 'Follow-up owner is required.';
   if (!form.value.target_date) e.target_date = 'Target due date is required.';
   if (!stripHtml(form.value.finding)) e.finding = 'Document the performance or compliance finding.';
   if (!stripHtml(form.value.required_action)) e.required_action = 'Specify the required supplier remediation action.';
-  errors.value = e;
-  if (Object.keys(e).length > 0) {
-    isFindingOpen.value = true;
-    isRequiredActionOpen.value = true;
-    toast.error('Please fix the highlighted fields.');
+  return e;
+};
+
+const openFieldSection = (key: string) => {
+  if (key === 'finding') isFindingOpen.value = true;
+  if (key === 'required_action') isRequiredActionOpen.value = true;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors(), openFieldSection));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors();
+    errors.value = Object.fromEntries(
+      Object.entries(errors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  errors.value = collectErrors();
+  if (!checkProblems()) {
+    Object.keys(errors.value).forEach(openFieldSection);
     return;
   }
 
@@ -193,22 +226,34 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <div class="form-stack">
       <div class="form-card">
         <div class="form-grid-3">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" required />
-          <FormInput v-model="form.title" label="Action Title" :error="errors.title" required />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="entityOptions" :error="errors.entity_id" data-problem="entity_id" required />
+          <FormInput v-model="form.title" label="Action Name" :error="errors.title" data-problem="title" required />
           <FormSelect
             v-model="form.supplier_id"
             label="Supplier"
             placeholder="Select Supplier"
             :options="performanceSupplierOptions"
             :error="errors.supplier_id"
+            data-problem="supplier_id"
             required
           />
           <FormSelect
             v-model="form.action_type_lookup_value_id"
             label="Action Type"
+            :error="errors.action_type_lookup_value_id"
+            data-problem="action_type_lookup_value_id"
             placeholder="Select Type"
             :options="improvementActionTypeOptions"
             required
@@ -219,6 +264,7 @@ const handleSave = () => {
             placeholder="Select Owner"
             :options="performanceEmployeeOptions"
             :error="errors.owner_employee_id"
+            data-problem="owner_employee_id"
             required
           />
           <FormInput
@@ -226,6 +272,7 @@ const handleSave = () => {
             type="date"
             label="Target Due Date"
             :error="errors.target_date"
+            data-problem="target_date"
             required
           />
           <FormSelect
@@ -251,7 +298,7 @@ const handleSave = () => {
           <ChevronRight v-else :size="16" class="header-chevron" />
         </div>
         <div v-show="isFindingOpen" class="card-accordion-body">
-          <FormRichText v-model="form.finding" :max-length="5000" :error="errors.finding" />
+          <FormRichText v-model="form.finding" :max-length="5000" :error="errors.finding" data-problem="finding" />
         </div>
       </div>
 
@@ -263,7 +310,7 @@ const handleSave = () => {
           <ChevronRight v-else :size="16" class="header-chevron" />
         </div>
         <div v-show="isRequiredActionOpen" class="card-accordion-body">
-          <FormRichText v-model="form.required_action" :max-length="5000" :error="errors.required_action" />
+          <FormRichText v-model="form.required_action" :max-length="5000" :error="errors.required_action" data-problem="required_action" />
         </div>
       </div>
     </div>

@@ -4,11 +4,13 @@ import { useRouter, useRoute } from 'vue-router';
 import { CopyPlus } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -157,6 +159,7 @@ watch(
     isHydrating.value = true;
     form.value = createDefaultForm();
     fieldErrors.value = {};
+    clearProblems();
     isSaved.value = Boolean(existingClause.value);
     captureBaseline();
     isHydrating.value = false;
@@ -193,29 +196,31 @@ const clearForm = () => {
   if (isUsedVersionLocked.value) return;
   form.value = createEmptyForm();
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const validateForm = (): boolean => {
-  fieldErrors.value = {};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (!form.value.code.trim()) {
-    fieldErrors.value.code = 'Clause code is required.';
+    errors.code = 'Clause code is required.';
   }
   if (!form.value.title.trim()) {
-    fieldErrors.value.title = 'Clause title is required.';
+    errors.title = 'Clause name is required.';
   }
   if (!form.value.clause_type) {
-    fieldErrors.value.clause_type = 'Select a clause type.';
+    errors.clause_type = 'Select a clause type.';
   }
   if (!form.value.effective_from) {
-    fieldErrors.value.effective_from = 'Effective From date is required.';
+    errors.effective_from = 'Effective From date is required.';
   }
   if (form.value.effective_to && form.value.effective_to < form.value.effective_from) {
-    fieldErrors.value.effective_to = 'Effective To must be on or after Effective From.';
+    errors.effective_to = 'Effective To must be on or after Effective From.';
   }
   if (!stripRichHtml(form.value.body)) {
-    fieldErrors.value.body = 'Clause body text is required.';
+    errors.body = 'Clause body text is required.';
   }
 
   const normalizedCode = form.value.code.trim().toUpperCase();
@@ -226,14 +231,23 @@ const validateForm = (): boolean => {
       c.id !== existingClause.value?.id
   );
   if (duplicate) {
-    fieldErrors.value.code = `Clause ${normalizedCode} v${form.value.version_number} already exists.`;
+    errors.code = `Clause ${normalizedCode} v${form.value.version_number} already exists.`;
   }
 
-  if (Object.keys(fieldErrors.value).length > 0) {
-    toast.error('Complete all required fields before saving.');
-    return false;
-  }
-  return true;
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
 };
 
 const handleSave = () => {
@@ -332,6 +346,15 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- Main Form Card (Zero section title or description) -->
     <div class="form-card">
       <BaseAlert
@@ -347,6 +370,7 @@ const handleSave = () => {
           v-model="form.code"
           label="Clause Code"
           :error="fieldErrors.code"
+          data-problem="code"
           :disabled="isUsedVersionLocked || Boolean(newVersionSource)"
           :required="true"
           @update:model-value="clearError('code')"
@@ -354,8 +378,9 @@ const handleSave = () => {
 
         <FormInput
           v-model="form.title"
-          label="Clause Title"
+          label="Clause Name"
           :error="fieldErrors.title"
+          data-problem="title"
           :disabled="isUsedVersionLocked"
           :required="true"
           @update:model-value="clearError('title')"
@@ -367,6 +392,7 @@ const handleSave = () => {
           placeholder="Select Clause Type"
           :options="clauseTypeOptions"
           :error="fieldErrors.clause_type"
+          data-problem="clause_type"
           :disabled="isUsedVersionLocked"
           :required="true"
           :teleport="true"
@@ -398,6 +424,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
           :disabled="isUsedVersionLocked"
           :required="true"
           @update:model-value="clearError('effective_from')"
@@ -408,6 +435,7 @@ const handleSave = () => {
           type="date"
           label="Effective To"
           :error="fieldErrors.effective_to"
+          data-problem="effective_to"
           :disabled="isUsedVersionLocked"
           @update:model-value="clearError('effective_to')"
         />
@@ -446,6 +474,7 @@ const handleSave = () => {
           placeholder=""
           :max-length="5000"
           :error="fieldErrors.body"
+          data-problem="body"
           :disabled="isUsedVersionLocked"
           @update:model-value="clearError('body')"
         />

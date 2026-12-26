@@ -8,12 +8,20 @@ import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/B
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import {
+  fieldProblems,
+  focusProblemTarget,
+  rowTargets,
+  useProblemChecklist,
+  type ChecklistProblem
+} from '../../composables/useProblemChecklist';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
   demandConsolidationsStore,
@@ -333,59 +341,107 @@ const clearForm = () => {
   };
   lines.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const validate = (isDraft: boolean) => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
   const errs: Record<string, string> = {};
+  if (!isDraft && !form.value.entity_id) errs.entity_id = 'Entity is required.';
   if (!form.value.name.trim()) errs.name = 'Worksheet name is required.';
   if (!isDraft) {
+    if (!form.value.basis_lookup_value_id) errs.basis_lookup_value_id = 'Consolidation basis is required.';
     if (!form.value.procurement_unit_id) errs.procurement_unit_id = 'Procurement unit is required.';
+    if (!form.value.currency_id) errs.currency_id = 'Currency is required.';
     if (!form.value.window_from) errs.window_from = 'Window start date is required.';
     if (!form.value.window_to) errs.window_to = 'Window end date is required.';
     else if (form.value.window_from && form.value.window_to < form.value.window_from) {
       errs.window_to = 'Window end date must be on or after window start date.';
     }
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted required fields.');
-    return false;
-  }
+  return errs;
+};
 
-  const chosenLines = lines.value.filter((l) => Boolean(l.purchase_requisition_line_id));
-  if (!isDraft && chosenLines.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Select at least one approved requisition line to consolidate.');
-    return false;
+const goToLine = (index: number, key?: string) => () => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), () => {
+    activeTab.value = 'details';
+  });
+
+  if (!isDraft && lines.value.length === 0) {
+    problems.push({
+      id: 'lines',
+      text: 'Add at least one approved requisition line to consolidate.',
+      go: goToLine(0)
+    });
   }
 
   const seen = new Set<string>();
-  for (const row of chosenLines) {
+  lines.value.forEach((row, idx) => {
+    if (!row.purchase_requisition_line_id) {
+      if (!isDraft) {
+        problems.push({
+          id: `line-${row.id}-requisition`,
+          text: `Line ${idx + 1}: select a requisition line.`,
+          go: goToLine(idx, 'purchase_requisition_line_id')
+        });
+      }
+      return;
+    }
     if (seen.has(row.purchase_requisition_line_id)) {
-      activeTab.value = 'lines';
-      toast.error('Each requisition line can appear only once in a consolidation worksheet.');
-      return false;
+      problems.push({
+        id: `line-${row.id}-duplicate`,
+        text: `Line ${idx + 1}: this requisition line is already in the worksheet.`,
+        go: goToLine(idx, 'purchase_requisition_line_id')
+      });
     }
     seen.add(row.purchase_requisition_line_id);
     const qty = Number(row.consolidated_quantity);
     if (!(qty > 0)) {
-      activeTab.value = 'lines';
-      toast.error(`Consolidated quantity for ${row.requisition_number} must be greater than zero.`);
-      return false;
+      problems.push({
+        id: `line-${row.id}-quantity`,
+        text: `Line ${idx + 1}: enter a consolidated quantity greater than zero.`,
+        go: goToLine(idx, 'consolidated_quantity')
+      });
+    } else if (row.open_qty > 0 && qty > row.open_qty) {
+      problems.push({
+        id: `line-${row.id}-quantity`,
+        text: `Line ${idx + 1}: consolidated quantity (${qty}) exceeds the open approved quantity (${row.open_qty}).`,
+        go: goToLine(idx, 'consolidated_quantity')
+      });
     }
-    if (row.open_qty > 0 && qty > row.open_qty) {
-      activeTab.value = 'lines';
-      toast.error(
-        `Consolidated quantity (${qty}) exceeds open approved quantity (${row.open_qty}) for ${row.requisition_number}.`
-      );
-      return false;
-    }
-  }
+  });
+  return problems;
+};
 
-  return true;
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+// An inline error goes away once its field is fixed.
+watch(
+  () => collectErrors(problemsAsDraft.value),
+  (live) => {
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (!live[key]) delete fieldErrors.value[key];
+    });
+  }
+);
+
+const validate = (isDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraft);
+  return checkProblems(isDraft);
 };
 
 const handleSave = (isDraft = false) => {
@@ -491,6 +547,15 @@ const handleSave = (isDraft = false) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="formTabs" />
     </div>
@@ -501,6 +566,8 @@ const handleSave = (isDraft = false) => {
         <div class="form-grid-3">
           <FormEntitySelect
             v-model="form.entity_id"
+            :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             label="Entity"
             placeholder="Select Entity"
             :options="entityOptions"
@@ -510,10 +577,13 @@ const handleSave = (isDraft = false) => {
             v-model="form.name"
             label="Worksheet Name"
             :error="fieldErrors.name"
+            data-problem="name"
             required
           />
           <FormSelect
             v-model="form.basis_lookup_value_id"
+            :error="fieldErrors.basis_lookup_value_id"
+            data-problem="basis_lookup_value_id"
             label="Consolidation Basis"
             placeholder="Select Basis"
             :options="consolidationBasisOptions"
@@ -527,6 +597,7 @@ const handleSave = (isDraft = false) => {
           <FormSelect
             v-model="form.procurement_unit_id"
             :error="fieldErrors.procurement_unit_id"
+            data-problem="procurement_unit_id"
             label="Procurement Unit"
             placeholder="Select Unit"
             :options="procurementUnitOptions"
@@ -540,6 +611,8 @@ const handleSave = (isDraft = false) => {
           />
           <FormSelect
             v-model="form.currency_id"
+            :error="fieldErrors.currency_id"
+            data-problem="currency_id"
             label="Currency"
             placeholder="Select Currency"
             :options="currencyOptions"
@@ -555,6 +628,7 @@ const handleSave = (isDraft = false) => {
             type="date"
             label="Window From"
             :error="fieldErrors.window_from"
+            data-problem="window_from"
             required
           />
           <FormInput
@@ -562,6 +636,7 @@ const handleSave = (isDraft = false) => {
             type="date"
             label="Window To"
             :error="fieldErrors.window_to"
+            data-problem="window_to"
             required
           />
         </div>
@@ -589,7 +664,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 2: CONSOLIDATED LINES (DemandConsolidationLine) -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="lines">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Consolidated Lines</h3>

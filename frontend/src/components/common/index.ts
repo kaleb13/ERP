@@ -19,6 +19,7 @@ export { default as BaseToaster } from './feedback/BaseToaster.vue';
 export { default as FloatingHelpButton } from './feedback/FloatingHelpButton.vue';
 export { default as HaletaLoader } from './feedback/HaletaLoader.vue';
 export { default as NewFeatureHint } from './feedback/NewFeatureHint.vue';
+export { default as ProblemChecklist } from './feedback/ProblemChecklist.vue';
 export { default as RouteErrorBoundary } from './feedback/RouteErrorBoundary.vue';
 
 // Help
@@ -86,6 +87,7 @@ export { default as BaseCollapsible } from './ui/BaseCollapsible.vue';
 export { default as BaseTooltip } from './ui/BaseTooltip.vue';
 export { default as IconColumnSolid } from './ui/IconColumnSolid.vue';
 export { default as InsightsCarouselCard } from './ui/InsightsCarouselCard.vue';
+export { default as ProgressBar } from './ui/ProgressBar.vue';
 export { default as MetricCard } from './ui/MetricCard.vue';
 export { default as MoneyValue } from './ui/MoneyValue.vue';
 export { default as ParkedDraftBanner } from './ui/ParkedDraftBanner.vue';

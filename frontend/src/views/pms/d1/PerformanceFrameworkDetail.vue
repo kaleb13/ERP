@@ -434,6 +434,7 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
           <template #button>
             <BaseButton variant="secondary-gray" size="xs" @click="router.push('/pms/readiness')">
               Open Readiness Checklist
+              <template #icon-right><ExternalLink :size="14" /></template>
             </BaseButton>
           </template>
         </BaseAlert>

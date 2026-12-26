@@ -16,10 +16,12 @@ import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navi
 import AppButton from '../../components/common/ui/AppButton.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 
 import {
   approvalRoutesStore,
@@ -43,6 +45,7 @@ const isSaved = ref(false);
 const isHydrating = ref(false);
 
 const fieldErrors = ref<{
+  entity_id?: string;
   priority?: string;
   document_type_id?: string;
   workflow_id?: string;
@@ -115,6 +118,8 @@ watch(
   form,
   () => {
     if (!isHydrating.value) isSaved.value = false;
+    if (form.value.entity_id) fieldErrors.value.entity_id = undefined;
+    if (Number(form.value.priority)) fieldErrors.value.priority = undefined;
     if (form.value.document_type_id) fieldErrors.value.document_type_id = undefined;
     if (form.value.workflow_id) fieldErrors.value.workflow_id = undefined;
     if (form.value.minimum_amount >= 0) fieldErrors.value.minimum_amount = undefined;
@@ -164,6 +169,7 @@ onMounted(() => {
 
 const clearForm = () => {
   fieldErrors.value = {};
+  clearProblems();
   form.value = {
     document_type_id: '',
     workflow_id: '',
@@ -180,51 +186,43 @@ const clearForm = () => {
   isSaved.value = false;
 };
 
-const handleSave = () => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (): typeof fieldErrors.value => {
   const errors: typeof fieldErrors.value = {};
-  const missingLabels: string[] = [];
-
-  if (!form.value.document_type_id) {
-    errors.document_type_id = 'Document Type is required.';
-    missingLabels.push('Document Type');
-  }
-  if (!form.value.workflow_id) {
-    errors.workflow_id = 'Workflow is required.';
-    missingLabels.push('Assigned Workflow');
-  }
-  if (form.value.minimum_amount < 0) {
+  if (!form.value.entity_id) errors.entity_id = 'Owning legal entity is required.';
+  if (!form.value.document_type_id) errors.document_type_id = 'Document Type is required.';
+  if (!form.value.workflow_id) errors.workflow_id = 'Workflow is required.';
+  if (!Number(form.value.priority)) errors.priority = 'Priority is required.';
+  if (String(form.value.minimum_amount ?? '') === '') {
+    errors.minimum_amount = 'Minimum floor amount is required.';
+  } else if (form.value.minimum_amount < 0) {
     errors.minimum_amount = 'Floor amount cannot be negative.';
-    missingLabels.push('Valid Floor Amount');
   }
   const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
   if (hasMax) {
     if (Number(form.value.maximum_amount) <= 0) {
       errors.maximum_amount = 'Ceiling amount must be greater than zero.';
-      missingLabels.push('Valid Ceiling Amount');
     } else if (Number(form.value.maximum_amount) < form.value.minimum_amount) {
       errors.maximum_amount = 'Ceiling amount must exceed floor amount.';
-      missingLabels.push('Ceiling > Floor Amount');
     }
   }
-  if (!form.value.effective_from) {
-    errors.effective_from = 'Effective From date is required.';
-    missingLabels.push('Effective From Date');
-  }
+  if (!form.value.effective_from) errors.effective_from = 'Effective From date is required.';
+  return errors;
+};
 
-  if (!Number(form.value.priority)) {
-    errors.priority = 'Priority is required.';
-    missingLabels.push('Priority');
-  }
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
 
-  fieldErrors.value = errors;
+const handleSave = () => {
+  fieldErrors.value = collectErrors();
+  if (!checkProblems()) return;
 
-  if (missingLabels.length > 0) {
-    toast.error(
-      'Please fill in all required fields',
-      `Missing: ${missingLabels.join(', ')}.`
-    );
-    return;
-  }
+  const hasMax = form.value.maximum_amount !== '' && form.value.maximum_amount !== null;
 
   const selectedDocType = documentTypeOptions.find((d) => d.value === form.value.document_type_id);
   const selectedWorkflow = workflowOptions.find((w) => w.value === form.value.workflow_id);
@@ -320,12 +318,23 @@ const handleSave = () => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══ MASTER CONFIGURATION CARD (Clean White Form Card) ═══ -->
     <div class="clean-card form-card-body">
       <!-- Grid 1: Core Routing Identity & Workflow -->
       <div class="form-grid-3">
         <FormEntitySelect
           v-model="form.entity_id"
+          :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           label="Owning Legal Entity"
           :options="entityOptions"
           placeholder="Select Entity"
@@ -338,6 +347,7 @@ const handleSave = () => {
           :options="documentTypeOptions"
           placeholder="Select Type"
           :error="fieldErrors.document_type_id"
+          data-problem="document_type_id"
           required
         />
 
@@ -347,6 +357,7 @@ const handleSave = () => {
           :options="availableWorkflowOptions"
           placeholder="Select Workflow"
           :error="fieldErrors.workflow_id"
+          data-problem="workflow_id"
           required
         />
       </div>
@@ -356,6 +367,7 @@ const handleSave = () => {
         <FormSelect
           v-model="form.priority"
           :error="fieldErrors.priority"
+          data-problem="priority"
           label="Precedence Priority"
           :options="priorityOptions"
           placeholder="Select Priority"
@@ -367,6 +379,7 @@ const handleSave = () => {
           type="number"
           label="Minimum Floor Amount (ETB)"
           :error="fieldErrors.minimum_amount"
+          data-problem="minimum_amount"
           required
         />
 
@@ -376,6 +389,7 @@ const handleSave = () => {
           label="Maximum Ceiling Amount (ETB)"
           :min="0"
           :error="fieldErrors.maximum_amount"
+          data-problem="maximum_amount"
         />
       </div>
 
@@ -410,6 +424,7 @@ const handleSave = () => {
           type="date"
           label="Effective From"
           :error="fieldErrors.effective_from"
+          data-problem="effective_from"
           required
         />
 

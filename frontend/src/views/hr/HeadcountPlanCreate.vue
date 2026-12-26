@@ -7,9 +7,11 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
+import { fieldProblems, useProblemChecklist } from '../../composables/useProblemChecklist';
 import { useToast } from '../../composables/useToast';
 
 const router = useRouter();
@@ -130,14 +132,59 @@ const handleClearForm = () => {
     notes: ''
   };
   isSaved.value = false;
+  fieldErrors.value = {};
+  clearProblems();
   showToast('Form cleared.');
 };
 
-const handleSave = () => {
-  if (!form.value.entity_id || !form.value.organization_unit_id || !form.value.fiscal_year || !form.value.period_start || !form.value.period_end || !Number(form.value.approved_headcount) || !Number(form.value.annual_budget_amount)) {
-    toast.warning('Please complete all required budget fields.');
-    return;
+// ─── Problems to fix before saving ───
+const fieldErrors = ref<Record<string, string>>({});
+
+const collectErrors = (): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  if (!form.value.entity_id) errors.entity_id = 'Owning Entity is required.';
+  if (!form.value.organization_unit_id) errors.organization_unit_id = 'Organization Unit is required.';
+  if (!form.value.period_start) errors.period_start = 'Effective From Date is required.';
+  if (!form.value.period_end) errors.period_end = 'Effective Until Date is required.';
+  if (!form.value.fiscal_year) errors.fiscal_year = 'Fiscal Year is required.';
+  if (!Number(form.value.approved_headcount)) {
+    errors.approved_headcount = 'Targeted Headcount Capacity is required.';
   }
+  if (!form.value.currency_id) errors.currency_id = 'Currency is required.';
+  if (!Number(form.value.annual_budget_amount)) {
+    errors.annual_budget_amount = 'Annual Rolled-up Salary Budget is required.';
+  }
+  return errors;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(() => fieldProblems(collectErrors()));
+
+const validateForm = (): boolean => {
+  fieldErrors.value = collectErrors();
+  return checkProblems();
+};
+
+// An inline error goes away as soon as its input is fixed
+watch(
+  form,
+  () => {
+    const current = collectErrors();
+    Object.keys(fieldErrors.value).forEach((key) => {
+      if (current[key]) fieldErrors.value[key] = current[key];
+      else delete fieldErrors.value[key];
+    });
+  },
+  { deep: true }
+);
+
+const handleSave = () => {
+  if (!validateForm()) return;
   isSaved.value = true;
   form.value.budget_state = 'draft';
   showToast('Headcount budget proposal saved.');
@@ -279,6 +326,15 @@ onMounted(() => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems && userRole === 'creator'"
+      :items="problemItems"
+      action-label="Save"
+      @select="goToProblem"
+      @action="handleSave"
+      @close="clearProblems"
+    />
+
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!-- MODE A: CREATOR FORM (Exact to Image 3: "Create Headcount Budgets") -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -288,6 +344,8 @@ onMounted(() => {
         <FormEntitySelect
           label="Owning Entity"
           v-model="form.entity_id"
+          :error="fieldErrors.entity_id"
+          data-problem="entity_id"
           :options="entityOptions"
           placeholder="Select Entity"
         />
@@ -295,6 +353,8 @@ onMounted(() => {
         <FormSelect
           label="Organization Unit *"
           v-model="form.organization_unit_id"
+          :error="fieldErrors.organization_unit_id"
+          data-problem="organization_unit_id"
           :options="orgUnitOptions"
           placeholder="Select Unit"
           required
@@ -305,6 +365,8 @@ onMounted(() => {
       <div class="form-grid-3col">
         <FormInput
           v-model="form.period_start"
+          :error="fieldErrors.period_start"
+          data-problem="period_start"
           label="Effective From Date"
           type="date"
           required
@@ -312,6 +374,8 @@ onMounted(() => {
 
         <FormInput
           v-model="form.period_end"
+          :error="fieldErrors.period_end"
+          data-problem="period_end"
           label="Effective Until Date"
           type="date"
           required
@@ -319,6 +383,8 @@ onMounted(() => {
 
         <FormInput
           v-model="form.fiscal_year"
+          :error="fieldErrors.fiscal_year"
+          data-problem="fiscal_year"
           label="Fiscal Year"
           type="text"
           hint="This section takes the Fiscal year text Two starting letters FY and mentions the year that the effecting date will be on."
@@ -329,6 +395,8 @@ onMounted(() => {
       <div class="form-grid-3col">
         <FormInput
           v-model="form.approved_headcount"
+          :error="fieldErrors.approved_headcount"
+          data-problem="approved_headcount"
           label="Targeted Headcount Capacity (Seats)"
           type="number"
           :min="0"
@@ -343,12 +411,16 @@ onMounted(() => {
         <FormSelect
           label="Currency *"
           v-model="form.currency_id"
+          :error="fieldErrors.currency_id"
+          data-problem="currency_id"
           :options="currencyOptions"
           required
         />
 
         <FormInput
           v-model="form.annual_budget_amount"
+          :error="fieldErrors.annual_budget_amount"
+          data-problem="annual_budget_amount"
           label="Annual Rolled-up Salary Budget"
           type="number"
           :min="0"

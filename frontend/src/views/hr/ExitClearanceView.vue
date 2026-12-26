@@ -671,7 +671,7 @@ const paginatedItems = computed(() => {
 
         <FormInput
           v-model="registerForm.title"
-          label="Clearance Task / Asset Title"
+          label="Clearance Task / Asset Name"
           required
         />
 

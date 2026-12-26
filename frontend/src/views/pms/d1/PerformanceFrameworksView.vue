@@ -131,7 +131,7 @@ const cloneSourceRecord = computed(() =>
 
 // ─── Columns & Sorting ───
 const tableColumns = ref<ColumnDef[]>([
-  { key: 'name', label: 'Framework', visible: true, sortable: true, hideable: false },
+  { key: 'name', label: 'Framework Name', visible: true, sortable: true, hideable: false },
   { key: 'version', label: 'Version', visible: true, sortable: true },
   { key: 'framework_type', label: 'Type', visible: true, sortable: true },
   { key: 'entity_id', label: 'Scope', visible: true, sortable: true },
@@ -560,7 +560,7 @@ const getFrameworkTypeColor = (type: FrameworkType) => {
                   @update:model-value="toggleSelectAll"
                 />
                 <span class="th-sort-wrap">
-                  Framework
+                  Framework Name
                   <ArrowUp v-if="currentSort === 'name' && sortOrder === 'asc'" :size="14" />
                   <ArrowDown v-if="currentSort === 'name' && sortOrder === 'desc'" :size="14" />
                 </span>

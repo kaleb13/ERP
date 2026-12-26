@@ -2,14 +2,14 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  Edit2,
   CalendarPlus,
   Unlock,
   AlertTriangle,
   MoreVertical,
   Printer,
   Filter,
-  Download
+  Download,
+  ExternalLink
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -523,8 +523,8 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
                   size="md"
                   @click="router.push(`/procurement/guarantees/${guarantee.id}/edit`)"
                 >
-                  <template #icon-left><Edit2 :size="14" /></template>
                   Edit Guarantee
+                  <template #icon-right><ExternalLink :size="14" /></template>
                 </AppButton>
               </template>
             </BaseAlert>

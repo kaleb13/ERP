@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { FileText, ListChecks, MoreVertical, Save } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
@@ -624,6 +626,19 @@ const lineTableColumns = computed<DynamicTableColumn[]>(() => [
     width: '185px',
     disabled: isLockedAcceptance.value || !form.value.purchase_order_id
   },
+  ...(isMilestoneType.value && hasAvailableMilestones.value
+    ? [
+        {
+          key: 'contract_milestone_id',
+          label: 'Milestone',
+          type: 'select' as const,
+          options: contractMilestoneOptions.value,
+          placeholder: 'Select Milestone',
+          minWidth: '200px',
+          disabled: isLockedAcceptance.value
+        }
+      ]
+    : []),
   {
     key: 'description',
     label: 'Deliverable',
@@ -654,7 +669,19 @@ const lineTableColumns = computed<DynamicTableColumn[]>(() => [
     min: 0,
     width: '150px',
     disabled: isLockedAcceptance.value
-  }
+  },
+  ...(linesList.value.some((l) => Number(l.deduction_amount || 0) > 0)
+    ? [
+        {
+          key: 'deduction_reason',
+          label: 'Deduction Reason',
+          type: 'text' as const,
+          minWidth: '220px',
+          disabled: (row: Record<string, any>) =>
+            isLockedAcceptance.value || !(Number(row.deduction_amount || 0) > 0)
+        }
+      ]
+    : []),
 ]);
 
 const getDeductionError = (row: ServiceLineDraft): string => {
@@ -690,93 +717,142 @@ const clearForm = () => {
   linesList.value = createInitialLines();
   uploadedFiles.value = [];
   fieldErrors.value = {};
+  clearProblems();
   activeTab.value = 'details';
   isSaved.value = false;
   isHydrating.value = false;
   toast.info('Form cleared.');
 };
 
-const validateForm = (isDraft: boolean): boolean => {
-  fieldErrors.value = {};
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
+  const errors: Record<string, string> = {};
   if (!form.value.purchase_order_id) {
-    fieldErrors.value.purchase_order_id = 'Service Purchase Order is required.';
+    errors.purchase_order_id = 'Service purchase order is required.';
   }
+  if (!isDraft && !form.value.acceptance_type) errors.acceptance_type = 'Acceptance type is required.';
   if (!form.value.service_period_from) {
-    fieldErrors.value.service_period_from = 'Service Period From is required.';
+    errors.service_period_from = 'Service Period From is required.';
   }
   if (!isDraft && !form.value.service_period_to) {
-    fieldErrors.value.service_period_to = 'Service Period To is required.';
+    errors.service_period_to = 'Service Period To is required.';
   }
   if (
     form.value.service_period_from &&
     form.value.service_period_to &&
     form.value.service_period_to < form.value.service_period_from
   ) {
-    fieldErrors.value.service_period_to = 'Service Period To must be on or after Service Period From.';
+    errors.service_period_to = 'Service Period To must be on or after Service Period From.';
   }
   if (!form.value.service_owner_employee_id) {
-    fieldErrors.value.service_owner_employee_id = 'Certifying Service Owner is required.';
+    errors.service_owner_employee_id = 'Certifying service owner is required.';
   }
   if (!isDraft && !stripRichHtml(form.value.deliverable_description)) {
-    fieldErrors.value.deliverable_description = 'Deliverable scope delivered is required.';
-    isDeliverableOpen.value = true;
+    errors.deliverable_description = 'Deliverable scope delivered is required.';
   }
   if (!isDraft && !stripRichHtml(form.value.completion_evidence)) {
-    fieldErrors.value.completion_evidence = 'Completion evidence is required.';
-    isEvidenceOpen.value = true;
+    errors.completion_evidence = 'Completion evidence is required.';
   }
+  return errors;
+};
 
-  if (Object.keys(fieldErrors.value).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please complete the highlighted required fields in Acceptance Details.');
-    return false;
+const goToLine = (index: number, key: string) => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const openFieldSection = (key: string) => {
+  activeTab.value = 'details';
+  if (key === 'deliverable_description') isDeliverableOpen.value = true;
+  if (key === 'completion_evidence') isEvidenceOpen.value = true;
+};
+
+/** One problem per incomplete row: names every missing field and leads to the first one. */
+const rowProblem = (
+  id: string,
+  rowName: string,
+  checks: [isMissing: boolean, key: string, label: string][],
+  go: (key: string) => void
+): ChecklistProblem[] => {
+  const missing = checks.filter(([isMissing]) => isMissing);
+  if (missing.length === 0) return [];
+  const labels = missing.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  return [{ id, text: `${rowName}: enter ${labels}.`, go: () => go(missing[0][1]) }];
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), openFieldSection);
+  const isStarted = (l: ServiceLineDraft) => Boolean(l.purchase_order_line_id || l.description.trim());
+
+  // On submit a blank row is listed on its own below
+  if (linesList.value.length === 0 || (isDraft && !linesList.value.some(isStarted))) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one service line.',
+      go: () => {
+        activeTab.value = 'lines';
+        focusProblemTarget('[data-problem="lines"]');
+      }
+    });
   }
-
-  const activeRows = linesList.value.filter(
-    (l) => l.purchase_order_line_id || l.description.trim()
-  );
-  if (activeRows.length === 0) {
-    activeTab.value = 'lines';
-    toast.error('Enter at least one certified service line.');
-    return false;
-  }
-
-  for (let i = 0; i < activeRows.length; i++) {
-    const l = activeRows[i];
+  linesList.value.forEach((l, idx) => {
+    if (isDraft && !isStarted(l)) return;
     const gross = Number(l.accepted_amount || 0);
-    const ded = Number(l.deduction_amount || 0);
-    if (!l.purchase_order_line_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: select a Source PO Line.`);
-      return false;
+    const deduction = Number(l.deduction_amount || 0);
+    const needsMilestone = isMilestoneType.value && hasAvailableMilestones.value;
+    const id = `line-${l.id}`;
+    const found = rowProblem(
+      id,
+      `Line ${idx + 1}`,
+      [
+        [!l.purchase_order_line_id, 'purchase_order_line_id', 'a PO line'],
+        [!l.description.trim(), 'description', 'a deliverable'],
+        [!isDraft && gross <= 0, 'accepted_amount', 'a gross amount above 0'],
+        [!isDraft && deduction > 0 && !l.deduction_reason.trim(), 'deduction_reason', 'an SLA deduction reason'],
+        [!isDraft && needsMilestone && !l.contract_milestone_id, 'contract_milestone_id', 'a contract milestone']
+      ],
+      (key) => goToLine(idx, key)
+    );
+    problems.push(...found);
+    if (found.length === 0 && (deduction < 0 || deduction > gross)) {
+      problems.push({
+        id,
+        text: `Line ${idx + 1}: the SLA deduction must be between 0 and the gross amount.`,
+        go: () => goToLine(idx, 'deduction_amount')
+      });
     }
-    if (!l.description.trim()) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: deliverable description is required.`);
-      return false;
-    }
-    if (!isDraft && gross <= 0) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: Gross Accepted Amount must be greater than 0.`);
-      return false;
-    }
-    if (ded < 0 || ded > gross) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: SLA Deduction cannot exceed Gross Accepted Amount.`);
-      return false;
-    }
-    if (!isDraft && ded > 0 && !l.deduction_reason.trim()) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: expand the row and enter an SLA Deduction Reason.`);
-      return false;
-    }
-    if (!isDraft && isMilestoneType.value && hasAvailableMilestones.value && !l.contract_milestone_id) {
-      activeTab.value = 'lines';
-      toast.error(`Line #${i + 1}: expand the row and select a Contract Milestone.`);
-      return false;
-    }
-  }
-  return true;
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validateForm = (isDraft: boolean): boolean => {
+  fieldErrors.value = collectErrors(isDraft);
+  if (checkProblems(isDraft)) return true;
+  if (fieldErrors.value.deliverable_description) isDeliverableOpen.value = true;
+  if (fieldErrors.value.completion_evidence) isEvidenceOpen.value = true;
+  activeTab.value = Object.keys(fieldErrors.value).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
@@ -1028,6 +1104,15 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="persistAcceptance(problemsAsDraft ? 'draft' : 'submitted')"
+      @close="clearProblems"
+    />
+
     <!-- Primary Capsule Tabs (Tabular 1:N Separation) -->
     <div class="tabs-row">
       <BaseTabs v-model="activeTab" :tabs="tabOptions" type="rounded" />
@@ -1055,6 +1140,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             placeholder="Select Service PO"
             :options="servicePoOptions"
             :error="fieldErrors.purchase_order_id"
+            data-problem="purchase_order_id"
             :disabled="isLockedAcceptance || isPoLockedFromLink || isEditMode"
             searchable
             :teleport="true"
@@ -1070,6 +1156,8 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
           <FormSelect
             v-model="form.acceptance_type"
             label="Acceptance Type"
+            :error="fieldErrors.acceptance_type"
+            data-problem="acceptance_type"
             placeholder="Select Type"
             :options="serviceAcceptanceTypeOptions"
             :disabled="isLockedAcceptance"
@@ -1082,6 +1170,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             placeholder="Select Service Owner"
             :options="serviceOwnerSelectOptions"
             :error="fieldErrors.service_owner_employee_id"
+            data-problem="service_owner_employee_id"
             :disabled="isLockedAcceptance"
             searchable
             :teleport="true"
@@ -1093,6 +1182,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             label="Service Period From"
             type="date"
             :error="fieldErrors.service_period_from"
+            data-problem="service_period_from"
             :disabled="isLockedAcceptance"
             required
             @update:model-value="clearError('service_period_from')"
@@ -1102,6 +1192,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
             label="Service Period To"
             type="date"
             :error="periodToError"
+            data-problem="service_period_to"
             :disabled="isLockedAcceptance"
             required
             @update:model-value="clearError('service_period_to')"
@@ -1180,6 +1271,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
           v-model="form.deliverable_description"
           placeholder=""
           :error="fieldErrors.deliverable_description"
+          data-problem="deliverable_description"
           :disabled="isLockedAcceptance"
           :max-length="5000"
         />
@@ -1195,6 +1287,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
           v-model="form.completion_evidence"
           placeholder=""
           :error="fieldErrors.completion_evidence"
+          data-problem="completion_evidence"
           :disabled="isLockedAcceptance"
           :max-length="5000"
         />
@@ -1229,7 +1322,7 @@ const persistAcceptance = (targetStatus: ServiceAcceptanceStatus) => {
     </template>
 
     <!-- TAB 2: 1:N SERVICE LINES & SLA DEDUCTIONS (`DynamicSubTable`, + Add Row Only) -->
-    <section v-else class="form-card">
+    <section v-else class="form-card" data-problem="lines">
       <div class="dynamic-head-row">
         <div class="dynamic-head">
           <h2 class="dynamic-title">Service Lines &amp; SLA Deductions</h2>

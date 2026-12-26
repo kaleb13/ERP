@@ -19,6 +19,8 @@ import FormRichText from '../../components/common/forms/FormRichText.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
   purchaseRequisitionsStore,
   purchaseRequisitionLinesStore,
@@ -274,7 +276,13 @@ const lineColumns = computed<DynamicTableColumn[]>(() => {
       searchable: true,
       minWidth: '220px',
       tooltipTitle: 'Catalogued Product',
-      tooltipDesc: 'Select a product from the catalog, or choose Free-Text Item and document the description in the row modal.'
+      tooltipDesc: 'Select a product from the catalog, or choose Free-Text Item and enter an item description.'
+    },
+    {
+      key: 'description',
+      label: 'Item Description',
+      type: 'text',
+      minWidth: '220px'
     },
     {
       key: 'procurement_category_id',
@@ -472,13 +480,15 @@ const clearForm = () => {
   };
   lines.value = [];
   fieldErrors.value = {};
+  clearProblems();
   isSaved.value = false;
   toast.info('Form cleared.');
 };
 
-const validate = (isDraft: boolean) => {
+/** Reads the form only, so the checklist can run it on every edit. */
+const collectErrors = (isDraft: boolean): Record<string, string> => {
   const errs: Record<string, string> = {};
-  if (!form.value.title.trim()) errs.title = 'Requisition title is required.';
+  if (!form.value.title.trim()) errs.title = 'Requisition name is required.';
   if (!isDraft) {
     if (!form.value.procurement_category_id) errs.procurement_category_id = 'Procurement category is required.';
     if (!form.value.required_date) errs.required_date = 'Required date is required.';
@@ -486,40 +496,85 @@ const validate = (isDraft: boolean) => {
     if (!form.value.requester_employee_id) errs.requester_employee_id = 'Requester is required.';
     if (!form.value.fiscal_year_id) errs.fiscal_year_id = 'Fiscal year is required.';
     if (!form.value.currency_id) errs.currency_id = 'Currency is required.';
+    if (!form.value.type_lookup_value_id) errs.type_lookup_value_id = 'Requisition type is required.';
+    if (!form.value.origin_lookup_value_id) errs.origin_lookup_value_id = 'Origin is required.';
+    if (isPurchaseRequestType.value) {
+      if (!form.value.urgency_lookup_value_id) errs.urgency_lookup_value_id = 'Urgency is required.';
+      if (!form.value.source_lookup_value_id) errs.source_lookup_value_id = 'Demand source is required.';
+    }
   }
-  fieldErrors.value = errs;
-  if (Object.keys(errs).length > 0) {
-    activeTab.value = 'details';
-    toast.error('Please resolve the highlighted required fields.');
-    return false;
-  }
+  return errs;
+};
 
-  if (!isDraft) {
-    if (lines.value.length === 0) {
-      activeTab.value = 'lines';
-      toast.error('At least one requisition line is required.');
-      return false;
-    }
-    const invalidDesc = lines.value.some((l) => !l.product_id && !stripHtml(l.description));
-    if (invalidDesc) {
-      activeTab.value = 'lines';
-      toast.error('Free-text requisition lines require an item description.');
-      return false;
-    }
-    const invalidQty = lines.value.some((l) => !(Number(l.requested_quantity) > 0));
-    if (invalidQty) {
-      activeTab.value = 'lines';
-      toast.error('Every requisition line must have a requested quantity greater than zero.');
-      return false;
-    }
-    const negativePrice = lines.value.some((l) => Number(l.estimated_unit_price) < 0);
-    if (negativePrice) {
-      activeTab.value = 'lines';
-      toast.error('Estimated unit price cannot be negative.');
-      return false;
-    }
+const goToLine = (index: number, key: string) => {
+  activeTab.value = 'lines';
+  focusProblemTarget(...rowTargets('lines', index, key));
+};
+
+const collectProblems = (isDraft: boolean): ChecklistProblem[] => {
+  const problems = fieldProblems(collectErrors(isDraft), () => (activeTab.value = 'details'));
+  if (isDraft) return problems;
+
+  if (lines.value.length === 0) {
+    problems.push({
+      id: 'lines-none',
+      text: 'Add at least one requisition line.',
+      go: () => {
+        activeTab.value = 'lines';
+        focusProblemTarget('[data-problem="lines"]');
+      }
+    });
   }
-  return true;
+  lines.value.forEach((line, idx) => {
+    const missing: { key: string; label: string }[] = [];
+    if (!line.product_id && !stripHtml(line.description)) {
+      missing.push({ key: 'description', label: 'a product or an item description' });
+    }
+    if (!line.procurement_category_id) missing.push({ key: 'procurement_category_id', label: 'a category' });
+    if (!(Number(line.requested_quantity) > 0)) {
+      missing.push({ key: 'requested_quantity', label: 'a requested quantity' });
+    }
+    const price = line.estimated_unit_price;
+    if (String(price ?? '') === '' || Number(price) < 0) {
+      missing.push({ key: 'estimated_unit_price', label: 'an estimated unit price of zero or more' });
+    }
+    if (missing.length === 0) return;
+    const labels = missing.map((m) => m.label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+    problems.push({
+      id: `line-${line.id}`,
+      text: `Line ${idx + 1}: enter ${labels}.`,
+      go: () => goToLine(idx, missing[0].key)
+    });
+  });
+  return problems;
+};
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist(collectProblems);
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left = collectErrors(problemsAsDraft.value);
+    fieldErrors.value = Object.fromEntries(
+      Object.entries(fieldErrors.value).filter(([key]) => left[key])
+    );
+  },
+  { deep: true }
+);
+
+const validate = (isDraft: boolean) => {
+  fieldErrors.value = collectErrors(isDraft);
+  if (checkProblems(isDraft)) return true;
+  activeTab.value = Object.keys(fieldErrors.value).length > 0 ? 'details' : 'lines';
+  return false;
 };
 
 const handleSave = (isDraft = false) => {
@@ -713,6 +768,15 @@ const handleSave = (isDraft = false) => {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : 'Submit'"
+      @select="goToProblem"
+      @action="handleSave(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <div class="tabs-header-wrap">
       <BaseTabs v-model="activeTab" :tabs="formTabs" />
     </div>
@@ -727,12 +791,14 @@ const handleSave = (isDraft = false) => {
             placeholder="Select Entity"
             :options="entityOptions"
             :error="fieldErrors.entity_id"
+            data-problem="entity_id"
             required
           />
           <FormInput
             v-model="form.title"
-            label="Requisition Title"
+            label="Requisition Name"
             :error="fieldErrors.title"
+            data-problem="title"
             required
           />
           <FormSelect
@@ -747,6 +813,8 @@ const handleSave = (isDraft = false) => {
           <FormSelect
             v-model="form.type_lookup_value_id"
             label="Requisition Type"
+            :error="fieldErrors.type_lookup_value_id"
+            data-problem="type_lookup_value_id"
             placeholder="Select Type"
             :options="requisitionTypeOptions"
             required
@@ -757,6 +825,7 @@ const handleSave = (isDraft = false) => {
             placeholder="Select Category"
             :options="categoryOptions"
             :error="fieldErrors.procurement_category_id"
+            data-problem="procurement_category_id"
             required
           />
           <FormInput
@@ -764,6 +833,7 @@ const handleSave = (isDraft = false) => {
             type="date"
             label="Required Date"
             :error="fieldErrors.required_date"
+            data-problem="required_date"
             required
           />
         </div>
@@ -777,6 +847,7 @@ const handleSave = (isDraft = false) => {
             placeholder="Select Year"
             :options="fiscalYearOptions"
             :error="fieldErrors.fiscal_year_id"
+            data-problem="fiscal_year_id"
             required
           />
           <FormSelect
@@ -785,11 +856,14 @@ const handleSave = (isDraft = false) => {
             placeholder="Select Currency"
             :options="currencyOptions"
             :error="fieldErrors.currency_id"
+            data-problem="currency_id"
             required
           />
           <FormSelect
             v-model="form.origin_lookup_value_id"
             label="Origin"
+            :error="fieldErrors.origin_lookup_value_id"
+            data-problem="origin_lookup_value_id"
             placeholder="Select Origin"
             :options="originOptions"
             required
@@ -803,6 +877,7 @@ const handleSave = (isDraft = false) => {
             placeholder="Select Employee"
             :options="employeeOptions"
             :error="fieldErrors.requester_employee_id"
+            data-problem="requester_employee_id"
           />
           <FormSelect
             v-model="form.procurement_unit_id"
@@ -825,6 +900,8 @@ const handleSave = (isDraft = false) => {
             <FormSelect
               v-model="form.urgency_lookup_value_id"
               label="Urgency"
+              :error="fieldErrors.urgency_lookup_value_id"
+              data-problem="urgency_lookup_value_id"
               placeholder="Select Urgency"
               :options="requisitionUrgencyOptions"
               required
@@ -832,6 +909,8 @@ const handleSave = (isDraft = false) => {
             <FormSelect
               v-model="form.source_lookup_value_id"
               label="Demand Source"
+              :error="fieldErrors.source_lookup_value_id"
+              data-problem="source_lookup_value_id"
               placeholder="Select Source"
               :options="requisitionSourceOptions"
               required
@@ -894,7 +973,7 @@ const handleSave = (isDraft = false) => {
 
     <!-- TAB 2: REQUISITION LINES (PurchaseRequisitionLine) -->
     <div v-show="activeTab === 'lines'" class="tab-panel-stack">
-      <div class="clean-card subtable-card-container">
+      <div class="clean-card subtable-card-container" data-problem="lines">
         <div class="subtable-summary-bar">
           <div>
             <h3 class="subtable-heading">Requisition Lines</h3>

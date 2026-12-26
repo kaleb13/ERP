@@ -41,6 +41,8 @@ import {
   type MeasureSignoffRole,
   type ScorecardMeasureActualRecord
 } from './measureActualData';
+import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -116,9 +118,15 @@ const scorecardOptions = computed(() => {
   return list.map((s) => ({ value: String(s.id), label: `${s.code} — ${s.name}` }));
 });
 
+/** A composite takes no readings of its own; they are recorded on its components. */
+const readableMeasures = computed(() => {
+  const composites = new Set(scorecardMeasuresStore.value.map((m) => m.component_of_id));
+  return scorecardMeasuresStore.value.filter((m) => !composites.has(m.id));
+});
+
 const measureOptions = computed(() => {
   if (!form.scorecard_id) {
-    return scorecardMeasuresStore.value.map((m) => ({
+    return readableMeasures.value.map((m) => ({
       value: String(m.id),
       label: m.name
     }));
@@ -127,7 +135,7 @@ const measureOptions = computed(() => {
   const objIds = new Set(
     scorecardObjectivesStore.value.filter((o) => o.scorecard_id === scId).map((o) => o.id)
   );
-  return scorecardMeasuresStore.value
+  return readableMeasures.value
     .filter((m) => objIds.has(m.scorecard_objective_id))
     .map((m) => ({ value: String(m.id), label: m.name }));
 });
@@ -182,7 +190,7 @@ watch(
                 ? 'month'
                 : m.frequency === 'weekly'
                   ? 'week'
-                  : m.frequency;
+                  : 'day';
     }
     const matchingTarget = scorecardMeasureTargetsStore.value.find(
       (t) => t.scorecard_measure_id === m.id && (!form.bucket || t.bucket === form.bucket)
@@ -372,6 +380,7 @@ const signoffColumns = computed<DynamicTableColumn[]>(() => [
 ]);
 
 function clearForm() {
+  clearProblems();
   Object.keys(errors).forEach((k) => delete errors[k]);
   form.entity_id = '';
   form.scorecard_id = '';
@@ -392,8 +401,9 @@ function clearForm() {
   toast.info('Form cleared.');
 }
 
-function validate(asDraft: boolean): boolean {
-  Object.keys(errors).forEach((k) => delete errors[k]);
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectErrors(asDraft: boolean): Record<string, string> {
+  const errors: Record<string, string> = {};
   if (!form.entity_id) errors.entity_id = 'Select an entity.';
   if (!form.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
   if (!form.scorecard_measure_id) errors.scorecard_measure_id = 'Select a measure.';
@@ -409,19 +419,84 @@ function validate(asDraft: boolean): boolean {
   if (!asDraft && form.actual_value === '') {
     errors.actual_value = 'Enter the actual reading.';
   }
+  return errors;
+}
 
-  if (Object.keys(errors).length > 0) {
+/** One problem per bad row: names every empty field, else the first rule the row breaks. */
+function rowProblem(
+  section: 'signoff',
+  id: number | string,
+  index: number,
+  missing: Array<[isMissing: boolean, key: string, label: string]>,
+  broken: Array<[key: string, text: string | undefined]> = []
+): ChecklistProblem[] {
+  const empty = missing.filter(([isMissing]) => isMissing);
+  const rule = broken.find(([, text]) => Boolean(text));
+  if (empty.length === 0 && !rule) return [];
+  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const key = empty.length > 0 ? empty[0][1] : rule![0];
+  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
+  return [
+    {
+      id: `${section}-${id}`,
+      text: `Line ${index + 1}: ${text}.`,
+      go: () => {
+        activeTab.value = section;
+        focusProblemTarget(...rowTargets(section, index, key));
+      }
+    }
+  ];
+}
+
+/** Reads the form only, so the checklist can run it on every edit. */
+function collectProblems(asDraft: boolean): ChecklistProblem[] {
+  const problems = fieldProblems(collectErrors(asDraft), () => {
     activeTab.value = 'details';
-    return false;
-  }
-  return true;
+  });
+  if (asDraft) return problems;
+  signoffRows.value.forEach((r, idx) => {
+    if (!r.role && !r.assigned_employee_id && !r.note.trim()) return;
+    problems.push(
+      ...rowProblem('signoff', r.id, idx, [
+        [!r.role, 'role', 'Role'],
+        [!r.assigned_employee_id, 'assigned_employee_id', 'Employee']
+      ])
+    );
+  });
+  return problems;
+}
+
+const {
+  items: problemItems,
+  isOpen: hasProblems,
+  asDraft: problemsAsDraft,
+  check: checkProblems,
+  clear: clearProblems,
+  goTo: goToProblem
+} = useProblemChecklist((asDraft) => collectProblems(asDraft));
+
+/** An inline error goes away once its field is fixed, in step with the checklist. */
+watch(
+  form,
+  () => {
+    const left: Record<string, string> = collectErrors(problemsAsDraft.value);
+    Object.keys(errors).forEach((key) => {
+      if (!left[key]) delete errors[key];
+    });
+  },
+  { deep: true }
+);
+
+function validate(asDraft: boolean): boolean {
+  Object.keys(errors).forEach((k) => delete errors[k]);
+  Object.assign(errors, collectErrors(asDraft));
+  if (checkProblems(asDraft)) return true;
+  activeTab.value = Object.keys(errors).length > 0 ? 'details' : 'signoff';
+  return false;
 }
 
 function saveActual(asDraft: boolean) {
-  if (!validate(asDraft)) {
-    toast.error('Please complete required reading fields.');
-    return;
-  }
+  if (!validate(asDraft)) return;
 
   const validSignoffs = signoffRows.value.filter(
     (r) => r.role && r.assigned_employee_id
@@ -568,6 +643,15 @@ function saveActual(asDraft: boolean) {
       </div>
     </div>
 
+    <ProblemChecklist
+      v-if="hasProblems"
+      :items="problemItems"
+      :action-label="problemsAsDraft ? 'Save as Draft' : isEditMode ? 'Save' : 'Submit'"
+      @select="goToProblem"
+      @action="saveActual(problemsAsDraft)"
+      @close="clearProblems"
+    />
+
     <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
     <!-- TAB 1: DETAILS (Zero section titles/descriptions inside .form-card) -->
@@ -580,6 +664,7 @@ function saveActual(asDraft: boolean) {
             placeholder="Select Entity"
             :options="entityOptions"
             :error="errors.entity_id"
+            data-problem="entity_id"
             required
             :teleport="true"
             @update:model-value="delete errors.entity_id"
@@ -591,6 +676,7 @@ function saveActual(asDraft: boolean) {
             placeholder="Select Scorecard"
             :options="scorecardOptions"
             :error="errors.scorecard_id"
+            data-problem="scorecard_id"
             required
             :teleport="true"
             @update:model-value="delete errors.scorecard_id"
@@ -602,6 +688,7 @@ function saveActual(asDraft: boolean) {
             placeholder="Select Measure"
             :options="measureOptions"
             :error="errors.scorecard_measure_id"
+            data-problem="scorecard_measure_id"
             required
             :teleport="true"
             @update:model-value="delete errors.scorecard_measure_id"
@@ -613,6 +700,7 @@ function saveActual(asDraft: boolean) {
             placeholder="Select Bucket"
             :options="activityBucketOptions"
             :error="errors.bucket"
+            data-problem="bucket"
             required
             :teleport="true"
             @update:model-value="delete errors.bucket"
@@ -623,6 +711,7 @@ function saveActual(asDraft: boolean) {
             type="date"
             label="Start Date"
             :error="errors.bucket_start"
+            data-problem="bucket_start"
             required
             @update:model-value="delete errors.bucket_start"
           />
@@ -632,6 +721,7 @@ function saveActual(asDraft: boolean) {
             type="date"
             label="End Date"
             :error="errors.bucket_end"
+            data-problem="bucket_end"
             required
             @update:model-value="delete errors.bucket_end"
           />
@@ -641,6 +731,7 @@ function saveActual(asDraft: boolean) {
             type="number"
             label="Target"
             :error="errors.target_value"
+            data-problem="target_value"
             required
             @update:model-value="delete errors.target_value"
           />
@@ -650,6 +741,7 @@ function saveActual(asDraft: boolean) {
             type="number"
             label="Actual"
             :error="errors.actual_value"
+            data-problem="actual_value"
             required
             @update:model-value="delete errors.actual_value"
           />
@@ -715,7 +807,7 @@ function saveActual(asDraft: boolean) {
     </div>
 
     <!-- TAB 2: SIGN-OFF CHAIN (ScorecardMeasureActualApproval) -->
-    <section v-else class="subtable-card">
+    <section v-else class="subtable-card" data-problem="signoff">
       <div class="subtable-header-row">
         <div class="subtable-heading">
           <h3 class="subtable-title">Sign-Off Chain</h3>

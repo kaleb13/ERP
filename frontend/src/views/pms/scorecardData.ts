@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { measuresStore } from './d1/measuresData';
 import { perspectivesStore, scorecardLevelsStore, objectiveLevelsStore } from './d1/pmsFrameworkData';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
@@ -69,7 +70,11 @@ export type MeasureUnitType =
   | 'days'
   | 'hours'
   | 'ratio'
-  | 'milestone';
+  | 'milestone'
+  | 'index'
+  | 'rating'
+  | 'yes_no'
+  | 'other';
 
 export type MeasurePolarity = 'higher_is_better' | 'lower_is_better' | 'within_range';
 
@@ -80,15 +85,21 @@ export type MeasureScoringMethod =
   | 'binary'
   | 'milestone'
   | 'banded_level'
-  | 'exact_target';
+  | 'exact_target'
+  | 'qualitative'
+  | 'range_tolerance';
 
-export type MeasureFrequency = 'weekly' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
+export type MeasureFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
 
-export type TargetOperator = 'at_least' | 'at_most' | 'exactly' | 'between';
+export type TargetOperator = 'at_least' | 'at_most' | 'more_than' | 'less_than' | 'exactly' | 'between';
+
+export type MeasureDimension = 'quantity' | 'quality' | 'time' | 'cost' | 'efficiency' | 'other';
+
+export type MeasureAggregation = 'sum' | 'average' | 'last' | 'min' | 'max' | 'weighted_average';
 
 export type MeasureRollupRelation = 'cascaded' | 'contributing' | 'supporting';
 
-export type TargetBucket = 'year' | 'half_year' | 'quarter' | 'month' | 'week' | 'day';
+export type TargetBucket = 'year' | 'half_year' | 'quarter' | 'month' | 'half_month' | 'week' | 'day';
 
 export type CascadeAssignmentState = 'proposed' | 'approved' | 'rejected';
 
@@ -117,6 +128,8 @@ export interface PmsScorecardLevelRef {
   parent_id: number | null;
   perspectives_locked: boolean;
   requires_agreement: boolean;
+  /** How many objectives must link to the parent scorecard before submit. */
+  min_aligned_objectives?: number | null;
   order: number;
 }
 
@@ -126,16 +139,6 @@ export interface PmsObjectiveLevelRef {
   code: string;
   name: string;
   depth: number;
-}
-
-export interface PmsDictionaryMeasureRef {
-  id: number;
-  code: string;
-  name: string;
-  unit: MeasureUnitType;
-  polarity: MeasurePolarity;
-  frequency: MeasureFrequency;
-  scoring_method: MeasureScoringMethod;
 }
 
 export interface PmsOrgUnitRef {
@@ -215,15 +218,6 @@ export const pmsScorecardLevelsCatalog: PmsScorecardLevelRef[] = [
   { id: 7, performance_framework_id: 2, code: 'COMMITTEE', name: 'Committee', subject: 'committee', parent_id: 5, perspectives_locked: false, requires_agreement: false, order: 2 },
   { id: 8, performance_framework_id: 2, code: 'EMPLOYEE', name: 'Employee', subject: 'employee', parent_id: 6, perspectives_locked: false, requires_agreement: true, order: 3 },
   { id: 9, performance_framework_id: 3, code: 'PROGRAMME', name: 'Initiative', subject: 'initiative', parent_id: null, perspectives_locked: false, requires_agreement: true, order: 1 }
-];
-
-export const pmsMeasuresDictionary: PmsDictionaryMeasureRef[] = [
-  { id: 1, code: 'KPI-C01', name: 'Citizen Satisfaction', unit: 'percent', polarity: 'higher_is_better', frequency: 'half_yearly', scoring_method: 'capped_linear' },
-  { id: 2, code: 'KPI-IP01', name: 'Licence Turnaround', unit: 'days', polarity: 'lower_is_better', frequency: 'monthly', scoring_method: 'capped_linear' },
-  { id: 3, code: 'KPI-IP05', name: 'Verified Licence Files', unit: 'number', polarity: 'higher_is_better', frequency: 'monthly', scoring_method: 'capped_linear' },
-  { id: 4, code: 'KPI-F09', name: 'Monthly Close Days', unit: 'days', polarity: 'lower_is_better', frequency: 'monthly', scoring_method: 'tiered' },
-  { id: 5, code: 'KPI-LG02', name: 'Portal Adoption Rate', unit: 'percent', polarity: 'higher_is_better', frequency: 'quarterly', scoring_method: 'linear' },
-  { id: 6, code: 'KPI-W01', name: 'Water Points Built', unit: 'number', polarity: 'higher_is_better', frequency: 'quarterly', scoring_method: 'linear' }
 ];
 
 export const pmsOrgUnitsCatalog: PmsOrgUnitRef[] = [
@@ -338,6 +332,8 @@ export interface ScorecardRecord {
   returned_reason: string | null;
   approved_by_employee_id: number | null;
   approved_at: string | null;
+  /** Core Workflow approval instance. */
+  workflow_id?: number | null;
   state: 'active' | 'inactive';
   logs: ScorecardActivityLogEntry[];
 }
@@ -369,6 +365,9 @@ export interface ScorecardObjectiveRecord {
   committee_id: number | null;
   evaluation_scheme_component_id?: number | null;
   is_mandatory: boolean;
+  strategic_objective_id?: number | null;
+  origin_approved_by_employee_id?: number | null;
+  origin_approved_at?: string | null;
   order: number;
 }
 
@@ -395,7 +394,8 @@ export interface ScorecardMeasureRecord {
   parent_scorecard_measure_id: number | null;
   weight_percent: number;
   baseline_value: number | null;
-  target_operator: TargetOperator;
+  /** Null on a range measure: its minimum and maximum are the target. */
+  target_operator: TargetOperator | null;
   target_value: number | null;
   threshold_value: number | null;
   stretch_value: number | null;
@@ -405,8 +405,34 @@ export interface ScorecardMeasureRecord {
   requires_evidence: boolean;
   is_bonus: boolean;
   remark: string | null;
+  dimension?: MeasureDimension | null;
+  rating_scale_id?: number | null;
+  score_cap_percent?: number | null;
+  score_floor_percent?: number | null;
+  aggregation?: MeasureAggregation | null;
+  currency_id?: string | null;
+  /** The composite row this component belongs to. */
+  component_of_id?: number | null;
+  target_value_max?: number | null;
+  tolerance_value?: number | null;
+  tolerance_percent?: number | null;
+  range_min?: number | null;
+  range_max?: number | null;
+  /** Share of the whole scorecard, stored at approval. */
+  absolute_weight_percent?: number | null;
+  data_source?: string | null;
   order: number;
 }
+
+/** What a picked measure decides unless the scorecard row overrides it. */
+type InheritedMeasureKey =
+  | 'unit' | 'polarity' | 'scoring_method' | 'frequency'
+  | 'aggregation' | 'currency_id' | 'rating_scale_id' | 'range_min' | 'range_max';
+
+/** A row as it is saved: on a picked measure, null means "use the measure's own value". */
+export type StoredScorecardMeasure = Omit<ScorecardMeasureRecord, InheritedMeasureKey> & {
+  [K in InheritedMeasureKey]?: ScorecardMeasureRecord[K] | null;
+};
 
 export interface ScorecardMeasureRollupSourceRecord {
   id: number;
@@ -426,6 +452,8 @@ export interface ScorecardMeasureStandardRecord {
   scorecard_measure_id: number;
   level_label: string;
   level_points: number;
+  rating_scale_point_id?: number | null;
+  scorecard_activity_id?: number | null;
   min_value: number | null;
   max_value: number | null;
   standard_text: string | null;
@@ -439,6 +467,8 @@ export interface ScorecardMeasureTargetRecord {
   bucket_start: string;
   bucket_end: string;
   target_value: number;
+  /** null = the measure's own operator. */
+  target_operator?: TargetOperator | null;
   is_cumulative: boolean;
 }
 
@@ -466,6 +496,7 @@ export interface ScorecardApprovalRecord {
   approval_state: ScorecardApprovalState;
   approved_at: string | null;
   remarks: string | null;
+  workflow_step_id?: number | null;
 }
 
 // ─── Options & Helpers ───────────────────────────────────────────────────────
@@ -508,7 +539,7 @@ export const alignmentTypeOptions: Array<{ value: ScorecardAlignmentType; label:
 ];
 
 export const objectiveOriginOptions: Array<{ value: ScorecardObjectiveOrigin; label: string }> = [
-  { value: 'planned', label: 'Cascaded' },
+  { value: 'planned', label: 'Planned' },
   { value: 'unplanned_assignment', label: 'Unplanned' },
   { value: 'committee_work', label: 'Committee' },
   { value: 'carried_over', label: 'Carried Over' },
@@ -527,11 +558,42 @@ export const rollupMethodOptions: Array<{ value: RollupMethod; label: string }> 
 export const measureUnitOptions: Array<{ value: MeasureUnitType; label: string }> = [
   { value: 'number', label: 'Number' },
   { value: 'percent', label: 'Percent (%)' },
-  { value: 'currency', label: 'Currency (ETB)' },
+  { value: 'currency', label: 'Currency' },
   { value: 'days', label: 'Days' },
   { value: 'hours', label: 'Hours' },
   { value: 'ratio', label: 'Ratio' },
-  { value: 'milestone', label: 'Milestone' }
+  { value: 'milestone', label: 'Milestone' },
+  { value: 'index', label: 'Index' },
+  { value: 'rating', label: 'Rating' },
+  { value: 'yes_no', label: 'Yes / No' },
+  { value: 'other', label: 'Other' }
+];
+
+export const measureDimensionOptions: Array<{ value: MeasureDimension; label: string }> = [
+  { value: 'quantity', label: 'Quantity' },
+  { value: 'quality', label: 'Quality' },
+  { value: 'time', label: 'Time' },
+  { value: 'cost', label: 'Cost' },
+  { value: 'efficiency', label: 'Efficiency' },
+  { value: 'other', label: 'Other' }
+];
+
+export const measureAggregationOptions: Array<{ value: MeasureAggregation; label: string }> = [
+  { value: 'sum', label: 'Sum' },
+  { value: 'average', label: 'Average' },
+  { value: 'last', label: 'Last Reading' },
+  { value: 'min', label: 'Minimum' },
+  { value: 'max', label: 'Maximum' },
+  { value: 'weighted_average', label: 'Weighted Average' }
+];
+
+export const targetOperatorOptions: Array<{ value: TargetOperator; label: string }> = [
+  { value: 'at_least', label: 'At Least' },
+  { value: 'at_most', label: 'At Most' },
+  { value: 'more_than', label: 'More Than' },
+  { value: 'less_than', label: 'Less Than' },
+  { value: 'exactly', label: 'Exactly' },
+  { value: 'between', label: 'Between' }
 ];
 
 export const measurePolarityOptions: Array<{ value: MeasurePolarity; label: string }> = [
@@ -547,10 +609,13 @@ export const measureScoringOptions: Array<{ value: MeasureScoringMethod; label: 
   { value: 'banded_level', label: 'Banded' },
   { value: 'milestone', label: 'Milestone' },
   { value: 'binary', label: 'Binary' },
-  { value: 'exact_target', label: 'Exact Target' }
+  { value: 'exact_target', label: 'Exact Target' },
+  { value: 'qualitative', label: 'Qualitative' },
+  { value: 'range_tolerance', label: 'Range Tolerance' }
 ];
 
 export const measureFrequencyOptions: Array<{ value: MeasureFrequency; label: string }> = [
+  { value: 'daily', label: 'Daily' },
   { value: 'weekly', label: 'Weekly' },
   { value: 'monthly', label: 'Monthly' },
   { value: 'quarterly', label: 'Quarterly' },
@@ -654,6 +719,7 @@ export function scorecardLevelRefs(): PmsScorecardLevelRef[] {
       parent_id: l.parent_id,
       perspectives_locked: l.perspectives_locked,
       requires_agreement: l.requires_agreement,
+      min_aligned_objectives: l.min_aligned_objectives,
       order: l.order
     }));
 }
@@ -766,21 +832,33 @@ export function resolveScorecardSubjectDisplay(card: ScorecardRecord): {
   }
 }
 
+/** An amount in the measure's own currency. */
+export const formatCurrencyAmount = (value: number, currency?: string | null): string =>
+  `${currency || 'ETB'} ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
 export function formatMeasureTargetSummary(m: ScorecardMeasureRecord): string {
   if (m.target_text) return m.target_text;
+  if (m.range_min != null && m.range_max != null) return `${m.range_min} to ${m.range_max}`;
   if (m.target_value === null) return '—';
+  if (m.target_operator === 'between' && m.target_value_max != null) {
+    return `${m.target_value} to ${m.target_value_max}`;
+  }
   const opPrefix =
     m.target_operator === 'at_most'
       ? '≤ '
       : m.target_operator === 'at_least'
       ? '≥ '
+      : m.target_operator === 'more_than'
+      ? '> '
+      : m.target_operator === 'less_than'
+      ? '< '
       : m.target_operator === 'exactly'
       ? '= '
       : '';
   if (m.unit === 'percent') return `${opPrefix}${m.target_value}%`;
   if (m.unit === 'days') return `${opPrefix}${m.target_value} days`;
   if (m.unit === 'hours') return `${opPrefix}${m.target_value} hrs`;
-  if (m.unit === 'currency') return `ETB ${m.target_value.toLocaleString()}`;
+  if (m.unit === 'currency') return formatCurrencyAmount(m.target_value, m.currency_id);
   return `${opPrefix}${m.target_value.toLocaleString()}`;
 }
 
@@ -1033,6 +1111,48 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     logs: [
       { id: 601, category: 'workflow', actor: 'Samuel Getachew', action: 'created programme LogFrame scorecard draft SC-2026-0003.', changed_at: '2026-12-05' }
     ]
+  },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  {
+    id: 7,
+    code: 'SC-2018EC-0060',
+    name: 'Planning Scorecard',
+    entity_id: 20,
+    performance_period_id: 1,
+    scorecard_level_id: 2,
+    strategic_plan_id: 1,
+    parent_id: 1,
+    organization_unit_id: 53,
+    committee_id: null,
+    performance_team_id: null,
+    strategic_initiative_id: null,
+    strategic_theme_id: null,
+    employee_id: null,
+    job_position_id: null,
+    supervisor_employee_id: 201,
+    evaluation_scheme_id: 2,
+    scorecard_state: 'draft',
+    version: 1,
+    revised_from_id: null,
+    revision_reason: null,
+    performance_form_template_id: 1,
+    plan_adequacy: 'not_checked',
+    adequacy_note: null,
+    adequacy_checked_at: null,
+    adequacy_checked_by_employee_id: null,
+    monitoring_modality: 'Monthly desk review of verified readings, with a quarterly joint session with the institution.',
+    locked_at: null,
+    locked_by_employee_id: null,
+    reviewed_by_employee_id: null,
+    reviewed_at: null,
+    returned_reason: null,
+    approved_by_employee_id: null,
+    approved_at: null,
+    state: 'active',
+    logs: [
+      { id: 701, category: 'workflow', actor: 'Girma Bekele', action: 'created draft scorecard SC-2018EC-0060.', changed_at: '2026-12-25' }
+    ]
   }
 ]);
 
@@ -1064,7 +1184,13 @@ export const scorecardPerspectivesStore = ref<ScorecardPerspectiveRecord[]>([
   { id: 20, scorecard_id: 5, perspective_id: 8, weight_percent: 20, order: 4 },
   // Scorecard 6 (Programme)
   { id: 21, scorecard_id: 6, perspective_id: 9, weight_percent: 60, order: 1 },
-  { id: 22, scorecard_id: 6, perspective_id: 10, weight_percent: 40, order: 2 }
+  { id: 22, scorecard_id: 6, perspective_id: 10, weight_percent: 40, order: 2 },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  { id: 101, scorecard_id: 7, perspective_id: 1, weight_percent: 25, order: 1 },
+  { id: 102, scorecard_id: 7, perspective_id: 2, weight_percent: 15, order: 2 },
+  { id: 103, scorecard_id: 7, perspective_id: 3, weight_percent: 35, order: 3 },
+  { id: 104, scorecard_id: 7, perspective_id: 4, weight_percent: 25, order: 4 }
 ]);
 
 export const scorecardObjectivesStore = ref<ScorecardObjectiveRecord[]>([
@@ -1075,30 +1201,40 @@ export const scorecardObjectivesStore = ref<ScorecardObjectiveRecord[]>([
   { id: 4, scorecard_id: 1, scorecard_perspective_id: 4, parent_id: null, objective_level_id: 1, code: 'LG1', name: 'Expand Portal Adoption', statement: 'Equip front-desk and back-office examiners on the new digital portal.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
 
   // Scorecard 2 (Licensing Unit)
-  { id: 5, scorecard_id: 2, scorecard_perspective_id: 5, parent_id: null, objective_level_id: 1, code: 'C1.1', name: 'Raise Desk Satisfaction', statement: 'Reduce applicant callbacks and incomplete submission rejections.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 5, scorecard_id: 2, scorecard_perspective_id: 5, parent_id: null, objective_level_id: 1, code: 'C1.1', name: 'Raise Desk Satisfaction', statement: 'Reduce applicant callbacks and incomplete submission rejections.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 1 },
   { id: 6, scorecard_id: 2, scorecard_perspective_id: 6, parent_id: null, objective_level_id: 1, code: 'F1.1', name: 'Timely Fee Reconciliation', statement: 'Reconcile daily e-payment receipts against issued licence certificates.', weight_percent: 15, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
-  { id: 7, scorecard_id: 2, scorecard_perspective_id: 7, parent_id: null, objective_level_id: 1, code: 'IP1.1', name: 'Faster Licence Issuance', statement: 'Complete verified licence issuance within the 5-day statutory service standard.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
+  { id: 7, scorecard_id: 2, scorecard_perspective_id: 7, parent_id: null, objective_level_id: 1, code: 'IP1.1', name: 'Faster Licence Issuance', statement: 'Complete verified licence issuance within the 5-day statutory service standard.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 3 },
   { id: 8, scorecard_id: 2, scorecard_perspective_id: 8, parent_id: null, objective_level_id: 1, code: 'LG1.1', name: 'Online Renewal Shift', statement: 'Migrate walk-in renewals to verified online self-service submissions.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
 
   // Scorecard 3 (Selamawit Individual)
   { id: 9, scorecard_id: 3, scorecard_perspective_id: 9, parent_id: null, objective_level_id: 4, code: 'C1.4', name: 'Zero Unresolved Complaints', statement: 'Provide clear first-time document checklists to every assigned applicant.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
   { id: 10, scorecard_id: 3, scorecard_perspective_id: 10, parent_id: null, objective_level_id: 4, code: 'F1.4', name: 'Verify Fee Receipts', statement: 'Confirm 100% receipt match prior to digital signature routing.', weight_percent: 10, absolute_weight_percent: 10, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
-  { id: 11, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 4, code: 'IP1.4', name: 'Timely File Examination', statement: 'Examine and clear 320 new licence applications within 5 working days.', weight_percent: 34, absolute_weight_percent: 34, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
+  { id: 11, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 4, code: 'IP1.4', name: 'Timely File Examination', statement: 'Examine and clear 320 new licence applications within 5 working days.', weight_percent: 34, absolute_weight_percent: 34, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 3 },
   { id: 12, scorecard_id: 3, scorecard_perspective_id: 11, parent_id: null, objective_level_id: 4, code: 'IP9', name: 'Tender Committee Duty', statement: 'Complete technical compliance evaluations for assigned Q1-Q2 tenders.', weight_percent: 6, absolute_weight_percent: 6, rollup_method: 'none', realignment_required: false, realignment_note: null, origin: 'committee_work', committee_id: 21, is_mandatory: false, order: 4 },
   { id: 13, scorecard_id: 3, scorecard_perspective_id: 12, parent_id: null, objective_level_id: 4, code: 'LG1.4', name: 'Digital Portal Coaching', statement: 'Guide walk-in traders through online renewal filing and complete 2 skill modules.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 5 },
 
   // Scorecard 4 (Dawit — Submitted with Realignment Notice)
-  { id: 14, scorecard_id: 4, scorecard_perspective_id: 13, parent_id: null, objective_level_id: 4, code: 'C1.3', name: 'Seamless Renewal Service', statement: 'Deliver error-free renewal certificates on first review.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 14, scorecard_id: 4, scorecard_perspective_id: 13, parent_id: null, objective_level_id: 4, code: 'C1.3', name: 'Seamless Renewal Service', statement: 'Deliver error-free renewal certificates on first review.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 1 },
   { id: 15, scorecard_id: 4, scorecard_perspective_id: 14, parent_id: null, objective_level_id: 4, code: 'F1.3', name: 'Zero Fee Exceptions', statement: 'Zero unverified fee waivers across assigned files.', weight_percent: 15, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
-  { id: 16, scorecard_id: 4, scorecard_perspective_id: 15, parent_id: null, objective_level_id: 4, code: 'IP1.3', name: 'Clear Corporate Files', statement: 'Examine 280 corporate files within updated 4.5-day turnaround target.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: true, realignment_note: 'Parent objective IP1.1 tightened e-portal turnaround from 5.0 days to 4.5 days.', origin: 'planned', committee_id: null, is_mandatory: true, order: 3 },
+  { id: 16, scorecard_id: 4, scorecard_perspective_id: 15, parent_id: null, objective_level_id: 4, code: 'IP1.3', name: 'Clear Corporate Files', statement: 'Examine 280 corporate files within the turnaround target.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'sum', realignment_required: true, realignment_note: 'The goal above, Faster Licence Issuance, changed its target from 6 days to 5 days.', origin: 'planned', committee_id: null, is_mandatory: false, order: 3 },
   { id: 17, scorecard_id: 4, scorecard_perspective_id: 16, parent_id: null, objective_level_id: 4, code: 'LG1.3', name: 'Lead Portal Clinics', statement: 'Facilitate weekly change-army knowledge sharing sessions.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 },
 
   // Scorecard 5 (Rahel Corporate BSC)
-  { id: 18, scorecard_id: 5, scorecard_perspective_id: 17, parent_id: null, objective_level_id: 2, code: 'F2', name: 'Faster Monthly Close', statement: 'Close monthly payroll and general ledger reconciliations by working day 5.', weight_percent: 55, absolute_weight_percent: 55, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
-  { id: 19, scorecard_id: 5, scorecard_perspective_id: 19, parent_id: null, objective_level_id: 2, code: 'OP2', name: 'Accurate Tax Filings', statement: 'Zero late statutory filings across HQ and retail branches.', weight_percent: 45, absolute_weight_percent: 45, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 2 },
+  { id: 18, scorecard_id: 5, scorecard_perspective_id: 17, parent_id: null, objective_level_id: 2, code: 'F2', name: 'Faster Monthly Close', statement: 'Close monthly payroll and general ledger reconciliations by working day 5.', weight_percent: 55, absolute_weight_percent: 55, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 1 },
+  { id: 19, scorecard_id: 5, scorecard_perspective_id: 19, parent_id: null, objective_level_id: 2, code: 'OP2', name: 'Accurate Tax Filings', statement: 'Zero late statutory filings across HQ and retail branches.', weight_percent: 45, absolute_weight_percent: 45, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
 
   // Scorecard 6 (Programme Draft)
-  { id: 20, scorecard_id: 6, scorecard_perspective_id: 21, parent_id: null, objective_level_id: null, code: 'OUT-1', name: 'Expand Rural Water', statement: 'Commission solar-powered rural water schemes with trained community committees.', weight_percent: 60, absolute_weight_percent: 60, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 }
+  { id: 20, scorecard_id: 6, scorecard_perspective_id: 21, parent_id: null, objective_level_id: null, code: 'OUT-1', name: 'Expand Rural Water', statement: 'Commission solar-powered rural water schemes with trained community committees.', weight_percent: 60, absolute_weight_percent: 60, rollup_method: 'sum', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  { id: 101, scorecard_id: 7, scorecard_perspective_id: 101, parent_id: null, objective_level_id: 1, code: 'C1', name: 'Improve Planning Service', statement: 'Directorates get clear, timely planning support.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: true, order: 1 },
+  { id: 102, scorecard_id: 7, scorecard_perspective_id: 101, parent_id: 101, objective_level_id: 2, code: 'C1.1', name: 'Raise Directorate Satisfaction', statement: 'Directorates rate planning support as useful.', weight_percent: 60, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 1 },
+  { id: 103, scorecard_id: 7, scorecard_perspective_id: 101, parent_id: 101, objective_level_id: 2, code: 'C1.2', name: 'Cut Plan Rework', statement: 'Fewer plans are returned for correction.', weight_percent: 40, absolute_weight_percent: 10, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
+  { id: 104, scorecard_id: 7, scorecard_perspective_id: 102, parent_id: null, objective_level_id: 1, code: 'F1', name: 'Use Budget Well', statement: 'Planning activities stay within the approved budget.', weight_percent: 15, absolute_weight_percent: 15, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
+  { id: 105, scorecard_id: 7, scorecard_perspective_id: 103, parent_id: null, objective_level_id: 1, code: 'IP1', name: 'Strengthen Plan Cycle', statement: 'Plans are prepared and followed up on time.', weight_percent: 35, absolute_weight_percent: 35, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 3 },
+  { id: 106, scorecard_id: 7, scorecard_perspective_id: 103, parent_id: 105, objective_level_id: 2, code: 'IP1.1', name: 'Submit Plans On Time', statement: 'Unit plans reach approval by the deadline.', weight_percent: 50, absolute_weight_percent: 17.5, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 1 },
+  { id: 107, scorecard_id: 7, scorecard_perspective_id: 103, parent_id: 105, objective_level_id: 2, code: 'IP1.2', name: 'Follow Up Monthly', statement: 'Every directorate gets a monthly follow-up.', weight_percent: 50, absolute_weight_percent: 17.5, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 2 },
+  { id: 108, scorecard_id: 7, scorecard_perspective_id: 104, parent_id: null, objective_level_id: 1, code: 'LG1', name: 'Grow Planning Skills', statement: 'Planning staff are trained on the performance system.', weight_percent: 25, absolute_weight_percent: 25, rollup_method: 'average', realignment_required: false, realignment_note: null, origin: 'planned', committee_id: null, is_mandatory: false, order: 4 }
 ]);
 
 export const scorecardObjectiveLinksStore = ref<ScorecardObjectiveLinkRecord[]>([
@@ -1106,44 +1242,126 @@ export const scorecardObjectiveLinksStore = ref<ScorecardObjectiveLinkRecord[]>(
   { id: 2, scorecard_objective_id: 7, parent_scorecard_objective_id: 3, alignment: 'identical', contribution_percent: 100, rollup_method: 'average', note: 'Direct cascade of statutory 5-day turnaround mandate.' },
   { id: 3, scorecard_objective_id: 8, parent_scorecard_objective_id: 4, alignment: 'contributory', contribution_percent: 60, rollup_method: 'average', note: 'Licensing accounts for 60% of e-portal transaction volume.' },
   { id: 4, scorecard_objective_id: 11, parent_scorecard_objective_id: 7, alignment: 'contributory', contribution_percent: 25, rollup_method: 'sum', note: 'Selamawit carries 25% (320 of 1,280 files) of Team 1 H1 intake.' },
-  { id: 5, scorecard_objective_id: 16, parent_scorecard_objective_id: 7, alignment: 'contributory', contribution_percent: 25, rollup_method: 'sum', note: 'Dawit carries complex corporate licence files.' }
+  { id: 5, scorecard_objective_id: 16, parent_scorecard_objective_id: 7, alignment: 'contributory', contribution_percent: 25, rollup_method: 'sum', note: 'Dawit carries complex corporate licence files.' },
+  // Draft scorecard SC-2018EC-0060
+  { id: 101, scorecard_objective_id: 101, parent_scorecard_objective_id: 1, alignment: 'influencing', contribution_percent: null, rollup_method: 'average', note: null },
+  { id: 102, scorecard_objective_id: 104, parent_scorecard_objective_id: 2, alignment: 'contributory', contribution_percent: 20, rollup_method: 'average', note: null }
 ]);
 
-export const scorecardMeasuresStore = ref<ScorecardMeasureRecord[]>([
+const scorecardMeasureSeed: ScorecardMeasureRecord[] = [
   // Org Scorecard 1
-  { id: 1, scorecard_objective_id: 1, measure_id: 1, name: 'Citizen Satisfaction', description: 'Weighted citizen wing and service window survey score.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'half_yearly', parent_scorecard_measure_id: null, weight_percent: 25, baseline_value: 62, target_operator: 'at_least', target_value: 75, threshold_value: 65, stretch_value: 85, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Independent survey report attached at H1/H2.', order: 1 },
-  { id: 2, scorecard_objective_id: 2, measure_id: null, name: 'Fee Audit Rate', description: 'Share of audited fee batches with zero discrepancy.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 15, baseline_value: 94, target_operator: 'at_least', target_value: 99, threshold_value: null, stretch_value: 100, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 3, scorecard_objective_id: 3, measure_id: 2, name: 'Licence Turnaround', description: 'Mean working days from complete filing to certificate release.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 35, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Pulled from e-licensing timestamp log.', order: 1 },
-  { id: 4, scorecard_objective_id: 4, measure_id: 5, name: 'Portal Adoption Rate', description: 'Percentage of renewals submitted via online self-service.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 25, baseline_value: 38, target_operator: 'at_least', target_value: 70, threshold_value: 50, stretch_value: 80, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
+  { id: 1, scorecard_objective_id: 1, measure_id: 1, name: 'Citizen Satisfaction', description: 'Weighted citizen wing and service window survey score.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'half_yearly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 62, target_operator: 'at_least', target_value: 75, threshold_value: 65, stretch_value: 85, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Independent survey report attached at H1/H2.', order: 1 },
+  { id: 2, scorecard_objective_id: 2, measure_id: null, name: 'Fee Audit Rate', description: 'Share of audited fee batches with zero discrepancy.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 94, target_operator: 'at_least', target_value: 99, threshold_value: null, stretch_value: 100, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 3, scorecard_objective_id: 3, measure_id: 2, name: 'Licence Turnaround', description: 'Mean working days from complete filing to certificate release.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Pulled from e-licensing timestamp log.', order: 1 },
+  { id: 4, scorecard_objective_id: 4, measure_id: 8, name: 'Portal Adoption Rate', description: 'Percentage of renewals submitted via online self-service.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 38, target_operator: 'at_least', target_value: 70, threshold_value: 50, stretch_value: 80, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
 
   // Unit Scorecard 2
-  { id: 5, scorecard_objective_id: 5, measure_id: 1, name: 'Applicant Satisfaction', description: 'Exit survey satisfaction score for licensing applicants.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'quarterly', parent_scorecard_measure_id: 1, weight_percent: 25, baseline_value: 64, target_operator: 'at_least', target_value: 78, threshold_value: 68, stretch_value: 88, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 6, scorecard_objective_id: 6, measure_id: null, name: 'Daily Fee Reconciliation', description: 'Share of working days reconciled by 17:00.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: 2, weight_percent: 15, baseline_value: 90, target_operator: 'at_least', target_value: 98, threshold_value: null, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
-  { id: 7, scorecard_objective_id: 7, measure_id: 2, name: 'Licence Turnaround', description: 'Mean working days across all licensing teams.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 3, weight_percent: 20, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 8, scorecard_objective_id: 7, measure_id: 3, name: 'Verified Licence Files', description: 'Total verified new trade licence files in budget year.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 15, baseline_value: 2100, target_operator: 'at_least', target_value: 2560, threshold_value: 2200, stretch_value: 2800, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Split across Teams 1 and 2.', order: 2 },
-  { id: 9, scorecard_objective_id: 8, measure_id: 5, name: 'Portal Adoption Rate', description: 'Online share of commercial licence renewals.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: 4, weight_percent: 25, baseline_value: 40, target_operator: 'at_least', target_value: 72, threshold_value: 55, stretch_value: 82, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
+  { id: 5, scorecard_objective_id: 5, measure_id: 1, name: 'Applicant Satisfaction', description: 'Exit survey satisfaction score for licensing applicants.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'quarterly', parent_scorecard_measure_id: 1, weight_percent: 100, baseline_value: 64, target_operator: 'at_least', target_value: 78, threshold_value: 68, stretch_value: 88, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 6, scorecard_objective_id: 6, measure_id: null, name: 'Daily Fee Reconciliation', description: 'Share of working days reconciled by 17:00.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: 2, weight_percent: 100, baseline_value: 90, target_operator: 'at_least', target_value: 98, threshold_value: null, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
+  { id: 7, scorecard_objective_id: 7, measure_id: 2, name: 'Licence Turnaround', description: 'Mean working days across all licensing teams.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 3, weight_percent: 60, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 8, scorecard_objective_id: 7, measure_id: 6, name: 'Verified Licence Files', description: 'Total verified new trade licence files in budget year.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 40, baseline_value: 2100, target_operator: 'at_least', target_value: 2560, threshold_value: 2200, stretch_value: 2800, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Split across Teams 1 and 2.', order: 2 },
+  { id: 9, scorecard_objective_id: 8, measure_id: 8, name: 'Portal Adoption Rate', description: 'Online share of commercial licence renewals.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: 4, weight_percent: 100, baseline_value: 40, target_operator: 'at_least', target_value: 72, threshold_value: 55, stretch_value: 82, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
 
   // Individual Scorecard 3 (Selamawit)
-  { id: 10, scorecard_objective_id: 9, measure_id: null, name: 'Justified Complaints', description: 'Verified applicant complaints upheld by process leader.', unit: 'number', polarity: 'lower_is_better', scoring_method: 'banded_level', frequency: 'monthly', parent_scorecard_measure_id: 5, weight_percent: 25, baseline_value: 3, target_operator: 'at_most', target_value: 0, threshold_value: 2, stretch_value: 0, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: false, is_bonus: false, remark: 'Graded on 4-level standard scale.', order: 1 },
-  { id: 11, scorecard_objective_id: 10, measure_id: null, name: 'Receipt Match Rate', description: 'Percentage of released files with verified payment receipt.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: 6, weight_percent: 10, baseline_value: 99, target_operator: 'at_least', target_value: 100, threshold_value: 98, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 12, scorecard_objective_id: 11, measure_id: 2, name: 'Examiner Turnaround', description: 'Average days to examine assigned new-licence files.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 7, weight_percent: 18, baseline_value: 8.5, target_operator: 'at_most', target_value: 5, threshold_value: 6.5, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 13, scorecard_objective_id: 11, measure_id: 3, name: 'Verified Licence Files', description: 'H1 quota of verified new trade licence files.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 8, weight_percent: 16, baseline_value: 270, target_operator: 'at_least', target_value: 320, threshold_value: 280, stretch_value: 350, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Q1: 150 files, Q2: 170 files.', order: 2 },
-  { id: 14, scorecard_objective_id: 12, measure_id: null, name: 'On-Time Tender Reviews', description: 'Share of tender evaluation sittings completed on schedule.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 6, baseline_value: 100, target_operator: 'at_least', target_value: 100, threshold_value: 90, stretch_value: 100, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: true, is_bonus: false, remark: 'Rated by Tender Committee Chair.', order: 1 },
-  { id: 15, scorecard_objective_id: 13, measure_id: 5, name: 'Assisted Online Filings', description: 'Traders onboarded onto self-service e-licensing portal.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: 9, weight_percent: 25, baseline_value: 60, target_operator: 'at_least', target_value: 120, threshold_value: 90, stretch_value: 140, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
+  { id: 10, scorecard_objective_id: 9, measure_id: null, name: 'Justified Complaints', description: 'Verified applicant complaints upheld by process leader.', unit: 'number', polarity: 'lower_is_better', scoring_method: 'banded_level', frequency: 'monthly', parent_scorecard_measure_id: 5, weight_percent: 100, baseline_value: 3, target_operator: 'at_most', target_value: 0, threshold_value: 2, stretch_value: 0, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: false, is_bonus: false, remark: 'Graded on 4-level standard scale.', order: 1 },
+  { id: 11, scorecard_objective_id: 10, measure_id: null, name: 'Receipt Match Rate', description: 'Percentage of released files with verified payment receipt.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: 6, weight_percent: 100, baseline_value: 99, target_operator: 'at_least', target_value: 100, threshold_value: 98, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 12, scorecard_objective_id: 11, measure_id: 2, name: 'Examiner Turnaround', description: 'Average days to examine assigned new-licence files.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 7, weight_percent: 55, baseline_value: 8.5, target_operator: 'at_most', target_value: 5, threshold_value: 6.5, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 13, scorecard_objective_id: 11, measure_id: 6, name: 'Verified Licence Files', description: 'H1 quota of verified new trade licence files.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 8, weight_percent: 45, baseline_value: 270, target_operator: 'at_least', target_value: 320, threshold_value: 280, stretch_value: 350, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Q1: 150 files, Q2: 170 files.', order: 2 },
+  { id: 14, scorecard_objective_id: 12, measure_id: null, name: 'On-Time Tender Reviews', description: 'Share of tender evaluation sittings completed on schedule.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 100, target_operator: 'at_least', target_value: 100, threshold_value: 90, stretch_value: 100, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: true, is_bonus: false, remark: 'Rated by Tender Committee Chair.', order: 1 },
+  { id: 15, scorecard_objective_id: 13, measure_id: null, name: 'Assisted Online Filings', description: 'Traders onboarded onto self-service e-licensing portal.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: 9, weight_percent: 100, baseline_value: 60, target_operator: 'at_least', target_value: 120, threshold_value: 90, stretch_value: 140, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
 
   // Individual Scorecard 4 (Dawit — Submitted)
-  { id: 16, scorecard_objective_id: 14, measure_id: null, name: 'Certificate Accuracy', description: 'Corporate renewal certificates issued with zero correction.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 5, weight_percent: 25, baseline_value: 95, target_operator: 'at_least', target_value: 98, threshold_value: 95, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
-  { id: 17, scorecard_objective_id: 15, measure_id: null, name: 'Fee Exception Count', description: 'Audit exceptions on corporate renewal assessments.', unit: 'number', polarity: 'lower_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: 6, weight_percent: 15, baseline_value: 1, target_operator: 'at_most', target_value: 0, threshold_value: 1, stretch_value: 0, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
-  { id: 18, scorecard_objective_id: 16, measure_id: 2, name: 'Corporate File Turnaround', description: 'Mean working days for complex corporate licence files.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 7, weight_percent: 35, baseline_value: 7.5, target_operator: 'at_most', target_value: 4.5, threshold_value: 6, stretch_value: 3.5, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Updated to 4.5 days in v2.', order: 1 },
-  { id: 19, scorecard_objective_id: 17, measure_id: null, name: 'Peer Portal Clinics', description: 'Weekly 1-to-5 coaching sessions facilitated.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 25, baseline_value: 12, target_operator: 'at_least', target_value: 20, threshold_value: 16, stretch_value: 24, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 16, scorecard_objective_id: 14, measure_id: null, name: 'Certificate Accuracy', description: 'Corporate renewal certificates issued with zero correction.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 5, weight_percent: 100, baseline_value: 95, target_operator: 'at_least', target_value: 98, threshold_value: 95, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: false, is_bonus: false, remark: null, order: 1 },
+  { id: 17, scorecard_objective_id: 15, measure_id: null, name: 'Fee Exception Count', description: 'Audit exceptions on corporate renewal assessments.', unit: 'number', polarity: 'lower_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: 6, weight_percent: 100, baseline_value: 1, target_operator: 'at_most', target_value: 0, threshold_value: 1, stretch_value: 0, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 18, scorecard_objective_id: 16, measure_id: 2, name: 'Corporate File Turnaround', description: 'Mean working days for complex corporate licence files.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'capped_linear', frequency: 'monthly', parent_scorecard_measure_id: 7, weight_percent: 100, baseline_value: 7.5, target_operator: 'at_most', target_value: 4.5, threshold_value: 6, stretch_value: 3.5, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Updated to 4.5 days in v2.', order: 1 },
+  { id: 19, scorecard_objective_id: 17, measure_id: null, name: 'Peer Portal Clinics', description: 'Weekly 1-to-5 coaching sessions facilitated.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 12, target_operator: 'at_least', target_value: 20, threshold_value: 16, stretch_value: 24, target_text: null, rollup_relation: 'supporting', excluded_from_rollup: true, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
 
   // Scorecard 5 (Rahel Corporate BSC)
-  { id: 20, scorecard_objective_id: 18, measure_id: 4, name: 'Monthly Close Days', description: 'Working days from month-end to signed trial balance.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'tiered', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 55, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Stretch agreed at 4 days.', order: 1 },
-  { id: 21, scorecard_objective_id: 19, measure_id: null, name: 'On-Time Tax Filings', description: 'Percentage of monthly ERCA & POESSA filings submitted before deadline.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 45, baseline_value: 98, target_operator: 'at_least', target_value: 100, threshold_value: 96, stretch_value: 100, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 20, scorecard_objective_id: 18, measure_id: 7, name: 'Monthly Close Days', description: 'Working days from month-end to signed trial balance.', unit: 'days', polarity: 'lower_is_better', scoring_method: 'tiered', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 9, target_operator: 'at_most', target_value: 5, threshold_value: 7, stretch_value: 4, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Stretch agreed at 4 days.', order: 1 },
+  { id: 21, scorecard_objective_id: 19, measure_id: null, name: 'On-Time Tax Filings', description: 'Percentage of monthly ERCA & POESSA filings submitted before deadline.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'exact_target', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 98, target_operator: 'at_least', target_value: 100, threshold_value: 96, stretch_value: 100, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
 
   // Scorecard 6 (Programme Draft — intentionally 60% incomplete draft per Rule 7!)
-  { id: 22, scorecard_objective_id: 20, measure_id: 6, name: 'Water Points Built', description: 'Solar boreholes tested and handed over to WASH committees.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 60, baseline_value: 14, target_operator: 'at_least', target_value: 32, threshold_value: 24, stretch_value: 38, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Remaining 40% output indicators in draft.', order: 1 }
-]);
+  { id: 22, scorecard_objective_id: 20, measure_id: 9, name: 'Water Points Built', description: 'Solar boreholes tested and handed over to WASH committees.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 14, target_operator: 'at_least', target_value: 32, threshold_value: 24, stretch_value: 38, target_text: null, rollup_relation: 'cascaded', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: 'Remaining 40% output indicators in draft.', order: 1 },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  { id: 101, scorecard_objective_id: 102, measure_id: null, name: 'Satisfaction Score', description: 'Average rating from directorate survey.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 68, target_operator: 'at_least', target_value: 80, threshold_value: 70, stretch_value: 90, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 102, scorecard_objective_id: 103, measure_id: null, name: 'Returned Plans', description: 'Plans sent back for correction.', unit: 'number', polarity: 'lower_is_better', scoring_method: 'banded_level', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 6, target_operator: 'at_most', target_value: 1, threshold_value: 3, stretch_value: 0, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 103, scorecard_objective_id: 104, measure_id: null, name: 'Budget Utilisation', description: 'Share of the planning budget used as planned.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 86, target_operator: 'at_least', target_value: 95, threshold_value: 88, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 104, scorecard_objective_id: 106, measure_id: null, name: 'On-Time Submissions', description: 'Unit plans submitted by the deadline.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'capped_linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 75, target_operator: 'at_least', target_value: 95, threshold_value: 85, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 105, scorecard_objective_id: 107, measure_id: null, name: 'Follow-Up Visits', description: 'Monthly follow-ups completed.', unit: 'number', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'monthly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 70, target_operator: 'at_least', target_value: 108, threshold_value: 90, stretch_value: 120, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 },
+  { id: 106, scorecard_objective_id: 108, measure_id: null, name: 'Staff Trained', description: 'Planning staff who finished system training.', unit: 'percent', polarity: 'higher_is_better', scoring_method: 'linear', frequency: 'quarterly', parent_scorecard_measure_id: null, weight_percent: 100, baseline_value: 40, target_operator: 'at_least', target_value: 90, threshold_value: 70, stretch_value: 100, target_text: null, rollup_relation: 'contributing', excluded_from_rollup: false, requires_evidence: true, is_bonus: false, remark: null, order: 1 }
+];
+
+const measureOwnValues = (measureId: number | null) => {
+  const m = measureId === null ? undefined : measuresStore.value.find((x) => x.id === measureId);
+  return (
+    m && {
+      unit: m.unit,
+      polarity: m.polarity,
+      scoring_method: m.scoring_method,
+      frequency: m.frequency,
+      aggregation: m.aggregation,
+      currency_id: m.currency,
+      rating_scale_id: m.rating_scale_id,
+      range_min: m.range_min,
+      range_max: m.range_max
+    }
+  );
+};
+
+/** Polarity already says how a target reads, so the operator is only saved when it differs. */
+export const operatorFromPolarity = (polarity: MeasurePolarity | ''): TargetOperator | null =>
+  polarity === 'within_range' ? null : polarity === 'lower_is_better' ? 'at_most' : 'at_least';
+
+/** Keeps only what the scorecard changed; everything equal to the picked measure is left null. */
+export function toStoredScorecardMeasure(row: ScorecardMeasureRecord): StoredScorecardMeasure {
+  const own = measureOwnValues(row.measure_id);
+  const stored: Record<string, unknown> = { ...row };
+  if (row.target_operator === operatorFromPolarity(row.polarity)) stored.target_operator = null;
+  if (!own) return stored as unknown as StoredScorecardMeasure;
+  (Object.keys(own) as InheritedMeasureKey[]).forEach((key) => {
+    if ((row[key] ?? null) === (own[key] ?? null)) stored[key] = null;
+  });
+  // Changing these would make it a different measure, so a scorecard never overrides them
+  stored.unit = null;
+  stored.polarity = null;
+  return stored as unknown as StoredScorecardMeasure;
+}
+
+/** A scorecard may add proof to a shared measure, never drop it. */
+export const measureRequiresEvidence = (measureId: number | null): boolean =>
+  measureId !== null && Boolean(measuresStore.value.find((m) => m.id === measureId)?.requires_evidence);
+
+function resolveScorecardMeasure(row: StoredScorecardMeasure): ScorecardMeasureRecord {
+  const own = measureOwnValues(row.measure_id);
+  const target_operator =
+    row.target_operator ?? operatorFromPolarity(own?.polarity ?? row.polarity ?? '');
+  if (!own) return { ...row, target_operator } as ScorecardMeasureRecord;
+  const resolved: Record<string, unknown> = {
+    ...row,
+    target_operator,
+    requires_evidence: row.requires_evidence || measureRequiresEvidence(row.measure_id)
+  };
+  (Object.keys(own) as InheritedMeasureKey[]).forEach((key) => {
+    resolved[key] = row[key] ?? own[key];
+  });
+  if (resolved.scoring_method !== 'qualitative') resolved.rating_scale_id = row.rating_scale_id ?? null;
+  return resolved as unknown as ScorecardMeasureRecord;
+}
+
+/** The saved rows. Write here; read `scorecardMeasuresStore`. */
+export const scorecardMeasureRowsStore = ref<StoredScorecardMeasure[]>(
+  scorecardMeasureSeed.map(toStoredScorecardMeasure)
+);
+
+/** Every scorecard measure with its blanks filled from the picked measure. Read-only. */
+export const scorecardMeasuresStore = computed<ScorecardMeasureRecord[]>(() =>
+  scorecardMeasureRowsStore.value.map(resolveScorecardMeasure)
+);
+
+/** True while any scorecard still reads its definition from this measure. */
+export const isMeasureOnScorecard = (measureId: number): boolean =>
+  scorecardMeasureRowsStore.value.some((m) => m.measure_id === measureId);
 
 export const scorecardMeasureTargetsStore = ref<ScorecardMeasureTargetRecord[]>([
   { id: 1, scorecard_measure_id: 13, bucket: 'quarter', bucket_start: '2026-07-08', bucket_end: '2026-10-10', target_value: 150, is_cumulative: false },
@@ -1153,14 +1371,26 @@ export const scorecardMeasureTargetsStore = ref<ScorecardMeasureTargetRecord[]>(
   { id: 5, scorecard_measure_id: 7, bucket: 'quarter', bucket_start: '2026-07-08', bucket_end: '2026-10-10', target_value: 6, is_cumulative: false },
   { id: 6, scorecard_measure_id: 7, bucket: 'quarter', bucket_start: '2026-10-11', bucket_end: '2027-01-07', target_value: 5, is_cumulative: false },
   { id: 7, scorecard_measure_id: 3, bucket: 'half_year', bucket_start: '2026-07-08', bucket_end: '2027-01-07', target_value: 5.5, is_cumulative: false },
-  { id: 8, scorecard_measure_id: 3, bucket: 'half_year', bucket_start: '2027-01-08', bucket_end: '2027-07-07', target_value: 5, is_cumulative: false }
+  { id: 8, scorecard_measure_id: 3, bucket: 'half_year', bucket_start: '2027-01-08', bucket_end: '2027-07-07', target_value: 5, is_cumulative: false },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  { id: 101, scorecard_measure_id: 104, bucket: 'quarter', bucket_start: '2026-07-08', bucket_end: '2026-10-10', target_value: 80, is_cumulative: false },
+  { id: 102, scorecard_measure_id: 104, bucket: 'quarter', bucket_start: '2026-10-11', bucket_end: '2027-01-07', target_value: 85, is_cumulative: false },
+  { id: 103, scorecard_measure_id: 104, bucket: 'quarter', bucket_start: '2027-01-08', bucket_end: '2027-04-08', target_value: 90, is_cumulative: false },
+  { id: 104, scorecard_measure_id: 104, bucket: 'quarter', bucket_start: '2027-04-09', bucket_end: '2027-07-07', target_value: 95, is_cumulative: false }
 ]);
 
 export const scorecardMeasureStandardsStore = ref<ScorecardMeasureStandardRecord[]>([
   { id: 1, scorecard_measure_id: 10, level_label: 'Level 4', level_points: 4, min_value: 0, max_value: 0, standard_text: 'Zero justified applicant complaints', order: 1 },
   { id: 2, scorecard_measure_id: 10, level_label: 'Level 3', level_points: 3, min_value: 1, max_value: 2, standard_text: '1 to 2 minor complaints resolved within 24 hours', order: 2 },
   { id: 3, scorecard_measure_id: 10, level_label: 'Level 2', level_points: 2, min_value: 3, max_value: 5, standard_text: '3 to 5 complaints requiring supervisor intervention', order: 3 },
-  { id: 4, scorecard_measure_id: 10, level_label: 'Level 1', level_points: 1, min_value: 6, max_value: null, standard_text: '6 or more justified complaints', order: 4 }
+  { id: 4, scorecard_measure_id: 10, level_label: 'Level 1', level_points: 1, min_value: 6, max_value: null, standard_text: '6 or more justified complaints', order: 4 },
+
+  // Scorecard 7 (Planning draft, data on every tab)
+  { id: 101, scorecard_measure_id: 102, level_label: 'Level 4', level_points: 4, min_value: 0, max_value: 1, standard_text: 'At most one plan returned', order: 1 },
+  { id: 102, scorecard_measure_id: 102, level_label: 'Level 3', level_points: 3, min_value: 2, max_value: 3, standard_text: 'Two or three plans returned', order: 2 },
+  { id: 103, scorecard_measure_id: 102, level_label: 'Level 2', level_points: 2, min_value: 4, max_value: 5, standard_text: 'Four or five plans returned', order: 3 },
+  { id: 104, scorecard_measure_id: 102, level_label: 'Level 1', level_points: 1, min_value: 6, max_value: null, standard_text: 'Six or more plans returned', order: 4 }
 ]);
 
 export const scorecardMeasureRollupSourcesStore = ref<ScorecardMeasureRollupSourceRecord[]>([
@@ -1217,6 +1447,21 @@ export function getScorecardMeasures(scorecardId: number) {
 export function getScorecardTotalWeight(scorecardId: number): number {
   const objs = getScorecardObjectives(scorecardId).filter((o) => o.parent_id === null);
   return Number(objs.reduce((sum, o) => sum + Number(o.weight_percent || 0), 0).toFixed(2));
+}
+
+/** A perspective's weight must stay inside the range its framework allows. */
+export function getPerspectiveRangeError(
+  perspectiveId: number,
+  weight: number | string | null | undefined
+): string | undefined {
+  if (weight === '' || weight === null || weight === undefined) return undefined;
+  const ref = getPerspectiveRefById(perspectiveId);
+  if (!ref) return undefined;
+  const value = Number(weight);
+  const tooLow = ref.min_weight_percent !== null && value < ref.min_weight_percent;
+  const tooHigh = ref.max_weight_percent !== null && value > ref.max_weight_percent;
+  if (!tooLow && !tooHigh) return undefined;
+  return `${ref.name} allows ${ref.min_weight_percent ?? 0}% to ${ref.max_weight_percent ?? 100}%`;
 }
 
 export function hasScorecardRealignmentFlag(scorecardId: number): boolean {
