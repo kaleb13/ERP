@@ -478,3 +478,7 @@ Other switches between layouts of the same records (such as tree and list on Org
 - Read-only progress uses the shared `ProgressBar`, and its label says what it measures (`Time Passed`), never a bare `Progress`.
 
 **Useful row menus:** A directory table's row menu also offers the record's usual next actions (`Add Objective`, `Add Measure`, `Share Measure`, `Add Member`), each opening the right tab with the new row or popup ready. Show an action only when the record's status allows it. Reference: `ScorecardsView.vue`. `Share Measure` follows the same split everywhere (menu, button, row `Edit`): a draft or returned scorecard opens its edit page on the Measures tab with Shared With expanded and a row ready; one already in effect opens its own page.
+
+## Checkbox, number and lead cells
+
+**Checkbox, number and lead cells:** their geometry lives once in `frontend/src/style.css` (the "Table checkbox, number and lead-name cells" block), not in each page. A lead cell (checkbox, then name and code) starts at the same left edge in its header and body.

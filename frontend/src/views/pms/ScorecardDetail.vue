@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Target,
   Layers,
+  ListTodo,
   ClipboardList,
   Award,
   ListChecks,
@@ -106,6 +107,7 @@ import {
   isScorecardEditable,
   closeReplacedVersion
 } from './scorecardData';
+import { countActivities, plannableScorecards } from './actionPlanData';
 import { levelProblems, shareMandatoryObjectives } from './scorecardLevelRules';
 import {
   describeWeightGap,
@@ -523,6 +525,8 @@ const realignmentAdvice = computed(() => {
   return '';
 });
 
+const activityCount = computed(() => (scorecard.value ? countActivities(scorecard.value.id) : 0));
+
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!scorecard.value) return [];
   const items: DropdownMenuItem[] = [];
@@ -540,6 +544,14 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
       label: 'Create Version',
       icon: CopyPlus,
       onClick: () => router.push(`/pms/scorecards/create?reviseId=${scorecard.value?.id}`)
+    });
+  }
+  if (plannableScorecards().includes(scorecard.value)) {
+    items.push({
+      key: 'create-activity',
+      label: 'Create Activity',
+      icon: ListTodo,
+      onClick: () => router.push(`/pms/action-plans/create?scorecardId=${scorecard.value?.id}`)
     });
   }
   items.push({
@@ -1472,6 +1484,13 @@ const filteredActivityLogs = computed(() => {
                 <span class="tabular-nums">v{{ scorecard.version }}</span>
                 <span>{{ subjectDisplay.subjectName }}</span>
                 <span v-if="period">{{ period.name }}</span>
+                <router-link
+                  v-if="activityCount"
+                  :to="`/pms/action-plans?scorecardId=${scorecard.id}`"
+                  class="inline-entity-link"
+                >
+                  {{ activityCount }} {{ activityCount === 1 ? 'activity' : 'activities' }} in the action plan
+                </router-link>
               </div>
             </div>
           </div>

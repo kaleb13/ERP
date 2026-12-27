@@ -1,5 +1,11 @@
 # QMT Figma Skill Changelog (`/qmt-figma`)
 
+## [1.16.1] - 2026-12-27
+
+- A line with its own roles, targets or evidence is created and edited on its own tabbed form, opened from the list or the parent record; no second page edits all lines in one table.
+- Edit forms never touch reported results; the owner comes from the Responsible role; Done checks evidence everywhere; Carry Over and Pass Down create the linked record.
+- **Table cells:** checkbox, number and lead-name cells share one geometry in `style.css`; header and body start at the same left edge on every table, including detail pages.
+
 ## [1.16.0] - 2026-12-26
 
 - **Figma frame sidebar:** show only the frame's own page: module header, its section title and that one item, selected, with the web's icon for it (plus the footer).

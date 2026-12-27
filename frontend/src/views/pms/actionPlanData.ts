@@ -4,6 +4,8 @@ import {
   scorecardsStore,
   scorecardObjectivesStore,
   scorecardMeasuresStore,
+  scorecardObjectiveLinksStore,
+  getPeriodRefById,
   pmsInitiativesCatalog,
   pmsEmployeesCatalog,
   pmsJobPositionsCatalog,
@@ -14,8 +16,13 @@ import {
   type MeasureUnitType,
   type MeasurePolarity,
   type MeasureScoringMethod,
+  type ScorecardRecord,
   type TargetBucket
 } from './scorecardData';
+import { frameworksStore } from './d1/pmsFrameworkData';
+import { computeMeasureAchievementPercent, getFrameworkIdForScorecard } from './measureActualData';
+import { bucketFitsPeriod, type TargetWindow } from './targetWindows';
+import type { UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // HR SECTION 14.6 — ACTION PLANS (3 SQL TABLES)
@@ -57,6 +64,8 @@ export interface ScorecardActivityRecord {
   scorecard_objective_id: number | null;
   activity_group: ActivityGroupType;
   remark: string | null;
+  /** The improvement plan action it scores; learning activities only. */
+  performance_improvement_plan_action_id?: number | null;
   scorecard_measure_id: number | null;
   strategic_initiative_id: number | null;
   parent_id: number | null;
@@ -71,6 +80,8 @@ export interface ScorecardActivityRecord {
   carried_from_activity_id: number | null;
   carry_reason: string | null;
   means_of_verification: string | null;
+  /** Survey or checklist that proves it. */
+  collection_criteria_set_id?: number | null;
   requires_evidence: boolean;
   is_continuous: boolean;
   start_date: string | null;
@@ -218,7 +229,8 @@ export function resolveActivityAnchorDisplay(act: ScorecardActivityRecord): {
   code: string;
   title: string;
 } {
-  if (act.scorecard_objective_id) {
+  // An initiative activity may also name the objective it serves
+  if (act.scorecard_objective_id && !(act.activity_group === 'initiative' && act.strategic_initiative_id)) {
     const obj = scorecardObjectivesStore.value.find(
       (o) => o.id === act.scorecard_objective_id
     );
@@ -230,6 +242,15 @@ export function resolveActivityAnchorDisplay(act: ScorecardActivityRecord): {
   }
   return { code: 'LRN', title: 'Skill Development' };
 }
+
+/** Scorecards that can still take activities. */
+export const plannableScorecards = (): ScorecardRecord[] =>
+  scorecardsStore.value.filter(
+    (s) => s.state === 'active' && !['cancelled', 'closed', 'evaluated'].includes(s.scorecard_state)
+  );
+
+export const countActivities = (scorecardId: number): number =>
+  scorecardActivitiesStore.value.filter((a) => a.scorecard_id === scorecardId && a.state === 'active').length;
 
 export function resolveActivityOwnerLabel(act: ScorecardActivityRecord): string {
   if (act.responsible_employee_id) {
@@ -297,19 +318,313 @@ export function getActivityTargets(activityId: number) {
     .sort((a, b) => a.bucket_start.localeCompare(b.bucket_start));
 }
 
-export function computeActivityCumulativeActual(activityId: number): number {
-  const buckets = getActivityTargets(activityId);
-  return Number(
-    buckets.reduce((sum, b) => sum + Number(b.actual_value || 0), 0).toFixed(2)
+/** Longest first. */
+const BUCKET_ORDER: TargetBucket[] = ['year', 'half_year', 'quarter', 'month', 'half_month', 'week', 'day'];
+
+type BucketRow = Pick<ScorecardActivityTargetRecord, 'id' | 'bucket' | 'bucket_start' | 'bucket_end'>;
+
+/** Rows inside a longer listed row; they are part of it, so a total counts the work once. */
+function outerBuckets<T extends BucketRow>(rows: T[]): T[] {
+  const rank = (row: T) => BUCKET_ORDER.indexOf(row.bucket);
+  return rows.filter(
+    (row) =>
+      !rows.some(
+        (o) => rank(o) < rank(row) && o.bucket_start <= row.bucket_start && o.bucket_end >= row.bucket_end
+      )
   );
 }
 
-export function computeActivityProgressPercent(act: ScorecardActivityRecord): number | null {
-  if (!act.target_value || act.target_value <= 0) return null;
-  const actual = computeActivityCumulativeActual(act.id);
-  const pct = (actual / act.target_value) * 100;
-  return Number(Math.min(150, pct).toFixed(1));
+function sumActuals(rows: ScorecardActivityTargetRecord[]): number | null {
+  const values = outerBuckets(rows)
+    .map((outer) => {
+      if (outer.actual_value !== null) return outer.actual_value;
+      return sumActuals(
+        rows.filter(
+          (r) => r.id !== outer.id && r.bucket_start >= outer.bucket_start && r.bucket_end <= outer.bucket_end
+        )
+      );
+    })
+    .filter((v): v is number => v !== null);
+  return values.length ? Number(values.reduce((sum, v) => sum + v, 0).toFixed(2)) : null;
 }
+
+export const getPassedDownActivities = (activityId: number) =>
+  scorecardActivitiesStore.value.filter(
+    (a) => a.parent_scorecard_activity_id === activityId && a.state === 'active'
+  );
+
+/** Null until something is reported. */
+export function reportedActual(activityId: number): number | null {
+  const own = getActivityTargets(activityId);
+  if (own.length) return sumActuals(own);
+  const passed = getPassedDownActivities(activityId)
+    .map((a) => reportedActual(a.id))
+    .filter((v): v is number => v !== null);
+  return passed.length ? Number(passed.reduce((sum, v) => sum + v, 0).toFixed(2)) : null;
+}
+
+export const computeActivityCumulativeActual = (activityId: number): number => reportedActual(activityId) ?? 0;
+
+export const activityAchievement = (
+  actual: number | null,
+  target: number | null,
+  polarity: MeasurePolarity | null
+): number | null =>
+  target === null ? null : computeMeasureAchievementPercent(actual, target, polarity ?? 'higher_is_better');
+
+export function computeActivityProgressPercent(act: ScorecardActivityRecord): number | null {
+  const percent = activityAchievement(reportedActual(act.id), act.target_value, act.polarity);
+  return percent === null ? null : Number(Math.min(150, percent).toFixed(1));
+}
+
+/** The work is keyed once by the people doing it, so an activity passed down adds up their results. */
+export function rollUpActuals(activityId: number) {
+  const activity = scorecardActivitiesStore.value.find((a) => a.id === activityId);
+  const parent = scorecardActivitiesStore.value.find((a) => a.id === activity?.parent_scorecard_activity_id);
+  if (!parent) return;
+  const rows = getPassedDownActivities(parent.id).map((a) => getActivityTargets(a.id));
+  getActivityTargets(parent.id)
+    .filter((t) => !t.locked_at)
+    .forEach((t) => {
+      const parts = rows
+        .map((list) =>
+          sumActuals(list.filter((x) => x.bucket_start >= t.bucket_start && x.bucket_end <= t.bucket_end))
+        )
+        .filter((v): v is number => v !== null);
+      if (!parts.length) return;
+      t.actual_value = Number(parts.reduce((sum, v) => sum + v, 0).toFixed(2));
+      t.achievement_percent = activityAchievement(t.actual_value, t.target_value, parent.polarity);
+    });
+  rollUpActuals(parent.id);
+}
+
+// ─── Time targets ────────────────────────────────────────────────────────────
+
+export function activityPeriod(scorecardId: number): TargetWindow | null {
+  const card = scorecardsStore.value.find((s) => s.id === scorecardId);
+  const period = card && getPeriodRefById(card.performance_period_id);
+  return period ? { start: period.period_start, end: period.period_end } : null;
+}
+
+/** Intervals that fit the period and are no shorter than the framework tracks. */
+export function activityBucketsFor(scorecardId: number): Array<{ value: TargetBucket; label: string }> {
+  const window = activityPeriod(scorecardId);
+  if (!window) return [];
+  const depth = frameworksStore.find(
+    (f) => f.id === getFrameworkIdForScorecard(scorecardId)
+  )?.tracking_depth_lookup_value_id;
+  return BUCKET_ORDER.slice(0, BUCKET_ORDER.indexOf(depth ?? 'day') + 1)
+    .filter((b) => bucketFitsPeriod(b, window))
+    .map((value) => ({ value, label: getBucketLabel(value) }));
+}
+
+// ─── Status, evidence and carrying over ──────────────────────────────────────
+
+/** Core DocumentAttachment rows of an activity. */
+export const activityEvidenceStore = ref<Record<number, UploadedDocumentFile[]>>({
+  3: [
+    {
+      id: 1,
+      file_name: 'Backlog Closure Register.pdf',
+      file_size: 248000,
+      mime_type: 'application/pdf',
+      uploaded_by: 'Tigist Alemu',
+      uploaded_at: '2026-09-04',
+      status: 'success'
+    }
+  ]
+});
+
+export const doneBlocker = (act: ScorecardActivityRecord): string =>
+  act.requires_evidence && !activityEvidenceStore.value[act.id]?.length
+    ? 'Attach the evidence first. This activity needs it before it is Done.'
+    : '';
+
+/** Returns why the change is refused, or an empty text once it is made. */
+export function changeActivityState(act: ScorecardActivityRecord, next: ActivityState, reason = ''): string {
+  if (next === 'done' && doneBlocker(act)) return doneBlocker(act);
+  const from = getActivityStateLabel(act.activity_state);
+  act.activity_state = next;
+  act.logs.unshift({
+    id: Date.now(),
+    category: 'lifecycle',
+    actor: resolveActivityOwnerLabel(act),
+    action: `moved activity from ${from} to ${getActivityStateLabel(next)}${reason.trim() ? ` (${reason.trim()})` : ''}.`,
+    changed_at: new Date().toISOString().slice(0, 10)
+  });
+  return '';
+}
+
+const openCard = (s: ScorecardRecord) =>
+  s.state === 'active' && !['cancelled', 'closed', 'evaluated'].includes(s.scorecard_state);
+
+/** The same subject's scorecards in a later period. */
+export function laterScorecards(act: ScorecardActivityRecord): ScorecardRecord[] {
+  const card = scorecardsStore.value.find((s) => s.id === act.scorecard_id);
+  const period = activityPeriod(act.scorecard_id);
+  if (!card || !period) return [];
+  const same = (['entity_id', 'employee_id', 'performance_team_id', 'committee_id', 'strategic_initiative_id'] as const);
+  return scorecardsStore.value.filter(
+    (s) =>
+      openCard(s) &&
+      same.every((key) => s[key] === card[key]) &&
+      (card.employee_id !== null || s.organization_unit_id === card.organization_unit_id) &&
+      (activityPeriod(s.id)?.start ?? '') > period.end
+  );
+}
+
+/** Unfinished activities of the same subject from an earlier period. */
+export const carryableActivities = (scorecardId: number) =>
+  scorecardActivitiesStore.value.filter(
+    (a) =>
+      a.state === 'active' &&
+      !['done', 'dropped'].includes(a.activity_state) &&
+      laterScorecards(a).some((s) => s.id === scorecardId)
+  );
+
+interface CopyOptions {
+  scorecard_id: number;
+  scorecard_objective_id: number | null;
+  target_value: number | null;
+}
+
+function copyActivity(act: ScorecardActivityRecord, options: CopyOptions, links: Partial<ScorecardActivityRecord>) {
+  const card = scorecardsStore.value.find((s) => s.id === options.scorecard_id)!;
+  const id = Math.max(0, ...scorecardActivitiesStore.value.map((a) => a.id)) + 1;
+  const copy: ScorecardActivityRecord = {
+    ...act,
+    ...options,
+    id,
+    entity_id: card.entity_id,
+    scorecard_measure_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    activity_state: 'planned',
+    order: scorecardActivitiesStore.value.filter((a) => a.scorecard_id === card.id).length + 1,
+    logs: [],
+    ...links
+  };
+  scorecardActivitiesStore.value.push(copy);
+  return scorecardActivitiesStore.value[scorecardActivitiesStore.value.length - 1];
+}
+
+const nextRowId = (rows: Array<{ id: number }>) => Math.max(0, ...rows.map((r) => r.id)) + 1;
+
+/** Continues an unfinished activity on a later scorecard and closes this one as carried over. */
+export function carryOverActivity(act: ScorecardActivityRecord, options: CopyOptions, reason: string) {
+  const period = activityPeriod(options.scorecard_id);
+  const copy = copyActivity(act, options, {
+    carried_from_activity_id: act.id,
+    carry_reason: reason.trim(),
+    start_date: act.is_continuous ? null : period?.start ?? null,
+    due_date: act.is_continuous ? null : period?.end ?? null
+  });
+  getActivityAssignments(act.id).forEach((a) =>
+    scorecardActivityAssignmentsStore.value.push({
+      ...a,
+      id: nextRowId(scorecardActivityAssignmentsStore.value),
+      scorecard_activity_id: copy.id
+    })
+  );
+  changeActivityState(act, 'carried_over', reason);
+  return copy;
+}
+
+// ─── Passing an activity down ────────────────────────────────────────────────
+
+/** Scorecards directly below this activity's own that do not have it yet. */
+export function scorecardsBelow(act: ScorecardActivityRecord): ScorecardRecord[] {
+  const taken = new Set(getPassedDownActivities(act.id).map((a) => a.scorecard_id));
+  return scorecardsStore.value.filter((s) => s.parent_id === act.scorecard_id && openCard(s) && !taken.has(s.id));
+}
+
+/** The objective on a scorecard below that already serves this activity's objective. */
+export const linkedObjectiveId = (act: ScorecardActivityRecord, scorecardId: number): number | null =>
+  scorecardObjectivesStore.value.find(
+    (o) =>
+      o.scorecard_id === scorecardId &&
+      scorecardObjectiveLinksStore.value.some(
+        (l) =>
+          l.scorecard_objective_id === o.id && l.parent_scorecard_objective_id === act.scorecard_objective_id
+      )
+  )?.id ?? null;
+
+export function passActivityDown(act: ScorecardActivityRecord, options: CopyOptions) {
+  const card = scorecardsStore.value.find((s) => s.id === options.scorecard_id)!;
+  const window = activityPeriod(card.id);
+  const copy = copyActivity(act, options, {
+    parent_scorecard_activity_id: act.id,
+    responsible_employee_id: card.employee_id,
+    job_position_id: card.job_position_id,
+    start_date: act.start_date && window && act.start_date < window.start ? window.start : act.start_date,
+    due_date: act.due_date && window && act.due_date > window.end ? window.end : act.due_date
+  });
+  if (card.employee_id) {
+    scorecardActivityAssignmentsStore.value.push({
+      id: nextRowId(scorecardActivityAssignmentsStore.value),
+      entity_id: card.entity_id,
+      scorecard_activity_id: copy.id,
+      role: 'responsible',
+      employee_id: card.employee_id,
+      job_position_id: null,
+      organization_unit_id: null,
+      committee_id: null,
+      note: null,
+      order: 1,
+      state: 'active'
+    });
+  }
+  const share = options.target_value !== null && act.target_value ? options.target_value / act.target_value : 1;
+  getActivityTargets(act.id)
+    .filter((t) => t.actual_value === null && window && t.bucket_start >= window.start && t.bucket_end <= window.end)
+    .forEach((t) =>
+      scorecardActivityTargetsStore.value.push({
+        ...t,
+        id: nextRowId(scorecardActivityTargetsStore.value),
+        entity_id: card.entity_id,
+        scorecard_activity_id: copy.id,
+        target_value: t.target_value === null ? null : Number((t.target_value * share).toFixed(2))
+      })
+    );
+  const stamp = new Date().toISOString().slice(0, 10);
+  const actor = resolveActivityOwnerLabel(act);
+  act.logs.unshift({ id: Date.now(), category: 'lifecycle', actor, action: `passed this activity down to ${card.code}.`, changed_at: stamp });
+  copy.logs.unshift({ id: Date.now() + 1, category: 'lifecycle', actor, action: 'passed this activity down from the scorecard above.', changed_at: stamp });
+  return copy;
+}
+
+/** A named doer's own scorecard gets the activity by itself when it is clear where it goes. */
+export function passDownToDoers(act: ScorecardActivityRecord): ScorecardActivityRecord[] {
+  const doers = getActivityAssignments(act.id)
+    .filter((a) => a.role === 'responsible' && a.employee_id)
+    .map((a) => a.employee_id);
+  const cards = scorecardsBelow(act).filter((s) => doers.includes(s.employee_id));
+  // Several doers share one target, so only the user can say who takes how much
+  if (doers.length !== 1 || cards.length !== 1) return [];
+  const objective = linkedObjectiveId(act, cards[0].id);
+  if (act.activity_group === 'objective' && !objective) return [];
+  return [
+    passActivityDown(act, {
+      scorecard_id: cards[0].id,
+      scorecard_objective_id: objective,
+      target_value: act.target_value
+    })
+  ];
+}
+
+// ─── Improvement plan actions (owned by the evaluation pages) ────────────────
+
+export const improvementPlanActionsCatalog = [
+  { id: 71, plan_code: 'PIP-2018EC-0012', employee_id: 205, entity_id: 20, name: 'Fixed Friday slot and checklist' },
+  { id: 72, plan_code: 'PIP-2018EC-0012', employee_id: 205, entity_id: 20, name: 'Customer-handling course' },
+  { id: 73, plan_code: 'PIP-2018EC-0013', employee_id: 204, entity_id: 20, name: 'Self-study of the regulation' },
+  { id: 74, plan_code: 'PIP-2018EC-0013', employee_id: 204, entity_id: 20, name: 'Team clinic every second Friday' }
+];
+
+export const getImprovementPlanAction = (id?: number | null) =>
+  improvementPlanActionsCatalog.find((a) => a.id === id) ?? null;
 
 export function getMeasureRefName(measureId: number | null): string {
   if (!measureId) return '—';

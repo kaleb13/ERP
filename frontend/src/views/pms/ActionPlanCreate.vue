@@ -29,7 +29,6 @@ import {
   measureUnitOptions,
   measurePolarityOptions,
   measureScoringOptions,
-  getPeriodRefById,
   getEmployeeRefById,
   type MeasureUnitType,
   type MeasurePolarity,
@@ -42,14 +41,26 @@ import {
   scorecardActivityTargetsStore,
   activityGroupOptions,
   activityRoleOptions,
-  activityBucketOptions,
+  activityBucketsFor,
+  activityPeriod,
+  carryableActivities,
+  changeActivityState,
   getActivityAssignments,
   getActivityTargets,
+  getBucketLabel,
+  improvementPlanActionsCatalog,
+  passDownToDoers,
+  plannableScorecards,
+  rollUpActuals,
+  activityAchievement,
   type ActivityGroupType,
   type ActivityRoleType,
   type ScorecardActivityRecord
 } from './actionPlanData';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
+import { listTargetWindows, nextTargetWindow, windowsOverlap } from './targetWindows';
+import { evaluationCriteriaSetsStore } from './evaluationCriteriaSetData';
+import { formatDisplayDateRange } from '../../utils/dateFormat';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
@@ -73,7 +84,7 @@ const isHydrating = ref(false);
 type ActionPlanFormTab = 'details' | 'assignments' | 'targets';
 const activeTab = ref<ActionPlanFormTab>('details');
 
-const form = reactive({
+const emptyForm = () => ({
   name: '',
   entity_id: '',
   scorecard_id: '',
@@ -82,8 +93,9 @@ const form = reactive({
   strategic_initiative_id: '',
   scorecard_measure_id: '',
   parent_id: '',
-  responsible_employee_id: '',
-  job_position_id: '',
+  parent_scorecard_activity_id: '',
+  performance_improvement_plan_action_id: '',
+  collection_criteria_set_id: '',
   unit: '' as MeasureUnitType | '',
   polarity: '' as MeasurePolarity | '',
   scoring_method: '' as MeasureScoringMethod | '',
@@ -98,6 +110,7 @@ const form = reactive({
   remark: '',
   carry_reason: ''
 });
+const form = reactive(emptyForm());
 
 const errors = reactive<Record<string, string>>({});
 
@@ -105,18 +118,20 @@ type AssignmentHolderType = 'employee' | 'job_position' | 'organization_unit' | 
 
 interface AssignmentDraftRow {
   id: number;
-  role: ActivityRoleType;
-  holder_type: AssignmentHolderType;
+  role: ActivityRoleType | '';
+  holder_type: AssignmentHolderType | '';
   holder_id: string;
   note: string;
 }
 
 interface TargetDraftRow {
   id: number;
-  bucket: TargetBucket;
-  bucket_start: string;
-  bucket_end: string;
+  bucket: TargetBucket | '';
+  /** Start and end picked together, as start|end. */
+  window: string;
   target_value: number | '';
+  /** Reported or locked rows keep their results and cannot be changed here. */
+  is_reported: boolean;
 }
 
 const assignmentRows = ref<AssignmentDraftRow[]>([]);
@@ -152,7 +167,7 @@ const tabs = computed<TabItem[]>(() => [
   },
   {
     id: 'targets',
-    label: 'Buckets',
+    label: 'Targets',
     icon: CalendarRange,
     count: targetRows.value.length
   }
@@ -177,8 +192,12 @@ const entityOptions = computed(() =>
 
 const scorecardOptions = computed(() => {
   const entId = Number(form.entity_id);
+  const open = plannableScorecards();
   return scorecardsStore.value
-    .filter((s) => s.state === 'active' && (!entId || s.entity_id === entId))
+    .filter(
+      (s) =>
+        (open.includes(s) || s.id === existingActivity.value?.scorecard_id) && (!entId || s.entity_id === entId)
+    )
     .map((s) => ({
       value: String(s.id),
       label: `${s.code} — ${s.name}`
@@ -188,7 +207,7 @@ const scorecardOptions = computed(() => {
 const objectiveOptions = computed(() => {
   const scId = Number(form.scorecard_id);
   return scorecardObjectivesStore.value
-    .filter((o) => !scId || o.scorecard_id === scId)
+    .filter((o) => o.scorecard_id === scId)
     .map((o) => ({
       value: String(o.id),
       label: `${o.code} — ${o.name}`
@@ -209,7 +228,10 @@ const measureOptions = computed(() => {
   const scId = Number(form.scorecard_id);
   const objIds = new Set(
     scorecardObjectivesStore.value
-      .filter((o) => !scId || o.scorecard_id === scId)
+      .filter(
+        (o) =>
+          o.scorecard_id === scId && (!form.scorecard_objective_id || String(o.id) === form.scorecard_objective_id)
+      )
       .map((o) => o.id)
   );
   return scorecardMeasuresStore.value
@@ -220,42 +242,67 @@ const measureOptions = computed(() => {
     }));
 });
 
+/** An activity cannot sit under itself or under one of its own steps. */
 const parentActivityOptions = computed(() => {
   const scId = Number(form.scorecard_id);
+  const isBelowThis = (id: number | null): boolean => {
+    for (let at = id, steps = 0; at && steps < 20; steps += 1) {
+      if (at === editId.value) return true;
+      at = scorecardActivitiesStore.value.find((a) => a.id === at)?.parent_id ?? null;
+    }
+    return false;
+  };
   return scorecardActivitiesStore.value
-    .filter((a) => (!scId || a.scorecard_id === scId) && a.id !== editId.value)
-    .map((a) => ({
-      value: String(a.id),
-      label: a.name
-    }));
+    .filter((a) => scId && a.scorecard_id === scId && !isBelowThis(a.id))
+    .map((a) => ({ value: String(a.id), label: a.name }));
 });
 
-const carryFromOptions = computed(() => {
-  const entId = Number(form.entity_id);
-  return scorecardActivitiesStore.value
-    .filter((a) => (!entId || a.entity_id === entId) && a.id !== editId.value)
-    .map((a) => ({
-      value: String(a.id),
-      label: a.name
-    }));
-});
-
-const employeeOptions = computed(() => {
-  const entId = Number(form.entity_id);
-  return pmsEmployeesCatalog
-    .filter((e) => !entId || e.entity_id === entId)
-    .map((e) => ({
-      value: String(e.id),
-      label: `${e.name} (${e.title})`
-    }));
-});
-
-const jobPositionOptions = computed(() =>
-  pmsJobPositionsCatalog.map((p) => ({
-    value: String(p.id),
-    label: `${p.name} (${p.code})`
-  }))
+const selectedScorecard = computed(
+  () => scorecardsStore.value.find((s) => String(s.id) === form.scorecard_id) ?? null
 );
+
+/** Activities on the scorecard above that this one can feed. */
+const activityAboveOptions = computed(() =>
+  scorecardActivitiesStore.value
+    .filter((a) => selectedScorecard.value?.parent_id && a.scorecard_id === selectedScorecard.value.parent_id)
+    .map((a) => ({ value: String(a.id), label: a.name }))
+);
+
+const improvementActionOptions = computed(() =>
+  improvementPlanActionsCatalog
+    .filter((a) => a.employee_id === selectedScorecard.value?.employee_id)
+    .map((a) => ({ value: String(a.id), label: `${a.name} (${a.plan_code})` }))
+);
+
+const criteriaSetOptions = computed(() =>
+  evaluationCriteriaSetsStore.value
+    .filter((c) => c.state === 'active' && (!c.entity_id || String(c.entity_id) === form.entity_id))
+    .map((c) => ({ value: String(c.id), label: c.name }))
+);
+
+/** Unfinished activities of the same person or unit from an earlier period. */
+const carryFromOptions = computed(() => {
+  const list = form.scorecard_id ? carryableActivities(Number(form.scorecard_id)) : [];
+  const saved = scorecardActivitiesStore.value.find((a) => String(a.id) === form.carried_from_activity_id);
+  return [...(saved && !list.includes(saved) ? [saved] : []), ...list]
+    .filter((a) => a.id !== editId.value)
+    .map((a) => ({ value: String(a.id), label: a.name }));
+});
+
+/** The first Responsible person or position does the work; a personal scorecard implies its own person. */
+const owner = computed(() => {
+  const row = assignmentRows.value.find((r) => r.role === 'responsible' && r.holder_id);
+  const employeeId =
+    row?.holder_type === 'employee' ? Number(row.holder_id) : row ? null : selectedScorecard.value?.employee_id ?? null;
+  const kept = existingActivity.value?.responsible_employee_id === employeeId ? existingActivity.value : null;
+  return {
+    employee_id: employeeId,
+    job_position_id: row?.holder_type === 'job_position' ? Number(row.holder_id) : kept?.job_position_id ?? null,
+    label: row
+      ? getHolderOptionsForType(row.holder_type).find((o) => o.value === row.holder_id)?.label ?? ''
+      : getEmployeeRefById(employeeId)?.name ?? ''
+  };
+});
 
 // ─── Tab 2: RACI Assignments DynamicSubTable ─────────────────────────────────
 
@@ -266,7 +313,8 @@ const holderTypeOptions = [
   { value: 'committee', label: 'Committee' }
 ];
 
-function getHolderOptionsForType(holderType: AssignmentHolderType) {
+function getHolderOptionsForType(holderType: AssignmentHolderType | '') {
+  if (!holderType) return [];
   const entId = Number(form.entity_id);
   if (holderType === 'job_position') {
     return pmsJobPositionsCatalog.map((p) => ({
@@ -302,6 +350,30 @@ const accountableCount = computed(
   () => assignmentRows.value.filter((r) => r.role === 'accountable').length
 );
 
+/** Each party holds a role once. */
+const getPartyError = (row: Record<string, any>): string | undefined =>
+  row.holder_id &&
+  assignmentRows.value.some(
+    (r) =>
+      r.id !== row.id &&
+      r.role === row.role &&
+      r.holder_type === row.holder_type &&
+      String(r.holder_id) === String(row.holder_id)
+  )
+    ? 'Already has this role'
+    : undefined;
+
+// A party of the old type does not belong under a new one
+watch(
+  () => assignmentRows.value.map((r) => `${r.id}|${r.holder_type}`).join(','),
+  () =>
+    assignmentRows.value.forEach((r) => {
+      if (r.holder_id && !getHolderOptionsForType(r.holder_type).some((o) => o.value === String(r.holder_id))) {
+        r.holder_id = '';
+      }
+    })
+);
+
 const assignmentColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'role',
@@ -329,7 +401,10 @@ const assignmentColumns = computed<DynamicTableColumn[]>(() => [
     type: 'select',
     placeholder: 'Select Party',
     minWidth: '240px',
-    rowOptions: (row) => getHolderOptionsForType((row.holder_type || 'employee') as AssignmentHolderType)
+    rowOptions: (row) => getHolderOptionsForType(row.holder_type),
+    disabled: (row) => !row.holder_type,
+    disabledTitle: 'Choose Type first',
+    error: getPartyError
   },
   {
     key: 'note',
@@ -342,9 +417,9 @@ const assignmentColumns = computed<DynamicTableColumn[]>(() => [
 function createDefaultAssignmentRow(): AssignmentDraftRow {
   return {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    role: 'responsible',
-    holder_type: 'employee',
-    holder_id: form.responsible_employee_id || '',
+    role: '',
+    holder_type: '',
+    holder_id: '',
     note: ''
   };
 }
@@ -359,26 +434,91 @@ const plannedBucketSum = computed(() =>
   )
 );
 
+const periodWindow = computed(() => activityPeriod(Number(form.scorecard_id)));
+const bucketOptions = computed(() => activityBucketsFor(Number(form.scorecard_id)));
+
+const toWindow = (value: string) => {
+  const [start, end] = value.split('|');
+  return { start, end };
+};
+const otherWindows = (row: Record<string, any>) =>
+  targetRows.value.filter((t) => t.id !== row.id && t.window).map((t) => toWindow(t.window));
+
+/** Calculated dates of the interval that no other row covers, plus the row's own. */
+function windowOptionsFor(row: Record<string, any>) {
+  const taken = otherWindows(row);
+  const windows =
+    row.bucket && periodWindow.value
+      ? listTargetWindows(row.bucket, periodWindow.value).filter((w) => !taken.some((t) => windowsOverlap(t, w)))
+      : [];
+  const options = windows.map((w) => ({
+    value: `${w.start}|${w.end}`,
+    label: formatDisplayDateRange(w.start, w.end)
+  }));
+  if (row.window && !options.some((o) => o.value === row.window)) {
+    const own = toWindow(row.window);
+    options.unshift({ value: row.window, label: formatDisplayDateRange(own.start, own.end) });
+  }
+  return options;
+}
+
+function getWindowError(row: Record<string, any>): string | undefined {
+  if (!row.window || row.is_reported) return undefined;
+  const own = toWindow(row.window);
+  if (otherWindows(row).some((w) => windowsOverlap(w, own))) return 'Overlaps another target';
+  const period = periodWindow.value;
+  return period && (own.start < period.start || own.end > period.end) ? 'Outside the scorecard period' : undefined;
+}
+
+const getBucketError = (row: Record<string, any>): string | undefined => {
+  if (!row.bucket || row.is_reported || !form.scorecard_id) return undefined;
+  if (!bucketOptions.value.some((b) => b.value === row.bucket)) return 'Not used by this framework or period';
+  return !row.window && windowOptionsFor(row).length === 0 ? 'Every date is already listed' : undefined;
+};
+
+const lastBuckets = new Map<number, string>();
+// Choosing an interval offers its next free dates
+watch(
+  () => targetRows.value.map((t) => `${t.id}|${t.bucket}`).join(','),
+  () =>
+    targetRows.value.forEach((t) => {
+      const before = lastBuckets.get(t.id);
+      lastBuckets.set(t.id, t.bucket);
+      if (isHydrating.value || before === undefined || before === t.bucket) return;
+      const next = t.bucket && periodWindow.value ? nextTargetWindow(t.bucket, periodWindow.value, otherWindows(t)) : undefined;
+      t.window = next ? `${next.start}|${next.end}` : '';
+    })
+);
+
+const REPORTED_TEXT = 'Already reported. Change it from the activity page.';
+const isReportedRow = (row: Record<string, any>) => Boolean(row.is_reported);
+
 const targetColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'bucket',
-    label: 'Bucket',
+    label: 'Interval',
     type: 'select',
-    options: activityBucketOptions,
-    placeholder: 'Select Bucket',
-    minWidth: '160px'
+    options: bucketOptions.value,
+    rowOptions: (row) =>
+      row.bucket && !bucketOptions.value.some((b) => b.value === row.bucket)
+        ? [{ value: row.bucket, label: getBucketLabel(row.bucket) }, ...bucketOptions.value]
+        : bucketOptions.value,
+    placeholder: 'Select Interval',
+    minWidth: '160px',
+    disabled: isReportedRow,
+    disabledTitle: REPORTED_TEXT,
+    error: getBucketError
   },
   {
-    key: 'bucket_start',
-    label: 'Start Date',
-    type: 'date',
-    minWidth: '170px'
-  },
-  {
-    key: 'bucket_end',
-    label: 'End Date',
-    type: 'date',
-    minWidth: '170px'
+    key: 'window',
+    label: 'Dates',
+    type: 'select',
+    rowOptions: windowOptionsFor,
+    placeholder: 'Select Dates',
+    minWidth: '240px',
+    disabled: (row) => !row.bucket || isReportedRow(row),
+    disabledTitle: (row) => (row.is_reported ? REPORTED_TEXT : 'Choose Interval first'),
+    error: getWindowError
   },
   {
     key: 'target_value',
@@ -386,18 +526,18 @@ const targetColumns = computed<DynamicTableColumn[]>(() => [
     type: 'number',
     min: 0,
     step: 1,
-    minWidth: '150px'
+    minWidth: '150px',
+    disabled: isReportedRow,
+    disabledTitle: REPORTED_TEXT
   }
 ]);
 
+/** The next row continues with the interval above it. */
 function createDefaultTargetRow(): TargetDraftRow {
-  return {
-    id: Date.now() + Math.floor(Math.random() * 1000),
-    bucket: 'quarter',
-    bucket_start: form.start_date || '',
-    bucket_end: form.due_date || '',
-    target_value: form.target_value !== '' ? Number(form.target_value) : ''
-  };
+  const id = Date.now() + Math.floor(Math.random() * 1000);
+  const bucket = targetRows.value[targetRows.value.length - 1]?.bucket ?? '';
+  const next = bucket && periodWindow.value ? nextTargetWindow(bucket, periodWindow.value, otherWindows({ id })) : undefined;
+  return { id, bucket, window: next ? `${next.start}|${next.end}` : '', target_value: '', is_reported: false };
 }
 
 // ─── Hydration & Reactive Watchers ───────────────────────────────────────────
@@ -409,7 +549,10 @@ function onEntityChanged() {
   form.strategic_initiative_id = '';
   form.scorecard_measure_id = '';
   form.parent_id = '';
-  form.responsible_employee_id = '';
+  form.parent_scorecard_activity_id = '';
+  form.performance_improvement_plan_action_id = '';
+  form.collection_criteria_set_id = '';
+  form.carried_from_activity_id = '';
 }
 
 function onScorecardChanged() {
@@ -421,15 +564,23 @@ function onScorecardChanged() {
   form.scorecard_objective_id = '';
   form.scorecard_measure_id = '';
   form.parent_id = '';
-  if (sc.employee_id) {
-    form.responsible_employee_id = String(sc.employee_id);
-  }
-  const period = getPeriodRefById(sc.performance_period_id);
-  if (period) {
-    if (!form.start_date) form.start_date = period.period_start;
-    if (!form.due_date) form.due_date = period.period_end;
-  }
+  form.parent_scorecard_activity_id = '';
+  form.performance_improvement_plan_action_id = '';
+  form.carried_from_activity_id = '';
 }
+
+/** A measure belongs to one objective, so another objective drops it. */
+function onObjectiveChanged() {
+  delete errors.scorecard_objective_id;
+  if (!measureOptions.value.some((m) => m.value === form.scorecard_measure_id)) form.scorecard_measure_id = '';
+}
+
+const periodHint = computed(() => {
+  const period = periodWindow.value;
+  return period && !form.is_continuous
+    ? `The scorecard runs ${formatDisplayDateRange(period.start, period.end)}.`
+    : '';
+});
 
 watch(
   [form, assignmentRows, targetRows],
@@ -458,10 +609,9 @@ function hydrateForm() {
       : '';
     form.scorecard_measure_id = a.scorecard_measure_id ? String(a.scorecard_measure_id) : '';
     form.parent_id = a.parent_id ? String(a.parent_id) : '';
-    form.responsible_employee_id = a.responsible_employee_id
-      ? String(a.responsible_employee_id)
-      : '';
-    form.job_position_id = a.job_position_id ? String(a.job_position_id) : '';
+    form.parent_scorecard_activity_id = String(a.parent_scorecard_activity_id ?? '');
+    form.performance_improvement_plan_action_id = String(a.performance_improvement_plan_action_id ?? '');
+    form.collection_criteria_set_id = String(a.collection_criteria_set_id ?? '');
     form.unit = a.unit || '';
     form.polarity = a.polarity || '';
     form.scoring_method = a.scoring_method || '';
@@ -506,6 +656,16 @@ function hydrateForm() {
             };
           })
         : [];
+    // An older activity may name its owner without a Responsible row
+    if (!assignmentRows.value.some((x) => x.role === 'responsible') && (a.responsible_employee_id || a.job_position_id)) {
+      assignmentRows.value.unshift({
+        id: Date.now(),
+        role: 'responsible',
+        holder_type: a.responsible_employee_id ? 'employee' : 'job_position',
+        holder_id: String(a.responsible_employee_id ?? a.job_position_id),
+        note: ''
+      });
+    }
 
     const existingTargets = getActivityTargets(a.id);
     targetRows.value =
@@ -513,9 +673,9 @@ function hydrateForm() {
         ? existingTargets.map((t) => ({
             id: t.id,
             bucket: t.bucket,
-            bucket_start: t.bucket_start,
-            bucket_end: t.bucket_end,
-            target_value: Number(t.target_value || 0)
+            window: `${t.bucket_start}|${t.bucket_end}`,
+            target_value: t.target_value ?? ('' as const),
+            is_reported: t.actual_value !== null || t.locked_at !== null
           }))
         : [];
 
@@ -523,29 +683,13 @@ function hydrateForm() {
     isSaved.value = true;
     captureBaseline();
   } else {
-    form.name = '';
-    form.entity_id = '';
-    form.scorecard_id = '';
-    form.activity_group = 'objective';
-    form.scorecard_objective_id = '';
-    form.strategic_initiative_id = '';
-    form.scorecard_measure_id = '';
-    form.parent_id = '';
-    form.responsible_employee_id = '';
-    form.job_position_id = '';
-    form.unit = '';
-    form.polarity = '';
-    form.scoring_method = '';
-    form.target_value = '';
-    form.weight_percent = '';
-    form.start_date = '';
-    form.due_date = '';
-    form.carried_from_activity_id = '';
-    form.requires_evidence = false;
-    form.is_continuous = false;
-    form.means_of_verification = '';
-    form.remark = '';
-    form.carry_reason = '';
+    Object.assign(form, emptyForm());
+    // The scorecard page opens this form with its scorecard already chosen
+    const from = plannableScorecards().find((s) => String(s.id) === route.query.scorecardId);
+    if (from) {
+      form.scorecard_id = String(from.id);
+      form.entity_id = String(from.entity_id);
+    }
 
     assignmentRows.value = [];
     targetRows.value = [];
@@ -583,29 +727,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 function clearForm() {
   clearProblems();
   Object.keys(errors).forEach((k) => delete errors[k]);
-  form.name = '';
-  form.entity_id = '';
-  form.scorecard_id = '';
-  form.activity_group = 'objective';
-  form.scorecard_objective_id = '';
-  form.strategic_initiative_id = '';
-  form.scorecard_measure_id = '';
-  form.parent_id = '';
-  form.responsible_employee_id = '';
-  form.job_position_id = '';
-  form.unit = '';
-  form.polarity = '';
-  form.scoring_method = '';
-  form.target_value = '';
-  form.weight_percent = '';
-  form.start_date = '';
-  form.due_date = '';
-  form.carried_from_activity_id = '';
-  form.requires_evidence = false;
-  form.is_continuous = false;
-  form.means_of_verification = '';
-  form.remark = '';
-  form.carry_reason = '';
+  Object.assign(form, emptyForm());
   assignmentRows.value = [];
   targetRows.value = [];
   isDraft.value = false;
@@ -630,6 +752,9 @@ function collectErrors(): Record<string, string> {
   if (!form.is_continuous && form.start_date && form.due_date && form.due_date < form.start_date) {
     errors.due_date = 'Due date must be on or after start date.';
   }
+  const weight = Number(form.weight_percent || 0);
+  if (weight < 0 || weight > 100) errors.weight_percent = 'Enter a weight from 0 to 100.';
+  if (Number(form.target_value || 0) < 0) errors.target_value = 'Enter a target of 0 or more.';
   if (form.carried_from_activity_id && !hasCarryReasonText.value) {
     errors.carry_reason = 'Provide a carry-over reason when continuing an earlier activity.';
   }
@@ -675,7 +800,7 @@ function collectProblems(): ChecklistProblem[] {
         [!r.role, 'role', 'Role'],
         [!r.holder_type, 'holder_type', 'Type'],
         [!r.holder_id, 'holder_id', 'Party']
-      ])
+      ], [['holder_id', getPartyError(r)]])
     );
   });
   if (accountableCount.value > 1) {
@@ -693,13 +818,13 @@ function collectProblems(): ChecklistProblem[] {
   }
 
   targetRows.value.forEach((t, idx) => {
+    if (t.is_reported) return;
     problems.push(
       ...rowProblem('targets', t.id, idx, [
-        [!t.bucket, 'bucket', 'Bucket'],
-        [!t.bucket_start, 'bucket_start', 'Start Date'],
-        [!t.bucket_end, 'bucket_end', 'End Date'],
+        [!t.bucket, 'bucket', 'Interval'],
+        [!t.window, 'window', 'Dates'],
         [String(t.target_value ?? '') === '', 'target_value', 'Target']
-      ])
+      ], [['bucket', getBucketError(t)], ['window', getWindowError(t)]])
     );
   });
 
@@ -737,14 +862,25 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Links and owner, saved the same way on create and edit. */
+const linkedFields = () => ({
+  responsible_employee_id: owner.value.employee_id,
+  job_position_id: owner.value.job_position_id,
+  parent_scorecard_activity_id: Number(form.parent_scorecard_activity_id) || null,
+  performance_improvement_plan_action_id:
+    form.activity_group === 'learning_growth' ? Number(form.performance_improvement_plan_action_id) || null : null,
+  collection_criteria_set_id: Number(form.collection_criteria_set_id) || null
+});
+
 function saveActivity() {
   if (!validate()) return;
+  const carriedBefore = existingActivity.value?.carried_from_activity_id ?? null;
 
   const stamp = todayIso();
   const entId = Number(form.entity_id);
   const scId = Number(form.scorecard_id);
   const actorName =
-    getEmployeeRefById(Number(form.responsible_employee_id))?.name || 'Plan Owner';
+    getEmployeeRefById(owner.value.employee_id)?.name || 'Plan Owner';
 
   let actId: number;
 
@@ -755,22 +891,13 @@ function saveActivity() {
     rec.entity_id = entId;
     rec.scorecard_id = scId;
     rec.activity_group = form.activity_group;
-    rec.scorecard_objective_id =
-      form.activity_group !== 'initiative' && form.scorecard_objective_id
-        ? Number(form.scorecard_objective_id)
-        : null;
-    rec.strategic_initiative_id =
-      form.activity_group === 'initiative' && form.strategic_initiative_id
-        ? Number(form.strategic_initiative_id)
-        : null;
+    rec.scorecard_objective_id = Number(form.scorecard_objective_id) || null;
+    rec.strategic_initiative_id = Number(form.strategic_initiative_id) || null;
     rec.scorecard_measure_id = form.scorecard_measure_id
       ? Number(form.scorecard_measure_id)
       : null;
     rec.parent_id = form.parent_id ? Number(form.parent_id) : null;
-    rec.responsible_employee_id = form.responsible_employee_id
-      ? Number(form.responsible_employee_id)
-      : null;
-    rec.job_position_id = form.job_position_id ? Number(form.job_position_id) : null;
+    Object.assign(rec, linkedFields());
     rec.unit = form.unit || null;
     rec.polarity = form.polarity || null;
     rec.scoring_method = form.scoring_method || null;
@@ -803,23 +930,13 @@ function saveActivity() {
       entity_id: entId,
       scorecard_id: scId,
       activity_group: form.activity_group,
-      scorecard_objective_id:
-        form.activity_group !== 'initiative' && form.scorecard_objective_id
-          ? Number(form.scorecard_objective_id)
-          : null,
-      strategic_initiative_id:
-        form.activity_group === 'initiative' && form.strategic_initiative_id
-          ? Number(form.strategic_initiative_id)
-          : null,
+      scorecard_objective_id: Number(form.scorecard_objective_id) || null,
+      strategic_initiative_id: Number(form.strategic_initiative_id) || null,
       scorecard_measure_id: form.scorecard_measure_id
         ? Number(form.scorecard_measure_id)
         : null,
       parent_id: form.parent_id ? Number(form.parent_id) : null,
-      parent_scorecard_activity_id: null,
-      responsible_employee_id: form.responsible_employee_id
-        ? Number(form.responsible_employee_id)
-        : null,
-      job_position_id: form.job_position_id ? Number(form.job_position_id) : null,
+      ...linkedFields(),
       unit: form.unit || null,
       polarity: form.polarity || null,
       scoring_method: form.scoring_method || null,
@@ -864,7 +981,7 @@ function saveActivity() {
       id: Date.now() + idx + 10,
       entity_id: entId,
       scorecard_activity_id: actId,
-      role: r.role,
+      role: r.role as ActivityRoleType,
       employee_id: r.holder_type === 'employee' ? hId : null,
       job_position_id: r.holder_type === 'job_position' ? hId : null,
       organization_unit_id: r.holder_type === 'organization_unit' ? hId : null,
@@ -875,44 +992,61 @@ function saveActivity() {
     });
   });
 
-  // Replace open time-bucket targets (preserving any locked historical buckets on edit)
-  const lockedExisting = scorecardActivityTargetsStore.value.filter(
-    (t) => t.scorecard_activity_id === actId && t.locked_at !== null
-  );
-  const lockedStarts = new Set(lockedExisting.map((t) => `${t.bucket}:${t.bucket_start}`));
+  // Results are never typed here, so a reported target always stays as it is
+  const listed = new Set(targetRows.value.map((t) => t.id));
   scorecardActivityTargetsStore.value = scorecardActivityTargetsStore.value.filter(
-    (t) => t.scorecard_activity_id !== actId || t.locked_at !== null
+    (t) => t.scorecard_activity_id !== actId || t.actual_value !== null || t.locked_at !== null || listed.has(t.id)
   );
-
-  targetRows.value
-    .filter((t) => Boolean(t.bucket_start && t.bucket_end))
-    .forEach((t, idx) => {
-      const key = `${t.bucket}:${t.bucket_start}`;
-      if (lockedStarts.has(key)) return;
-      scorecardActivityTargetsStore.value.push({
-        id: Date.now() + idx + 100,
-        entity_id: entId,
-        scorecard_activity_id: actId,
+  targetRows.value.forEach((t, idx) => {
+    const { start, end } = toWindow(t.window);
+    const saved = scorecardActivityTargetsStore.value.find((x) => x.id === t.id && x.scorecard_activity_id === actId);
+    if (saved) {
+      if (t.is_reported || saved.actual_value !== null || saved.locked_at) return;
+      Object.assign(saved, {
         bucket: t.bucket,
-        bucket_start: t.bucket_start,
-        bucket_end: t.bucket_end,
-        target_value: Number(t.target_value || 0),
-        actual_value: null,
-        achievement_percent: null,
-        problems: null,
-        solutions: null,
-        reported_at: null,
-        reported_by_employee_id: null,
-        progress_report_id: null,
-        locked_at: null,
-        locked_by_employee_id: null,
-        correction_reason: null,
-        corrected_by_employee_id: null,
-        correction_approved_by_employee_id: null,
-        corrected_at: null,
-        state: 'active'
+        bucket_start: start,
+        bucket_end: end,
+        target_value: Number(t.target_value)
       });
+      return;
+    }
+    scorecardActivityTargetsStore.value.push({
+      id: Date.now() + idx + 100,
+      entity_id: entId,
+      scorecard_activity_id: actId,
+      bucket: t.bucket as TargetBucket,
+      bucket_start: start,
+      bucket_end: end,
+      target_value: Number(t.target_value),
+      actual_value: null,
+      achievement_percent: null,
+      problems: null,
+      solutions: null,
+      reported_at: null,
+      reported_by_employee_id: null,
+      progress_report_id: null,
+      locked_at: null,
+      locked_by_employee_id: null,
+      correction_reason: null,
+      corrected_by_employee_id: null,
+      correction_approved_by_employee_id: null,
+      corrected_at: null,
+      state: 'active'
     });
+  });
+
+  const saved = scorecardActivitiesStore.value.find((a) => a.id === actId)!;
+  // Polarity decides which way the percentage runs
+  getActivityTargets(actId).forEach((t) => {
+    if (!t.locked_at) t.achievement_percent = activityAchievement(t.actual_value, t.target_value, saved.polarity);
+  });
+  rollUpActuals(actId);
+
+  const carried = scorecardActivitiesStore.value.find((a) => a.id === saved.carried_from_activity_id);
+  if (carried && carried.id !== carriedBefore) {
+    changeActivityState(carried, 'carried_over', stripRichHtml(form.carry_reason));
+  }
+  const passedDown = passDownToDoers(saved);
 
   isHydrating.value = true;
   isSaved.value = true;
@@ -921,6 +1055,7 @@ function saveActivity() {
   });
 
   toast.success(isEditMode.value ? 'Activity updated.' : 'Activity created.');
+  if (passedDown.length) toast.info(`Also added to ${getEmployeeRefById(passedDown[0].responsible_employee_id)?.name ?? 'the owner'}'s own scorecard.`);
   router.push('/pms/action-plans');
 }
 </script>
@@ -1012,27 +1147,44 @@ function saveActivity() {
           />
 
           <FormSelect
-            v-if="form.activity_group !== 'initiative'"
+            v-if="form.activity_group === 'learning_growth'"
+            v-model="form.performance_improvement_plan_action_id"
+            label="Improvement Plan Action"
+            placeholder="Select Action"
+            :options="improvementActionOptions"
+            :hint="
+              form.scorecard_id && improvementActionOptions.length === 0
+                ? 'The person on this scorecard has no improvement plan.'
+                : ''
+            "
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormSelect
             v-model="form.scorecard_objective_id"
             label="Objective"
             placeholder="Select Objective"
             :options="objectiveOptions"
+            :disabled="!form.scorecard_id"
+            :hint="form.scorecard_id ? '' : 'Choose a scorecard first.'"
             :error="errors.scorecard_objective_id"
             data-problem="scorecard_objective_id"
             :required="form.activity_group === 'objective'"
+            :clearable="form.activity_group !== 'objective'"
             :teleport="true"
-            @update:model-value="delete errors.scorecard_objective_id"
+            @update:model-value="onObjectiveChanged"
           />
 
           <FormSelect
-            v-else
             v-model="form.strategic_initiative_id"
             label="Initiative"
             placeholder="Select Initiative"
             :options="initiativeOptions"
             :error="errors.strategic_initiative_id"
             data-problem="strategic_initiative_id"
-            required
+            :required="form.activity_group === 'initiative'"
+            :clearable="form.activity_group !== 'initiative'"
             :teleport="true"
             @update:model-value="delete errors.strategic_initiative_id"
           />
@@ -1042,6 +1194,7 @@ function saveActivity() {
             label="Measure"
             placeholder="Select Measure"
             :options="measureOptions"
+            :disabled="!form.scorecard_id"
             :clearable="true"
             :teleport="true"
           />
@@ -1051,26 +1204,27 @@ function saveActivity() {
             label="Parent Activity"
             placeholder="Select Activity"
             :options="parentActivityOptions"
+            :disabled="!form.scorecard_id"
             :clearable="true"
             :teleport="true"
           />
 
           <FormSelect
-            v-model="form.responsible_employee_id"
+            v-if="activityAboveOptions.length > 0"
+            v-model="form.parent_scorecard_activity_id"
+            label="Activity Above"
+            placeholder="Select Activity"
+            :options="activityAboveOptions"
+            hint="The activity on the scorecard above that this one adds up into."
+            :clearable="true"
+            :teleport="true"
+          />
+
+          <FormInput
+            :model-value="owner.label"
             label="Owner"
-            placeholder="Select Employee"
-            :options="employeeOptions"
-            :clearable="true"
-            :teleport="true"
-          />
-
-          <FormSelect
-            v-model="form.job_position_id"
-            label="Position"
-            placeholder="Select Position"
-            :options="jobPositionOptions"
-            :clearable="true"
-            :teleport="true"
+            hint="Set by the first Responsible party on the Roles tab."
+            disabled
           />
         </div>
       </section>
@@ -1109,12 +1263,19 @@ function saveActivity() {
             v-model="form.target_value"
             type="number"
             label="Target"
+            :min="0"
+            :error="errors.target_value"
+            data-problem="target_value"
           />
 
           <FormInput
             v-model="form.weight_percent"
             type="number"
             label="Weight (%)"
+            :min="0"
+            :max="100"
+            :error="errors.weight_percent"
+            data-problem="weight_percent"
           />
 
           <FormSelect
@@ -1122,6 +1283,7 @@ function saveActivity() {
             label="Carried From"
             placeholder="Select Activity"
             :options="carryFromOptions"
+            :disabled="!form.scorecard_id"
             :hint="form.carried_from_activity_id ? 'Add the Carry Reason below.' : ''"
             hint-tone="info"
             :clearable="true"
@@ -1132,6 +1294,7 @@ function saveActivity() {
             v-model="form.start_date"
             type="date"
             label="Start Date"
+            :hint="periodHint"
             :disabled="form.is_continuous"
           />
 
@@ -1149,7 +1312,7 @@ function saveActivity() {
           <FormCheckbox
             v-model="form.requires_evidence"
             label="Requires Evidence"
-            description="Completion cannot be marked Done without a supporting verification record."
+            description="A document must be attached on the activity page before this can be marked Done."
           />
 
           <FormCheckbox
@@ -1160,14 +1323,38 @@ function saveActivity() {
         </div>
       </section>
 
+      <section v-if="form.carried_from_activity_id" class="form-card">
+        <FormRichText
+          v-model="form.carry_reason"
+          label="Carry Reason"
+          required
+          :error="errors.carry_reason"
+          data-problem="carry_reason"
+          placeholder=""
+          :max-length="5000"
+          @update:model-value="delete errors.carry_reason"
+        />
+      </section>
+
       <!-- Collapsed Optional Narratives -->
       <BaseCollapsible
         title="Verification"
         :default-open="false"
         radius="lg"
       >
+        <FormSelect
+          v-model="form.collection_criteria_set_id"
+          class="verification-set"
+          label="Survey or Checklist"
+          placeholder="Select Checklist"
+          :options="criteriaSetOptions"
+          hint="The form people fill in to prove the work was done."
+          :clearable="true"
+          :teleport="true"
+        />
         <FormRichText
           v-model="form.means_of_verification"
+          label="Proof"
           placeholder=""
           :max-length="5000"
         />
@@ -1185,18 +1372,6 @@ function saveActivity() {
         />
       </BaseCollapsible>
 
-      <section v-if="form.carried_from_activity_id" class="form-card">
-        <FormRichText
-          v-model="form.carry_reason"
-          label="Carry Reason"
-          required
-          :error="errors.carry_reason"
-          data-problem="carry_reason"
-          placeholder=""
-          :max-length="5000"
-          @update:model-value="delete errors.carry_reason"
-        />
-      </section>
     </div>
 
     <!-- TAB 2: ROLES (ScorecardActivityAssignment DynamicSubTable) -->
@@ -1250,6 +1425,8 @@ function saveActivity() {
                 label="Party"
                 placeholder="Select Party"
                 :options="getHolderOptionsForType(row.holder_type)"
+                :disabled="!row.holder_type"
+                :error="getPartyError(row)"
                 required
                 :teleport="true"
               />
@@ -1269,9 +1446,9 @@ function saveActivity() {
     <section v-else-if="activeTab === 'targets'" class="subtable-card" data-problem="targets">
       <div class="subtable-header-row">
         <div class="subtable-heading">
-          <h3 class="subtable-title">Buckets</h3>
+          <h3 class="subtable-title">Targets</h3>
           <p class="subtable-subtitle">
-            Break down the period target into quarter, month, week, or working-day execution buckets.
+            Split the target over the period. Reported rows keep their results and cannot be changed here.
           </p>
         </div>
         <div class="subtable-stat-outline">
@@ -1285,17 +1462,34 @@ function saveActivity() {
       <DynamicSubTable
         v-model="targetRows"
         :columns="targetColumns"
-        entityName="Bucket"
-        entityNamePlural="Buckets"
+        entityName="Target"
+        entityNamePlural="Targets"
+        :canAddRow="Boolean(form.scorecard_id)"
+        addRowDisabledText="Choose a scorecard first."
+        :isRowLocked="isReportedRow"
+        :rowLockedTitle="REPORTED_TEXT"
         :newRowFactory="createDefaultTargetRow"
       >
-        <template #expand-modal="{ row }">
+        <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
             <FormSelect
               v-model="row.bucket"
-              label="Bucket"
-              placeholder="Select Bucket"
-              :options="activityBucketOptions"
+              label="Interval"
+              placeholder="Select Interval"
+              :options="getRowOptions('bucket')"
+              :disabled="row.is_reported"
+              :error="getBucketError(row)"
+              required
+              :teleport="true"
+              @update:model-value="row.window = ''"
+            />
+            <FormSelect
+              v-model="row.window"
+              label="Dates"
+              placeholder="Select Dates"
+              :options="windowOptionsFor(row)"
+              :disabled="!row.bucket || row.is_reported"
+              :error="getWindowError(row)"
               required
               :teleport="true"
             />
@@ -1303,18 +1497,7 @@ function saveActivity() {
               v-model="row.target_value"
               type="number"
               label="Target"
-              required
-            />
-            <FormInput
-              v-model="row.bucket_start"
-              type="date"
-              label="Start Date"
-              required
-            />
-            <FormInput
-              v-model="row.bucket_end"
-              type="date"
-              label="End Date"
+              :disabled="row.is_reported"
               required
             />
           </div>
@@ -1430,6 +1613,11 @@ function saveActivity() {
   font-size: var(--qmt-font-size-sm, 13px);
   font-weight: 600;
   color: var(--alias-color-text-secondary, #404040);
+}
+
+.verification-set {
+  max-width: 420px;
+  margin-bottom: 16px;
 }
 
 .modal-form-stack {

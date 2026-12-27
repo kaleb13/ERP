@@ -18,6 +18,7 @@ import {
   ArrowDown,
   Layers,
   ClipboardList,
+  ListTodo,
   Share2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
@@ -33,6 +34,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { performancePeriodsStore } from './performancePeriodData';
+import { plannableScorecards } from './actionPlanData';
 import {
   scorecardsStore,
   scorecardStateOptions,
@@ -429,6 +431,15 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
         onClick: () => router.push(`/pms/scorecards/${s.id}/edit?add=measure`)
       }
     );
+  }
+
+  if (plannableScorecards().includes(s)) {
+    items.push({
+      key: 'create-activity',
+      label: 'Create Activity',
+      icon: ListTodo,
+      onClick: () => router.push(`/pms/action-plans/create?scorecardId=${s.id}`)
+    });
   }
 
   if (s.state === 'active' && canShareMeasures(s.scorecard_state) && getScorecardMeasures(s.id).length) {

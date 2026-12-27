@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
   Plus,
   Eye,
@@ -13,6 +13,7 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
+  ArrowRight,
   ArrowUp,
   ArrowDown
 } from 'lucide-vue-next';
@@ -40,34 +41,44 @@ import {
   getActivityStateColor,
   resolveActivityAnchorDisplay,
   resolveActivityOwnerLabel,
+  changeActivityState,
+  doneBlocker,
   computeActivityCumulativeActual,
   computeActivityProgressPercent,
   type ScorecardActivityRecord
 } from './actionPlanData';
 
+const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStatusModal, openStateModal } = useStatusTransitionModal();
 
 const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
-  const reasonRequired = new Set(['delayed', 'dropped', 'carried_over']);
+  const reasonRequired = new Set(['delayed', 'dropped']);
   openStatusModal({
     entityType: 'Action Plan Activity',
     entityName: row.name,
     current: row.activity_state,
     currentLabel: getActivityStateLabel(row.activity_state),
     currentColor: getActivityStateColor(row.activity_state),
-    options: activityStateOptions.map((opt) => ({
+    // Carrying over needs a later scorecard, so it is done on the activity page
+    options: activityStateOptions.filter((opt) => opt.value !== 'carried_over').map((opt) => ({
       value: opt.value,
       label: opt.label,
       color: getActivityStateColor(opt.value),
+      disabled: opt.value === 'done' && Boolean(doneBlocker(row)),
+      description: opt.value === 'done' ? doneBlocker(row) || undefined : undefined,
       requiresReason: reasonRequired.has(opt.value),
       reasonLabel: `${opt.label} Reason`,
       reasonPlaceholder: `Explain why activity "${row.name}" is marked ${opt.label}...`
     })),
     onApply: (nextStatus, reason) => {
-      row.activity_state = nextStatus as ScorecardActivityRecord['activity_state'];
+      const refused = changeActivityState(row, nextStatus as ScorecardActivityRecord['activity_state'], reason);
+      if (refused) {
+        toast.warning(refused);
+        return;
+      }
       toast.success(
         `Activity "${row.name}" status updated to ${getActivityStateLabel(row.activity_state)}${reason ? ` (${reason})` : ''}.`
       );
@@ -119,7 +130,8 @@ const kpiDelayed = computed(
 
 // ─── Directory State ─────────────────────────────────────────────────────────
 const searchQuery = ref('');
-const filterScorecard = ref('');
+// The scorecard page opens this list on its own activities
+const filterScorecard = ref(String(route.query.scorecardId ?? ''));
 const filterGroup = ref('');
 const filterStatus = ref('');
 const filterState = ref('');
@@ -380,6 +392,13 @@ const getRowActionItems = (a: ScorecardActivityRecord): DropdownMenuItem[] => {
       disabled: !isEditableActivity(a),
       onClick: () => router.push(`/pms/action-plans/${a.id}/edit`)
     },
+    {
+      key: 'carry-over',
+      label: 'Carry Over',
+      icon: ArrowRight,
+      disabled: !isEditableActivity(a),
+      onClick: () => router.push(`/pms/action-plans/${a.id}?open=carry`)
+    },
     { key: 'div-state', divider: true },
     {
       key: 'toggle-state',
@@ -423,7 +442,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
       <MetricCard
         label="In Progress"
         :value="kpiInProgress"
-        subtext="Executing across time buckets"
+        subtext="Being worked on now"
         :icon="Clock"
         :show-menu="false"
       />
@@ -445,7 +464,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 
     <AppDataTable
       title="Action Plans"
-      subtitle="Operational activities, RACI assignments, and quarter, month, week, and day execution buckets."
+      subtitle="Operational activities, RACI assignments, and targets by quarter, month, week or day."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search activity..."
       :showSearch="true"
@@ -573,7 +592,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
                 <ClipboardList :size="30" class="empty-state-icon" />
                 <p class="empty-state-title">No action plan activities found</p>
                 <p class="empty-state-sub">
-                  Adjust your search or filters, or create a new activity.
+                  Adjust your search or filters, or create an activity.
                 </p>
               </div>
             </td>

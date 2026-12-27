@@ -296,3 +296,13 @@ Reference: Measures and Targets in `ScorecardCreate.vue`.
 **Mandatory means everyone at the level:** a mandatory objective reaches every scorecard at its level in the period once its plan is approved (`scorecardLevelRules.ts`). New forms open with it: name locked, tick locked, not deletable, weight empty and required on Submit. Plans already submitted are named in a warning, never changed.
 
 **Minimum blocks, maximum guides:** a configured minimum shows as progress in the tab badge (`1 of 3`) and blocks Submit; a maximum only shows a warning. The level's own limit wins over the framework's.
+
+**Editing a plan never touches results:** rows already reported or locked are shown disabled on the edit form, cannot be deleted, and are left out of the save. Results change only on the record's own page.
+
+**One place for the owner:** when a roles table exists, the owner comes from its first Responsible row and shows as a read-only field; never ask for it twice.
+
+**Done needs its proof:** a record that requires evidence has an Evidence tab with `FormFileUpload`, and every path to Done (page, list, popup) uses the same check.
+
+**Copying to another plan (Carry Over, Pass Down):** a popup asks for the scorecard, objective and target, fills in what can be worked out, and creates the linked record; it never only changes a status.
+
+**One record, one form:** a line with its own roles, targets or evidence (an action plan activity) is created and edited on its own tabbed form (`ActionPlanCreate.vue`), never in a second page that edits all lines in one table. The parent record's page and row menu open that form with only the parent filled. Dates and other values are not filled silently: show the parent's period as a hint.

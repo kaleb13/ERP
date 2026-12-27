@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   CalendarRange,
@@ -12,7 +12,12 @@ import {
   Printer,
   Filter,
   Copy,
-  Check
+  Check,
+  Edit2,
+  FileCheck2,
+  ExternalLink,
+  GitBranch,
+  Plus
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -24,12 +29,20 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
+import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
+import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
+import { evaluationCriteriaSetsStore } from './evaluationCriteriaSetData';
+import { performancePeriodsStore } from './performancePeriodData';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
   scorecardsStore,
+  scorecardObjectivesStore,
+  pmsInitiativesCatalog,
+  pmsEmployeesCatalog,
+  getPeriodRefById,
   measureUnitOptions,
   measurePolarityOptions,
   measureScoringOptions,
@@ -37,6 +50,18 @@ import {
 } from './scorecardData';
 import {
   scorecardActivitiesStore,
+  activityAchievement,
+  activityEvidenceStore,
+  carryOverActivity,
+  changeActivityState,
+  doneBlocker,
+  getImprovementPlanAction,
+  getPassedDownActivities,
+  laterScorecards,
+  linkedObjectiveId,
+  passActivityDown,
+  rollUpActuals,
+  scorecardsBelow,
   getActivityGroupLabel,
   getActivityGroupColor,
   getActivityStateLabel,
@@ -71,6 +96,12 @@ const scorecard = computed(() =>
     : null
 );
 
+const servedObjective = computed(
+  () => scorecardObjectivesStore.value.find((o) => o.id === activity.value?.scorecard_objective_id)?.name ?? ''
+);
+const servedInitiative = computed(
+  () => pmsInitiativesCatalog.find((i) => i.id === activity.value?.strategic_initiative_id)?.name ?? ''
+);
 const anchorDisplay = computed(() =>
   activity.value ? resolveActivityAnchorDisplay(activity.value) : null
 );
@@ -110,15 +141,136 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: activity.value ? activity.value.name : 'Activity' }
 ]);
 
+// ─── Evidence, links and passing down ────────────────────────────────────────
+
+const evidence = computed({
+  get: () => activityEvidenceStore.value[activityId.value] ?? [],
+  set: (files) => {
+    activityEvidenceStore.value[activityId.value] = files;
+  }
+});
+
+const findActivity = (id?: number | null) => scorecardActivitiesStore.value.find((a) => a.id === id) ?? null;
+const activityAbove = computed(() => findActivity(activity.value?.parent_scorecard_activity_id));
+const continuedBy = computed(() =>
+  scorecardActivitiesStore.value.find((a) => a.carried_from_activity_id === activityId.value) ?? null
+);
+const passedDown = computed(() => (activity.value ? getPassedDownActivities(activity.value.id) : []));
+const below = computed(() => (activity.value ? scorecardsBelow(activity.value) : []));
+const improvementAction = computed(() =>
+  getImprovementPlanAction(activity.value?.performance_improvement_plan_action_id)
+);
+const criteriaSetName = computed(
+  () => evaluationCriteriaSetsStore.value.find((c) => c.id === activity.value?.collection_criteria_set_id)?.name ?? '—'
+);
+const cardCode = (id: number) => scorecardsStore.value.find((s) => s.id === id)?.code ?? '—';
+const employeeName = (id: number | null) => getEmployeeRefById(id)?.name ?? '';
+
+/** Targets whose work is reported by the people it was passed down to. */
+const isAddedUp = (row: ScorecardActivityTargetRecord) =>
+  passedDown.value.some((a) =>
+    getActivityTargets(a.id).some((t) => t.bucket_start >= row.bucket_start && t.bucket_end <= row.bucket_end)
+  );
+
+/** Carry Over and Pass Down both copy the activity to another scorecard. */
+const copyModal = reactive({
+  open: false,
+  kind: 'carry' as 'carry' | 'pass',
+  scorecard_id: '',
+  objective_id: '',
+  target_value: '',
+  reason: '',
+  errors: {} as Record<string, string>
+});
+
+const copyCards = computed(() => {
+  if (!activity.value) return [];
+  return copyModal.kind === 'carry' ? laterScorecards(activity.value) : below.value;
+});
+const copyCardOptions = computed(() =>
+  copyCards.value.map((s) => ({
+    value: String(s.id),
+    label: `${s.name} (${getPeriodRefById(s.performance_period_id)?.name ?? s.code})`
+  }))
+);
+const copyObjectives = computed(() =>
+  scorecardObjectivesStore.value.filter((o) => String(o.scorecard_id) === copyModal.scorecard_id)
+);
+
+function onCopyCardChanged() {
+  delete copyModal.errors.scorecard_id;
+  delete copyModal.errors.objective_id;
+  if (!activity.value) return;
+  const own = scorecardObjectivesStore.value.find((o) => o.id === activity.value?.scorecard_objective_id);
+  const match =
+    copyModal.kind === 'pass'
+      ? linkedObjectiveId(activity.value, Number(copyModal.scorecard_id))
+      : copyObjectives.value.find((o) => o.name === own?.name)?.id;
+  copyModal.objective_id = String(match ?? '');
+}
+
+function openCopyModal(kind: 'carry' | 'pass') {
+  if (!activity.value) return;
+  const { target_value } = activity.value;
+  // Only what is left moves on; a lower-is-better target is a limit, so it stays whole
+  const left =
+    kind === 'carry' && target_value !== null && activity.value.polarity === 'higher_is_better'
+      ? Math.max(0, target_value - cumulativeActual.value)
+      : target_value;
+  Object.assign(copyModal, {
+    kind,
+    scorecard_id: '',
+    objective_id: '',
+    target_value: left === null ? '' : String(left),
+    reason: '',
+    errors: {},
+    open: true
+  });
+  if (copyCards.value.length === 1) {
+    copyModal.scorecard_id = String(copyCards.value[0].id);
+    onCopyCardChanged();
+  }
+}
+
+const needsObjective = computed(() => activity.value?.activity_group === 'objective');
+
+function saveCopy() {
+  if (!activity.value) return;
+  if (copyCards.value.length === 0) {
+    toast.warning('Create the later scorecard first.');
+    return;
+  }
+  const errors: Record<string, string> = {};
+  if (!copyModal.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
+  if (copyModal.scorecard_id && needsObjective.value && !copyModal.objective_id) errors.objective_id = 'Select an objective.';
+  if (copyModal.kind === 'carry' && !copyModal.reason.trim()) errors.reason = 'Say why it was not finished.';
+  copyModal.errors = errors;
+  if (Object.keys(errors).length) return;
+  const options = {
+    scorecard_id: Number(copyModal.scorecard_id),
+    scorecard_objective_id: Number(copyModal.objective_id) || null,
+    target_value: String(copyModal.target_value ?? '') === '' ? null : Number(copyModal.target_value)
+  };
+  if (copyModal.kind === 'carry') {
+    const next = carryOverActivity(activity.value, options, copyModal.reason);
+    toast.success(`Carried over to ${cardCode(next.scorecard_id)}.`);
+  } else {
+    passActivityDown(activity.value, options);
+    toast.success(`Passed down to ${cardCode(options.scorecard_id)}.`);
+    detailTab.value = 'passed-down';
+  }
+  copyModal.open = false;
+}
+
 // ─── Primary Pill Tabs ───────────────────────────────────────────────────────
 
-type ActionPlanDetailTab = 'buckets' | 'assignments';
+type ActionPlanDetailTab = 'buckets' | 'assignments' | 'evidence' | 'passed-down';
 const detailTab = ref<ActionPlanDetailTab>('buckets');
 
 const detailTabs = computed<TabItem[]>(() => [
   {
     id: 'buckets',
-    label: 'Buckets',
+    label: 'Targets',
     icon: CalendarRange,
     count: bucketTargets.value.length
   },
@@ -127,12 +279,21 @@ const detailTabs = computed<TabItem[]>(() => [
     label: 'Roles',
     icon: Users,
     count: assignments.value.length
-  }
+  },
+  { id: 'evidence', label: 'Evidence', icon: FileCheck2, count: evidence.value.length },
+  ...(passedDown.value.length || below.value.length
+    ? [{ id: 'passed-down', label: 'Passed Down', icon: GitBranch, count: passedDown.value.length }]
+    : [])
 ]);
 
 watch(activityId, () => {
   detailTab.value = 'buckets';
   bucketModal.open = false;
+  copyModal.open = false;
+});
+
+onMounted(() => {
+  if (route.query.open === 'carry' && canChange.value) openCopyModal('carry');
 });
 
 function stripHtml(raw: string | null): string {
@@ -165,36 +326,38 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function transitionActivityState(nextState: ActivityState, note?: string) {
+const canChange = computed(
+  () =>
+    isActiveRecord.value && ['planned', 'in_progress', 'delayed'].includes(activity.value?.activity_state ?? '')
+);
+
+function transitionActivityState(nextState: ActivityState) {
   if (!activity.value) return;
-  if (
-    nextState === 'done' &&
-    activity.value.requires_evidence &&
-    bucketTargets.value.every((b) => b.actual_value === null)
-  ) {
-    toast.warning(
-      'Record at least one verified bucket reading before marking an evidence-required activity as Done.'
-    );
+  const refused = changeActivityState(activity.value, nextState);
+  if (refused) {
+    toast.warning(refused);
+    detailTab.value = 'evidence';
     return;
   }
-
-  const prevLabel = getActivityStateLabel(activity.value.activity_state);
-  const nextLabel = getActivityStateLabel(nextState);
-  activity.value.activity_state = nextState;
-  activity.value.logs.unshift({
-    id: Date.now(),
-    category: 'lifecycle',
-    actor: resolveActivityOwnerLabel(activity.value),
-    action: `moved activity from ${prevLabel} to ${nextLabel}${note ? ` (${note})` : ''}.`,
-    changed_at: todayIso()
-  });
-  toast.success(`Activity moved to ${nextLabel}.`);
+  toast.success(`Activity moved to ${getActivityStateLabel(nextState)}.`);
 }
 
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!activity.value) return [];
   const items: DropdownMenuItem[] = [];
   const s = activity.value.activity_state;
+
+  if (canChange.value) {
+    items.push({
+      key: 'edit',
+      label: 'Edit',
+      icon: Edit2,
+      onClick: () => router.push(`/pms/action-plans/${activityId.value}/edit`)
+    });
+    if (below.value.length) {
+      items.push({ key: 'pass-down', label: 'Pass Down', icon: GitBranch, onClick: () => openCopyModal('pass') });
+    }
+  }
 
   if (isActiveRecord.value && s === 'in_progress') {
     items.push({
@@ -209,7 +372,7 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
       key: 'carry-over',
       label: 'Carry Over',
       icon: ArrowRight,
-      onClick: () => transitionActivityState('carried_over')
+      onClick: () => openCopyModal('carry')
     });
     items.push({
       key: 'drop',
@@ -239,6 +402,7 @@ const bucketModal = reactive<{
   solutions: string;
   lock_bucket: boolean;
   correction_reason: string;
+  approved_by: string;
   errors: Record<string, string>;
 }>({
   open: false,
@@ -249,10 +413,28 @@ const bucketModal = reactive<{
   solutions: '',
   lock_bucket: false,
   correction_reason: '',
+  approved_by: '',
   errors: {}
 });
 
+const reporterId = computed(() => activity.value?.responsible_employee_id || 204);
+
+/** After the period or scorecard is closed, somebody else must authorise a correction. */
+const isAfterClose = computed(() => {
+  const period = performancePeriodsStore.value.find((p) => p.id === scorecard.value?.performance_period_id);
+  return period?.period_state === 'closed' || scorecard.value?.scorecard_state === 'closed';
+});
+const approverOptions = computed(() =>
+  pmsEmployeesCatalog
+    .filter((e) => e.entity_id === activity.value?.entity_id && e.id !== reporterId.value)
+    .map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }))
+);
+
 function openBucketModal(row: ScorecardActivityTargetRecord) {
+  if (isAddedUp(row)) {
+    toast.info('This result adds up from the activities passed down. Report it there.');
+    return;
+  }
   bucketModal.targetRow = row;
   bucketModal.isLockedCorrection = Boolean(row.locked_at);
   bucketModal.actual_value = row.actual_value !== null ? String(row.actual_value) : '';
@@ -260,6 +442,7 @@ function openBucketModal(row: ScorecardActivityTargetRecord) {
   bucketModal.solutions = row.solutions || '';
   bucketModal.lock_bucket = Boolean(row.locked_at);
   bucketModal.correction_reason = '';
+  bucketModal.approved_by = '';
   bucketModal.errors = {};
   bucketModal.open = true;
 }
@@ -278,36 +461,39 @@ function saveBucketProgress() {
     return;
   }
 
+  if (bucketModal.isLockedCorrection && isAfterClose.value && !bucketModal.approved_by) {
+    bucketModal.errors.approved_by = 'Select who approved this correction.';
+    return;
+  }
+
   const row = bucketModal.targetRow;
   const newActual = Number(bucketModal.actual_value);
   const previousActual = row.actual_value;
   const stamp = todayIso();
-  const actorId = activity.value.responsible_employee_id || 204;
+  const actorId = reporterId.value;
   const actorName = getEmployeeRefById(actorId)?.name || resolveActivityOwnerLabel(activity.value);
 
   row.actual_value = newActual;
-  row.achievement_percent =
-    row.target_value && row.target_value > 0
-      ? Number(((newActual / row.target_value) * 100).toFixed(2))
-      : null;
+  row.achievement_percent = activityAchievement(newActual, row.target_value, activity.value.polarity);
   row.problems = bucketModal.problems.trim() || null;
   row.solutions = bucketModal.solutions.trim() || null;
 
   if (bucketModal.isLockedCorrection) {
     row.correction_reason = bucketModal.correction_reason.trim();
     row.corrected_by_employee_id = actorId;
+    row.correction_approved_by_employee_id = Number(bucketModal.approved_by) || null;
     row.corrected_at = stamp;
 
     activity.value.logs.unshift({
       id: Date.now(),
       category: 'correction',
       actor: actorName,
-      action: `corrected locked ${getBucketLabel(row.bucket)} bucket (${formatDisplayDate(
+      action: `corrected the locked ${getBucketLabel(row.bucket)} target (${formatDisplayDate(
         row.bucket_start
       )}) from ${previousActual ?? '—'} to ${newActual} (${row.correction_reason}).`,
       changed_at: stamp
     });
-    toast.success('Locked bucket reading corrected and logged.');
+    toast.success('Correction saved.');
   } else {
     row.reported_at = stamp;
     row.reported_by_employee_id = actorId;
@@ -325,11 +511,12 @@ function saveBucketProgress() {
       actor: actorName,
       action: `reported ${getBucketLabel(row.bucket)} reading (${newActual}${
         row.target_value !== null ? ` / ${row.target_value}` : ''
-      })${bucketModal.lock_bucket ? ' and locked bucket' : ''}.`,
+      })${bucketModal.lock_bucket ? ' and locked it' : ''}.`,
       changed_at: stamp
     });
-    toast.success('Time-bucket progress saved.');
+    toast.success('Progress saved.');
   }
+  rollUpActuals(activity.value.id);
 
   bucketModal.open = false;
 }
@@ -349,7 +536,7 @@ const activityFilterItems = computed<DropdownMenuItem[]>(() => [
   },
   {
     key: 'bucket',
-    label: 'Bucket Readings',
+    label: 'Reported Results',
     icon: activityFilter.value === 'bucket' ? Check : undefined,
     onClick: () => {
       activityFilter.value = 'bucket';
@@ -486,7 +673,7 @@ const filteredActivityLogs = computed(() => {
         type="subtle"
         status="warning"
         title="Activity Delayed"
-        description="Review bucket problems and solutions below and record corrective readings or carry-over plans."
+        description="Check the problems and solutions below, then report progress or carry it over."
       >
         <template #title-badge>
           <BaseBadge color="warning" size="sm">Delayed</BaseBadge>
@@ -503,6 +690,21 @@ const filteredActivityLogs = computed(() => {
       >
         <template #title-badge>
           <BaseBadge color="blue" size="sm">Carried Over</BaseBadge>
+        </template>
+      </BaseAlert>
+
+      <BaseAlert
+        v-if="continuedBy"
+        type="subtle"
+        status="info"
+        title="Continued In A Later Period"
+        :description="`${continuedBy.name} continues on ${cardCode(continuedBy.scorecard_id)}.`"
+      >
+        <template #button>
+          <AppButton variant="secondary-gray" size="sm" @click="router.push(`/pms/action-plans/${continuedBy.id}`)">
+            Open Activity
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
         </template>
       </BaseAlert>
 
@@ -542,6 +744,28 @@ const filteredActivityLogs = computed(() => {
           <span class="kv-label">Verification</span>
           <span class="kv-value">{{ stripHtml(activity.means_of_verification) }}</span>
         </div>
+        <div v-if="servedObjective" class="kv-item">
+          <span class="kv-label">Objective</span>
+          <span class="kv-value">{{ servedObjective }}</span>
+        </div>
+        <div v-if="servedInitiative" class="kv-item">
+          <span class="kv-label">Initiative</span>
+          <span class="kv-value">{{ servedInitiative }}</span>
+        </div>
+        <div v-if="activityAbove" class="kv-item">
+          <span class="kv-label">Activity Above</span>
+          <router-link :to="`/pms/action-plans/${activityAbove.id}`" class="inline-entity-link kv-value">
+            {{ activityAbove.name }}
+          </router-link>
+        </div>
+        <div v-if="improvementAction" class="kv-item">
+          <span class="kv-label">Improvement Plan Action</span>
+          <span class="kv-value">{{ improvementAction.name }} ({{ improvementAction.plan_code }})</span>
+        </div>
+        <div v-if="activity.collection_criteria_set_id" class="kv-item">
+          <span class="kv-label">Survey or Checklist</span>
+          <span class="kv-value">{{ criteriaSetName }}</span>
+        </div>
       </div>
     </section>
 
@@ -556,16 +780,16 @@ const filteredActivityLogs = computed(() => {
     <!-- TAB 1: BUCKETS (ScorecardActivityTarget) -->
     <section v-if="detailTab === 'buckets'" class="detail-card flush-table-card">
       <div class="table-card-header">
-        <h2 class="section-title">Buckets</h2>
+        <h2 class="section-title">Targets</h2>
         <span class="table-count-note">
-          Click an open bucket to record progress, or click a locked bucket to log a correction
+          Click a row to report its result, or to correct a locked one
         </span>
       </div>
 
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-lead">Bucket</th>
+            <th class="th-lead">Interval</th>
             <th>Target</th>
             <th>Actual</th>
             <th>Achievement</th>
@@ -576,7 +800,7 @@ const filteredActivityLogs = computed(() => {
         <tbody>
           <tr v-if="bucketTargets.length === 0">
             <td colspan="6" class="empty-table-cell">
-              No time-bucket targets have been scheduled for this activity yet.
+              No targets yet. Add them with Edit.
             </td>
           </tr>
           <tr
@@ -610,6 +834,7 @@ const filteredActivityLogs = computed(() => {
               <span v-else class="cell-muted">—</span>
             </td>
             <td class="cell-nowrap">
+              <div class="cell-stack status-stack">
               <BaseBadge v-if="b.corrected_at" color="indigo" size="sm">
                 Corrected
               </BaseBadge>
@@ -622,6 +847,20 @@ const filteredActivityLogs = computed(() => {
               <BaseBadge v-else color="blue" size="sm">
                 Open
               </BaseBadge>
+              <span v-if="isAddedUp(b)" class="cell-sub">Added up from passed down</span>
+              <template v-else-if="b.corrected_at">
+                <span class="cell-sub">By {{ employeeName(b.corrected_by_employee_id) }}</span>
+                <span v-if="b.correction_approved_by_employee_id" class="cell-sub">
+                  Approved by {{ employeeName(b.correction_approved_by_employee_id) }}
+                </span>
+              </template>
+              <span v-else-if="b.locked_at && b.locked_by_employee_id" class="cell-sub">
+                By {{ employeeName(b.locked_by_employee_id) }}
+              </span>
+              <span v-else-if="b.reported_by_employee_id" class="cell-sub">
+                By {{ employeeName(b.reported_by_employee_id) }}
+              </span>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -670,6 +909,71 @@ const filteredActivityLogs = computed(() => {
               </BaseBadge>
             </td>
             <td>{{ asgn.note || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 3: EVIDENCE -->
+    <section v-else-if="detailTab === 'evidence'" class="detail-card">
+      <BaseAlert
+        v-if="doneBlocker(activity) && canChange"
+        type="subtle"
+        status="warning"
+        title="Evidence Needed"
+        description="Attach at least one document before this activity can be marked Done."
+      />
+      <FormFileUpload
+        v-model="evidence"
+        label="Evidence"
+        :hide-dropzone-when-filled="false"
+        :disabled="!canChange"
+        :uploaded-by="resolveActivityOwnerLabel(activity)"
+      />
+    </section>
+
+    <!-- TAB 4: PASSED DOWN -->
+    <section v-else-if="detailTab === 'passed-down'" class="detail-card flush-table-card">
+      <div class="table-card-header">
+        <div class="cell-stack">
+          <h2 class="section-title">Passed Down</h2>
+          <span class="table-count-note">People report on their own activity and the results add up here</span>
+        </div>
+        <AppButton v-if="canChange && below.length" variant="primary" size="sm" @click="openCopyModal('pass')">
+          <template #icon-left><Plus :size="14" /></template>
+          Pass Down
+        </AppButton>
+      </div>
+
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th class="th-lead">Scorecard</th>
+            <th>Owner</th>
+            <th>Target</th>
+            <th>Actual</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="passedDown.length === 0">
+            <td colspan="5" class="empty-table-cell">Not passed down yet.</td>
+          </tr>
+          <tr
+            v-for="a in passedDown"
+            :key="a.id"
+            class="clickable-row"
+            @click="router.push(`/pms/action-plans/${a.id}`)"
+          >
+            <td class="td-lead"><span class="cell-primary">{{ cardCode(a.scorecard_id) }}</span></td>
+            <td>{{ resolveActivityOwnerLabel(a) }}</td>
+            <td class="tabular-nums">{{ a.target_value !== null ? a.target_value.toLocaleString() : '—' }}</td>
+            <td class="tabular-nums">{{ computeActivityCumulativeActual(a.id).toLocaleString() }}</td>
+            <td>
+              <BaseBadge :color="getActivityStateColor(a.activity_state)" size="sm">
+                {{ getActivityStateLabel(a.activity_state) }}
+              </BaseBadge>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -778,6 +1082,70 @@ const filteredActivityLogs = computed(() => {
       </div>
     </section>
 
+    <!-- CARRY OVER / PASS DOWN -->
+    <QuickCreateModal
+      v-model:show="copyModal.open"
+      :title="copyModal.kind === 'carry' ? 'Carry Over' : 'Pass Down'"
+      save-label="Save"
+      :show-expand-button="false"
+      width="md"
+      @save="saveCopy"
+      @cancel="copyModal.open = false"
+    >
+      <div class="modal-form-stack">
+        <BaseAlert
+          v-if="copyCards.length === 0"
+          type="subtle"
+          status="warning"
+          title="No Later Scorecard"
+          description="The same person or unit needs a scorecard in a later period first."
+        >
+          <template #button>
+            <AppButton variant="secondary-gray" size="sm" @click="router.push('/pms/scorecards/create')">
+              Create Scorecard
+              <template #icon-left><Plus :size="14" /></template>
+            </AppButton>
+          </template>
+        </BaseAlert>
+        <template v-else>
+          <FormSelect
+            v-model="copyModal.scorecard_id"
+            label="Scorecard"
+            placeholder="Select Scorecard"
+            :options="copyCardOptions"
+            :error="copyModal.errors.scorecard_id"
+            required
+            :teleport="true"
+            @update:model-value="onCopyCardChanged"
+          />
+          <FormSelect
+            v-model="copyModal.objective_id"
+            label="Objective"
+            placeholder="Select Objective"
+            :options="copyObjectives.map((o) => ({ value: String(o.id), label: o.name }))"
+            :disabled="!copyModal.scorecard_id"
+            :error="copyModal.errors.objective_id"
+            :required="needsObjective"
+            :teleport="true"
+          />
+          <FormInput
+            v-model="copyModal.target_value"
+            type="number"
+            label="Target"
+            :hint="copyModal.kind === 'carry' ? 'Starts at what is left to finish.' : 'Their part of the target.'"
+          />
+          <FormTextarea
+            v-if="copyModal.kind === 'carry'"
+            v-model="copyModal.reason"
+            label="Reason"
+            :rows="3"
+            :error="copyModal.errors.reason"
+            required
+          />
+        </template>
+      </div>
+    </QuickCreateModal>
+
     <!-- TOP-ANCHORED BUCKET PROGRESS / LOCKED BUCKET CORRECTION MODAL -->
     <QuickCreateModal
       v-if="bucketModal.targetRow"
@@ -798,7 +1166,7 @@ const filteredActivityLogs = computed(() => {
           v-if="bucketModal.isLockedCorrection"
           type="subtle"
           status="warning"
-          title="Locked Bucket Correction"
+          title="Locked Result"
           :description="`Locked on ${formatDisplayDate(
             bucketModal.targetRow.locked_at || ''
           )}. Any change preserves the audit trail and requires a documented correction reason.`"
@@ -814,7 +1182,7 @@ const filteredActivityLogs = computed(() => {
               bucketModal.targetRow.bucket_start,
               bucketModal.targetRow.bucket_end
             )})`"
-            label="Bucket"
+            label="Interval"
             disabled
           />
           <FormInput
@@ -857,11 +1225,24 @@ const filteredActivityLogs = computed(() => {
           required
         />
 
+        <FormSelect
+          v-if="bucketModal.isLockedCorrection"
+          v-model="bucketModal.approved_by"
+          label="Approved By"
+          placeholder="Select Employee"
+          :options="approverOptions"
+          :error="bucketModal.errors.approved_by"
+          :hint="isAfterClose ? 'The period is closed, so someone must approve this change.' : ''"
+          :required="isAfterClose"
+          :clearable="true"
+          :teleport="true"
+        />
+
         <FormCheckbox
-          v-else
+          v-if="!bucketModal.isLockedCorrection"
           v-model="bucketModal.lock_bucket"
-          label="Lock Bucket"
-          description="Closes this bucket against routine edits so future changes require a formal correction reason."
+          label="Lock Result"
+          description="Closes this result against routine edits so future changes require a formal correction reason."
         />
       </div>
     </QuickCreateModal>
@@ -933,6 +1314,10 @@ const filteredActivityLogs = computed(() => {
 .table-count-note {
   font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.status-stack {
+  align-items: flex-start;
 }
 
 .hero-block {

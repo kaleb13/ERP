@@ -2065,6 +2065,119 @@ table.data-table th {
   padding: var(--qmt-table-head-large-padding-y, 14px) var(--qmt-table-cell-large-padding-x, 22px) !important;
 }
 
+/* ─── Table checkbox, number and lead-name cells (one geometry for every table) ───
+   The density rules above set header side padding with !important, so the cell rules
+   below carry higher specificity. Used by shared list tables and raw detail tables alike. */
+.erp-table thead th.th-lead,
+.erp-table thead th.d1-th-lead {
+  padding-left: 24px !important;
+}
+
+.erp-table tbody td.td-lead,
+.erp-table tbody td.d1-td-lead {
+  padding-left: 24px !important;
+}
+
+.erp-table th.th-checkbox,
+.erp-table td.td-checkbox,
+.erp-table th.col-checkbox,
+.erp-table td.col-checkbox,
+.erp-table th.th-check,
+.erp-table td.td-check,
+.erp-table th.col-check,
+.erp-table td.col-check,
+.erp-table th.child-th-check,
+.erp-table td.child-th-check {
+  position: sticky !important;
+  left: 0;
+  width: 46px !important;
+  min-width: 46px !important;
+  max-width: 46px !important;
+  padding: 0 7px 0 15px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.erp-table thead th.th-checkbox,
+.erp-table thead th.col-checkbox,
+.erp-table thead th.th-check,
+.erp-table thead th.col-check,
+.erp-table thead th.child-th-check {
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.erp-table tbody td.td-checkbox,
+.erp-table tbody td.col-checkbox,
+.erp-table tbody td.td-check,
+.erp-table tbody td.col-check,
+.erp-table tbody td.child-th-check {
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.erp-table th.th-checkbox > *,
+.erp-table td.td-checkbox > *,
+.erp-table th.col-checkbox > *,
+.erp-table td.col-checkbox > *,
+.erp-table th.th-check > *,
+.erp-table td.td-check > *,
+.erp-table th.col-check > *,
+.erp-table td.col-check > *,
+.erp-table th.child-th-check > *,
+.erp-table td.child-th-check > * {
+  margin: 0 auto !important;
+  vertical-align: middle !important;
+}
+
+.erp-table th.th-row-num,
+.erp-table td.td-row-num,
+.erp-table th.th-seq,
+.erp-table td.td-seq,
+.erp-table th.col-no,
+.erp-table td.col-no {
+  position: sticky !important;
+  left: 0;
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 60px !important;
+  padding-left: 8px !important;
+  padding-right: 10px !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-table :is(th.th-checkbox, th.col-checkbox, th.th-check, th.col-check, th.child-th-check) + :is(th.th-row-num, th.th-seq, th.col-no),
+.erp-table :is(td.td-checkbox, td.col-checkbox, td.td-check, td.col-check, td.child-th-check) + :is(td.td-row-num, td.td-seq, td.col-no) {
+  left: 46px !important;
+}
+
+.erp-table thead :is(th.th-row-num, th.th-seq, th.col-no) {
+  z-index: 4;
+  background-color: var(--alias-color-background-primary, #fafafa);
+}
+
+.erp-table tbody :is(td.td-row-num, td.td-seq, td.col-no) {
+  z-index: 3;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.erp-table th.th-row-num {
+  color: var(--alias-color-text-tertiary, #737373);
+  font-weight: var(--qmt-font-weight-semibold, 600);
+}
+
+.erp-table td.td-row-num {
+  color: var(--alias-color-text-secondary, #404040);
+  font-weight: 500;
+}
+
+.erp-table th.th-row-num + th,
+.erp-table td.td-row-num + td {
+  padding-left: 12px !important;
+}
+
 .table-header--white .erp-table th,
 .table-header--white table.data-table th {
   background-color: var(--alias-color-background-surface-elevated, #ffffff) !important;
